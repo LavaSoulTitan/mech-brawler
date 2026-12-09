@@ -65,6 +65,7 @@ var player                       # player 1 (the touch controls, mouse and HUD f
 var players: Array = []          # every mech in the stage (1 or 2)
 var coop := false
 var p2_has_pad := false
+var pad_of := [NO_PAD, NO_PAD]   # co-op: each player's controller (see _assign_controllers)
 var lock_min := 40.0             # how far left / right the mechs may walk (screen locks)
 var lock_max := Cfg.STAGE_WIDTH - 40.0
 var camera: Camera2D
@@ -309,19 +310,27 @@ static func assign_pads(p1: int, p2: int) -> void:
 ## Co-op: hand out the controllers. Two or more: one each (player 1 can still use the
 ## keyboard / touch). Just one: player 1 plays on the keyboard or touch screen and the
 ## controller is player 2's. None: player 2 waits for one to be plugged in.
-func _assign_controllers() -> void:
+func _assign_controllers(pads: Array = Input.get_connected_joypads()) -> void:
 	if not coop:
 		assign_pads(-1, NO_PAD)
 		return
-	var pads := Input.get_connected_joypads()
-	if pads.size() >= 2:
-		assign_pads(pads[0], pads[1])
-	elif pads.size() == 1:
-		assign_pads(NO_PAD, pads[0])
+	# A player keeps their controller for the whole stage: if one switches off (a wireless pad
+	# going to sleep) and comes back, it goes back to the same player instead of the two
+	# controllers trading players, which swapped guns and moved the wrong mech.
+	for i in 2:
+		if not (pad_of[i] in pads):
+			pad_of[i] = NO_PAD
+	var free: Array = pads.filter(func(d): return not (d in pad_of))
+	if pad_of[0] == NO_PAD and pad_of[1] == NO_PAD and free.size() >= 2:
+		pad_of = [free[0], free[1]]
 	else:
-		assign_pads(-1, NO_PAD)
-	p2_has_pad = not pads.is_empty()
-	controls.always_show = pads.size() == 1   # player 1 is on the touch screen or keyboard
+		if pad_of[1] == NO_PAD and not free.is_empty():
+			pad_of[1] = free.pop_front()   # player 2 needs a controller most (player 1 has the keyboard)
+		if pad_of[0] == NO_PAD and not free.is_empty():
+			pad_of[0] = free.pop_front()
+	assign_pads(pad_of[0] if not pads.is_empty() else -1, pad_of[1])
+	p2_has_pad = pad_of[1] != NO_PAD
+	controls.always_show = pad_of[0] == NO_PAD and p2_has_pad   # player 1 is on the touch screen or keyboard
 	if players.size() > 1 and not p2_has_pad:
 		hud.show_banner("PLAYER 2: PLUG IN A CONTROLLER", 3.0)
 

@@ -100,7 +100,10 @@ equip_for(pid, ...), p2_mech(). Check with
 godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_team_hangar.gd.
 Controllers: two or more = one each (P1 also keeps keyboard/touch); one = P1 on keyboard/touch,
 P2 on the controller; none = P2 joins when one is plugged in (main._assign_controllers,
-assign_pads; P2's actions are "p2_jump" etc., controller only). Defaults chosen for a child:
+assign_pads; P2's actions are "p2_jump" etc., controller only; main.pad_of keeps each player's
+controller for the whole stage, so a pad that sleeps and wakes goes back to the same player).
+SWAP (Y) steps primary -> secondary -> street gun (player.pickup_away puts a street gun away)
+and says "P2: gun name" in co-op (fixed 2026-12-09: a street gun used to block SWAP). Defaults chosen for a child:
 shared screen and camera (midpoint), the mechs can't get more than a screen width minus
 LEASH_MARGIN apart, everything picked up is shared (one save), a knocked-out mech drops back in
 next to its partner after RESPAWN_TIME (5 s) with full health, the stage is lost only when both

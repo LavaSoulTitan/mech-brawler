@@ -79,6 +79,7 @@ var respawn_in := 0.0          # co-op: seconds until a knocked-out mech comes b
 var slots: Array = ["blaster", ""]
 var active_slot := 0
 var pickup_gun := ""           # spread / rocket from the street ("" = none)
+var pickup_away := false       # the street gun is put away (SWAP / LB / RB): your own gun fires
 var gun_ammo := 0
 var heat := {}                 # gun id -> heat 0..100
 var overheated := {}           # gun id -> true while cooling down from an overheat
@@ -165,7 +166,12 @@ func _ready() -> void:
 
 ## The gun firing right now: a pickup gun if holding one, otherwise the active slot.
 func current_gun() -> String:
-	return pickup_gun if pickup_gun != "" else slots[active_slot]
+	return pickup_gun if holding_pickup() else slots[active_slot]
+
+
+## Is a street gun (spread / rockets) in the mech's hands right now?
+func holding_pickup() -> bool:
+	return pickup_gun != "" and not pickup_away
 
 
 ## Where shots come out, from the feet (x forward, y up), for this mech's size and gun mount.
@@ -184,15 +190,21 @@ func aim_local() -> Vector2:
 
 ## Quick-select a gun slot (0 = primary, 1 = secondary), if there is one.
 func select_slot(i: int) -> void:
-	if dead or slots[i] == "" or (active_slot == i and pickup_gun == ""):
+	if dead or slots[i] == "" or (active_slot == i and not holding_pickup()):
 		return
 	active_slot = i
+	pickup_away = pickup_gun != ""   # LB / RB also put a street gun away (SWAP brings it back)
 	stance = "gun"
 	Audio.play("swap")
-	var game = get_tree().get_first_node_in_group("game")
-	if game != null and pickup_gun == "":
-		game.show_message(Weapons.GUNS[slots[i]].name)
+	_say_gun()
 	weapon_changed.emit()
+
+
+## Show which gun is out now (with "P2:" in co-op, so each player knows it was theirs).
+func _say_gun() -> void:
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.show_message((tag + ": " if tag != "" else "") + Weapons.GUNS[current_gun()].name)
 
 
 ## Is the gun drawn in this animation? A hand gun only shows in the gun poses;
@@ -394,10 +406,11 @@ func try_fire() -> void:
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
 	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)
-	if pickup_gun != "":
+	if holding_pickup():
 		gun_ammo -= 1
 		if gun_ammo <= 0:
 			pickup_gun = ""
+			pickup_away = false
 			game.show_message("OUT OF AMMO")
 			Audio.play("empty")
 	else:
@@ -450,16 +463,29 @@ func _fire_feel(id: String, game, muzzle: Vector2, lift: float, shot_dir: Vector
 			Puff.burst(parent, rear, lift + 20.0, Vector2(-shot_dir.x, 0.2), Color(0.6, 0.6, 0.62, 0.5), f.smoke, 14.0 * size, 0.7)
 
 
-## Switch between the primary and secondary gun (if a secondary is chosen).
+## SWAP: step to the next gun: primary, secondary (if chosen), then a street gun (if
+## carrying one), and round again. A street gun used to block this until its ammo ran out,
+## and then the gun changed by itself, which felt like SWAP was broken.
 func try_swap() -> void:
-	if dead or slots[1] == "":
+	if dead:
 		return
-	active_slot = 1 - active_slot
+	var order: Array = [0]
+	if slots[1] != "":
+		order.append(1)
+	if pickup_gun != "":
+		order.append(2)
+	if order.size() < 2:
+		return
+	var now := 2 if holding_pickup() else active_slot
+	var next: int = order[(order.find(now) + 1) % order.size()]
+	if next == 2:
+		pickup_away = false
+	else:
+		active_slot = next
+		pickup_away = pickup_gun != ""
 	stance = "gun"            # show the gun you just switched to
 	Audio.play("swap")
-	var game = get_tree().get_first_node_in_group("game")
-	if game != null and pickup_gun == "":
-		game.show_message(Weapons.GUNS[slots[active_slot]].name)
+	_say_gun()
 	weapon_changed.emit()
 
 
@@ -470,6 +496,7 @@ func give_weapon(kind: String) -> void:
 		stance = "melee"      # hold up the new pipe
 	else:
 		pickup_gun = kind
+		pickup_away = false
 		gun_ammo = Weapons.GUNS[kind].ammo
 		stance = "gun"        # show off the new gun
 	weapon_changed.emit()
