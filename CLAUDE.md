@@ -1,5 +1,9 @@
 # Mech Brawler - project context for Claude
 
+**Read [AGENTS.md](AGENTS.md) first.** It holds the working practices: feature branches and
+pull requests (main is protected), branch naming, no secrets or personal names in this
+public repo, SDK/JDK versions, generated assets only, tablet performance and save safety.
+
 A single-player mech brawler designed by a child (the user's son) and built by the user
 with Claude's help. The user has never built a game before: explain steps plainly, give
 exact click-by-click instructions for anything done outside the code, and keep each step
