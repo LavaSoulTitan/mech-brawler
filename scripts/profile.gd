@@ -51,6 +51,7 @@ func defaults() -> Dictionary:
 		"stages_unlocked": 1, "stages_cleared": [],
 		"used_codes": [],
 		"daily_last": -1, "daily_streak": 0,
+		"players": 1, "p2_selected": "",   # co-op: 1 or 2 players, and player 2's mech ("" = same as player 1)
 	}
 
 
@@ -80,7 +81,7 @@ func read_slot(n: int) -> Dictionary:
 			if d.has(k):
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
-	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak"]:
+	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players"]:
 		d[k] = int(d[k])
 	var cleared: Array = []
 	for s in d.stages_cleared:
@@ -223,6 +224,24 @@ func select_mech(id: String) -> void:
 	if owns(id):
 		data.selected = id
 		save_game()
+
+
+## Co-op: player 2's mech (player 1's mech until one is picked in the Hangar).
+func p2_mech() -> String:
+	var id: String = data.get("p2_selected", "")
+	return id if id != "" and owns(id) else data.selected
+
+
+func select_p2_mech(id: String) -> void:
+	if owns(id):
+		data.p2_selected = id
+		save_game()
+
+
+## Co-op on or off (1 or 2 players). Saved, so it stays as it was left.
+func set_players(n: int) -> void:
+	data.players = clampi(n, 1, 2)
+	save_game()
 
 
 ## Type a code. Returns a friendly message for the screen.

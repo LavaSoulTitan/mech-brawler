@@ -90,8 +90,18 @@ that hurt enemies and the player. Broken objects drop items.
 **Items:** gold coins, iron scraps, repair kit (health), energy cell (refills special),
 temporary weapons, loot boxes, titanium (rare).
 
-**Later (not now):** 2-player co-op (a Bluetooth gamepad for player 2 is the likely approach).
-Keep input, camera, spawning and HUD written so more than one player is possible.
+**2-player co-op (DONE 2026-12-09, couch co-op on one screen):** the 1 PLAYER / 2 PLAYERS button
+on the stage select (Profile.data.players, saved). Player 2 picks a mech in the Hangar
+(SELECT FOR PLAYER 2, Profile.data.p2_selected; "" = same as player 1) and uses player 1's guns.
+Controllers: two or more = one each (P1 also keeps keyboard/touch); one = P1 on keyboard/touch,
+P2 on the controller; none = P2 joins when one is plugged in (main._assign_controllers,
+assign_pads; P2's actions are "p2_jump" etc., controller only). Defaults chosen for a child:
+shared screen and camera (midpoint), the mechs can't get more than a screen width minus
+LEASH_MARGIN apart, everything picked up is shared (one save), a knocked-out mech drops back in
+next to its partner after RESPAWN_TIME (5 s) with full health, the stage is lost only when both
+are down at once, and a downed partner gets back up when the boss dies. P1/P2 tags over the heads
+(yellow / blue), P2's HUD panel top right. Check with
+godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_coop.gd.
 Possibly a 3D "Mech Arena" style mode far in the future.
 
 ## Roadmap
@@ -238,6 +248,7 @@ prices/levels in mechs.gd.
   "+1 GOLD" text, and the hit star.
 - debris.gd: flying wreckage and hit sparks, capped by Cfg.MAX_DEBRIS (group "debris").
 - Drop tables everywhere are rows of [item kind, chance 0-1, min, max].
+- display.gd: autoload "Display", PC full screen (see "Windows build").
 - pad.gd: autoload "Pad", controller support for menus and pop-ups: Pad.using_pad (true after
   controller input, false after a touch/click; hides the touch controls and swaps the help line),
   highlight (focus) kept inside the newest Ui.panel (group "pad_scope", 0.6 s grace so mashing A
@@ -254,6 +265,15 @@ Conventions: position.x is distance along the street, position.y is the lane; ju
 separate variable so the shadow stays on the ground. Input actions are created in code in
 main.gd. emulate_mouse_from_touch and emulate_touch_from_mouse are both off in project.godot
 (touch_controls.gd handles both event types itself).
+
+## Windows build (PC, full screen)
+- powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 (add -Run to start it).
+  Output: ..\builds\MechBrawler.exe, one file (pck embedded), preset "Windows Desktop" in
+  export_presets.cfg. Templates: windows_*_x86_64*.exe in %APPDATA%\Godot\export_templates\4.7.2.stable.
+- display.gd (autoload "Display") makes the exported game exclusive full screen at the monitor's
+  own resolution (4K on a 4K screen); F11 or Alt+Enter toggles a window; --windowed starts in a
+  window. F5 in the editor stays windowed. The title screen has QUIT GAME on PC.
+- Saves are the same as F5 in the editor (%APPDATA%\Godot\app_userdata\Mech Brawler).
 
 ## Android build
 - Tools live in D:\Workspace\AndroidDev: jdk-25 (Temurin 25.0.5.1 LTS; the user wants the latest

@@ -22,6 +22,7 @@ const BUTTONS := ["attack", "jump", "fire", "special", "swap", "pause"]
 var move_vector := Vector2.ZERO
 var fire_held := false
 var aim_vector := Vector2.ZERO  # FIRE is also an aim stick: drag from its middle to aim (screen direction)
+var always_show := false        # co-op on the tablet: player 2 has the controller, player 1 still needs these
 var player = null              # set by main.gd (for the special's ring and the swap button)
 
 var _stick_index := -1
@@ -146,7 +147,7 @@ func _drag(index: int, pos: Vector2) -> void:
 
 
 func _draw() -> void:
-	if Pad.using_pad:
+	if Pad.using_pad and not always_show:
 		return   # playing with a controller: hide the touch buttons (a tap brings them back)
 	var s := get_viewport_rect().size
 	var active := _stick_index != -1

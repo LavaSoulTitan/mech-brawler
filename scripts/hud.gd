@@ -12,6 +12,8 @@ var energy := 0
 var max_energy := 100
 var player = null         # set by main.gd; the weapon panel reads from it
 var boss = null           # set by main.gd during the boss fight
+var player2 = null        # co-op: player 2's mech (its panel is top right)
+var p2_shown_hp := 0.0
 var gold := 0
 var iron := 0
 var titanium := 0
@@ -58,6 +60,8 @@ func show_saved() -> void:
 func _process(delta: float) -> void:
 	saved_time = maxf(saved_time - delta, 0.0)
 	shown_hp = move_toward(shown_hp, float(hp), delta * 40.0)
+	if player2 != null:
+		p2_shown_hp = move_toward(p2_shown_hp, float(player2.hp), delta * 40.0)
 	if banner_time != INF:
 		banner_time -= delta
 		if banner_time <= 0.0:
@@ -175,11 +179,14 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(cx, cy - 14.0), Vector2(cx + 9.0, cy - 2.0), Vector2(cx, cy + 14.0), Vector2(cx - 9.0, cy - 2.0)]), Color("5be3ff"))
 	_counter(font, Vector2(cx + 20.0, cy + 9.0), str(titanium), outline)
 
+	if player2 != null and is_instance_valid(player2):
+		_draw_p2(font, outline)
+
 	# "game saved" note, top right under the FPS counter
 	if saved_time > 0.0:
 		var s2 := get_viewport_rect().size
 		var a := clampf(saved_time / 0.4, 0.0, 1.0)
-		var sp := Vector2(s2.x - 190.0, 128.0)
+		var sp := Vector2(s2.x - 190.0, 128.0 if player2 == null else 196.0)
 		draw_string_outline(font, sp, "GAME SAVED", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.85 * a))
 		draw_string(font, sp, "GAME SAVED", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 1.0, 0.6, a))
 
@@ -191,3 +198,41 @@ func _draw() -> void:
 		var p := Vector2((s.x - w) * 0.5, s.y * 0.32)
 		draw_string_outline(font, p, banner, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 12, outline)
 		draw_string(font, p, banner, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ffe066"))
+
+
+## Player 2's panel, top right: name, health, energy and gun (mirrors player 1's).
+func _draw_p2(font: Font, outline: Color) -> void:
+	var p2 = player2
+	var right := get_viewport_rect().size.x - 100.0   # clear of the pause button
+	var cyan := Color("5be3ff")
+	var title: String = "P2  " + p2.mech_name
+	var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string_outline(font, Vector2(right - tw, 36.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
+	draw_string(font, Vector2(right - tw, 36.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, cyan)
+	var bar := Rect2(Vector2(right - 320.0, 46.0), Vector2(320.0, 22.0))
+	draw_rect(bar.grow(3.0), outline)
+	draw_rect(bar, Color(0.25, 0.08, 0.08))
+	var frac_shown := clampf(p2_shown_hp / float(p2.max_hp), 0.0, 1.0)
+	var frac := clampf(float(p2.hp) / float(p2.max_hp), 0.0, 1.0)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac_shown, bar.size.y)), Color(1.0, 0.85, 0.5))
+	var col := Color("5ee35e") if frac > 0.5 else (Color("ffcf3a") if frac > 0.25 else Color("ff4a3a"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
+	var ebar := Rect2(Vector2(right - 220.0, 74.0), Vector2(220.0, 10.0))
+	draw_rect(ebar.grow(2.0), outline)
+	draw_rect(ebar, Color(0.08, 0.12, 0.25))
+	var efrac := clampf(float(p2.energy) / float(p2.MAX_ENERGY), 0.0, 1.0)
+	draw_rect(Rect2(ebar.position, Vector2(ebar.size.x * efrac, ebar.size.y)), Color("6fb6ff"))
+	var line: String = ""
+	var lcol := Color("d0d6de")
+	if p2.dead:
+		line = "BACK IN %d" % ceili(p2.respawn_in) if p2.respawn_in > 0.0 else "KNOCKED OUT"
+		lcol = Color("ff8a7a")
+	else:
+		line = Weapons.GUNS[p2.current_gun()].name
+		if p2.pickup_gun != "":
+			line += "  x" + str(p2.gun_ammo)
+		if p2.special_ready():
+			line = "SPECIAL READY!   " + line
+	var lw := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string_outline(font, Vector2(right - lw, 106.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, outline)
+	draw_string(font, Vector2(right - lw, 106.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, lcol)

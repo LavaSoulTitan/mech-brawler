@@ -205,6 +205,11 @@ func show_title() -> void:
 	var note := Ui.label("The game saves by itself as you play.", 16, Color("c0c4cc"))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
+	# PC (the full-screen build has no window to close): a way out of the game
+	if not OS.has_feature("mobile"):
+		var quit := Ui.button("QUIT GAME", func(): Profile.save_game(); get_tree().quit(), 16, 160.0)
+		quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(quit)
 
 
 func _slot_card(n: int) -> Control:
@@ -341,7 +346,16 @@ func show_stages() -> void:
 	v.add_theme_constant_override("separation", 10)
 	content.add_child(v)
 	_back_row(v)
-	v.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 24)
+	v.add_child(head)
+	head.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	# 1 or 2 players (co-op: two mechs on one screen, a controller for player 2)
+	var two: bool = Profile.data.players == 2
+	var pb := Ui.button("2 PLAYERS" if two else "1 PLAYER", _toggle_players, 22, 220.0)
+	head.add_child(pb)
+	if two:
+		head.add_child(Ui.label("P2: %s  (change it in the Hangar)" % Mechs.MECHS[Profile.p2_mech()].name, 16, Color("5be3ff")))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
@@ -361,6 +375,11 @@ func show_stages() -> void:
 		b.disabled = not unlocked
 		grid.add_child(b)
 	v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one.", 18))
+
+
+func _toggle_players() -> void:
+	Profile.set_players(1 if Profile.data.players == 2 else 2)
+	show_stages()
 
 
 func _play(index: int) -> void:
@@ -450,6 +469,11 @@ func show_hangar() -> void:
 		var sel := Ui.button("SELECTED" if Profile.data.selected == hangar_pick else "SELECT", _select_mech.bind(hangar_pick), 26)
 		sel.disabled = Profile.data.selected == hangar_pick
 		row.add_child(sel)
+		# co-op: player 2 picks their own mech from the same hangar
+		var is_p2: bool = Profile.p2_mech() == hangar_pick
+		var sel2 := Ui.button("PLAYER 2's MECH" if is_p2 else "SELECT FOR PLAYER 2", _select_p2.bind(hangar_pick), 18, 240.0)
+		sel2.disabled = is_p2
+		row.add_child(sel2)
 	else:
 		var c: Array = m.cost
 		var price := "%d GOLD" % c[0]
@@ -498,6 +522,11 @@ func _pick_mech(id: String) -> void:
 
 func _select_mech(id: String) -> void:
 	Profile.select_mech(id)
+	show_hangar()
+
+
+func _select_p2(id: String) -> void:
+	Profile.select_p2_mech(id)
 	show_hangar()
 
 

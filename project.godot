@@ -25,6 +25,7 @@ config/quit_on_go_back=false
 Profile="*res://scripts/profile.gd"
 Audio="*res://scripts/audio.gd"
 Pad="*res://scripts/pad.gd"
+Display="*res://scripts/display.gd"
 
 [display]
 
