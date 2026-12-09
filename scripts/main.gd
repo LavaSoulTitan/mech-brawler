@@ -21,6 +21,8 @@ const Stages = preload("res://scripts/stages.gd")
 const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const Ui = preload("res://scripts/ui.gd")
+const Glow = preload("res://scripts/glow.gd")
+const Rain = preload("res://scripts/rain.gd")
 
 const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
@@ -74,6 +76,10 @@ var world: Node2D
 var shake_amount := 0.0
 var sky_layer
 var far_layer
+var mid_layer
+var front_layer                  # foreground silhouettes, slide past faster than the street
+var glow                         # the light layer (glow.gd)
+var night := false               # a night stage: darker world, brighter lights
 var hud
 var ui_layer: CanvasLayer
 var controls
@@ -150,6 +156,8 @@ func _process(delta: float) -> void:
 	var left := camera.get_screen_center_position().x - get_viewport_rect().size.x * 0.5
 	sky_layer.position.x = left
 	far_layer.position.x = left * 0.6
+	mid_layer.position.x = left * MID_SCROLL
+	front_layer.position.x = -left * (FRONT_SCROLL - 1.0)
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 	if Profile.autoplay:   # speed test: walk right, fire, punch, never die
 		player.hp = player.max_hp
@@ -381,14 +389,28 @@ func _build_backdrop() -> void:
 	stage.add_child(backdrop)
 	sky_layer = _make_layer(backdrop, "sky")
 	far_layer = _make_layer(backdrop, "far")
+	mid_layer = _make_layer(backdrop, "mid")
 	_make_layer(backdrop, "near")
+	# foreground: poles, wires and leaves that pass in front of the fight
+	var front := Node2D.new()
+	front.z_index = 30
+	stage.add_child(front)
+	front_layer = _make_layer(front, "front")
+	night = stage_def.theme.get("night", false)
 
+
+## Parallax speeds (the street itself is 1): distant buildings 0.6, the middle row
+## MID_SCROLL, and the foreground FRONT_SCROLL (faster than the street, so it feels close).
+const MID_SCROLL := 0.8
+const FRONT_SCROLL := 1.3
 
 ## The area each backdrop layer draws into (world units), used to bake it into a picture.
 const LAYER_RECTS := {
 	"sky": Rect2(-300.0, -400.0, 2600.0, 880.0),
 	"far": Rect2(-100.0, -40.0, 3500.0, 940.0),
+	"mid": Rect2(-100.0, -40.0, Cfg.STAGE_WIDTH * (1.0 - MID_SCROLL) + 1700.0, 480.0),
 	"near": Rect2(-300.0, -40.0, Cfg.STAGE_WIDTH + 600.0, 980.0),
+	"front": Rect2(-200.0, -60.0, Cfg.STAGE_WIDTH * FRONT_SCROLL + 400.0, 1000.0),
 }
 
 
@@ -471,6 +493,29 @@ func _build_world() -> void:
 	stage.add_child(camera)
 	camera.make_current()
 	camera.reset_smoothing()
+
+	# Lights on top of everything; at night the world is darker so they stand out.
+	glow = Glow.new()
+	glow.game = self
+	glow.night = night
+	glow.strength = 1.5 if night else 1.0
+	stage.add_child(glow)
+	if night:
+		world.modulate = NIGHT_TINT
+	if stage_def.theme.get("rain", false):
+		var rain = Rain.new()
+		rain.camera = camera
+		stage.add_child(rain)
+
+
+## How much darker (and bluer) the robots, mechs and props are on a night stage.
+const NIGHT_TINT := Color(0.66, 0.7, 0.9)
+
+
+## A light that pops and fades (muzzle flashes, hits, explosions): see glow.gd.
+func light(ground_pos: Vector2, lift: float, radius: float, color: Color, life: float = 0.15) -> void:
+	if glow != null:
+		glow.flash(ground_pos, lift, radius, color, life)
 
 
 ## Put a mech in the street. pid 0 = player 1, 1 = player 2 (own mech and guns).
@@ -640,6 +685,7 @@ func impact(ground_pos: Vector2, lift: float, big: bool) -> void:
 	fx.lift = lift
 	fx.big = big
 	world.add_child(fx)
+	light(ground_pos, lift, 110.0 if big else 70.0, Color(1.0, 0.85, 0.5, 0.8))
 	shake(9.0 if big else 4.0)
 	Audio.play("hit_big" if big else "hit")
 	hit_stop(0.09 if big else 0.045)
@@ -651,6 +697,7 @@ func impact(ground_pos: Vector2, lift: float, big: bool) -> void:
 func shot_impact(ground_pos: Vector2, lift: float, dir: float, color: Color, size: int,
 		shake_amount: float, stop: float, sound: String) -> void:
 	Cfg.sparks(world, ground_pos, lift, dir, color, 3 if size < 2 else 6)
+	light(ground_pos, lift, [50.0, 80.0, 130.0][clampi(size, 0, 2)], Color(color.r, color.g, color.b, 0.7))
 	if size > 0 and get_tree().get_node_count_in_group("impacts") < 10:
 		var fx = Impact.new()
 		fx.position = ground_pos + Vector2(0.0, 2.0)
@@ -735,6 +782,7 @@ func explode_fx(ground_pos: Vector2) -> void:
 	var fx = Explosion.new()
 	fx.radius = EXPLOSION_RADIUS
 	fx.position = ground_pos
+	light(ground_pos, 70.0, EXPLOSION_RADIUS * 2.4, Color(1.0, 0.6, 0.25, 1.0), 0.6)
 	world.add_child.call_deferred(fx)
 	shake(16.0)
 	Audio.play("explosion")

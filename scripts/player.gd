@@ -90,6 +90,8 @@ var muzzle_flash := 0.0        # counts down while the muzzle flash shows
 var flash_len := 0.06          # how long this flash lasts (Weapons.FEEL time)
 var flash_feel: Dictionary = {}   # the FEEL row of the gun that fired last
 var gun_kick := 0.0            # how far the barrel is slammed back right now (pixels)
+var recoil := 0.0              # the whole body rocks back a little when a gun fires (pixels)
+var squash := 0.0             # + squashed flat on landing, - stretched tall on take-off
 var twin_side := 0             # twin guns flash from alternate barrels
 var multi_hit_at := -1.0       # Buzz Cleaver: when the second bite of a swing lands
 # Attack mode: firing raises the gun and it stays out (idle, walking, jumping) until you
@@ -310,6 +312,9 @@ func _physics_process(delta: float) -> void:
 			var fall_speed := -vert_speed
 			height = floor_h
 			vert_speed = 0.0
+			if fall_speed > 250.0:
+				squash = clampf(fall_speed / 2600.0, 0.1, 0.3)
+				_land_dust(fall_speed)
 			if fall_speed > 600.0:
 				landed.emit(fall_speed)
 				Audio.play("land")
@@ -354,6 +359,8 @@ func try_jump() -> void:
 	if on_ground():
 		vert_speed = jump_speed
 		Audio.play("jump")
+		squash = -0.16
+		_land_dust(300.0)
 	elif air_jumps > 0:
 		air_jumps -= 1
 		Audio.play("jump2")
@@ -368,6 +375,8 @@ func _update_gun(delta: float) -> void:
 	muzzle_flash = maxf(muzzle_flash - delta, 0.0)
 	# the barrel springs back into place after the kick (fast at first, then settles)
 	gun_kick = move_toward(gun_kick * pow(0.0005, delta), 0.0, 20.0 * delta)
+	recoil = move_toward(recoil * pow(0.001, delta), 0.0, 10.0 * delta)
+	squash = move_toward(squash * pow(0.0004, delta), 0.0, 0.4 * delta)
 	var changed := false
 	for id in heat:
 		if heat[id] > 0.0:
@@ -443,6 +452,11 @@ func _fire_feel(id: String, game, muzzle: Vector2, lift: float, shot_dir: Vector
 	var tip := muzzle + Vector2(shot_dir.x * 36.0, 0.0)
 	var tip_lift := lift
 	var parent := get_parent()
+	if game.has_method("light"):
+		var lc := Color(f.get("col", "ffd34a"))
+		lc.a = 0.75
+		game.light(tip, tip_lift + shot_dir.y * 30.0, 70.0 * f.get("size", 1.0) * size, lc, flash_len + 0.05)
+	recoil = minf(recoil + f.get("kick", 5.0) * 0.5, 8.0)
 	# empty shells pop out of the side of the gun and tumble to the street
 	for i in mini(f.get("casing", 0), Cfg.debris_room(get_tree())):
 		var d = Cfg.Debris.new()
@@ -953,6 +967,21 @@ func _stomp(fall_speed: float) -> void:
 	floor_prop.hit(facing, 2 if fall_speed > 900.0 else 1)
 
 
+## The sprite's flip and squash: wider and shorter just after landing, taller and
+## thinner as it takes off (the feet stay planted).
+func _body_scale() -> Vector2:
+	return Vector2(facing * (1.0 + squash * 0.7), 1.0 - squash)
+
+
+## Dust kicked up at the feet (landing, jumping). Harder landings throw more.
+func _land_dust(fall_speed: float) -> void:
+	var Puff = load("res://scripts/puff.gd")
+	var n := clampi(int(fall_speed / 300.0), 1, 4)
+	var col := Color(0.78, 0.74, 0.68, 0.55)
+	for side in [-1.0, 1.0]:
+		Puff.burst(get_parent(), position + Vector2(side * 26.0 * size, 2.0), floor_h + 6.0, Vector2(side, -0.6), col, n, 11.0 * size, 0.45)
+
+
 func on_ground() -> bool:
 	return height <= floor_h + 0.5 and vert_speed <= 0.0
 
@@ -978,7 +1007,7 @@ func _draw() -> void:
 	# When knocked out, the mech tips over backwards.
 	var tip := -facing * PI * 0.5 if dead else 0.0
 	var lying := 40.0 if dead else 0.0
-	draw_set_transform(Vector2(0.0, -height - lying), tip, Vector2(facing, 1.0))
+	draw_set_transform(Vector2(-facing * recoil, -height - lying), tip, _body_scale())
 
 	var anim := "idle"
 	var frame := int(Time.get_ticks_msec() * 0.004)           # idle: slow breathing
@@ -997,7 +1026,7 @@ func _draw() -> void:
 		frame = 0 if vert_speed > 0.0 else 1
 	elif stride > 0.3:
 		anim = "walk"
-		frame = int(walk_phase / TAU * 6.0)
+		frame = int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 	# Gun out (and carried in the hand): the same move with the arm blaster raised.
 	if stance == "gun" and GUN_MOUNTS[gun_mount].arm_pose and anim in ["idle", "walk", "jump"]:
 		anim = "shoot_" + anim
@@ -1050,7 +1079,7 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			draw_circle(pv, 8.0, Color("6e7682"))
 			var al := aim_local()
 			var flip := 1.0 if al.x >= -0.01 else -1.0      # aiming behind: turn the gun round, not upside down
-			var body := Transform2D(0.0, Vector2(facing, 1.0), 0.0, Vector2(0.0, -height))
+			var body := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
 			draw_set_transform_matrix(body * Transform2D(-atan2(al.y, absf(al.x)) * flip, Vector2(flip, 1.0), 0.0, pv))
 			turned = true
 			m = Vector2(mount.barrel * size - gun_kick, 0.0)   # the kick slides the gun back along its barrel
@@ -1108,7 +1137,7 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 		if muzzle_flash > 0.0:
 			_draw_flash(flash_at, m)
 		if turned:
-			draw_set_transform(Vector2(0.0, -height), 0.0, Vector2(facing, 1.0))
+			draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
 	if not melee_weapon().is_empty() and not dead and not anim.begins_with("shoot"):
 		_draw_melee_weapon(anim, frame)
 	elif pipe_hits > 0 and not anim.begins_with("shoot"):

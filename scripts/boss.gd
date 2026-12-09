@@ -547,7 +547,7 @@ func _draw() -> void:
 		_:
 			if moving:
 				anim = "walk"
-				frame = int(walk_phase / TAU * 4.0)
+				frame = int(walk_phase / TAU * Sprites.Defs.frame_count(def.sheet, "walk"))
 	var tint := Color(5.0, 5.0, 5.0) if flash > 0.0 else Color.WHITE
 	if chill_timer > 0.0 and flash <= 0.0:
 		tint = Color(0.6, 0.85, 1.4)

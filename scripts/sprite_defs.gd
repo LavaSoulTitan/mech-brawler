@@ -10,11 +10,11 @@ extends RefCounted
 ## To replace a sheet with real art later, keep the same frame size, order and
 ## feet position, and just swap the PNG.
 
-const MECH_ANIMS := [["idle", 4], ["walk", 6], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 6],
+const MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 8],
 	["shoot_idle", 4], ["shoot_jump", 2]]
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
-const BOSS_ANIMS := [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
+const BOSS_ANIMS := [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
 const SHEETS := {
 	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
@@ -43,18 +43,18 @@ const SHEETS := {
 	"boss_idol": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	# enemy robots
 	"scrapper": {"w": 112, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
 	"gunner": {"w": 120, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	"bruiser": {"w": 140, "h": 112, "ox": 56,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
 	# robots met beyond the city
 	"hopper": {"w": 112, "h": 96, "ox": 44,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
 	"sniper": {"w": 132, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	"mortar": {"w": 132, "h": 112, "ox": 52,
-		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},
