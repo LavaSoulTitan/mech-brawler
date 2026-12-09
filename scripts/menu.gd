@@ -403,7 +403,12 @@ func show_hangar() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	_back_row(left)
+	if Profile.data.players == 2:   # the MECH SHOP of the Team Hangar: back goes there
+		var b := Ui.button("< BACK", show_team_hangar, 22, 160.0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(b)
+	else:
+		_back_row(left)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 8)
@@ -563,7 +568,7 @@ func show_team_hangar() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(Ui.button("MECH SHOP", func(): _leave_team(); show_hangar(), 20, 180.0))
+	top.add_child(Ui.button("MECH SHOP  (Y)", _open_shop, 20, 200.0))
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 16)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -571,6 +576,13 @@ func show_team_hangar() -> void:
 	for pid in 2:
 		halves.add_child(_team_side(pid))
 	v.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
+
+
+## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
+## opens it too: the controllers work the two halves here, so they can't reach the button.
+func _open_shop() -> void:
+	team_on = false
+	show_hangar()
 
 
 func _leave_team() -> void:
@@ -581,10 +593,10 @@ func _leave_team() -> void:
 func _team_help() -> String:
 	var n := Input.get_connected_joypads().size()
 	if n >= 2:
-		return "Each controller works its own side: up/down picks a line, left/right changes it, B = back."
+		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = MECH SHOP,  B = back."
 	if n == 1:
-		return "P1: mouse, touch or keyboard (WASD).  P2: the controller (up/down picks a line, left/right changes it)."
-	return "Tap the < > arrows to change.  Keyboard: WASD for player 1.  Plug in a controller for player 2."
+		return "P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller (up/down, left/right, Y = shop)."
+	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = MECH SHOP.  Plug in a controller for player 2."
 
 
 func _team_mech(pid: int) -> String:
@@ -686,6 +698,7 @@ func _input(event: InputEvent) -> void:
 	var pid := -1
 	var dir := Vector2i.ZERO
 	var back := false
+	var shop := false
 	if event is InputEventJoypadButton and event.pressed:
 		pid = _team_side_of(event.device)
 		match event.button_index:
@@ -694,6 +707,7 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A: dir = Vector2i(1, 0)
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
+			JOY_BUTTON_Y: shop = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		pid = _team_side_of(event.device)
 		# one step per push of the stick: act when it crosses 0.6, re-arm below 0.3
@@ -712,11 +726,15 @@ func _input(event: InputEvent) -> void:
 			KEY_A, KEY_LEFT: dir = Vector2i(-1, 0)
 			KEY_D, KEY_RIGHT, KEY_ENTER, KEY_SPACE: dir = Vector2i(1, 0)
 			KEY_ESCAPE, KEY_BACKSPACE: back = true
+			KEY_M: shop = true
 	else:
 		return
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop:
 		get_viewport().set_input_as_handled()   # the controller works this screen, not the menu highlight
-	if back:
+	if shop:
+		Audio.play("click")
+		_open_shop.call_deferred()
+	elif back:
 		_leave_team()
 	elif pid >= 0 and dir.y != 0:
 		team_row[pid] = wrapi(team_row[pid] + dir.y, 0, TEAM_ROWS.size())
