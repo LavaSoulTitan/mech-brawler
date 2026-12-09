@@ -35,6 +35,12 @@ const SHEETS := {
 	"boss_wrecker2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_overlord": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_mower": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_harvester": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_stinger": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_warden": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_ape": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_idol": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	# enemy robots
 	"scrapper": {"w": 112, "h": 84, "ox": 44,
 		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
@@ -42,6 +48,13 @@ const SHEETS := {
 		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	"bruiser": {"w": 140, "h": 112, "ox": 56,
 		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+	# robots met beyond the city
+	"hopper": {"w": 112, "h": 96, "ox": 44,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+	"sniper": {"w": 132, "h": 84, "ox": 44,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+	"mortar": {"w": 132, "h": 112, "ox": 52,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},

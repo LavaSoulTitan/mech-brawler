@@ -9,13 +9,17 @@ extends Node2D
 ##   charge   - lines up with your lane, flashes, then rams across the screen (change lane!)
 ##   missiles - fires bolts into three lanes (jump over them, or find the gap)
 ##   slam     - leaps and lands with a quake that hits everyone on the ground (jump!)
-##   summon   - calls in two Scrappers (only when hurt)
+##   summon   - calls in two robots (only when hurt; the stage picks which kind)
+##   rain     - lobs bombs high into the air; red rings show where they land (walk out!)
+##   burrow   - dives into the ground, a mound chases you, then it bursts up under
+##              you (keep moving; a shaking mound is about to erupt)
 
 signal died(enemy)
 
 const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
+const Shell = preload("res://scripts/shell.gd")
 
 const BOSSES := {
 	"wrecker": {"name": "WRECKER-01", "sheet": "boss_wrecker", "hp": 60, "speed": 110.0, "damage": 16,
@@ -30,6 +34,19 @@ const BOSSES := {
 		"attacks": ["missiles", "charge", "slam", "punch", "summon", "missiles"]},
 	"overlord": {"name": "THE OVERLORD", "sheet": "boss_overlord", "hp": 150, "speed": 140.0, "damage": 20,
 		"attacks": ["charge", "missiles", "slam", "punch", "summon", "charge", "slam"]},
+	# ---- beyond the city (stages 7-12)
+	"mower": {"name": "LAWN TYRANT", "sheet": "boss_mower", "hp": 160, "speed": 135.0, "damage": 20,
+		"attacks": ["charge", "punch", "rain", "charge", "summon", "punch"]},
+	"harvester": {"name": "THRESHER", "sheet": "boss_harvester", "hp": 170, "speed": 120.0, "damage": 21,
+		"attacks": ["charge", "slam", "rain", "punch", "summon", "charge"]},
+	"stinger": {"name": "SAND STINGER", "sheet": "boss_stinger", "hp": 180, "speed": 145.0, "damage": 21,
+		"attacks": ["burrow", "missiles", "punch", "burrow", "summon", "rain"]},
+	"warden": {"name": "DUNE WARDEN", "sheet": "boss_warden", "hp": 195, "speed": 130.0, "damage": 22,
+		"attacks": ["rain", "burrow", "charge", "missiles", "slam", "summon"]},
+	"ape": {"name": "IRON APE", "sheet": "boss_ape", "hp": 210, "speed": 150.0, "damage": 22,
+		"attacks": ["slam", "charge", "punch", "rain", "slam", "summon"]},
+	"idol": {"name": "THE STONE IDOL", "sheet": "boss_idol", "hp": 240, "speed": 135.0, "damage": 23,
+		"attacks": ["rain", "burrow", "charge", "missiles", "slam", "summon", "rain", "punch"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }
@@ -62,6 +79,8 @@ var charge_hit := false
 var slam_target := 0.0
 var volleys := 0
 var death_booms := 0
+var burrowed := false          # underground (burrow attack): can't be hit, only a mound shows
+var mound_shake := false
 
 var arena_min := 40.0
 var arena_max := Cfg.STAGE_WIDTH - 40.0
@@ -191,12 +210,18 @@ func _move_for_attack(delta: float, target) -> void:
 				facing = signf(target.position.x - position.x)
 				volleys = 2 if angry else 1
 				_set_state(State.WINDUP)
+		"rain":
+			var edge := arena_max - 90.0 if position.x > (arena_min + arena_max) * 0.5 else arena_min + 90.0
+			if _walk_to(Vector2(edge, position.y), delta) or state_time > 1.5:
+				facing = signf(target.position.x - position.x)
+				_set_state(State.WINDUP)
 		_:
 			_set_state(State.WINDUP)
 
 
 func _windup(_delta: float, target) -> void:
-	var wait: float = {"punch": 0.55, "charge": 0.8, "missiles": 0.6, "slam": 0.5, "summon": 0.6}[attack]
+	var wait: float = {"punch": 0.55, "charge": 0.8, "missiles": 0.6, "slam": 0.5, "summon": 0.6,
+		"rain": 0.7, "burrow": 0.5}[attack]
 	if angry:
 		wait *= 0.8
 	if attack == "charge" and int(state_time * 10.0) % 3 == 0:
@@ -214,7 +239,10 @@ func _windup(_delta: float, target) -> void:
 				summons += 1
 			"missiles":
 				_fire_missiles(target)
+			"rain":
+				_fire_rain()
 		charge_hit = false
+		mound_shake = false
 		_set_state(State.ACT)
 
 
@@ -265,8 +293,83 @@ func _act(delta: float, target) -> void:
 				vert_speed = 0.0
 				_quake()
 				_set_state(State.RECOVER)
+		"rain":
+			if state_time >= 0.8:
+				_set_state(State.RECOVER)
+		"burrow":
+			_burrow(delta, target)
 		_:
 			_set_state(State.RECOVER)
+
+
+## Rain: bombs lobbed high, one onto every mech and more scattered around the arena.
+## Each lands on a red target ring, so there is time to walk out of the way.
+func _fire_rain() -> void:
+	var spots: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.can_be_targeted():
+			spots.append(p.position)
+	for i in (5 if angry else 3):
+		spots.append(Vector2(randf_range(arena_min + 40.0, arena_max - 40.0), randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0)))
+	var i := 0
+	for spot in spots:
+		var s = Shell.new()
+		s.position = spot
+		s.fall_time = 1.1 + i * 0.12
+		s.player_damage = _dmg() - 6
+		s.enemy_damage = 0
+		s.radius = 85.0
+		get_parent().add_child(s)
+		i += 1
+	Audio.play("grenade_fire", 0.6)
+	var game = _game()
+	if game != null:
+		game.shake(5.0)
+
+
+## Burrow: sink (0.4 s), chase the mech as a mound underground (up to 1.8 s), shake
+## as a warning (0.6 s), then burst up and throw anything on top of it.
+func _burrow(delta: float, target) -> void:
+	if not burrowed and state_time < 0.4:
+		return
+	if not burrowed:
+		burrowed = true
+		Audio.play("quake", 1.4)
+		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("c8a060"), 8)
+		Cfg.sparks(get_parent(), position, 10.0, -1.0, Color("c8a060"), 8)
+		state_time = 0.0
+		return
+	if not mound_shake:
+		moving = true
+		if target != null:
+			var goal: Vector2 = target.position
+			position.x = move_toward(position.x, clampf(goal.x, arena_min, arena_max), 300.0 * (1.2 if angry else 1.0) * delta)
+			position.y = move_toward(position.y, clampf(goal.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM), 220.0 * delta)
+		if Engine.get_physics_frames() % 8 == 0:
+			Cfg.sparks(get_parent(), position, 4.0, randf_range(-1.0, 1.0), Color("a8804a"), 2)
+		if state_time >= 1.8 or (target != null and position.distance_to(target.position) < 16.0):
+			mound_shake = true
+			state_time = 0.0
+		return
+	if state_time < (0.45 if angry else 0.6):
+		return
+	# erupt!
+	burrowed = false
+	mound_shake = false
+	height = 1.0
+	vert_speed = 900.0
+	Audio.play("quake")
+	var game = _game()
+	if game != null:
+		game.shake(16.0)
+	for p in get_tree().get_nodes_in_group("players"):
+		if absf(p.position.x - position.x) < 110.0 and absf(p.position.y - position.y) < 50.0 and p.height < 60.0:
+			if p.take_hit(_dmg(), signf(p.position.x - position.x + 0.01)):
+				p.launch(700.0)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - position.x) < 120.0 and absf(c.position.y - position.y) < 60.0:
+			c.hit(signf(c.position.x - position.x + 0.01), 2)
+	_set_state(State.RECOVER)
 
 
 func _fire_missiles(target) -> void:
@@ -306,7 +409,7 @@ func _quake() -> void:
 # ---------------------------------------------------------------- getting hit
 
 func can_be_hit() -> bool:
-	return state != State.DEAD and state != State.INTRO
+	return state != State.DEAD and state != State.INTRO and not burrowed
 
 
 func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bool:
@@ -368,6 +471,20 @@ func _dying(_delta: float) -> void:
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
+	if burrowed:
+		# just a mound of earth moving under the ground (shaking = about to burst up)
+		var jig := randf_range(-4.0, 4.0) if mound_shake else 0.0
+		var dirt := Color("8a6a3a")
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(jig, 0.0), 80.0, 20.0, 20), Color(0.0, 0.0, 0.0, 0.3))
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(jig, -10.0), 64.0, 22.0, 20), dirt)
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(jig - 12.0, -18.0), 30.0, 10.0, 14), dirt.lightened(0.2))
+		for i in 5:
+			draw_rect(Rect2(jig - 40.0 + i * 18.0, -14.0 - (i % 2) * 8.0, 6.0, 5.0), dirt.darkened(0.3))
+		if mound_shake:
+			var ring := Cfg.ellipse_points(Vector2.ZERO, 110.0, 30.0, 24)
+			ring.append(ring[0])
+			draw_polyline(ring, Color(1.0, 0.3, 0.2, 0.5 + 0.4 * float(int(state_time * 12.0) % 2)), 3.0)
+		return
 	var shadow_scale := clampf(1.0 - height / 600.0, 0.4, 1.0)
 	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 90.0 * shadow_scale, 22.0 * shadow_scale), Color(0.0, 0.0, 0.0, 0.4))
 	var shake_x := randf_range(-4.0, 4.0) if state == State.DEAD else 0.0
@@ -384,10 +501,10 @@ func _draw() -> void:
 				"charge":
 					anim = "charge"
 					frame = 0
-				"slam":
+				"slam", "burrow":
 					anim = "slam"
 					frame = 0
-				"missiles":
+				"missiles", "rain":
 					anim = "fire"
 					frame = 0
 				_:
@@ -398,10 +515,10 @@ func _draw() -> void:
 				"charge":
 					anim = "charge"
 					frame = int(walk_phase * 2.0)
-				"slam":
+				"slam", "burrow":
 					anim = "slam"
 					frame = 1
-				"missiles":
+				"missiles", "rain":
 					anim = "fire"
 					frame = 1 if state_time < 0.15 else 0
 				_:

@@ -1,0 +1,92 @@
+extends Node2D
+## Something falling out of the sky onto a spot on the ground:
+##   shell    - a Mortar robot's (or a boss's) lobbed bomb: a red target ring shows
+##              where it will land, so you have time to walk out of it
+##   coconut  - knocked out of a palm tree: bonks robots underneath (never mechs)
+## position = the spot on the ground it lands on (x along the street, y = lane).
+
+const Cfg = preload("res://scripts/config.gd")
+const Explosion = preload("res://scripts/explosion.gd")
+
+var kind := "shell"
+var fall_time := 1.1          # seconds until it lands
+var player_damage := 12       # 0 = harmless to mechs
+var enemy_damage := 2
+var radius := 80.0            # how far along the street it reaches
+var age := 0.0
+var drop_from := 520.0        # height it falls from (it lands at fall_time)
+
+const DEPTH := 40.0           # how far across lanes it reaches (a little, like an explosion)
+
+
+func _ready() -> void:
+	z_index = 2
+
+
+func _process(delta: float) -> void:
+	age += delta
+	if age >= fall_time:
+		_land()
+		queue_free()
+		return
+	queue_redraw()
+
+
+func _land() -> void:
+	var game = get_tree().get_first_node_in_group("game")
+	if kind == "shell":
+		var fx = Explosion.new()
+		fx.radius = radius
+		fx.position = position
+		get_parent().add_child(fx)
+		Audio.play("explosion", 1.3, -4.0)
+		if game != null:
+			game.shake(7.0)
+	else:
+		Audio.play("wood_hit", 1.4)
+		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("8a5a2a"), 4)
+	if player_damage > 0:
+		for p in get_tree().get_nodes_in_group("players"):
+			if _inside(p.position) and p.height < 70.0:
+				p.take_hit(player_damage, _away(p.position))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if _inside(e.position) and e.can_be_hit():
+			e.take_hit(enemy_damage, _away(e.position), true)
+	if kind == "shell":
+		for c in get_tree().get_nodes_in_group("breakable"):
+			if _inside(c.position):
+				c.hit.call_deferred(_away(c.position), 1)
+
+
+func _inside(p: Vector2) -> bool:
+	return absf(p.x - position.x) < radius and absf(p.y - position.y) < DEPTH
+
+
+func _away(p: Vector2) -> float:
+	return 1.0 if p.x >= position.x else -1.0
+
+
+func _draw() -> void:
+	var t := clampf(age / fall_time, 0.0, 1.0)
+	# the target on the ground: grows and blinks faster as it gets close
+	if kind == "shell":
+		var blink := int(age * (6.0 + t * 14.0)) % 2 == 0
+		var ring := Cfg.ellipse_points(Vector2.ZERO, radius, radius * 0.26, 24)
+		draw_colored_polygon(ring, Color(1.0, 0.2, 0.15, 0.16 + t * 0.2))
+		ring.append(ring[0])
+		draw_polyline(ring, Color(1.0, 0.3, 0.2, 0.9 if blink else 0.45), 3.0)
+		draw_line(Vector2(-14.0, 0.0), Vector2(14.0, 0.0), Color(1.0, 0.3, 0.2, 0.8), 2.0)
+	else:
+		draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 12.0 + t * 10.0, 4.0 + t * 3.0, 12), Color(0.0, 0.0, 0.0, 0.3))
+	# the thing itself, falling
+	var h := drop_from * (1.0 - t * t)
+	var p := Vector2(0.0, -h)
+	if kind == "shell":
+		draw_circle(p, 11.0, Color("2c2f36"))
+		draw_circle(p + Vector2(-3.0, -3.0), 4.0, Color("6e7682"))
+		draw_rect(Rect2(p.x - 6.0, p.y - 20.0, 12.0, 8.0), Color("d6362f"))
+		if int(age * 12.0) % 2 == 0:
+			draw_circle(p + Vector2(0.0, 12.0), 4.0, Color("ffcf3a"))
+	else:
+		draw_circle(p, 10.0, Color("5a3a1a"))
+		draw_circle(p + Vector2(-3.0, -3.0), 4.0, Color("8a5a2a"))

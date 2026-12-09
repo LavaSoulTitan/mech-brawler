@@ -38,7 +38,7 @@ const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
 ## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
-const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12}
+const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9}
 const CLEAR_XP := 50
 const BOSS_XP := 60
 const CLEAR_GOLD := 50
@@ -392,6 +392,7 @@ func _make_layer(parent: Node, kind: String) -> Node2D:
 	layer.kind = kind
 	layer.theme = stage_def.theme
 	layer.stage_name = stage_def.name
+	layer.biome = Stages.biome(stage_index)
 	var rect: Rect2 = LAYER_RECTS[kind]
 	var bake := SubViewport.new()
 	bake.disable_3d = true
@@ -827,10 +828,10 @@ func _start_boss() -> void:
 	shake(10.0)
 
 
-## The boss calls in two Scrappers to help.
+## The boss calls in two robots to help (Scrappers, or the stage's "summon" kind).
 func boss_summon() -> void:
 	for i in 2:
-		_spawn_enemy("grunt")
+		_spawn_enemy(stage_def.get("summon", "grunt"))
 	hud.show_banner("BACKUP ARRIVING!", 1.2)
 	Audio.play("summon")
 

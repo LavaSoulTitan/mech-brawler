@@ -919,6 +919,8 @@ func _floor_under(p: Vector2, h: float) -> float:
 
 ## Landing hard on a prop stomps it: 1 damage, 2 from a really big fall.
 func _stomp(fall_speed: float) -> void:
+	if floor_prop != null and floor_prop.has_method("bounce_on") and floor_prop.bounce_on(self):
+		return   # trampolines and giant mushrooms throw the mech back up instead
 	if floor_prop == null or fall_speed < STOMP_SPEED:
 		return
 	floor_prop.hit(facing, 2 if fall_speed > 900.0 else 1)
