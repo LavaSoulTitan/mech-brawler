@@ -34,6 +34,30 @@ const KINDS := {
 	"frost": {"speed": 600.0, "accel": -850.0, "damage": 1, "life": 0.38, "pierce": true, "chill": true},
 	"acid": {"speed": 560.0, "accel": -300.0, "damage": 1, "life": 0.6},
 	"inferno": {"speed": 700.0, "accel": -800.0, "damage": 2, "life": 0.45, "pierce": true},
+	# melee: the slash wave thrown by the Arc Saber's last hit
+	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
+}
+
+## What a hit looks and feels like, for each kind of shot:
+## [spark colour, impact size (0 none, 1 small, 2 big), screen shake, freeze-frame (s),
+##  knock-back (x normal), extra hit sound ("" = none)]
+const IMPACT := {
+	"bolt": ["8af0ff", 1, 1.0, 0.0, 1.0, ""],
+	"spread": ["b8ff7a", 1, 1.2, 0.0, 1.0, ""],
+	"plasma": ["d89bff", 2, 5.0, 0.03, 1.8, "sizzle"],
+	"zap": ["b8f4ff", 1, 2.0, 0.0, 1.0, "sizzle"],
+	"laser": ["ff6a8a", 1, 2.0, 0.0, 0.8, "sizzle"],
+	"sonic": ["ffe066", 1, 3.0, 0.0, 2.2, ""],
+	"bullet": ["ffd34a", 1, 1.2, 0.0, 0.8, ""],
+	"shell": ["ffb347", 1, 2.5, 0.0, 1.8, ""],
+	"saw": ["fff2a8", 1, 2.5, 0.0, 1.2, "metal_hit"],
+	"rail": ["cfe8ff", 2, 10.0, 0.07, 3.0, "hit_big"],
+	"homing": ["ffd34a", 1, 2.5, 0.0, 1.3, ""],
+	"flame": ["ff7a2a", 0, 0.6, 0.0, 0.3, ""],
+	"frost": ["c8e8ff", 0, 0.6, 0.0, 0.3, ""],
+	"acid": ["9dff5a", 1, 1.2, 0.0, 0.6, "sizzle"],
+	"inferno": ["ffae3a", 0, 1.2, 0.0, 0.4, ""],
+	"slash": ["ff4a8a", 2, 5.0, 0.03, 1.8, "saber_hit"],
 }
 
 var active := false
@@ -168,13 +192,13 @@ func _hit_enemy(e) -> void:
 	if k.get("boom", false):
 		_boom()
 		return
-	e.take_shot(k.damage, dir)
+	var fx: Array = IMPACT.get(kind, IMPACT.bolt)
+	e.take_shot(k.damage, dir, fx[4])
 	if k.get("chill", false) and e.has_method("chill"):
 		e.chill(2.0)
-	if kind == "rail":
-		var game = get_tree().get_first_node_in_group("game")
-		if game != null:
-			game.shake(6.0)
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
 	if k.get("pierce", false):
 		hit_ids.append(e)
 	else:
@@ -260,6 +284,22 @@ func _draw() -> void:
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
+		"slash":
+			# a glowing crescent that fades as it slows down
+			var a := 1.0 - t * 0.7
+			var pts := PackedVector2Array()
+			for i in 9:
+				var ang := -1.1 + 2.2 * i / 8.0
+				pts.append(c + Vector2(cos(ang) * 46.0 * dir, sin(ang) * 58.0))
+			for i in 9:
+				var ang := 1.1 - 2.2 * i / 8.0
+				pts.append(c + Vector2(cos(ang) * 30.0 * dir - dir * 4.0, sin(ang) * 44.0))
+			draw_colored_polygon(pts, Color(1.0, 0.29, 0.54, 0.55 * a))
+			var core := PackedVector2Array()
+			for i in 9:
+				var ang := -1.0 + 2.0 * i / 8.0
+				core.append(c + Vector2(cos(ang) * 42.0 * dir, sin(ang) * 52.0))
+			draw_polyline(core, Color(1.0, 0.9, 0.95, a), 5.0)
 		"acid":
 			draw_circle(c, 9.0, Color("4fbf1a"))
 			draw_circle(c + Vector2(-2.0, -3.0), 4.0, Color("c8ff8a"))

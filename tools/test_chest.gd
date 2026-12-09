@@ -65,12 +65,12 @@ func _process(_delta: float) -> bool:
 		if o.stage != "done":
 			problems.append("tap did not skip the charge (%s)" % o.stage)
 		last_gun = o.weapon
-		var eq := _buttons_starting("EQUIP AS PRIMARY")
+		var eq := _buttons_starting("EQUIP")   # "EQUIP AS PRIMARY" for a gun, "EQUIP" for a melee weapon
 		eq[0].pressed.emit()
 	elif frames == 295:
 		print("primary now: ", profile.data.primary, "  boxes left: ", profile.data.loot_boxes)
-		if profile.data.primary != last_gun:
-			problems.append("equip did not set primary")
+		if profile.data.primary != last_gun and profile.data.melee != last_gun:
+			problems.append("equip did not set primary / melee")
 		if menu.popup != null:
 			problems.append("show not closed after EQUIP")
 		print("menu music ducked: ", root.get_node("Audio")._ducked)

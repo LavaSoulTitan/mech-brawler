@@ -164,6 +164,19 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    --quit-after 2000 -s tools/test_chest.gd`.
 7b. DONE (user asked 2026-12-08): 18 collection guns (energy/projectile/particle) in
    weapons.gd, primary + secondary chosen in the Armoury, SWAP button, per-gun heat.
+7c. DONE (user asked 2026-12-09): every gun feels different and heavy, plus collectable melee
+   weapons. Weapons.FEEL (per gun): barrel kick, screen shake, one of 14 muzzle flash styles,
+   shell casings, smoke (puff.gd), freeze-frame, an extra sound layer; player._fire_feel and
+   player._draw_flash. player_shot.IMPACT (per shot kind): spark colour, impact star size,
+   shake, freeze, knock-back (take_shot's push), hit sound; main.shot_impact draws it.
+   Weapons.MELEE: 7 original melee weapons (Shock Baton, Torque Wrench, Arc Saber, Buzz Cleaver,
+   Pile Lance, Wrecking Ball, Quake Hammer) from loot boxes (rolled together with guns), saved
+   in Profile.data.melee_owned, one equipped in data.melee ("" = fists) on the Armoury's MELEE
+   tab. They change the ATTACK combo's reach/damage/speed, swing with a trail
+   (player._draw_melee_weapon) and have finishers on the 3rd hit (slash wave, piston blast,
+   ground quake, chain zap, spin). A street pipe takes over until it breaks. In co-op player 2
+   has their own (data.p2_melee, the MELEE line of the Team Hangar). Check with `godot --headless --path .
+   --fixed-fps 60 --quit-after 5000 -s tools/test_weapons.gd`.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;

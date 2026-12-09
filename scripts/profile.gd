@@ -47,12 +47,14 @@ func defaults() -> Dictionary:
 		"xp": 0, "level": 1,
 		"owned": ["rustback"], "selected": "rustback",
 		"weapons": ["blaster"], "primary": "blaster", "secondary": "",
+		"melee_owned": [], "melee": "",   # collectable melee weapons (weapons.gd MELEE); "" = fists
 		"loot_boxes": 0,
 		"stages_unlocked": 1, "stages_cleared": [],
 		"used_codes": [],
 		"daily_last": -1, "daily_streak": 0,
 		# co-op: 1 or 2 players, and player 2's mech and guns ("" = same as player 1's)
 		"players": 1, "p2_selected": "", "p2_primary": "", "p2_secondary": "",
+		"p2_melee": "",   # player 2's melee weapon ("" = fists)
 	}
 
 
@@ -250,6 +252,21 @@ func guns_for(pid: int) -> Array:
 	return [pri, sec]
 
 
+## A player's melee weapon ("" = fists). Each player picks their own.
+func melee_for(pid: int) -> String:
+	var id: String = data.melee if pid == 0 else data.get("p2_melee", "")
+	return id if id in data.melee_owned else ""
+
+
+## Equip a melee weapon for either player ("" = fists).
+func equip_melee_for(pid: int, id: String) -> void:
+	if pid == 0:
+		equip("melee", id)
+	elif id == "" or id in data.melee_owned:
+		data.p2_melee = id
+		save_game()
+
+
 ## Like equip(), for either player. slot: "primary" or "secondary"; id "" = no secondary.
 func equip_for(pid: int, slot: String, id: String) -> void:
 	if pid == 0:
@@ -301,20 +318,27 @@ func open_loot_box() -> Dictionary:
 		return {}
 	data.loot_boxes -= 1
 	var id := Weapons.roll_loot()
-	var result := {"weapon": id, "new": true, "iron": 0}
-	if id in data.weapons:
+	var melee := Weapons.is_melee(id)
+	var owned: Array = data.melee_owned if melee else data.weapons   # melee weapons have their own list
+	var result := {"weapon": id, "new": true, "iron": 0, "melee": melee}
+	if id in owned:
 		result.new = false
-		result.iron = Weapons.DUPLICATE_IRON[Weapons.GUNS[id].rarity]
+		result.iron = Weapons.DUPLICATE_IRON[Weapons.item(id).rarity]
 		data.iron += result.iron
 	else:
-		data.weapons.append(id)
+		owned.append(id)
 	save_game()
 	return result
 
 
 ## Put a collection weapon in the primary or secondary slot (the other slot is
-## cleared if it held the same gun).
+## cleared if it held the same gun), or a melee weapon in the "melee" slot ("" = fists).
 func equip(slot: String, id: String) -> void:
+	if slot == "melee":
+		if id == "" or id in data.melee_owned:
+			data.melee = id
+			save_game()
+		return
 	if not (id in data.weapons) and id != "":
 		return
 	var other := "secondary" if slot == "primary" else "primary"

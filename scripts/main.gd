@@ -469,7 +469,7 @@ func _add_player(pid: int, where: Vector2):
 	var guns: Array = Profile.guns_for(pid)
 	var primary: String = guns[0] if Weapons.GUNS.has(guns[0]) and guns[0] in d.weapons else "blaster"
 	var secondary: String = guns[1] if Weapons.GUNS.has(guns[1]) and guns[1] in d.weapons else ""
-	p.setup(mech_id, primary, secondary)
+	p.setup(mech_id, primary, secondary, Profile.melee_for(pid))
 	p.pid = pid
 	p.act = "" if pid == 0 else P2
 	if coop:
@@ -630,6 +630,28 @@ func impact(ground_pos: Vector2, lift: float, big: bool) -> void:
 	shake(9.0 if big else 4.0)
 	Audio.play("hit_big" if big else "hit")
 	hit_stop(0.09 if big else 0.045)
+
+
+## A mech's shot hit a robot. Each kind of shot has its own colour and weight
+## (player_shot.gd IMPACT): size 0 = sparks only (fire sprays), 1 = small star,
+## 2 = big star with a shock ring. The number of stars at once is capped for the tablet.
+func shot_impact(ground_pos: Vector2, lift: float, dir: float, color: Color, size: int,
+		shake_amount: float, stop: float, sound: String) -> void:
+	Cfg.sparks(world, ground_pos, lift, dir, color, 3 if size < 2 else 6)
+	if size > 0 and get_tree().get_node_count_in_group("impacts") < 10:
+		var fx = Impact.new()
+		fx.position = ground_pos + Vector2(0.0, 2.0)
+		fx.lift = lift
+		fx.big = size >= 2
+		fx.ring = size >= 2
+		fx.color = color.lightened(0.2)
+		fx.grow = 0.7 if size == 1 else 1.0
+		world.add_child(fx)
+	shake(shake_amount)
+	if stop > 0.0:
+		hit_stop(stop)
+	if sound != "":
+		Audio.play(sound)
 
 
 # ---------------------------------------------------------------- items

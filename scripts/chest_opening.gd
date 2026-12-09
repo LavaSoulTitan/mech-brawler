@@ -88,7 +88,7 @@ func setup(result: Dictionary, icon: Control, left: int) -> void:
 	is_new = result.new
 	iron = result.iron
 	boxes_left = left
-	rarity = Weapons.GUNS[weapon].rarity
+	rarity = Weapons.item(weapon).rarity
 	color = Weapons.RARITY_COLOR.get(rarity, Color.WHITE)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -223,7 +223,7 @@ func _draw() -> void:
 
 ## Name, rarity and what happened, then the buttons.
 func _show_info() -> void:
-	var g: Dictionary = Weapons.GUNS[weapon]
+	var g: Dictionary = Weapons.item(weapon)
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_top = 70.0
@@ -233,7 +233,8 @@ func _show_info() -> void:
 	name_l.add_theme_constant_override("outline_size", 12)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(name_l)
-	var kind := Ui.label("%s  %s WEAPON" % [rarity.to_upper(), String(g.type).to_upper()], 26, color)
+	var kind_word := "MELEE" if Weapons.is_melee(weapon) else String(g.type).to_upper()
+	var kind := Ui.label("%s  %s WEAPON" % [rarity.to_upper(), kind_word], 26, color)
 	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(kind)
 	info = VBoxContainer.new()
@@ -252,6 +253,6 @@ func _show_info() -> void:
 	info.add_child(row)
 	if boxes_left > 0:
 		row.add_child(Ui.button("OPEN NEXT  (%d)" % boxes_left, func(): chosen.emit("next"), 26, 280.0))
-	row.add_child(Ui.button("EQUIP AS PRIMARY", func(): chosen.emit("equip"), 26, 280.0))
+	row.add_child(Ui.button("EQUIP" if Weapons.is_melee(weapon) else "EQUIP AS PRIMARY", func(): chosen.emit("equip"), 26, 280.0))
 	row.add_child(Ui.button("OK", func(): chosen.emit("ok"), 26, 160.0))
 	set_meta("born", Time.get_ticks_msec())   # a mashed A button doesn't press these straight away

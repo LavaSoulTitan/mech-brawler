@@ -93,6 +93,91 @@ const SOUNDS := {
 	"swarm": "homing", "inferno": "inferno",
 }
 
+## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
+##   kick:   how far the barrel slams back (pixels), then slides forward again
+##   shake:  screen shake for every shot
+##   flash:  the muzzle flash picture (drawn in player.gd: ring, star, cone, flame, frost,
+##           beam, arc, backblast, rail, wave, fan, splat, spark, puff)
+##   size:   how big the flash is; time: how long it shows (s); col: its colour
+##   casing: empty shells thrown out of the side (count), shell: their colour
+##   smoke:  smoke puffs from the barrel; stop: freeze-frame on firing (only the biggest)
+##   extra:  a second sound layered on top (makes heavy guns sound heavier)
+const FEEL := {
+	"blaster": {"kick": 5.0, "shake": 0.6, "flash": "ring", "size": 0.9, "time": 0.06, "col": "8af0ff"},
+	"rapid": {"kick": 3.0, "shake": 0.5, "flash": "ring", "size": 0.7, "time": 0.04, "col": "7ab8ff"},
+	"twin": {"kick": 5.0, "shake": 0.8, "flash": "ring", "size": 0.8, "time": 0.06, "col": "8af0ff", "double": true},
+	"machine_gun": {"kick": 6.0, "shake": 1.4, "flash": "star", "size": 0.9, "time": 0.04, "col": "ffd34a",
+		"casing": 1, "shell": "d9b23a"},
+	"shotgun": {"kick": 18.0, "shake": 7.0, "flash": "cone", "size": 1.5, "time": 0.09, "col": "ffb347",
+		"casing": 1, "shell": "c0392b", "smoke": 3, "extra": "boom_tail"},
+	"flamethrower": {"kick": 1.5, "shake": 0.7, "flash": "flame", "size": 1.0, "time": 0.07, "col": "ff7a2a"},
+	"grenade": {"kick": 12.0, "shake": 3.5, "flash": "puff", "size": 1.2, "time": 0.12, "col": "e0d8c8",
+		"smoke": 2, "extra": "casing"},
+	"spread": {"kick": 9.0, "shake": 3.0, "flash": "fan", "size": 1.1, "time": 0.07, "col": "b8ff7a"},
+	"rocket": {"kick": 16.0, "shake": 5.0, "flash": "backblast", "size": 1.3, "time": 0.14, "col": "ffb347",
+		"smoke": 4},
+	"scatter": {"kick": 11.0, "shake": 4.0, "flash": "fan", "size": 1.4, "time": 0.08, "col": "b8ff7a"},
+	"plasma": {"kick": 14.0, "shake": 5.0, "flash": "ring", "size": 1.8, "time": 0.12, "col": "d89bff",
+		"extra": "boom_tail"},
+	"laser": {"kick": 6.0, "shake": 2.0, "flash": "beam", "size": 1.2, "time": 0.1, "col": "ff6a8a"},
+	"frost": {"kick": 1.5, "shake": 0.6, "flash": "frost", "size": 1.0, "time": 0.07, "col": "c8e8ff"},
+	"acid": {"kick": 7.0, "shake": 1.6, "flash": "splat", "size": 1.0, "time": 0.09, "col": "9dff5a"},
+	"saw": {"kick": 9.0, "shake": 3.0, "flash": "spark", "size": 1.2, "time": 0.09, "col": "fff2a8"},
+	"sonic": {"kick": 10.0, "shake": 4.5, "flash": "wave", "size": 1.4, "time": 0.14, "col": "ffe066"},
+	"rocket_pod": {"kick": 18.0, "shake": 6.0, "flash": "backblast", "size": 1.5, "time": 0.15, "col": "ffb347",
+		"smoke": 5, "extra": "boom_tail"},
+	"storm": {"kick": 5.0, "shake": 2.5, "flash": "arc", "size": 1.3, "time": 0.09, "col": "b8f4ff"},
+	"railgun": {"kick": 30.0, "shake": 14.0, "flash": "rail", "size": 1.8, "time": 0.16, "col": "cfe8ff",
+		"casing": 1, "shell": "7aa8d8", "smoke": 4, "stop": 0.05, "extra": "boom_tail"},
+	"swarm": {"kick": 10.0, "shake": 4.0, "flash": "backblast", "size": 1.0, "time": 0.12, "col": "ffd34a",
+		"smoke": 3},
+	"inferno": {"kick": 2.5, "shake": 1.8, "flash": "flame", "size": 1.6, "time": 0.08, "col": "ffae3a"},
+}
+
+## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
+## ever; one is equipped in the Armoury's MELEE slot and replaces the bare fists for the
+## ATTACK combo. All original designs.
+##   reach / damage: added to every punch of the combo. speed: >1 swings faster.
+##   look: how it is drawn (player.gd). glow: an energy weapon that leaves a bright trail.
+##   wide: the swing also hits the lanes next to you. knock_all: every hit knocks down.
+##   push: how much further robots are knocked back. multi: hits twice per swing.
+##   finish: what the 3rd hit of the combo does extra (slash wave, piston blast,
+##           ground quake, chain lightning, spin). shake / stop: extra hit feel.
+##   swing / hit: the swing and impact sounds.
+const MELEE := {
+	"shock_baton": {"name": "SHOCK BATON", "rarity": "Common", "look": "baton", "color": "5bb8ff",
+		"reach": 40.0, "damage": 1, "speed": 1.15, "finish": "chain", "shake": 1.0, "stop": 0.0,
+		"swing": "baton_swing", "hit": "baton_zap", "type": "energy",
+		"info": "Quick electric stick. The last hit zaps the robots nearby."},
+	"torque_wrench": {"name": "TORQUE WRENCH", "rarity": "Common", "look": "wrench", "color": "c0c4cc",
+		"reach": 45.0, "damage": 2, "speed": 0.85, "push": 1.6, "shake": 3.0, "stop": 0.02,
+		"swing": "heavy_swing", "hit": "wrench_clang", "type": "heavy",
+		"info": "A giant spanner. Slow, but every hit really clangs."},
+	"arc_saber": {"name": "ARC SABER", "rarity": "Rare", "look": "saber", "color": "ff4a8a", "glow": true,
+		"reach": 75.0, "damage": 2, "speed": 1.2, "finish": "slash", "shake": 1.5, "stop": 0.0,
+		"swing": "saber_swing", "hit": "saber_hit", "type": "energy",
+		"info": "A blade of pure energy. The last hit throws a slash wave."},
+	"buzz_cleaver": {"name": "BUZZ CLEAVER", "rarity": "Rare", "look": "cleaver", "color": "ffb030",
+		"reach": 60.0, "damage": 1, "speed": 1.0, "multi": true, "shake": 2.0, "stop": 0.0,
+		"swing": "saw_rev", "hit": "metal_hit", "type": "heavy",
+		"info": "A chainsaw sword. Every swing bites twice."},
+	"pile_lance": {"name": "PILE LANCE", "rarity": "Rare", "look": "lance", "color": "5be3ff",
+		"reach": 120.0, "damage": 2, "speed": 0.9, "push": 2.2, "finish": "piston", "shake": 3.0, "stop": 0.02,
+		"swing": "lance_thrust", "hit": "hit_big", "type": "heavy",
+		"info": "A long spear with a piston. The last hit fires it with a BANG."},
+	"wrecking_ball": {"name": "WRECKING BALL", "rarity": "Legendary", "look": "ball", "color": "6e7682",
+		"reach": 85.0, "damage": 4, "speed": 0.7, "wide": true, "knock_all": true, "push": 1.8,
+		"finish": "spin", "shake": 9.0, "stop": 0.05,
+		"swing": "chain_swing", "hit": "wreck_hit", "type": "heavy",
+		"info": "A huge iron ball on a chain. Smashes robots in three lanes at once."},
+	"quake_hammer": {"name": "QUAKE HAMMER", "rarity": "Legendary", "look": "hammer", "color": "ffd35a", "glow": true,
+		"reach": 55.0, "damage": 3, "speed": 0.8, "push": 1.4, "finish": "quake", "shake": 6.0, "stop": 0.04,
+		"swing": "heavy_swing", "hit": "hammer_slam", "type": "heavy",
+		"info": "A glowing war hammer. The last hit smashes the ground and knocks everyone over."},
+}
+const MELEE_LOOT := ["shock_baton", "torque_wrench", "arc_saber", "buzz_cleaver", "pile_lance",
+	"wrecking_ball", "quake_hammer"]
+
 ## Stronger guns sound bigger: louder and deeper, and legendary guns add a bass thump.
 ## rarity -> [extra volume dB, pitch]
 const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1.0, 0.98],
@@ -109,14 +194,15 @@ const RARITY_COLOR := {"Starter": Color("c0c4cc"), "Pickup": Color("ffe066"), "C
 	"Rare": Color("b07cff"), "Legendary": Color("ffb030")}
 
 
-## Pick a random loot-box weapon (rarer ones come up less often).
+## Pick a random loot-box weapon, gun or melee (rarer ones come up less often).
 static func roll_loot() -> String:
+	var pool: Array = LOOT + MELEE_LOOT
 	var total := 0.0
-	for id in LOOT:
-		total += RARITY_WEIGHT[GUNS[id].rarity]
+	for id in pool:
+		total += RARITY_WEIGHT[item(id).rarity]
 	var r := randf() * total
-	for id in LOOT:
-		r -= RARITY_WEIGHT[GUNS[id].rarity]
+	for id in pool:
+		r -= RARITY_WEIGHT[item(id).rarity]
 		if r <= 0.0:
 			return id
 	return LOOT[0]
@@ -125,3 +211,17 @@ static func roll_loot() -> String:
 ## Collection order for menus: the blaster, then loot guns.
 static func collection_order() -> Array:
 	return ["blaster"] + LOOT
+
+
+static func is_melee(id: String) -> bool:
+	return MELEE.has(id)
+
+
+## A gun's or a melee weapon's table row.
+static func item(id: String) -> Dictionary:
+	return MELEE[id] if MELEE.has(id) else GUNS[id]
+
+
+## How a gun fires (FEEL), with defaults for anything missing.
+static func feel(id: String) -> Dictionary:
+	return FEEL.get(id, FEEL.blaster)
