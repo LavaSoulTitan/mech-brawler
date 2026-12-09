@@ -39,7 +39,7 @@ func _input(event: InputEvent) -> void:
 		and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]
 	if not (pad_press or pad_tilt or event is InputEventJoypadMotion):
 		return
-	if pad_press or pad_tilt:
+	if pad_press or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		using_pad = true
 	var scope := _scope()
 	if scope == null or not (pad_press or pad_tilt):

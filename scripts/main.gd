@@ -102,6 +102,14 @@ func _process(delta: float) -> void:
 	# help line: the controller buttons once a controller is used (also on the tablet)
 	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
 	help_label.visible = Pad.using_pad or not OS.has_feature("mobile")
+	# PC: hold the right mouse button to aim at the pointer (the mech fires that way)
+	player.mouse_aim = Vector2.ZERO
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not get_tree().paused:
+		var feet: Vector2 = player.get_global_transform_with_canvas().origin * PIXEL_SCALE
+		var gun_at: Vector2 = feet - Vector2(0.0, 140.0 * player.size + player.height)
+		var v: Vector2 = get_viewport().get_mouse_position() - gun_at
+		if v.length() > 20.0:
+			player.mouse_aim = v.normalized()
 	# Screen shake: jiggle the camera, calming down quickly.
 	if shake_amount > 0.0:
 		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amount
@@ -150,8 +158,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Game controller (Xbox layout; Godot maps other gamepads to the same names).
-## Left stick or D-pad: move. A: jump. X: punch. RT or RB: fire (hold). B: special.
-## Y or LB: swap gun. START or VIEW (BACK): pause. Menus: see pad.gd.
+## Left stick or D-pad: move. Right stick: aim and fire. RT: fire straight ahead.
+## A: jump. X: punch. B: special. LB: primary gun, RB: secondary gun, Y: swap.
+## START or VIEW (BACK): pause. Menus: see pad.gd.
 const PAD_DEADZONE := 0.3
 const PAD_MAP := {
 	"move_left": [JOY_BUTTON_DPAD_LEFT, [JOY_AXIS_LEFT_X, -1.0]],
@@ -160,21 +169,33 @@ const PAD_MAP := {
 	"move_down": [JOY_BUTTON_DPAD_DOWN, [JOY_AXIS_LEFT_Y, 1.0]],
 	"jump": [JOY_BUTTON_A],
 	"attack": [JOY_BUTTON_X],
-	"fire": [[JOY_AXIS_TRIGGER_RIGHT, 1.0], JOY_BUTTON_RIGHT_SHOULDER],
+	"aim_left": [[JOY_AXIS_RIGHT_X, -1.0]],     # right stick aims (and fires)
+	"aim_right": [[JOY_AXIS_RIGHT_X, 1.0]],
+	"aim_up": [[JOY_AXIS_RIGHT_Y, -1.0]],
+	"aim_down": [[JOY_AXIS_RIGHT_Y, 1.0]],
+	"fire": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]],
+	"gun_1": [JOY_BUTTON_LEFT_SHOULDER],
+	"gun_2": [JOY_BUTTON_RIGHT_SHOULDER],
 	"special": [JOY_BUTTON_B],
-	"swap": [JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER],
+	"swap": [JOY_BUTTON_Y],
 	"pause": [JOY_BUTTON_START, JOY_BUTTON_BACK],
 }
-const KEY_HELP := "WASD: move  Space: jump  J: punch  L: fire (hold)  I: special  Q: swap gun  Esc: pause"
-const PAD_HELP := "Stick: move  A: jump  X: punch  RT: fire (hold)  B: special  Y: swap gun  START: pause"
+const KEY_HELP := "WASD: move  Arrows or right mouse: aim + fire  L: fire  Space: jump  J: punch  I: special  1/2 or Q: gun  Esc: pause"
+const PAD_HELP := "Left stick: move  Right stick: aim + fire  A: jump  X: punch  B: special  LB/RB: gun 1/2  START: pause"
 
 
 static func setup_input_actions() -> void:
 	var map := {
-		"move_left": [KEY_A, KEY_LEFT],
-		"move_right": [KEY_D, KEY_RIGHT],
-		"move_up": [KEY_W, KEY_UP],
-		"move_down": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A],
+		"move_right": [KEY_D],
+		"move_up": [KEY_W],
+		"move_down": [KEY_S],
+		"aim_left": [KEY_LEFT],     # arrow keys aim and fire (twin-stick on a keyboard)
+		"aim_right": [KEY_RIGHT],
+		"aim_up": [KEY_UP],
+		"aim_down": [KEY_DOWN],
+		"gun_1": [KEY_1],
+		"gun_2": [KEY_2],
 		"jump": [KEY_SPACE, KEY_K],
 		"attack": [KEY_J, KEY_X],
 		"fire": [KEY_L, KEY_C],
@@ -395,7 +416,8 @@ func _build_ui() -> void:
 # ---------------------------------------------------------------- bullets
 
 ## Called by the mech when it fires. Re-uses a sleeping shot from the pool.
-func fire_player_shot(ground_pos: Vector2, dir: float, kind: String, lift: float, drift: float) -> void:
+## dir: 1 / -1, or an aim vector (x along the street, y up) for a shot aimed up or down.
+func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float) -> void:
 	for s in shots:
 		if not s.active:
 			s.fire(ground_pos, dir, kind, lift, drift)

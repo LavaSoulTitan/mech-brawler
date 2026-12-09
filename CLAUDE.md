@@ -39,9 +39,12 @@ are in the same lane, within a small tolerance. Sprites lower on screen draw in 
 **Controls (touch, landscape):** left thumb floating joystick (8 directions); right thumb
 buttons: attack (3-hit combo), fire weapon, jump, special ability (cooldown ring), optional
 weapon swap. Large tap targets. Keyboard (WASD/arrows, Space, J) for PC testing.
-Game controller (Xbox layout, Bluetooth or USB, PC and tablet; added 2026-12-09): stick/D-pad
-move, A jump, X punch, RT/RB fire, B special, Y/LB swap, START pause (main.PAD_MAP).
+Game controller (Xbox layout, Bluetooth or USB, PC and tablet; added 2026-12-09): left stick/D-pad
+move, RIGHT STICK aims and fires (8 directions incl. straight up), RT fires straight ahead,
+A jump, X punch, B special, LB/RB primary/secondary gun, Y swap, START pause (main.PAD_MAP).
 Menus: D-pad/stick moves a yellow highlight, A presses, B goes back.
+Touch: FIRE is also the right-hand aim stick (drag from its middle). PC keyboard: WASD move,
+arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2 pick the gun.
 
 **Economy:**
 - Gold: main currency, buys mechs.
@@ -212,10 +215,13 @@ prices/levels in mechs.gd.
 - player_shot.gd: pooled player shot (main.fire_player_shot), KINDS bolt/spread/rocket;
   `drift` moves a spread pellet across lanes; hits enemies (lane rule) and breakables.
   Player guns: GUNS table, heat, gun_ammo, give_weapon(), pipe_hits in player.gd.
-  Attack mode: player.stance is "gun" (gun raised, drawn with the "shoot_*" poses: shoot_idle,
-  shoot_walk, shoot_jump) or "melee". Firing, swapping or picking up a gun sets "gun"; punching or
-  picking up a pipe sets "melee". GUN_MOUNTS in player.gd: "hand" (used now) or "shoulder"
-  (planned: gun on a shoulder mount, arms always free; set player.gun_mount to try it).
+  Guns are on a SHOULDER MOUNT (player.gun_mount = "shoulder", GUN_MOUNTS pivot/barrel) and turn
+  to the aim, so the arms stay free for punches. Twin-stick aiming (user, 2026-12-09): aim_dir is
+  in the side view (x along the street, y UP), snapped to 8 directions; aimed shots climb/fall
+  (player_shot.aim, lift) but STAY IN THEIR LANE (lane rule). A shot only hits a robot below its
+  head (player_shot._top_of, or a robot's hit_top() for future flying robots); props catch level
+  shots up to LEVEL_SHOT_TOP. Punches and specials face the way you walk (player._face_travel).
+  The older "hand" mount (gun in the forearm, "shoot_*" poses, player.stance) is still there.
 - hud.gd: player health and energy bars, gold/iron/titanium counters, weapon/ammo/heat panel,
   banner messages.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).
