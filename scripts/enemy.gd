@@ -69,6 +69,8 @@ var max_hp := 1
 var hp_mult := 1.0           # set by main.gd: robots get tougher on later stages
 var dmg_mult := 1.0
 var chill_timer := 0.0       # frozen by a frost gun: moves at half speed
+var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health every BURN_TICK
+var burn_tick := 0.0
 
 var state := State.WALK
 var state_time := 0.0
@@ -102,6 +104,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	state_time += delta
 	flash = maxf(flash - delta, 0.0)
+	_burn(delta)
 	chill_timer = maxf(chill_timer - delta, 0.0)
 	cooldown -= delta * (0.5 if chill_timer > 0.0 else 1.0)
 
@@ -291,6 +294,23 @@ func chill(seconds: float) -> void:
 	chill_timer = maxf(chill_timer, seconds)
 
 
+## Set on fire (Inferno Beam lava): loses 1 health every BURN_TICK seconds and smokes.
+func burn(seconds: float) -> void:
+	burn_timer = maxf(burn_timer, seconds)
+
+
+func _burn(delta: float) -> void:
+	if burn_timer <= 0.0:
+		return
+	burn_timer -= delta
+	burn_tick -= delta
+	if Engine.get_physics_frames() % 5 == 0:
+		Cfg.sparks(get_parent(), position, randf_range(30.0, 130.0) * stats.size, 0.0, Color(1.0, randf_range(0.3, 0.7), 0.1), 1)
+	if burn_tick <= 0.0 and can_be_hit():
+		burn_tick = Cfg.BURN_TICK
+		take_shot(1, 0.0, 0.0)
+
+
 func _move(step: Vector2) -> void:
 	var target := position + step
 	if entered:
@@ -438,6 +458,8 @@ func _draw() -> void:
 	var tint := Color(5.0, 5.0, 5.0) if flash > 0.0 else Color.WHITE
 	if flash <= 0.0 and chill_timer > 0.0:
 		tint = Color(0.6, 0.85, 1.4)
+	if flash <= 0.0 and burn_timer > 0.0:
+		tint = Color(1.5, 0.85, 0.55)   # glowing hot
 	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
 		tint = Color(1.4, 0.8, 0.8)
 	Sprites.draw(self, SHEET_FOR_KIND[kind], anim, frame, tint)

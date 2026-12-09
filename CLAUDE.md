@@ -54,7 +54,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 - Everything in the shop that is not a mech or weapon is free (skins, colours, trails, emotes).
 - Weapons are never bought: they come from loot boxes (earned in play, free) and drops from
   defeated foes. Duplicate weapons convert to iron.
-- Pickup weapons found in a stage (pipe, blaster) are temporary; weapons from loot boxes are
+- Pickup weapons found in a stage (spread blaster, rockets) are temporary; weapons from loot boxes are
   permanent collection items.
 
 **Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan):**
@@ -143,7 +143,8 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
 3d. DONE: Shooting weapons (2026-12-08): hold-to-fire button (L/C), arm blaster with heat
    and overheat, temporary pickup weapons placed in the stage (main.WEAPON_SPOTS) and dropped
    by robots/props: Steel Pipe (melee, 20 hits), Spread Blaster (3-way fan, 30 ammo),
-   Rockets (explode, don't hurt the player, 6 ammo). Shots chip enemies (enemy.take_shot)
+   Rockets (explode, don't hurt the player, 6 ammo). The Steel Pipe pickup was REMOVED (user, 2026-12-09:
+   "a bit annoying"); nothing places or drops it now, the player.gd pipe code is unused. Shots chip enemies (enemy.take_shot)
    without stunning; melee stays the way to knock down. Rustback sheet has shoot frames.
 Overnight 2026-12-08/09 (user approved 4, 5, 7 and the weapons pass "without needing to stop
 and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
@@ -179,6 +180,11 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    ground quake, chain zap, spin). A street pipe takes over until it breaks. In co-op player 2
    has their own (data.p2_melee, the MELEE line of the Team Hangar). Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 5000 -s tools/test_weapons.gd`.
+   INFERNO BEAM (user asked 2026-12-09): legendary gun "inferno_beam", look "fusion" (a glowing
+   reactor, player._draw_fusion_gun), flash "fusion". Fires "lava" pulses (player_shot.gd) every
+   0.07 s that draw back towards the gun ("beam" length) so they join into one solid beam; very
+   high damage and each hit sets the robot on fire: enemy/boss burn(seconds), 1 health every
+   Cfg.BURN_TICK, orange tint and embers.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;

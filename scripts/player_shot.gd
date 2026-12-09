@@ -34,6 +34,8 @@ const KINDS := {
 	"frost": {"speed": 600.0, "accel": -850.0, "damage": 1, "life": 0.38, "pierce": true, "chill": true},
 	"acid": {"speed": 560.0, "accel": -300.0, "damage": 1, "life": 0.6},
 	"inferno": {"speed": 700.0, "accel": -800.0, "damage": 2, "life": 0.45, "pierce": true},
+	# the Inferno Beam: fast lava pulses that join up into one solid beam and set robots on fire
+	"lava": {"speed": 2300.0, "damage": 2, "life": 0.26, "pierce": true, "burn": 2.5, "beam": 300.0},
 	# melee: the slash wave thrown by the Arc Saber's last hit
 	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
 }
@@ -57,6 +59,7 @@ const IMPACT := {
 	"frost": ["c8e8ff", 0, 0.6, 0.0, 0.3, ""],
 	"acid": ["9dff5a", 1, 1.2, 0.0, 0.6, "sizzle"],
 	"inferno": ["ffae3a", 0, 1.2, 0.0, 0.4, ""],
+	"lava": ["ff6a1a", 1, 2.2, 0.0, 0.5, "sizzle"],
 	"slash": ["ff4a8a", 2, 5.0, 0.03, 1.8, "saber_hit"],
 }
 
@@ -132,6 +135,8 @@ func _physics_process(delta: float) -> void:
 			return
 	if (kind == "rocket" or kind == "homing") and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(0.6, 0.6, 0.65), 1)   # smoke trail
+	if kind == "lava" and Engine.get_physics_frames() % 3 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	queue_redraw()
 
 	if position.y < Cfg.LANE_TOP - 10.0 or position.y > Cfg.LANE_BOTTOM + 10.0:
@@ -196,6 +201,8 @@ func _hit_enemy(e) -> void:
 	e.take_shot(k.damage, dir, fx[4])
 	if k.get("chill", false) and e.has_method("chill"):
 		e.chill(2.0)
+	if k.has("burn") and e.has_method("burn"):
+		e.burn(k.burn)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
@@ -280,6 +287,8 @@ func _draw() -> void:
 			var r: float = (8.0 + t * 22.0) * big
 			draw_circle(c + Vector2(0.0, -t * 14.0), r, Color(1.0, 0.35 + 0.3 * (1.0 - t), 0.1, 0.75 * (1.0 - t * 0.6)))
 			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
+		"lava":
+			_draw_lava(c, t)
 		"frost":
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
@@ -313,3 +322,30 @@ func _top_of(e) -> float:
 	if e.has_method("hit_top"):
 		return e.hit_top()
 	return 200.0 * e.stats.size
+
+
+## One pulse of the Inferno Beam. Each pulse draws the beam back towards the gun, so
+## the pulses overlap into one solid, wobbling river of lava: a dark red glow, molten
+## orange, a yellow core and a white-hot centre, with lumps of glowing crust in it.
+func _draw_lava(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var a := 1.0 - t * 0.5
+	var end := c - Vector2(dir * back, 0.0)
+	var wob := PackedVector2Array()
+	var steps := 8
+	for i in steps + 1:
+		var f := float(i) / steps
+		var x := lerpf(c.x, end.x, f)
+		wob.append(Vector2(x, sin(seed_ * 3.0 + x * 0.05 + age * 40.0) * 4.0))
+	draw_line(c, end, Color(0.75, 0.08, 0.0, 0.35 * a), 34.0)
+	draw_polyline(wob, Color(1.0, 0.35, 0.05, 0.9 * a), 20.0)
+	draw_polyline(wob, Color(1.0, 0.8, 0.2, a), 10.0)
+	draw_line(c, end, Color(1.0, 1.0, 0.85, a), 3.5)
+	for i in 3:
+		var f := fmod(seed_ * (i + 1) * 0.37, 1.0)
+		var p := c.lerp(end, f) + Vector2(0.0, sin(seed_ + i * 2.0) * 7.0)
+		draw_circle(p, 5.0 + i, Color(0.55, 0.08, 0.02, 0.8 * a))
+		draw_circle(p + Vector2(-1.0, -1.0), 2.5, Color(1.0, 0.55, 0.1, a))
+	# the hot head of the pulse
+	draw_circle(c, 15.0, Color(1.0, 0.4, 0.05, 0.7 * a))
+	draw_circle(c, 8.0, Color(1.0, 0.92, 0.5, a))

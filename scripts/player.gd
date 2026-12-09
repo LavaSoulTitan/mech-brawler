@@ -1067,6 +1067,9 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 				draw_rect(Rect2(m + Vector2(-34.0, -8.0), Vector2(56.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-32.0, -6.0), Vector2(52.0, 10.0)), Color("6e7682"))
 				flash_at = m + Vector2(24.0, -1.0)
+			"fusion":
+				_draw_fusion_gun(m, col, outline)
+				flash_at = m + Vector2(38.0, 0.0)
 			"dish":
 				draw_rect(Rect2(m + Vector2(-30.0, -8.0), Vector2(40.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-28.0, -6.0), Vector2(36.0, 10.0)), Color("6e7682"))
@@ -1150,6 +1153,14 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 			draw_line(f, f + Vector2(110.0 * s, 0.0), hot, 3.0)
 			draw_circle(f, 11.0 * s, Color(col.r, col.g, col.b, a * 0.7))
 			draw_circle(f, 5.0 * s, hot)
+		"fusion":
+			# molten lava bursting out of the nozzle: a glowing blob, a white-hot core and spitting drops
+			draw_circle(f, 20.0 * s * (1.0 - t * 0.3), Color(0.85, 0.15, 0.0, a * 0.5))
+			draw_circle(f, 13.0 * s, Color(col.r, col.g, col.b, a))
+			draw_circle(f, 7.0 * s, hot)
+			for i in 4:
+				var ang := randf_range(-1.2, 1.2)
+				draw_circle(f + Vector2(cos(ang), sin(ang)) * randf_range(16.0, 30.0) * s, randf_range(2.0, 4.0) * s, Color(1.0, 0.7, 0.2, a))
 		"arc":
 			# lightning crackles out of the coil
 			for k in 3:
@@ -1369,3 +1380,25 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 			var glow := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
 			draw_line(c - n * (hw - 8.0), c + n * (hw - 8.0), Color(col.r, col.g, col.b, glow), 5.0 * size)
 			draw_circle(c, 6.0 * size, Color(col.r, col.g, col.b, glow))
+
+
+## The Inferno Beam: a round fusion reactor at the back that glows and pulses, a heavy
+## finned barrel with a glowing slit, and a nozzle that glows hotter while it fires.
+func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
+	var core := m + Vector2(-50.0, -4.0)
+	draw_circle(core, 20.0, outline)
+	draw_circle(core, 18.0, Color("4a505c"))
+	draw_circle(core, 12.0, Color(0.8, 0.15, 0.0))
+	draw_circle(core, 8.0 + pulse * 2.0, col.lerp(Color("ffd34a"), pulse))
+	draw_circle(core, 3.5, Color(1.0, 1.0, 0.85))
+	draw_rect(Rect2(m + Vector2(-34.0, -13.0), Vector2(70.0, 24.0)), outline)
+	draw_rect(Rect2(m + Vector2(-32.0, -11.0), Vector2(66.0, 20.0)), Color("3a3f4a"))
+	draw_rect(Rect2(m + Vector2(-32.0, -11.0), Vector2(66.0, 4.0)), Color("6e7682"))
+	draw_rect(Rect2(m + Vector2(-30.0, -2.0), Vector2(60.0, 4.0)), col.lerp(Color("ffd34a"), hot))   # glowing slit
+	for i in 4:
+		draw_rect(Rect2(m + Vector2(-26.0 + i * 14.0, -20.0), Vector2(8.0, 9.0)), outline)   # cooling fins
+		draw_rect(Rect2(m + Vector2(-25.0 + i * 14.0, -19.0), Vector2(6.0, 7.0)), Color("5a606c"))
+	draw_rect(Rect2(m + Vector2(32.0, -9.0), Vector2(8.0, 16.0)), outline)   # nozzle
+	draw_rect(Rect2(m + Vector2(33.0, -7.0), Vector2(6.0, 12.0)), Color(0.5, 0.1, 0.0).lerp(Color("ffb030"), maxf(hot, pulse * 0.3)))

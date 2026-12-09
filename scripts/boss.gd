@@ -72,6 +72,8 @@ var height := 0.0
 var vert_speed := 0.0
 var flash := 0.0
 var chill_timer := 0.0
+var burn_timer := 0.0
+var burn_tick := 0.0
 var walk_phase := 0.0
 var moving := false
 var charge_dir := 1.0
@@ -126,6 +128,7 @@ func _physics_process(delta: float) -> void:
 	flash = maxf(flash - delta, 0.0)
 	chill_timer = maxf(chill_timer - delta, 0.0)
 	moving = false
+	_burn(delta)
 	var target = _target()
 	match state:
 		State.INTRO:
@@ -435,6 +438,23 @@ func chill(seconds: float) -> void:
 	chill_timer = maxf(chill_timer, seconds * 0.5)
 
 
+## Set on fire (Inferno Beam lava): loses 1 health every BURN_TICK seconds.
+func burn(seconds: float) -> void:
+	burn_timer = maxf(burn_timer, seconds)
+
+
+func _burn(delta: float) -> void:
+	if burn_timer <= 0.0:
+		return
+	burn_timer -= delta
+	burn_tick -= delta
+	if Engine.get_physics_frames() % 4 == 0:
+		Cfg.sparks(get_parent(), position + Vector2(randf_range(-50.0, 50.0), 0.0), randf_range(40.0, 220.0), 0.0, Color(1.0, randf_range(0.3, 0.7), 0.1), 1)
+	if burn_tick <= 0.0 and can_be_hit():
+		burn_tick = Cfg.BURN_TICK
+		_hurt(1, 0.0)
+
+
 func _hurt(damage: int, dir: float) -> void:
 	if state == State.DEAD:
 		return
@@ -531,6 +551,8 @@ func _draw() -> void:
 	var tint := Color(5.0, 5.0, 5.0) if flash > 0.0 else Color.WHITE
 	if chill_timer > 0.0 and flash <= 0.0:
 		tint = Color(0.6, 0.85, 1.4)
+	if burn_timer > 0.0 and flash <= 0.0:
+		tint = Color(1.5, 0.85, 0.55)   # glowing hot
 	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
 		tint = Color(1.6, 0.7, 0.7)
 	elif angry and flash <= 0.0 and int(Time.get_ticks_msec() * 0.004) % 4 == 0:
