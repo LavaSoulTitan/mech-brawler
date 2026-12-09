@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_sheet("scrapper", _scrapper_frame)
 	_sheet("gunner", _gunner_frame)
 	_sheet("bruiser", _bruiser_frame)
+	_sheet("chest", _chest_frame)
 	print("Sprites painted into ", OUT)
 	quit()
 
@@ -539,3 +540,72 @@ func _bruiser_frame(anim: String, i: int, count: int) -> void:
 	_rivet(11, -62 + b, STEEL)
 	_block(-8, -40 + b, 16, 8, STEEL_DARK)
 	_robot_fist_arm(p, PURPLE, PINK)
+
+
+# ---------------------------------------------------------------- the loot box chest
+# A hovering sci-fi treasure chest: steel body with gold corner caps, cyan light
+# strips, a glowing hex lock and two little thrusters. The rarity colour is not
+# painted in: the menu draws a coloured glow and light rays around it.
+
+func _chest_frame(anim: String, i: int, _count: int) -> void:
+	var lit := anim == "glow" or anim == "open"
+	var strip: Color = VISOR[4] if lit else VISOR[2]
+	if anim == "glow" and i == 1:
+		strip = Color("fffbe0")
+	var open_t := float(i + 1) / 4.0 if anim == "open" else 0.0
+	# thrusters and their flames
+	_pod(-24, -6, 11, 5, STEEL_DARK)
+	_pod(13, -6, 11, 5, STEEL_DARK)
+	for x in [-21, -17, 16, 20]:
+		_px(x, -1, VISOR[3])
+		_px(x, 0, VISOR[2])
+	# body
+	_block(-28, -32, 56, 27, STEEL)
+	_block(-28, -32, 9, 27, STEEL_DARK)
+	_block(19, -32, 9, 27, STEEL_DARK)
+	_rect(-19, -30, 38, 1, STEEL[3])
+	for y in [-27, -11]:
+		_rivet(-25, y, STEEL)
+		_rivet(23, y, STEEL)
+	# light strips across the front
+	_rect(-18, -24, 11, 2, strip)
+	_rect(7, -24, 11, 2, strip)
+	_rect(-18, -11, 36, 2, strip)
+	_rect(-18, -9, 36, 1, VISOR[1])
+	# the hex lock
+	_disc(0, -19, 6, STEEL_DARK[1])
+	_disc(0, -19, 5, GOLD[1])
+	_disc(0, -19, 4, GOLD[2])
+	_disc(0, -19, 2, strip if lit else VISOR[1])
+	_px(-2, -22, GOLD[4])
+	# gold corner caps
+	for c in [Vector2(-29, -33), Vector2(22, -33), Vector2(-29, -11), Vector2(22, -11)]:
+		_block(c.x, c.y, 7, 7, GOLD)
+	if anim != "open":
+		_chest_lid(-43, 10, strip, lit)
+		if lit:
+			_rect(-26, -33, 52, 1, strip)   # light leaking out of the seam
+		return
+	# open: a dark mouth full of light, the lid swung up and back
+	_rect(-25, -35, 50, 3, Color("2a2440"))
+	var lift := open_t * 16.0
+	var lid_h := maxf(10.0 - open_t * 7.0, 3.0)
+	var lid_y := -35.0 - lift - lid_h
+	var beam := Color(1.0, 0.97, 0.75, 0.25 + open_t * 0.2)   # see-through, so it gets no outline
+	for y in range(int(lid_y) - 6, -34):
+		var spread := (float(-34 - y) / maxf(-34.0 - lid_y, 1.0)) * 5.0 * open_t
+		_rect(-22 - spread, y, 44 + spread * 2.0, 1, beam)
+	_rect(-22, -35, 44, 2, Color("fff6c8"))
+	_chest_lid(lid_y, lid_h, strip, true)
+	if lid_h < 9.0:
+		_rect(-27, lid_y + lid_h, 54, 1, STEEL_DARK[1])   # the lid's underside
+
+
+func _chest_lid(y: float, h: float, strip: Color, lit: bool) -> void:
+	_block(-30, y, 60, h, STEEL)
+	_rect(-30, y + h - 3, 60, 2, GOLD[2])
+	_rect(-30, y + h - 3, 60, 1, GOLD[3])
+	if h >= 7.0:
+		_rect(-20, y + 3, 40, 1, strip)
+		_block(-6, y - 2, 12, 3, GOLD)          # carry handle
+		_px(0, y + 4, VISOR[4] if lit else VISOR[3])

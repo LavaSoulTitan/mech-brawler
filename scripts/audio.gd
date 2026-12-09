@@ -26,6 +26,7 @@ const SFX_NAMES := [
 	"coin", "clink", "sparkle", "heal", "energy_up", "lootbox",
 	"fight", "go", "stage_clear", "ko",
 	"shockwave", "dash", "lightning", "fang", "shield", "cloak",
+	"chest_charge", "chest_burst", "reveal_common", "reveal_rare", "reveal_legendary",
 ]
 const MUSIC_NAMES := ["menu", "stage1", "stage2", "stage3", "boss"]
 

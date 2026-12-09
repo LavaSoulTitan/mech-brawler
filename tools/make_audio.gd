@@ -215,6 +215,44 @@ func _make_sfx() -> void:
 		layer(b, 0.4, 0.9, 131, 131, "tri", 0.5, 0.5, 1.0)
 		for i in 10:
 			layer(b, 0.45 + i * 0.07, 0.15, rng.randf_range(2500, 5000), 5000, "sine", 0.1, 0.5, 2.0))
+	# ---- the treasure chest opening (menu.gd): charge up, burst, then a fanfare by rarity
+	# (the random generator is put back afterwards, so the sounds below stay the same)
+	var rng_keep := rng.state
+	_sfx("chest_charge", 1.9, func(b):
+		layer(b, 0, 1.9, 70, 260, "saw", 0.35, 0.5, 0.05, 0.3, 0.01, 6.0)   # rising engine hum
+		layer(b, 0, 1.9, 140, 520, "pulse", 0.15, 0.25, 0.05, 0.4, 0.02)
+		var t := 0.0
+		var gap := 0.22
+		while t < 1.8:                     # rattles that come faster and faster
+			layer(b, t, 0.05, 1400, 500, "noise", 0.45, 0.5, 2.0)
+			layer(b, t, 0.04, 260 + t * 200, 200, "pulse", 0.2, 0.5, 2.0)
+			t += gap
+			gap = maxf(gap * 0.84, 0.045)
+		layer(b, 1.3, 0.6, 1200, 4200, "sine", 0.15, 0.5, 0.1, 0.4), 0.7)
+	_sfx("chest_burst", 1.0, func(b):
+		layer(b, 0, 0.5, 5000, 300, "noise", 0.8, 0.5, 1.5)
+		layer(b, 0, 0.7, 120, 40, "sine", 0.9, 0.5, 1.0)
+		layer(b, 0, 0.35, 900, 120, "pulse", 0.3, 0.5, 1.5)
+		for i in 8:
+			layer(b, 0.1 + i * 0.08, 0.15, rng.randf_range(3000, 6000), 6000, "sine", 0.1, 0.5, 2.0), 0.9)
+	_sfx("reveal_common", 0.9, func(b):
+		melody(b, 0, "C5 E5 G5 C6 - - - -", 0.07, "pulse", 0.4, 0.25, 1.0)
+		layer(b, 0, 0.8, 131, 131, "tri", 0.45, 0.5, 1.2))
+	_sfx("reveal_rare", 1.4, func(b):
+		melody(b, 0, "D5 F#5 A5 D6 F#5 A5 D6 F#6 - - - - - -", 0.065, "pulse", 0.4, 0.25, 0.9, 0.01)
+		melody(b, 0, "A4 D5 F#5 A5 D5 F#5 A5 D6 - - - - - -", 0.065, "pulse", 0.25, 0.5, 0.9)
+		layer(b, 0, 1.3, 147, 147, "tri", 0.5, 0.5, 1.0)
+		for i in 8:
+			layer(b, 0.5 + i * 0.08, 0.15, rng.randf_range(2500, 5000), 5000, "sine", 0.1, 0.5, 2.0))
+	_sfx("reveal_legendary", 2.4, func(b):
+		melody(b, 0, "C5 . C5 . C5 G5 - - Bb5 - C6 - - - - - - - - - - - - -", 0.09, "pulse", 0.4, 0.25, 0.7, 0.012)
+		melody(b, 0, "G4 . G4 . G4 D5 - - F5 - G5 - - - - - - - - - - - - -", 0.09, "pulse", 0.28, 0.5, 0.7, 0.012)
+		melody(b, 0, "E5 . E5 . E5 B5 - - D6 - E6 - - - - - - - - - - - - -", 0.09, "saw", 0.12, 0.5, 0.7)
+		layer(b, 0, 2.3, 65, 65, "tri", 0.55, 0.5, 0.8)
+		layer(b, 0.9, 1.4, 131, 131, "tri", 0.4, 0.5, 1.0)
+		for i in 18:
+			layer(b, 0.9 + i * 0.07, 0.2, rng.randf_range(2500, 6500), 6500, "sine", 0.1, 0.5, 2.0))
+	rng.state = rng_keep
 	_sfx("level_up", 1.3, func(b):
 		melody(b, 0, "C5 E5 G5 C6 E5 G5 C6 E6 G5 C6 E6 G6 - - - - -", 0.055, "pulse", 0.4, 0.25, 0.8, 0.01)
 		layer(b, 0.66, 0.6, 523, 523, "pulse", 0.2, 0.5, 1.2)

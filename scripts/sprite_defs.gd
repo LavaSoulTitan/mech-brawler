@@ -42,6 +42,9 @@ const SHEETS := {
 		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
 	"bruiser": {"w": 140, "h": 112, "ox": 56,
 		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
+	# "open" = the lid swinging up, last frame fully open with light pouring out.
+	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},
 }
 
 

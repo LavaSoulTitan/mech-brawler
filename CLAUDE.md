@@ -139,6 +139,12 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    (tablet model not known yet).
 7. DONE: Loot boxes (permanent guns, duplicates -> iron), daily reward streak, 6 stages
    (stages.gd; stages 2-6 use seeded random scenery and colour themes).
+   Loot boxes are treasure chests (2026-12-09): the LOOT BOXES screen shows one chest per box
+   (art/chest.png, painted by make_sprites.gd); tapping one (or A) plays chest_opening.gd: 2 s
+   charge (shake, flashing lights, glow climbing the rarity ladder), burst, rays + the gun rising,
+   then OPEN NEXT / EQUIP AS PRIMARY / OK. The box is opened and saved before the show starts.
+   A tap or A skips the charge. Check with `godot --headless --path . --fixed-fps 60
+   --quit-after 2000 -s tools/test_chest.gd`.
 7b. DONE (user asked 2026-12-08): 18 collection guns (energy/projectile/particle) in
    weapons.gd, primary + secondary chosen in the Armoury, SWAP button, per-gun heat.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
@@ -183,6 +189,7 @@ prices/levels in mechs.gd.
   Saves via a .tmp file + rename; also saves on window close / app pause. Autosave points in
   main.gd: stage start, end of each fight zone, boss arrival, boss death, clear/KO.
   menu.gd starts on a title screen of 3 slot cards (PLAY + small delete, or NEW GAME); Profile.in_session skips the title when returning from a stage.
+- chest_opening.gd: the loot box opening show (ChestView = one drawn chest, used by menu.show_loot).
 - mechs.gd / weapons.gd / stages.gd: data tables (mechs + specials + codes, guns + loot odds,
   stages + waves + themes + scenery). boss.gd has the BOSSES table.
 - ui.gd: label(), button(), panel() helpers for menus/pop-ups (PROCESS_MODE_ALWAYS buttons).
