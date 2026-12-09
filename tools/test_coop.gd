@@ -37,6 +37,18 @@ func _process(_delta: float) -> bool:
 		print("players: ", game.players.size(), "  P2 mech: ", p2.mech_id)
 		if p2.mech_id != "sparrow":
 			problems.append("P2 should be Sparrow-X, is " + p2.mech_id)
+		# 2 players: 50% more robots, 50% more health
+		var n: int = game.waves[0].enemies.size()
+		game._start_wave()
+		print("first fight zone: %d robots alone, %d with 2 players" % [n, game.to_spawn.size()])
+		if game.to_spawn.size() != n + ceili(n * 0.5):
+			problems.append("2 players should get 50% more robots")
+	elif frames == 40:
+		var e = game.alive[0]
+		var alone: int = maxi(1, int(round(e.stats.hp * game.stage_def.hp)))
+		print("robot health: %d (alone it would be %d)" % [e.max_hp, alone])
+		if e.max_hp < int(alone * 1.4):
+			problems.append("robots are not 50% tougher with 2 players")
 	elif frames == 60:
 		_shot("1_both")
 		Input.action_press("p2_move_right")

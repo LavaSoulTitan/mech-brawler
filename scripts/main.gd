@@ -26,6 +26,11 @@ const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
 
 const MAX_ON_SCREEN := 6
+const MAX_ON_SCREEN_COOP := 8   # 2 players: a couple more robots at once
+## 2 players (user, 2026-12-09): 50% more robots in each fight zone, and robots and
+## bosses have 50% more health. Their damage stays the same.
+const COOP_EXTRA_ENEMIES := 0.5
+const COOP_TOUGHER := 1.5
 const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
@@ -736,7 +741,7 @@ func _update_waves(delta: float) -> void:
 		return
 	if in_wave:
 		spawn_timer -= delta
-		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < MAX_ON_SCREEN:
+		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < (MAX_ON_SCREEN_COOP if _two_players() else MAX_ON_SCREEN):
 			_spawn_enemy(to_spawn.pop_front())
 			spawn_timer = 0.9
 		if to_spawn.is_empty() and alive.is_empty() and not boss_started:
@@ -762,6 +767,10 @@ func _lock_arena(left: float) -> void:
 func _start_wave() -> void:
 	in_wave = true
 	to_spawn = waves[wave_index].enemies.duplicate()
+	if _two_players():   # extra robots, picked from the same wave so it keeps its mix
+		var extra := ceili(to_spawn.size() * COOP_EXTRA_ENEMIES)
+		for i in extra:
+			to_spawn.insert(mini(i * 3 + 2, to_spawn.size()), to_spawn[i % to_spawn.size()])
 	spawn_timer = 0.3
 	# Lock the screen: the camera can't scroll and the mechs can't walk off the
 	# edges until every enemy is beaten. Centred on the mechs, so they are inside it.
@@ -778,7 +787,7 @@ func _start_boss() -> void:
 	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
 	boss = Boss.new()
 	boss.boss_id = stage_def.boss
-	boss.hp_mult = 1.0
+	boss.hp_mult = COOP_TOUGHER if _two_players() else 1.0
 	boss.dmg_mult = stage_def.dmg
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
 	boss.arena_min = arena_left + 60.0
@@ -804,7 +813,7 @@ func boss_summon() -> void:
 func _spawn_enemy(kind: String) -> void:
 	var e = Enemy.new()
 	e.kind = kind
-	e.hp_mult = stage_def.hp
+	e.hp_mult = stage_def.hp * (COOP_TOUGHER if _two_players() else 1.0)
 	e.dmg_mult = stage_def.dmg
 	# Alternate sides, starting just off-screen so they walk in.
 	spawn_side = -spawn_side
@@ -1031,3 +1040,8 @@ func _go_menu() -> void:
 	Engine.time_scale = 1.0
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://menu.tscn")
+
+
+## Are two mechs in this stage? (Co-op is on and player 2 has joined.)
+func _two_players() -> bool:
+	return players.size() > 1

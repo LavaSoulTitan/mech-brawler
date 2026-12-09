@@ -104,7 +104,9 @@ assign_pads; P2's actions are "p2_jump" etc., controller only). Defaults chosen 
 shared screen and camera (midpoint), the mechs can't get more than a screen width minus
 LEASH_MARGIN apart, everything picked up is shared (one save), a knocked-out mech drops back in
 next to its partner after RESPAWN_TIME (5 s) with full health, the stage is lost only when both
-are down at once, and a downed partner gets back up when the boss dies. P1/P2 tags over the heads
+are down at once, and a downed partner gets back up when the boss dies. With 2 mechs in the stage
+fights are harder (user, 2026-12-09): 50% more robots per fight zone (COOP_EXTRA_ENEMIES), up to
+MAX_ON_SCREEN_COOP (8) at once, robots and bosses have 50% more health (COOP_TOUGHER). P1/P2 tags over the heads
 (yellow / blue), P2's HUD panel top right. Check with
 godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_coop.gd.
 Possibly a 3D "Mech Arena" style mode far in the future.
