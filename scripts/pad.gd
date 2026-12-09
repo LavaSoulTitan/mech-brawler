@@ -27,10 +27,12 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch or (event is InputEventMouseButton and event.pressed):
-		if using_pad:
-			using_pad = false
-		_drop_focus.call_deferred()
+	# A tap or click hides the controller highlight, but only once the finger lifts: taking the
+	# focus away while a button is still held down cancels that button press.
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		using_pad = false
+		if not event.pressed:
+			_drop_focus.call_deferred()
 		return
 	var pad_press: bool = event is InputEventJoypadButton and event.pressed
 	var pad_tilt: bool = event is InputEventJoypadMotion and absf(event.axis_value) > 0.5 \
