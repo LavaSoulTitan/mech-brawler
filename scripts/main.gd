@@ -26,11 +26,14 @@ const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
 
 const MAX_ON_SCREEN := 6
-const MAX_ON_SCREEN_COOP := 8   # 2 players: a couple more robots at once
-## 2 players (user, 2026-12-09): 50% more robots in each fight zone, and robots and
-## bosses have 50% more health. Their damage stays the same.
-const COOP_EXTRA_ENEMIES := 0.5
-const COOP_TOUGHER := 1.5
+const MAX_ON_SCREEN_COOP := 10  # 2 players: more robots at once
+## 2 players (user, 2026-12-09, made tougher after a playtest): twice as many robots per
+## fight zone, arriving faster; robots and bosses have twice the health (so each hit
+## does half as much) and hit 50% harder.
+const COOP_EXTRA_ENEMIES := 1.0
+const COOP_HEALTH := 2.0
+const COOP_DAMAGE := 1.5
+const COOP_SPAWN_GAP := 0.5     # seconds between robots arriving (0.9 with 1 player)
 const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
@@ -765,7 +768,7 @@ func _update_waves(delta: float) -> void:
 		spawn_timer -= delta
 		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < (MAX_ON_SCREEN_COOP if _two_players() else MAX_ON_SCREEN):
 			_spawn_enemy(to_spawn.pop_front())
-			spawn_timer = 0.9
+			spawn_timer = COOP_SPAWN_GAP if _two_players() else 0.9
 		if to_spawn.is_empty() and alive.is_empty() and not boss_started:
 			_end_wave()
 	elif _all_down():
@@ -809,8 +812,8 @@ func _start_boss() -> void:
 	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
 	boss = Boss.new()
 	boss.boss_id = stage_def.boss
-	boss.hp_mult = COOP_TOUGHER if _two_players() else 1.0
-	boss.dmg_mult = stage_def.dmg
+	boss.hp_mult = COOP_HEALTH if _two_players() else 1.0
+	boss.dmg_mult = stage_def.dmg * (COOP_DAMAGE if _two_players() else 1.0)
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
 	boss.arena_min = arena_left + 60.0
 	boss.arena_max = arena_right - 60.0
@@ -835,8 +838,8 @@ func boss_summon() -> void:
 func _spawn_enemy(kind: String) -> void:
 	var e = Enemy.new()
 	e.kind = kind
-	e.hp_mult = stage_def.hp * (COOP_TOUGHER if _two_players() else 1.0)
-	e.dmg_mult = stage_def.dmg
+	e.hp_mult = stage_def.hp * (COOP_HEALTH if _two_players() else 1.0)
+	e.dmg_mult = stage_def.dmg * (COOP_DAMAGE if _two_players() else 1.0)
 	# Alternate sides, starting just off-screen so they walk in.
 	spawn_side = -spawn_side
 	var x := arena_right + 70.0 if spawn_side > 0.0 else arena_left - 70.0
