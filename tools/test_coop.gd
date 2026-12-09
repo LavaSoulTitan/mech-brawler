@@ -12,6 +12,7 @@ var shots := ""
 var problems: Array = []
 var p1
 var p2
+var swap_seen: Array = []
 
 
 func _process(_delta: float) -> bool:
@@ -49,6 +50,43 @@ func _process(_delta: float) -> bool:
 		print("robot health: %d (alone it would be %d)" % [e.max_hp, alone])
 		if e.max_hp < int(alone * 1.9) or absf(e.dmg_mult - game.stage_def.dmg * 1.5) > 0.01:
 			problems.append("robots are not tougher (health x2, damage x1.5) with 2 players")
+	elif frames == 42:
+		# player 2's SWAP: primary -> secondary -> street gun -> primary, and LB picks primary
+		var other: String = load("res://scripts/weapons.gd").collection_order()[1]
+		p2.slots = ["blaster", other]
+		p2.active_slot = 0
+		p2.give_weapon("spread")
+		swap_seen = [p2.current_gun()]
+		Input.action_press("p2_swap")
+	elif frames in [43, 46, 49]:
+		Input.action_release("p2_swap")
+	elif frames in [45, 48]:
+		swap_seen.append(p2.current_gun())
+		Input.action_press("p2_swap")
+	elif frames == 51:
+		swap_seen.append(p2.current_gun())
+		Input.action_press("p2_gun_1")
+	elif frames == 52:
+		Input.action_release("p2_gun_1")
+	elif frames == 54:
+		swap_seen.append(p2.current_gun())
+		print("P2 guns while swapping: ", swap_seen, "   P1 still: ", p1.current_gun())
+		var other: String = p2.slots[1]
+		if swap_seen != ["spread", "blaster", other, "spread", "blaster"]:
+			problems.append("player 2's SWAP did not step primary -> secondary -> street gun")
+		if p1.current_gun() != "blaster":
+			problems.append("player 2's SWAP changed player 1's gun")
+		# controllers stay with their player when one switches off and on again
+		game._assign_controllers([0, 1])
+		game._assign_controllers([0])          # player 2's pad sleeps
+		game._assign_controllers([0, 1])       # and wakes up
+		print("controllers after a sleep: ", game.pad_of)
+		if game.pad_of != [0, 1]:
+			problems.append("controllers swapped players after one went to sleep")
+		game._assign_controllers([1])          # player 1's pad sleeps: player 2 keeps theirs
+		if game.pad_of[1] != 1:
+			problems.append("player 2 lost their controller when player 1's slept")
+		game._assign_controllers([])
 	elif frames == 60:
 		_shot("1_both")
 		Input.action_press("p2_move_right")

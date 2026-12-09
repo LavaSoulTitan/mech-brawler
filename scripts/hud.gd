@@ -120,13 +120,13 @@ func _draw() -> void:
 		var gid: String = player.current_gun()
 		var gun_name: String = Weapons.GUNS[gid].name
 		var label := gun_name
-		if player.pickup_gun != "":
+		if player.holding_pickup():
 			label += "  x" + str(player.gun_ammo)
-		var gcol := Color("ffe066") if player.pickup_gun != "" else Color(Weapons.GUNS[gid].color).lightened(0.3)
+		var gcol := Color("ffe066") if player.holding_pickup() else Color(Weapons.GUNS[gid].color).lightened(0.3)
 		draw_string_outline(font, Vector2(pos.x, wy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, outline)
 		draw_string(font, Vector2(pos.x, wy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, gcol)
 		var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		if player.pickup_gun == "":
+		if not player.holding_pickup():
 			# heat bar: goes red and flashes "OVERHEAT" if you hold fire too long
 			var hb := Rect2(Vector2(pos.x + lw + 12.0, wy - 12.0), Vector2(90.0, 10.0))
 			draw_rect(hb.grow(2.0), outline)
@@ -231,7 +231,7 @@ func _draw_p2(font: Font, outline: Color) -> void:
 		lcol = Color("ff8a7a")
 	else:
 		line = Weapons.GUNS[p2.current_gun()].name
-		if p2.pickup_gun != "":
+		if p2.holding_pickup():
 			line += "  x" + str(p2.gun_ammo)
 		if p2.special_ready():
 			line = "SPECIAL READY!   " + line
