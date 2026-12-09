@@ -209,6 +209,10 @@ prices/levels in mechs.gd.
 - player_shot.gd: pooled player shot (main.fire_player_shot), KINDS bolt/spread/rocket;
   `drift` moves a spread pellet across lanes; hits enemies (lane rule) and breakables.
   Player guns: GUNS table, heat, gun_ammo, give_weapon(), pipe_hits in player.gd.
+  Attack mode: player.stance is "gun" (gun raised, drawn with the "shoot_*" poses: shoot_idle,
+  shoot_walk, shoot_jump) or "melee". Firing, swapping or picking up a gun sets "gun"; punching or
+  picking up a pipe sets "melee". GUN_MOUNTS in player.gd: "hand" (used now) or "shoulder"
+  (planned: gun on a shoulder mount, arms always free; set player.gun_mount to try it).
 - hud.gd: player health and energy bars, gold/iron/titanium counters, weapon/ammo/heat panel,
   banner messages.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).

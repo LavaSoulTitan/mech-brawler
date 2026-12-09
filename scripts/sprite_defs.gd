@@ -10,7 +10,10 @@ extends RefCounted
 ## To replace a sheet with real art later, keep the same frame size, order and
 ## feet position, and just swap the PNG.
 
-const MECH_ANIMS := [["idle", 4], ["walk", 6], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 6]]
+const MECH_ANIMS := [["idle", 4], ["walk", 6], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 6],
+	["shoot_idle", 4], ["shoot_jump", 2]]
+## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
+## stays in these while its gun is out (Player.stance == "gun").
 const BOSS_ANIMS := [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
 const SHEETS := {

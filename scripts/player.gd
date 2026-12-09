@@ -41,7 +41,14 @@ const COMBO := [
 const COOL_RATE := 40.0       # heat lost per second (every gun cools, even when put away)
 const PIPE_HITS := 20         # a pipe breaks after this many hits
 const PIPE_REACH := 55.0      # extra reach with the pipe
-const MUZZLE := Vector2(96.0, 108.0)   # where shots come out (forward, up) from the feet, for size 1
+# Where a gun is carried, and where its shots come out (forward, up from the feet, for size 1).
+#   "hand":     the forearm opens into the gun, so the arm is busy (gun poses "shoot_*").
+#   "shoulder": the gun sits on a shoulder mount and the arms stay free for punching.
+#               Not used yet: the planned next step (needs shoulder art per mech).
+const GUN_MOUNTS := {
+	"hand": {"muzzle": Vector2(96.0, 108.0), "arm_pose": true},
+	"shoulder": {"muzzle": Vector2(58.0, 150.0), "arm_pose": false},
+}
 
 # ---- which mech, and its stats (set from mechs.gd in setup())
 var mech_id := "rustback"
@@ -69,8 +76,11 @@ var heat := {}                 # gun id -> heat 0..100
 var overheated := {}           # gun id -> true while cooling down from an overheat
 var pipe_hits := 0             # > 0 while holding a pipe
 var fire_cooldown := 0.0
-var shoot_timer := 0.0         # > 0 just after firing (shows the shooting pose)
 var muzzle_flash := 0.0
+# Attack mode: firing raises the gun and it stays out (idle, walking, jumping) until you
+# punch; punching puts it away until you fire again.
+var stance := "gun"            # "gun" or "melee"
+var gun_mount := "hand"        # a key of GUN_MOUNTS (later: per mech, from mechs.gd)
 
 var facing := 1.0              # 1 = right, -1 = left
 var height := 0.0
@@ -135,6 +145,19 @@ func _ready() -> void:
 ## The gun firing right now: a pickup gun if holding one, otherwise the active slot.
 func current_gun() -> String:
 	return pickup_gun if pickup_gun != "" else slots[active_slot]
+
+
+## Where shots come out, from the feet (x forward, y up), for this mech's size and gun mount.
+func muzzle_offset() -> Vector2:
+	return GUN_MOUNTS[gun_mount].muzzle * size
+
+
+## Is the gun drawn in this animation? A hand gun only shows in the gun poses;
+## a shoulder gun is always there (except when knocked out).
+func gun_shown(anim: String) -> bool:
+	if GUN_MOUNTS[gun_mount].arm_pose:
+		return anim.begins_with("shoot")
+	return not dead
 
 
 func gun_heat(id: String) -> float:
@@ -262,7 +285,6 @@ func try_jump() -> void:
 
 func _update_gun(delta: float) -> void:
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
-	shoot_timer = maxf(shoot_timer - delta, 0.0)
 	muzzle_flash = maxf(muzzle_flash - delta, 0.0)
 	var changed := false
 	for id in heat:
@@ -286,8 +308,9 @@ func try_fire() -> void:
 		return
 	var g: Dictionary = Weapons.GUNS[id]
 	# (shots start a little behind the muzzle so a robot right in your face still gets hit)
-	var muzzle := position + Vector2(facing * (MUZZLE.x * size - 36.0), 0.0)
-	var lift := MUZZLE.y * size + height
+	var mz := muzzle_offset()
+	var muzzle := position + Vector2(facing * (mz.x - 36.0), 0.0)
+	var lift := mz.y + height
 	var jitter: float = g.get("jitter", 0.0)
 	var power_snd: Array = Weapons.SOUND_POWER.get(g.rarity, [0.0, 1.0])
 	Audio.play(Weapons.SOUNDS.get(id, "bolt"), power_snd[1], power_snd[0])
@@ -312,7 +335,7 @@ func try_fire() -> void:
 			overheated[id] = true
 			Audio.play("overheat")
 	fire_cooldown = g.rate
-	shoot_timer = 0.25
+	stance = "gun"
 	muzzle_flash = 0.06
 	weapon_changed.emit()
 
@@ -322,6 +345,7 @@ func try_swap() -> void:
 	if dead or slots[1] == "":
 		return
 	active_slot = 1 - active_slot
+	stance = "gun"            # show the gun you just switched to
 	Audio.play("swap")
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null and pickup_gun == "":
@@ -333,9 +357,11 @@ func try_swap() -> void:
 func give_weapon(kind: String) -> void:
 	if kind == "pipe":
 		pipe_hits = PIPE_HITS
+		stance = "melee"      # hold up the new pipe
 	else:
 		pickup_gun = kind
 		gun_ammo = Weapons.GUNS[kind].ammo
+		stance = "gun"        # show off the new gun
 	weapon_changed.emit()
 
 
@@ -355,6 +381,7 @@ func try_attack() -> void:
 
 func _start_attack(step: int) -> void:
 	attacking = true
+	stance = "melee"
 	combo_step = step
 	attack_timer = 0.0
 	attack_hit_done = false
@@ -667,15 +694,15 @@ func _draw() -> void:
 		anim = ["jab", "jab2", "upper"][combo_step]
 		var move: Dictionary = COMBO[combo_step]
 		frame = mini(int(attack_timer / move.time * 3.0), 2)
-	elif shoot_timer > 0.0:
-		anim = "shoot_walk" if (stride > 0.3 and on_ground()) else "shoot"
-		frame = int(walk_phase / TAU * 6.0)
 	elif not on_ground():
 		anim = "jump"
 		frame = 0 if vert_speed > 0.0 else 1
 	elif stride > 0.3:
 		anim = "walk"
 		frame = int(walk_phase / TAU * 6.0)
+	# Gun out (and carried in the hand): the same move with the arm blaster raised.
+	if stance == "gun" and GUN_MOUNTS[gun_mount].arm_pose and anim in ["idle", "walk", "jump"]:
+		anim = "shoot_" + anim
 	Sprites.draw(self, sheet, anim, frame)
 	_draw_held_weapon(anim, frame)
 
@@ -693,13 +720,22 @@ func _draw() -> void:
 ## Guns are drawn on top of the sprite's arm, so any mech can hold any gun.
 func _draw_held_weapon(anim: String, frame: int) -> void:
 	var outline := Color(0.08, 0.06, 0.12)
-	if anim.begins_with("shoot"):
+	if gun_shown(anim):
 		var id := current_gun()
 		var g: Dictionary = Weapons.GUNS[id]
 		var col := Color(g.color)
-		var m := Vector2(MUZZLE.x, -MUZZLE.y) * size
+		var mz := muzzle_offset()
+		var m := Vector2(mz.x, -mz.y)
 		var flash_at := m + Vector2(6.0, 0.0)
-		match g.look:
+		var look: String = g.look
+		if not GUN_MOUNTS[gun_mount].arm_pose:
+			# shoulder mount: a bracket from the shoulder up to the gun
+			var base := Vector2(22.0, -124.0) * size
+			draw_rect(Rect2(base.x - 2.0, m.y + 4.0, 20.0, base.y - m.y - 4.0), outline)
+			draw_rect(Rect2(base.x, m.y + 6.0, 16.0, base.y - m.y - 8.0), Color("4a505c"))
+			if look == "built_in":
+				look = "rifle"       # the arm blaster has no separate picture on the arm
+		match look:
 			"spread":
 				draw_rect(Rect2(m + Vector2(-48.0, -14.0), Vector2(40.0, 26.0)), outline)
 				draw_rect(Rect2(m + Vector2(-46.0, -12.0), Vector2(36.0, 22.0)), col)
@@ -746,7 +782,7 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			var f := flash_at
 			draw_colored_polygon(PackedVector2Array([f + Vector2(0, -14), f + Vector2(34, 0), f + Vector2(0, 14)]), Color(1.0, 0.85, 0.3))
 			draw_circle(f, 11.0, Color(1.0, 0.97, 0.8))
-	elif pipe_hits > 0:
+	if pipe_hits > 0 and not anim.begins_with("shoot"):
 		# where the near fist is in this frame (sprite pixels x2), then the pipe sticks out of it
 		var fist := Vector2(68.0, -104.0)
 		var tip_dir := Vector2(1.0, -0.15)
