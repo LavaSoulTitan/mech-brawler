@@ -1,7 +1,9 @@
 extends Control
 ## On-screen controls: a floating joystick (touch the left half of the screen)
 ## and buttons on the right. A mouse click works as a single finger on PC.
-## FIRE is held down to keep shooting (fire_held); the others are taps.
+## FIRE is held down to keep shooting (fire_held), and is also the right-hand aim stick:
+## drag your thumb from its middle to aim (aim_vector), even straight up. The others are taps.
+## SWAP shows which gun is out (GUN 1 / GUN 2).
 ## SPECIAL shows a ring that fills up as the special recharges.
 
 signal jump_pressed
@@ -14,10 +16,12 @@ const Mechs = preload("res://scripts/mechs.gd")
 const MOUSE_INDEX := 1000
 const STICK_RADIUS := 90.0
 const DEADZONE := 0.15
+const AIM_RADIUS := 80.0        # drag this far from the middle of FIRE to aim fully
 const BUTTONS := ["attack", "jump", "fire", "special", "swap", "pause"]
 
 var move_vector := Vector2.ZERO
 var fire_held := false
+var aim_vector := Vector2.ZERO  # FIRE is also an aim stick: drag from its middle to aim (screen direction)
 var player = null              # set by main.gd (for the special's ring and the swap button)
 
 var _stick_index := -1
@@ -97,6 +101,7 @@ func _press(index: int, pos: Vector2, pressed: bool) -> void:
 						jump_pressed.emit()
 					"fire":
 						fire_held = true
+						aim_vector = Vector2.ZERO
 					"special":
 						special_pressed.emit()
 					"swap":
@@ -119,9 +124,14 @@ func _press(index: int, pos: Vector2, pressed: bool) -> void:
 				_button_finger[b] = -1
 				if b == "fire":
 					fire_held = false
+					aim_vector = Vector2.ZERO
 
 
 func _drag(index: int, pos: Vector2) -> void:
+	if index == _button_finger["fire"]:
+		var v := (pos - _button_center("fire")) / AIM_RADIUS
+		aim_vector = Vector2.ZERO if v.length() < 0.3 else v.limit_length(1.0)
+		return
 	if index != _stick_index:
 		return
 	var offset := pos - _stick_origin
@@ -172,7 +182,14 @@ func _draw() -> void:
 			draw_arc(c, r + 7.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, Color(0.55, 0.75, 1.0, 0.95), 7.0)
 			if ready:
 				draw_circle(c, r + 14.0 + 3.0 * sin(Time.get_ticks_msec() * 0.01), Color(0.55, 0.75, 1.0, 0.15))
+		if b == "fire":
+			# FIRE is an aim stick too: a faint ring shows how far to drag, a knob shows the aim
+			draw_arc(c, AIM_RADIUS + r * 0.3, 0.0, TAU, 48, Color(1.0, 0.85, 0.2, 0.25 if down else 0.12), 2.0)
+			if down and aim_vector != Vector2.ZERO:
+				draw_circle(c + aim_vector * AIM_RADIUS, 26.0, Color(1.0, 0.9, 0.4, 0.6))
 		var label: String = labels[b]
+		if b == "swap" and player != null:
+			label = "GUN %d" % (player.active_slot + 1)
 		var fs := 26 if r >= 60.0 else 20
 		if b == "special":
 			fs = 20

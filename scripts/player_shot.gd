@@ -10,6 +10,8 @@ extends Node2D
 ## lob: thrown in an arc (grenades). home: steers towards robots' lanes.
 
 const Cfg = preload("res://scripts/config.gd")
+const MAX_LIFT := 1100.0   # a shot aimed up is gone once it is this high
+const LEVEL_SHOT_TOP := 200.0   # props catch a level shot (fired from the shoulder) up to this high
 
 const KINDS := {
 	# energy
@@ -37,7 +39,8 @@ const KINDS := {
 var active := false
 var kind := "bolt"
 var k: Dictionary = KINDS.bolt
-var dir := 1.0
+var dir := 1.0           # 1 = flying right, -1 = left (also the knock-back direction)
+var aim := Vector2(1.0, 0.0)   # flight direction: x along the street, y UP (height); length 1
 var drift := 0.0         # up/down speed (spread pellets)
 var lift := 106.0        # how high above the ground it flies
 var lift_speed := 0.0    # for lobbed grenades
@@ -51,18 +54,24 @@ func _ready() -> void:
 	_stop()
 
 
-func fire(ground_pos: Vector2, direction: float, shot_kind: String, height_above_ground: float, y_drift: float) -> void:
+## direction: 1 or -1, or an aim vector (x along the street, y up) for aimed shots.
+func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground: float, y_drift: float) -> void:
 	kind = shot_kind
 	k = KINDS[kind]
 	position = ground_pos
-	dir = direction
+	if direction is Vector2:
+		aim = direction.normalized() if direction.length() > 0.01 else Vector2.RIGHT
+		dir = 1.0 if aim.x >= 0.0 else -1.0
+	else:
+		dir = float(direction)
+		aim = Vector2(dir, 0.0)
 	lift = height_above_ground
 	drift = y_drift
 	speed = k.speed
 	age = 0.0
 	hit_ids.clear()
 	seed_ = randf() * 10.0
-	lift_speed = 520.0 if k.get("lob", false) else 0.0
+	lift_speed = (520.0 + maxf(aim.y, 0.0) * 500.0) if k.get("lob", false) else 0.0   # aim up = throw higher
 	active = true
 	visible = true
 	set_physics_process(true)
@@ -77,7 +86,17 @@ func _stop() -> void:
 func _physics_process(delta: float) -> void:
 	age += delta
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
-	position.x += dir * speed * delta
+	position.x += aim.x * speed * delta
+	if not k.get("lob", false):
+		lift += aim.y * speed * delta      # aimed up (or down)
+		if lift < 2.0 or lift > MAX_LIFT:
+			if k.get("boom", false) and lift < 2.0:
+				_boom()
+			else:
+				if lift < 2.0:
+					Cfg.sparks(get_parent(), position, 2.0, -dir, Color(1.0, 0.9, 0.6), 2)
+				_stop()
+			return
 	if k.get("home", false):
 		_steer(delta)
 	position.y += drift * delta
@@ -103,14 +122,15 @@ func _physics_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.can_be_hit() and absf(e.position.y - position.y) <= tol \
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size and not (e in hit_ids):
-			if k.get("lob", false) and lift > 150.0 * e.stats.size:
-				continue   # a grenade flies over robots until it comes down
+			if lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
+				continue   # flies over it (a grenade until it comes down, a shot aimed up)
 			_hit_enemy(e)
 			if not active:
 				return
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if Cfg.same_lane(c.position.y, position.y) and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
-			if k.get("lob", false) and lift > c.stats.get("height", 60.0) + 20.0:
+			var prop_top: float = c.stats.get("height", 60.0) + 20.0
+			if lift > (prop_top if k.get("lob", false) else maxf(prop_top, LEVEL_SHOT_TOP)):
 				continue
 			if k.get("boom", false):
 				_boom()
@@ -169,7 +189,10 @@ func _boom() -> void:
 
 
 func _draw() -> void:
-	var c := Vector2(0.0, -lift)
+	# turn the picture to the way the shot flies (aimed up or down)
+	var rot := 0.0 if k.get("lob", false) else -atan2(aim.y, absf(aim.x)) * dir
+	draw_set_transform(Vector2(0.0, -lift), rot, Vector2.ONE)
+	var c := Vector2.ZERO
 	var t: float = age / float(k.life)
 	match kind:
 		"bolt":
@@ -240,4 +263,13 @@ func _draw() -> void:
 		"acid":
 			draw_circle(c, 9.0, Color("4fbf1a"))
 			draw_circle(c + Vector2(-2.0, -3.0), 4.0, Color("c8ff8a"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 10.0, 3.0, 10), Color(0.0, 0.0, 0.0, 0.2))
+
+
+## How high a shot can be and still hit this robot (its head height, roomy).
+## A robot can say otherwise with hit_top() (flying robots later).
+func _top_of(e) -> float:
+	if e.has_method("hit_top"):
+		return e.hit_top()
+	return 200.0 * e.stats.size
