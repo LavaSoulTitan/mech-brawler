@@ -65,8 +65,15 @@ var special := "shockwave"
 var can_double_jump := false
 var revives_left := 0
 
-var controls = null            # set by main.gd (the touch controls)
+var controls = null            # set by main.gd (the touch controls; player 1 only)
 var auto_exit := false         # stage clear: walk off screen right, ignoring the controls
+
+# ---- co-op (set by main.gd)
+var pid := 0                   # 0 = player 1, 1 = player 2
+var act := ""                  # input action prefix: "" for player 1, "p2_" for player 2
+var tag := ""                  # "P1" / "P2" shown above the head in co-op ("" = none)
+var tag_color := Color.WHITE
+var respawn_in := 0.0          # co-op: seconds until a knocked-out mech comes back
 
 # ---- guns: two slots chosen in the Hangar, plus a pickup gun that takes over until empty
 var slots: Array = ["blaster", ""]
@@ -213,24 +220,24 @@ func _physics_process(delta: float) -> void:
 		dir = Vector2(1.0, 0.0)
 		attacking = false
 	elif not dead:
-		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		dir = Input.get_vector(act + "move_left", act + "move_right", act + "move_up", act + "move_down")
 		if controls != null and controls.move_vector.length() > dir.length():
 			dir = controls.move_vector
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed(act + "jump"):
 			try_jump()
-		if Input.is_action_just_pressed("attack"):
+		if Input.is_action_just_pressed(act + "attack"):
 			try_attack()
-		if Input.is_action_just_pressed("special"):
+		if Input.is_action_just_pressed(act + "special"):
 			try_special()
-		if Input.is_action_just_pressed("swap"):
+		if Input.is_action_just_pressed(act + "swap"):
 			try_swap()
-		if Input.is_action_just_pressed("gun_1"):
+		if Input.is_action_just_pressed(act + "gun_1"):
 			select_slot(0)
-		if Input.is_action_just_pressed("gun_2"):
+		if Input.is_action_just_pressed(act + "gun_2"):
 			select_slot(1)
 		# Aiming: right stick or arrow keys, the touch aim stick, or the right mouse button.
 		# Aiming also fires. FIRE on its own shoots straight ahead.
-		var aim_in := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+		var aim_in := Input.get_vector(act + "aim_left", act + "aim_right", act + "aim_up", act + "aim_down")
 		var touch_aim: bool = controls != null and controls.fire_held
 		if touch_aim and controls.aim_vector.length() > 0.3:
 			aim_in = controls.aim_vector
@@ -248,7 +255,7 @@ func _physics_process(delta: float) -> void:
 				facing = signf(aim_dir.x)
 		else:
 			aim_dir = Vector2(facing, 0.0)
-		fire_held = aiming or touch_aim or Input.is_action_pressed("fire")
+		fire_held = aiming or touch_aim or Input.is_action_pressed(act + "fire")
 		if fire_held:
 			try_fire()
 	if hurt_timer > 0.0:
@@ -681,6 +688,25 @@ func take_hit(damage: int, dir: float) -> bool:
 	return true
 
 
+## Co-op: back in the fight after being knocked out, dropping in from the sky at `at`
+## with full health and a few seconds of blinking safety.
+func respawn(at: Vector2) -> void:
+	dead = false
+	respawn_in = 0.0
+	hp = max_hp
+	position = at
+	height = 500.0
+	vert_speed = 0.0
+	knock_speed = 0.0
+	hurt_timer = 0.0
+	invuln_timer = 3.0
+	attacking = false
+	queued_attack = false
+	facing = 1.0
+	health_changed.emit(hp, max_hp)
+	Audio.play("revive")
+
+
 # ---------------------------------------------------------------- moving and props
 
 func _move(step: Vector2) -> void:
@@ -779,6 +805,18 @@ func _draw() -> void:
 			var r := 110.0 * size
 			draw_circle(Vector2(0.0, -r * 0.8), r, Color(col.r, col.g, col.b, 0.18))
 			draw_arc(Vector2(0.0, -r * 0.8), r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.8), 4.0)
+
+	# Co-op: "P1" / "P2" over the head (and the countdown while knocked out)
+	if tag != "":
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var font := ThemeDB.fallback_font
+		var text := "%s  %d" % [tag, ceili(respawn_in)] if dead and respawn_in > 0.0 else tag
+		var top := Vector2(0.0, -height - (60.0 if dead else 180.0 * size))
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var at := top + Vector2(-w * 0.5, -14.0)
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(0.05, 0.05, 0.1))
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, tag_color)
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(0.0, 4.0)]), tag_color)
 
 
 ## Guns are drawn on top of the sprite's arm, so any mech can hold any gun.

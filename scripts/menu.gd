@@ -168,6 +168,7 @@ func _refresh_header() -> void:
 
 func _clear() -> void:
 	content.visible = true    # (hidden while a loot box chest is being opened)
+	team_on = false
 	for c in content.get_children():
 		c.queue_free()
 	_refresh_header()
@@ -205,6 +206,11 @@ func show_title() -> void:
 	var note := Ui.label("The game saves by itself as you play.", 16, Color("c0c4cc"))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
+	# PC (the full-screen build has no window to close): a way out of the game
+	if not OS.has_feature("mobile"):
+		var quit := Ui.button("QUIT GAME", func(): Profile.save_game(); get_tree().quit(), 16, 160.0)
+		quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(quit)
 
 
 func _slot_card(n: int) -> Control:
@@ -298,7 +304,10 @@ func show_home() -> void:
 	var play := Ui.button("PLAY", show_stages, 40, 360.0)
 	play.custom_minimum_size.y = 90.0
 	col.add_child(play)
-	col.add_child(Ui.button("HANGAR  (mechs)", show_hangar, 26, 360.0))
+	if Profile.data.players == 2:
+		col.add_child(Ui.button("TEAM HANGAR  (2 players)", show_team_hangar, 26, 360.0))
+	else:
+		col.add_child(Ui.button("HANGAR  (mechs)", show_hangar, 26, 360.0))
 	col.add_child(Ui.button("ARMOURY  (guns)", show_armoury, 26, 360.0))
 	col.add_child(Ui.button("LOOT BOXES  (%d)" % Profile.data.loot_boxes, show_loot, 26, 360.0))
 	col.add_child(Ui.button("CODES", show_codes, 26, 360.0))
@@ -341,7 +350,16 @@ func show_stages() -> void:
 	v.add_theme_constant_override("separation", 10)
 	content.add_child(v)
 	_back_row(v)
-	v.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 24)
+	v.add_child(head)
+	head.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	# 1 or 2 players (co-op: two mechs on one screen, a controller for player 2)
+	var two: bool = Profile.data.players == 2
+	var pb := Ui.button("2 PLAYERS" if two else "1 PLAYER", _toggle_players, 22, 220.0)
+	head.add_child(pb)
+	if two:
+		head.add_child(Ui.button("TEAM HANGAR", show_team_hangar, 18, 180.0))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
@@ -363,6 +381,11 @@ func show_stages() -> void:
 	v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one.", 18))
 
 
+func _toggle_players() -> void:
+	Profile.set_players(1 if Profile.data.players == 2 else 2)
+	show_stages()
+
+
 func _play(index: int) -> void:
 	Profile.current_stage = index
 	Profile.save_game()
@@ -380,7 +403,12 @@ func show_hangar() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	_back_row(left)
+	if Profile.data.players == 2:   # the MECH SHOP of the Team Hangar: back goes there
+		var b := Ui.button("< BACK", show_team_hangar, 22, 160.0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(b)
+	else:
+		_back_row(left)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 8)
@@ -501,12 +529,222 @@ func _select_mech(id: String) -> void:
 	show_hangar()
 
 
+
 func _buy_mech(id: String) -> void:
 	if Profile.buy_mech(id):
 		Audio.play("buy")
 		Profile.select_mech(id)
 		_popup("NEW MECH!", [Mechs.MECHS[id].name + " joined your hangar!"], [["GREAT!", func(): _close_popup(); show_hangar()]])
 	show_hangar()
+
+
+# ---------------------------------------------------------------- team hangar (2 players)
+
+## 2-player mode: the screen is split down the middle, player 1 (yellow) on the left
+## and player 2 (blue) on the right. Each side has its own mech, gun 1 and gun 2,
+## changed with < > arrows. Each controller drives its own side at the same time:
+## up / down picks a line, left / right changes it, B goes back. Controllers are
+## shared out the same way as in a stage (main._assign_controllers): with one
+## controller it is player 2's, and player 1 uses the mouse, touch or keyboard
+## (WASD / arrows). Buying mechs is in the MECH SHOP (the 1-player Hangar).
+const TEAM_ROWS := ["mech", "primary", "secondary"]
+const TEAM_COLORS := [Color("ffd34a"), Color("5be3ff")]
+var team_on := false
+var team_row := [0, 0]      # the highlighted line on each side
+
+
+func show_team_hangar() -> void:
+	_clear()
+	team_on = true
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	content.add_child(v)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	v.add_child(top)
+	var back := Ui.button("< BACK", _leave_team, 22, 160.0)
+	top.add_child(back)
+	top.add_child(Ui.label("TEAM HANGAR", 30, Color("ffe066")))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	top.add_child(Ui.button("MECH SHOP  (Y)", _open_shop, 20, 200.0))
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 16)
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(halves)
+	for pid in 2:
+		halves.add_child(_team_side(pid))
+	v.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
+
+
+## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
+## opens it too: the controllers work the two halves here, so they can't reach the button.
+func _open_shop() -> void:
+	team_on = false
+	show_hangar()
+
+
+func _leave_team() -> void:
+	team_on = false
+	show_home()
+
+
+func _team_help() -> String:
+	var n := Input.get_connected_joypads().size()
+	if n >= 2:
+		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = MECH SHOP,  B = back."
+	if n == 1:
+		return "P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller (up/down, left/right, Y = shop)."
+	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = MECH SHOP.  Plug in a controller for player 2."
+
+
+func _team_mech(pid: int) -> String:
+	return Profile.data.selected if pid == 0 else Profile.p2_mech()
+
+
+func _team_side(pid: int) -> Control:
+	var col: Color = TEAM_COLORS[pid]
+	var box := PanelContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_stylebox_override("panel", Ui._box(Color(0.06, 0.06, 0.1, 0.85), col))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	box.add_child(v)
+	var id := _team_mech(pid)
+	var m: Dictionary = Mechs.MECHS[id]
+	var title := Ui.label("PLAYER %d" % (pid + 1), 26, col)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var view := MechView.new()
+	view.sheet = _sheet_for(id)
+	view.zoom = 0.85 / m.size
+	view.anim = "walk"
+	view.custom_minimum_size = Vector2(0, 170)
+	v.add_child(view)
+	var info := Ui.label("%s  -  HEALTH %d  -  %s" % [m.tier.to_upper(), m.hp, Mechs.SPECIALS[m.special].get_slice(":", 0)], 14, _tier_color(m.tier))
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.clip_text = true
+	v.add_child(info)
+	var guns: Array = Profile.guns_for(pid)
+	v.add_child(_team_line(pid, 0, "MECH", m.name, _tier_color(m.tier)))
+	v.add_child(_team_line(pid, 1, "GUN 1", Weapons.GUNS[guns[0]].name, Weapons.RARITY_COLOR[Weapons.GUNS[guns[0]].rarity]))
+	var g2: String = Weapons.GUNS[guns[1]].name if guns[1] != "" else "(none)"
+	var c2: Color = Weapons.RARITY_COLOR[Weapons.GUNS[guns[1]].rarity] if guns[1] != "" else Color("c0c4cc")
+	v.add_child(_team_line(pid, 2, "GUN 2", g2, c2))
+	return box
+
+
+## One line of a side: LABEL  <  value  >. The highlighted line has a coloured frame.
+func _team_line(pid: int, row: int, what: String, value: String, value_col: Color) -> Control:
+	var frame := PanelContainer.new()
+	var lit: bool = team_row[pid] == row
+	frame.add_theme_stylebox_override("panel", Ui._box(Color(0.12, 0.12, 0.18) if lit else Color(0, 0, 0, 0), TEAM_COLORS[pid] if lit else Color(0, 0, 0, 0), 8))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	frame.add_child(h)
+	var l := Ui.label(what, 18)
+	l.custom_minimum_size.x = 70
+	h.add_child(l)
+	var left := Ui.button("<", _team_change.bind(pid, row, -1), 22, 54.0)
+	left.focus_mode = Control.FOCUS_NONE
+	h.add_child(left)
+	var val := Ui.label(value, 20, value_col)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	val.clip_text = true
+	h.add_child(val)
+	var right := Ui.button(">", _team_change.bind(pid, row, 1), 22, 54.0)
+	right.focus_mode = Control.FOCUS_NONE
+	h.add_child(right)
+	return frame
+
+
+## Step a side's mech or gun to the next / previous one it owns.
+func _team_change(pid: int, row: int, step: int) -> void:
+	team_row[pid] = row
+	match TEAM_ROWS[row]:
+		"mech":
+			var owned: Array = Mechs.ORDER.filter(func(i): return Profile.owns(i))
+			var next: String = owned[wrapi(owned.find(_team_mech(pid)) + step, 0, owned.size())]
+			if pid == 0:
+				Profile.select_mech(next)
+			else:
+				Profile.select_p2_mech(next)
+		"primary", "secondary":
+			var slot: String = TEAM_ROWS[row]
+			var guns: Array = Profile.guns_for(pid)
+			var choices: Array = Weapons.collection_order().filter(func(g): return g in Profile.data.weapons)
+			if slot == "secondary":
+				choices = [""] + choices.filter(func(g): return g != guns[0])
+			var cur: String = guns[0] if slot == "primary" else guns[1]
+			var next: String = choices[wrapi(choices.find(cur) + step, 0, choices.size())]
+			Profile.equip_for(pid, slot, next)
+	Audio.play("click")
+	show_team_hangar()
+
+
+## Which side a controller belongs to on the Team Hangar (-1 = none), like in a stage.
+func _team_side_of(device: int) -> int:
+	var pads := Input.get_connected_joypads()
+	if pads.size() >= 2:
+		return pads.find(device) if pads.find(device) < 2 else -1
+	return 1 if pads.size() == 1 and device == pads[0] else -1
+
+
+func _input(event: InputEvent) -> void:
+	if not team_on or popup != null:
+		return
+	var pid := -1
+	var dir := Vector2i.ZERO
+	var back := false
+	var shop := false
+	if event is InputEventJoypadButton and event.pressed:
+		pid = _team_side_of(event.device)
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
+			JOY_BUTTON_DPAD_DOWN: dir = Vector2i(0, 1)
+			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A: dir = Vector2i(1, 0)
+			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
+			JOY_BUTTON_Y: shop = true
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		pid = _team_side_of(event.device)
+		# one step per push of the stick: act when it crosses 0.6, re-arm below 0.3
+		var key := "%d_%d" % [event.device, event.axis]
+		if absf(event.axis_value) < 0.3:
+			_stick_armed[key] = true
+		elif absf(event.axis_value) > 0.6 and _stick_armed.get(key, true):
+			_stick_armed[key] = false
+			var s := 1 if event.axis_value > 0.0 else -1
+			dir = Vector2i(s, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, s)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		pid = 0
+		match event.physical_keycode:
+			KEY_W, KEY_UP: dir = Vector2i(0, -1)
+			KEY_S, KEY_DOWN: dir = Vector2i(0, 1)
+			KEY_A, KEY_LEFT: dir = Vector2i(-1, 0)
+			KEY_D, KEY_RIGHT, KEY_ENTER, KEY_SPACE: dir = Vector2i(1, 0)
+			KEY_ESCAPE, KEY_BACKSPACE: back = true
+			KEY_M: shop = true
+	else:
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop:
+		get_viewport().set_input_as_handled()   # the controller works this screen, not the menu highlight
+	if shop:
+		Audio.play("click")
+		_open_shop.call_deferred()
+	elif back:
+		_leave_team()
+	elif pid >= 0 and dir.y != 0:
+		team_row[pid] = wrapi(team_row[pid] + dir.y, 0, TEAM_ROWS.size())
+		Audio.play("click")
+		show_team_hangar()
+	elif pid >= 0 and dir.x != 0:
+		_team_change(pid, team_row[pid], dir.x)
+
+
+var _stick_armed := {}
 
 
 # ---------------------------------------------------------------- armoury (guns)

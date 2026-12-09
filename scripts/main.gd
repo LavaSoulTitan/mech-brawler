@@ -26,6 +26,11 @@ const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
 
 const MAX_ON_SCREEN := 6
+const MAX_ON_SCREEN_COOP := 8   # 2 players: a couple more robots at once
+## 2 players (user, 2026-12-09): 50% more robots in each fight zone, and robots and
+## bosses have 50% more health. Their damage stays the same.
+const COOP_EXTRA_ENEMIES := 0.5
+const COOP_TOUGHER := 1.5
 const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
@@ -43,9 +48,22 @@ const STAGE_MUSIC := ["stage1", "stage2", "stage3"]
 ## tablet to draw). 1 = off, 2 = arcade pixels. The HUD and buttons stay sharp.
 const PIXEL_SCALE := 2
 
+## 2-player co-op (Profile.data.players == 2). Both mechs share one screen and one
+## save: everything picked up goes into the same gold / iron / titanium / loot boxes.
+## A knocked-out mech comes back next to its partner after RESPAWN_TIME seconds;
+## the stage is only lost when both are knocked out at once.
+const RESPAWN_TIME := 5.0
+const LEASH_MARGIN := 200.0      # the two mechs stay at most a screen width minus this apart
+const PLAYER_COLORS := [Color("ffd34a"), Color("5be3ff")]   # the P1 / P2 tags
+
 var stage_index := 0
 var stage_def: Dictionary
-var player
+var player                       # player 1 (the touch controls, mouse and HUD follow it)
+var players: Array = []          # every mech in the stage (1 or 2)
+var coop := false
+var p2_has_pad := false
+var lock_min := 40.0             # how far left / right the mechs may walk (screen locks)
+var lock_max := Cfg.STAGE_WIDTH - 40.0
 var camera: Camera2D
 var stage: SubViewport           # the low-resolution "screen" the world is drawn into
 var world: Node2D
@@ -85,11 +103,16 @@ func _ready() -> void:
 	stage_def = Stages.STAGES[stage_index]
 	for i in Stages.WAVE_X.size():
 		waves.append({"x": Stages.WAVE_X[i], "enemies": stage_def.waves[i]})
+	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay
 	_setup_input_actions()
 	_build_stage_view()
 	_build_backdrop()
 	_build_world()
 	_build_ui()
+	_assign_controllers()
+	if coop and p2_has_pad:
+		_join_p2()
+	Input.joy_connection_changed.connect(_on_joy_changed)
 	hud.show_banner("STAGE %d: %s" % [stage_index + 1, stage_def.name], 2.5)
 	Profile.saved.connect(hud.show_saved)
 	Audio.duck(false)
@@ -98,9 +121,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	camera.position = Vector2(player.position.x, Cfg.BASE_HEIGHT * 0.5)
+	_apply_bounds()
+	camera.position = Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)
 	# help line: the controller buttons once a controller is used (also on the tablet)
 	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
+	if coop:
+		help_label.text += "\n" + _coop_help()
 	help_label.visible = Pad.using_pad or not OS.has_feature("mobile")
 	# PC: hold the right mouse button to aim at the pointer (the mech fires that way)
 	player.mouse_aim = Vector2.ZERO
@@ -155,6 +181,12 @@ var _perf_t := 0.0
 
 func _physics_process(delta: float) -> void:
 	_update_waves(delta)
+	# co-op: knocked-out mechs come back when their countdown runs out
+	for p in players:
+		if p.dead and p.respawn_in > 0.0 and not lost:
+			p.respawn_in -= delta
+			if p.respawn_in <= 0.0:
+				_respawn(p)
 
 
 ## Game controller (Xbox layout; Godot maps other gamepads to the same names).
@@ -182,6 +214,16 @@ const PAD_MAP := {
 }
 const KEY_HELP := "WASD: move  Arrows or right mouse: aim + fire  L: fire  Space: jump  J: punch  I: special  1/2 or Q: gun  Esc: pause"
 const PAD_HELP := "Left stick: move  Right stick: aim + fire  A: jump  X: punch  B: special  LB/RB: gun 1/2  START: pause"
+
+
+## Who plays with what, in co-op (shown under the help line).
+func _coop_help() -> String:
+	var n := Input.get_connected_joypads().size()
+	if n >= 2:
+		return "2 PLAYERS: controller 1 = P1 (yellow), controller 2 = P2 (blue)"
+	if n == 1:
+		return "2 PLAYERS: keyboard / touch = P1 (yellow), the controller = P2 (blue)"
+	return "2 PLAYERS: plug in a controller for P2"
 
 
 static func setup_input_actions() -> void:
@@ -213,6 +255,10 @@ static func setup_input_actions() -> void:
 			InputMap.action_add_event(action, ev)
 		for p in PAD_MAP.get(action, []):
 			InputMap.action_add_event(action, _pad_event(p))
+	# Player 2's actions ("p2_jump"...): controller only; which controller is set by assign_pads()
+	for action in PAD_MAP:
+		if not InputMap.has_action(P2 + action):
+			InputMap.add_action(P2 + action, PAD_DEADZONE)
 	# menus: A presses the highlighted button, B goes back (see pad.gd)
 	for action in ["ui_accept", "ui_cancel"]:
 		var b := JOY_BUTTON_A if action == "ui_accept" else JOY_BUTTON_B
@@ -224,18 +270,67 @@ static func setup_input_actions() -> void:
 
 
 ## A controller event for PAD_MAP: a button number, or [axis, direction].
-## device -1 = any controller (for 2-player co-op later, give each player its own device).
-static func _pad_event(p) -> InputEvent:
+## device -1 = any controller.
+static func _pad_event(p, device: int = -1) -> InputEvent:
 	if p is Array:
 		var m := InputEventJoypadMotion.new()
-		m.device = -1
+		m.device = device
 		m.axis = p[0]
 		m.axis_value = p[1]
 		return m
 	var b := InputEventJoypadButton.new()
-	b.device = -1
+	b.device = device
 	b.button_index = p
 	return b
+
+
+const P2 := "p2_"       # prefix of player 2's input actions
+const NO_PAD := -2      # assign_pads(): this player has no controller
+
+
+## Which controller drives which mech. p1 / p2: a controller number, -1 = any
+## controller, NO_PAD = none. Player 1 always also has the keyboard, mouse and touch.
+static func assign_pads(p1: int, p2: int) -> void:
+	for action in PAD_MAP:
+		for pair in [[action, p1], [P2 + action, p2]]:
+			if not InputMap.has_action(pair[0]):
+				continue
+			for e in InputMap.action_get_events(pair[0]):
+				if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+					InputMap.action_erase_event(pair[0], e)
+			if pair[1] != NO_PAD:
+				for p in PAD_MAP[action]:
+					InputMap.action_add_event(pair[0], _pad_event(p, pair[1]))
+
+
+## Co-op: hand out the controllers. Two or more: one each (player 1 can still use the
+## keyboard / touch). Just one: player 1 plays on the keyboard or touch screen and the
+## controller is player 2's. None: player 2 waits for one to be plugged in.
+func _assign_controllers() -> void:
+	if not coop:
+		assign_pads(-1, NO_PAD)
+		return
+	var pads := Input.get_connected_joypads()
+	if pads.size() >= 2:
+		assign_pads(pads[0], pads[1])
+	elif pads.size() == 1:
+		assign_pads(NO_PAD, pads[0])
+	else:
+		assign_pads(-1, NO_PAD)
+	p2_has_pad = not pads.is_empty()
+	controls.always_show = pads.size() == 1   # player 1 is on the touch screen or keyboard
+	if players.size() > 1 and not p2_has_pad:
+		hud.show_banner("PLAYER 2: PLUG IN A CONTROLLER", 3.0)
+
+
+func _on_joy_changed(_device: int, _connected: bool) -> void:
+	_assign_controllers()
+	if coop and p2_has_pad:
+		_join_p2()
+
+
+func _exit_tree() -> void:
+	assign_pads(-1, NO_PAD)   # back to "any controller" for the menus and 1-player stages
 
 
 func _setup_input_actions() -> void:
@@ -243,8 +338,12 @@ func _setup_input_actions() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not finished and not player.dead:
+	if (event.is_action_pressed("pause") or event.is_action_pressed(P2 + "pause")) and not finished and not _all_down():
 		toggle_pause()
+
+
+func _all_down() -> bool:
+	return _alive_players().is_empty()
 
 
 func _build_stage_view() -> void:
@@ -328,15 +427,7 @@ func _build_world() -> void:
 		prop.position = Vector2(entry[1], entry[2])
 		world.add_child(prop)
 
-	player = Player.new()
-	var d: Dictionary = Profile.data
-	var mech_id: String = d.selected if Mechs.MECHS.has(d.selected) and d.selected in d.owned else "rustback"
-	var primary: String = d.primary if Weapons.GUNS.has(d.primary) and d.primary in d.weapons else "blaster"
-	var secondary: String = d.secondary if Weapons.GUNS.has(d.secondary) and d.secondary in d.weapons else ""
-	player.setup(mech_id, primary, secondary)
-	player.position = Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
-	world.add_child(player)
-	player.died.connect(_on_player_died)
+	player = _add_player(0, Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5))
 
 	for i in BULLET_POOL_SIZE:
 		var b = Bullet.new()
@@ -367,7 +458,89 @@ func _build_world() -> void:
 	stage.add_child(camera)
 	camera.make_current()
 	camera.reset_smoothing()
-	player.landed.connect(func(_speed): shake(3.0))
+
+
+## Put a mech in the street. pid 0 = player 1, 1 = player 2 (own mech and guns).
+func _add_player(pid: int, where: Vector2):
+	var p = Player.new()
+	var d: Dictionary = Profile.data
+	var want: String = d.selected if pid == 0 else Profile.p2_mech()
+	var mech_id: String = want if Mechs.MECHS.has(want) and want in d.owned else "rustback"
+	var guns: Array = Profile.guns_for(pid)
+	var primary: String = guns[0] if Weapons.GUNS.has(guns[0]) and guns[0] in d.weapons else "blaster"
+	var secondary: String = guns[1] if Weapons.GUNS.has(guns[1]) and guns[1] in d.weapons else ""
+	p.setup(mech_id, primary, secondary)
+	p.pid = pid
+	p.act = "" if pid == 0 else P2
+	if coop:
+		p.tag = "P%d" % (pid + 1)
+		p.tag_color = PLAYER_COLORS[pid]
+	p.position = where
+	world.add_child(p)
+	p.died.connect(_on_player_died.bind(p))
+	p.landed.connect(func(_speed): shake(3.0))
+	players.append(p)
+	return p
+
+
+## Player 2 joins (at the start, or when a controller is plugged in during the stage).
+func _join_p2() -> void:
+	if players.size() > 1 or finished or lost:
+		return
+	var p2 = _add_player(1, Vector2(clampf(player.position.x - 90.0, lock_min, lock_max), clampf(player.position.y + 40.0, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)))
+	p2.height = 500.0       # drops in from the sky
+	p2.invuln_timer = 2.0
+	hud.player2 = p2
+	hud.p2_shown_hp = p2.hp
+	hud.mech_name = "P1  " + player.mech_name
+	fps_label.offset_top = 150.0   # out of the way of player 2's panel
+	fps_label.offset_bottom = 170.0
+	if is_inside_tree():
+		hud.show_banner("PLAYER 2 JOINED!", 1.8)
+
+
+## Living mechs.
+func _alive_players() -> Array:
+	return players.filter(func(p): return not p.dead)
+
+
+## How far right the leading mech has got (the fight zones start from this).
+func _lead_x() -> float:
+	var x := -INF
+	for p in _alive_players():
+		x = maxf(x, p.position.x)
+	return x
+
+
+## Where the camera looks: the middle of the living mechs.
+func _focus_x() -> float:
+	var live := _alive_players()
+	if live.is_empty():
+		live = players
+	var lo := INF
+	var hi := -INF
+	for p in live:
+		lo = minf(lo, p.position.x)
+		hi = maxf(hi, p.position.x)
+	return (lo + hi) * 0.5
+
+
+## Keep each mech inside the screen lock, and (in co-op) close enough to its partner
+## that both fit on the shared screen.
+func _apply_bounds() -> void:
+	var leash := get_viewport_rect().size.x - LEASH_MARGIN
+	for p in players:
+		var lo := lock_min
+		var hi := lock_max
+		if not p.auto_exit:
+			for q in players:
+				if q != p and not q.dead and not q.auto_exit:
+					lo = maxf(lo, q.position.x - leash)
+					hi = minf(hi, q.position.x + leash)
+		p.arena_min = lo
+		p.arena_max = maxf(hi, lo)
+		if not p.dead and not p.auto_exit:
+			p.position.x = clampf(p.position.x, p.arena_min, p.arena_max)
 
 
 func _build_ui() -> void:
@@ -568,16 +741,16 @@ func _update_waves(delta: float) -> void:
 		return
 	if in_wave:
 		spawn_timer -= delta
-		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < MAX_ON_SCREEN:
+		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < (MAX_ON_SCREEN_COOP if _two_players() else MAX_ON_SCREEN):
 			_spawn_enemy(to_spawn.pop_front())
 			spawn_timer = 0.9
 		if to_spawn.is_empty() and alive.is_empty() and not boss_started:
 			_end_wave()
-	elif player.dead:
+	elif _all_down():
 		return
-	elif wave_index < waves.size() and player.position.x >= waves[wave_index].x:
+	elif wave_index < waves.size() and _lead_x() >= waves[wave_index].x:
 		_start_wave()
-	elif wave_index >= waves.size() and not boss_started and player.position.x >= Stages.BOSS_X:
+	elif wave_index >= waves.size() and not boss_started and _lead_x() >= Stages.BOSS_X:
 		_start_boss()
 
 
@@ -587,17 +760,21 @@ func _lock_arena(left: float) -> void:
 	arena_right = arena_left + width
 	camera.limit_left = int(arena_left)
 	camera.limit_right = int(arena_right)
-	player.arena_min = arena_left + 40.0
-	player.arena_max = arena_right - 40.0
+	lock_min = arena_left + 40.0
+	lock_max = arena_right - 40.0
 
 
 func _start_wave() -> void:
 	in_wave = true
 	to_spawn = waves[wave_index].enemies.duplicate()
+	if _two_players():   # extra robots, picked from the same wave so it keeps its mix
+		var extra := ceili(to_spawn.size() * COOP_EXTRA_ENEMIES)
+		for i in extra:
+			to_spawn.insert(mini(i * 3 + 2, to_spawn.size()), to_spawn[i % to_spawn.size()])
 	spawn_timer = 0.3
-	# Lock the screen: the camera can't scroll and the player can't walk off the
-	# edges until every enemy is beaten. Centred on the player, so they are inside it.
-	_lock_arena(player.position.x - get_viewport_rect().size.x * 0.5)
+	# Lock the screen: the camera can't scroll and the mechs can't walk off the
+	# edges until every enemy is beaten. Centred on the mechs, so they are inside it.
+	_lock_arena(_focus_x() - get_viewport_rect().size.x * 0.5)
 	hud.show_banner("FIGHT!", 1.2)
 	Audio.play("fight")
 
@@ -610,7 +787,7 @@ func _start_boss() -> void:
 	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
 	boss = Boss.new()
 	boss.boss_id = stage_def.boss
-	boss.hp_mult = 1.0
+	boss.hp_mult = COOP_TOUGHER if _two_players() else 1.0
 	boss.dmg_mult = stage_def.dmg
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
 	boss.arena_min = arena_left + 60.0
@@ -636,7 +813,7 @@ func boss_summon() -> void:
 func _spawn_enemy(kind: String) -> void:
 	var e = Enemy.new()
 	e.kind = kind
-	e.hp_mult = stage_def.hp
+	e.hp_mult = stage_def.hp * (COOP_TOUGHER if _two_players() else 1.0)
 	e.dmg_mult = stage_def.dmg
 	# Alternate sides, starting just off-screen so they walk in.
 	spawn_side = -spawn_side
@@ -654,7 +831,8 @@ func _spawn_enemy(kind: String) -> void:
 func _on_enemy_died(e) -> void:
 	alive.erase(e)
 	run.xp += XP_FOR.get(e.kind, 5)
-	player.add_energy(6)
+	for p in _alive_players():
+		p.add_energy(6)
 
 
 func _end_wave() -> void:
@@ -663,8 +841,8 @@ func _end_wave() -> void:
 	wave_index += 1
 	camera.limit_left = 0
 	camera.limit_right = int(Cfg.STAGE_WIDTH)
-	player.arena_min = 40.0
-	player.arena_max = Cfg.STAGE_WIDTH - 40.0
+	lock_min = 40.0
+	lock_max = Cfg.STAGE_WIDTH - 40.0
 	if wave_index >= waves.size():
 		hud.show_banner("BOSS AHEAD  >>", 2.5, true)
 	else:
@@ -686,6 +864,11 @@ func _on_boss_died(b) -> void:
 	for e in alive.duplicate():
 		if is_instance_valid(e):
 			e.take_hit(999, 1.0, true)
+	# co-op: a knocked-out partner gets straight back up to share the win
+	if not _all_down():
+		for p in players:
+			if p.dead:
+				_respawn(p)
 	hud.show_banner("STAGE CLEAR!", 0.0)
 	Audio.stop_music(0.4)
 	Audio.play("stage_clear")
@@ -697,13 +880,14 @@ func _on_boss_died(b) -> void:
 		waited += 0.25
 	_collect_leftovers()
 	# ...then the mech marches off the right of the screen, on to the next stage.
-	if not player.dead:
+	if not _all_down():
 		controls.visible = false
-		player.auto_exit = true
-		player.arena_max = Cfg.STAGE_WIDTH + 1000.0
+		lock_max = Cfg.STAGE_WIDTH + 1000.0
 		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5
+		for p in players:
+			p.auto_exit = true
 		waited = 0.0
-		while waited < 7.0 and player.position.x < edge + 120.0 * player.size:
+		while waited < 7.0 and players.any(func(p): return not p.dead and p.position.x < edge + 120.0 * p.size):
 			await get_tree().create_timer(0.1).timeout
 			waited += 0.1
 	_show_stage_clear()
@@ -759,7 +943,16 @@ func _show_stage_clear() -> void:
 		Audio.play("level_up")
 
 
-func _on_player_died() -> void:
+func _on_player_died(who) -> void:
+	if not _all_down():
+		# co-op: the partner fights on, and this mech is back in a few seconds
+		hud.show_banner("P%d DOWN!" % (who.pid + 1), 1.5)
+		Audio.play("ko")
+		who.respawn_in = RESPAWN_TIME   # counted down in _physics_process
+		return
+	lost = true
+	for p in players:
+		p.respawn_in = 0.0
 	hud.show_banner("KNOCKED OUT!", 0.0)
 	Audio.stop_music(0.3)
 	Audio.play("ko")
@@ -768,9 +961,24 @@ func _on_player_died() -> void:
 	Profile.save_game()
 	await get_tree().create_timer(2.0).timeout
 	controls.visible = false
-	var panel = Ui.panel("KNOCKED OUT!", ["You keep everything you picked up.", "Try again, or visit the Hangar for a new mech."],
+	var first := "Both mechs are down! You keep everything you picked up." if players.size() > 1 else "You keep everything you picked up."
+	var panel = Ui.panel("KNOCKED OUT!", [first, "Try again, or visit the Hangar for a new mech."],
 		[["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(panel)
+
+
+var lost := false   # every mech is down: the stage is over
+
+
+## Bring a knocked-out mech back next to a living partner, dropping in from the sky.
+func _respawn(who) -> void:
+	var live := _alive_players()
+	if live.is_empty() or not who.dead:
+		return
+	var buddy = live[0]
+	var x: float = clampf(buddy.position.x - 90.0 * buddy.facing, lock_min, lock_max)
+	who.respawn(Vector2(x, buddy.position.y))
+	hud.show_banner("P%d IS BACK!" % (who.pid + 1), 1.2)
 
 
 var pause_panel = null
@@ -789,7 +997,7 @@ func _notification(what: int) -> void:
 
 
 func toggle_pause() -> void:
-	if finished or player.dead:
+	if finished or _all_down():
 		return
 	if pause_panel != null:
 		pause_panel.queue_free()
@@ -832,3 +1040,8 @@ func _go_menu() -> void:
 	Engine.time_scale = 1.0
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://menu.tscn")
+
+
+## Are two mechs in this stage? (Co-op is on and player 2 has joined.)
+func _two_players() -> bool:
+	return players.size() > 1

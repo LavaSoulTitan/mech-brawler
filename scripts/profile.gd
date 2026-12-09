@@ -51,6 +51,8 @@ func defaults() -> Dictionary:
 		"stages_unlocked": 1, "stages_cleared": [],
 		"used_codes": [],
 		"daily_last": -1, "daily_streak": 0,
+		# co-op: 1 or 2 players, and player 2's mech and guns ("" = same as player 1's)
+		"players": 1, "p2_selected": "", "p2_primary": "", "p2_secondary": "",
 	}
 
 
@@ -80,7 +82,7 @@ func read_slot(n: int) -> Dictionary:
 			if d.has(k):
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
-	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak"]:
+	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players"]:
 		d[k] = int(d[k])
 	var cleared: Array = []
 	for s in d.stages_cleared:
@@ -223,6 +225,54 @@ func select_mech(id: String) -> void:
 	if owns(id):
 		data.selected = id
 		save_game()
+
+
+## Co-op: player 2's mech (player 1's mech until one is picked in the Hangar).
+func p2_mech() -> String:
+	var id: String = data.get("p2_selected", "")
+	return id if id != "" and owns(id) else data.selected
+
+
+func select_p2_mech(id: String) -> void:
+	if owns(id):
+		data.p2_selected = id
+		save_game()
+
+
+## A player's two guns: [primary, secondary]. pid 0 = player 1, 1 = player 2.
+## Player 2 has player 1's guns until they pick their own in the Team Hangar.
+func guns_for(pid: int) -> Array:
+	var pri: String = data.primary
+	var sec: String = data.secondary
+	if pid == 1 and data.get("p2_primary", "") in data.weapons:
+		pri = data.p2_primary
+		sec = data.p2_secondary if data.p2_secondary in data.weapons else ""
+	return [pri, sec]
+
+
+## Like equip(), for either player. slot: "primary" or "secondary"; id "" = no secondary.
+func equip_for(pid: int, slot: String, id: String) -> void:
+	if pid == 0:
+		equip(slot, id)
+		return
+	if not (id in data.weapons) and not (id == "" and slot == "secondary"):
+		return
+	var g := guns_for(1)
+	var i := 0 if slot == "primary" else 1
+	if g[1 - i] == id:   # already in the other slot: swap them
+		g[1 - i] = g[i]
+	g[i] = id
+	if g[0] == "":
+		g[0] = "blaster"
+	data.p2_primary = g[0]
+	data.p2_secondary = g[1]
+	save_game()
+
+
+## Co-op on or off (1 or 2 players). Saved, so it stays as it was left.
+func set_players(n: int) -> void:
+	data.players = clampi(n, 1, 2)
+	save_game()
 
 
 ## Type a code. Returns a friendly message for the screen.
