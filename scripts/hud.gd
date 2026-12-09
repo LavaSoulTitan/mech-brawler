@@ -145,6 +145,8 @@ func _draw() -> void:
 			line2 = "SWAP TO: " + Weapons.GUNS[other].name
 		if player.pipe_hits > 0:
 			line2 += ("    " if line2 != "" else "") + "PIPE  x" + str(player.pipe_hits)
+		elif player.melee != "":
+			line2 += ("    " if line2 != "" else "") + "MELEE: " + Weapons.MELEE[player.melee].name
 		if line2 != "":
 			draw_string_outline(font, Vector2(pos.x, wy + 20.0), line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
 			draw_string(font, Vector2(pos.x, wy + 20.0), line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("d0d6de"))

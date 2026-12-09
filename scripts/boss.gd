@@ -323,9 +323,8 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 		position.x = clampf(position.x + dir * 30.0, arena_min, arena_max)
 
 
-func take_shot(damage: int, dir: float) -> void:
-	_hurt(damage, dir)
-	Cfg.sparks(get_parent(), position, 150.0 + height, dir, Color("b8f4ff"), 2)
+func take_shot(damage: int, dir: float, _push: float = 1.0) -> void:
+	_hurt(damage, dir)   # bosses don't get shoved; the shot draws its own sparks (main.shot_impact)
 	Audio.play("ping", 0.8)
 
 

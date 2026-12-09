@@ -83,8 +83,14 @@ var gun_ammo := 0
 var heat := {}                 # gun id -> heat 0..100
 var overheated := {}           # gun id -> true while cooling down from an overheat
 var pipe_hits := 0             # > 0 while holding a pipe
+var melee := ""                # equipped melee weapon (a key of Weapons.MELEE), "" = fists
 var fire_cooldown := 0.0
-var muzzle_flash := 0.0
+var muzzle_flash := 0.0        # counts down while the muzzle flash shows
+var flash_len := 0.06          # how long this flash lasts (Weapons.FEEL time)
+var flash_feel: Dictionary = {}   # the FEEL row of the gun that fired last
+var gun_kick := 0.0            # how far the barrel is slammed back right now (pixels)
+var twin_side := 0             # twin guns flash from alternate barrels
+var multi_hit_at := -1.0       # Buzz Cleaver: when the second bite of a swing lands
 # Attack mode: firing raises the gun and it stays out (idle, walking, jumping) until you
 # punch; punching puts it away until you fire again.
 var stance := "gun"            # "gun" or "melee"
@@ -133,7 +139,8 @@ var arena_max := Cfg.STAGE_WIDTH - 40.0
 
 
 ## Load a mech's stats and the guns chosen in the Hangar. Call before adding it to the scene.
-func setup(id: String, primary: String = "blaster", secondary: String = "") -> void:
+func setup(id: String, primary: String = "blaster", secondary: String = "", melee_id: String = "") -> void:
+	melee = melee_id if Weapons.MELEE.has(melee_id) else ""
 	var m: Dictionary = Mechs.MECHS[id]
 	mech_id = id
 	mech_name = m.name
@@ -347,6 +354,8 @@ func try_jump() -> void:
 func _update_gun(delta: float) -> void:
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 	muzzle_flash = maxf(muzzle_flash - delta, 0.0)
+	# the barrel springs back into place after the kick (fast at first, then settles)
+	gun_kick = move_toward(gun_kick * pow(0.0005, delta), 0.0, 20.0 * delta)
 	var changed := false
 	for id in heat:
 		if heat[id] > 0.0:
@@ -384,7 +393,7 @@ func try_fire() -> void:
 		game.fire_player_shot(muzzle, shot_dir, s[0], lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift)
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
-		game.shake(g.recoil / 30.0)
+	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)
 	if pickup_gun != "":
 		gun_ammo -= 1
 		if gun_ammo <= 0:
@@ -399,8 +408,46 @@ func try_fire() -> void:
 			Audio.play("overheat")
 	fire_cooldown = g.rate
 	stance = "gun"
-	muzzle_flash = 0.06
 	weapon_changed.emit()
+
+
+## Everything that makes a gun feel heavy when it fires (Weapons.FEEL): the barrel
+## slams back, the screen shakes, the muzzle flashes in the gun's own style, empty
+## shells fly out, smoke puffs from the barrel, and the biggest guns freeze the action
+## for a blink. muzzle: ground spot of the shot, lift: its height.
+func _fire_feel(id: String, game, muzzle: Vector2, lift: float, shot_dir: Vector2) -> void:
+	var f: Dictionary = Weapons.feel(id)
+	flash_feel = f
+	flash_len = f.get("time", 0.06)
+	muzzle_flash = flash_len
+	gun_kick = f.get("kick", 5.0) * size
+	twin_side = 1 - twin_side
+	game.shake(f.get("shake", 0.5) + Weapons.GUNS[id].get("recoil", 0.0) / 40.0)
+	if f.get("stop", 0.0) > 0.0:
+		game.hit_stop(f.stop)
+	if f.has("extra"):
+		Audio.play(f.extra)
+	var tip := muzzle + Vector2(shot_dir.x * 36.0, 0.0)
+	var tip_lift := lift
+	var parent := get_parent()
+	# empty shells pop out of the side of the gun and tumble to the street
+	for i in mini(f.get("casing", 0), Cfg.debris_room(get_tree())):
+		var d = Cfg.Debris.new()
+		d.position = position + Vector2(facing * 20.0 * size, -lift + 10.0)
+		d.ground_y = position.y + randf_range(2.0, 8.0)
+		d.velocity = Vector2(-facing * randf_range(120.0, 240.0), randf_range(-520.0, -380.0))
+		d.spin = randf_range(-20.0, 20.0)
+		d.size = Vector2(7.0, 4.0) * (1.4 if id == "railgun" else 1.0)
+		d.color = Color(f.get("shell", "d9b23a"))
+		parent.add_child.call_deferred(d)
+	if f.get("smoke", 0) > 0:
+		var Puff = load("res://scripts/puff.gd")
+		Puff.burst(parent, tip, tip_lift, shot_dir, Color(0.78, 0.78, 0.8, 0.55), f.smoke, 9.0 * size, 0.55)
+		if f.flash == "backblast":
+			# rockets blow fire and smoke out of the back of the tube
+			var rear := position + Vector2(-facing * 40.0 * size, 0.0)
+			Puff.burst(parent, rear, lift + 20.0, Vector2(-shot_dir.x, 0.2), Color(1.0, 0.6, 0.25, 0.7), 2, 12.0 * size, 0.25)
+			Puff.burst(parent, rear, lift + 20.0, Vector2(-shot_dir.x, 0.2), Color(0.6, 0.6, 0.62, 0.5), f.smoke, 14.0 * size, 0.7)
 
 
 ## Switch between the primary and secondary gun (if a secondary is chosen).
@@ -456,15 +503,46 @@ func _start_attack(step: int) -> void:
 	attack_timer = 0.0
 	attack_hit_done = false
 	queued_attack = false
-	Audio.play("swing_big" if step == COMBO.size() - 1 else "swing", 1.0 + step * 0.1)
+	var w := melee_weapon()
+	if w.is_empty():
+		Audio.play("swing_big" if step == COMBO.size() - 1 else "swing", 1.0 + step * 0.1)
+	else:
+		Audio.play(w.swing, (1.0 + step * 0.08) * (0.92 if step == COMBO.size() - 1 else 1.0))
+	multi_hit_at = -1.0
+
+
+## The melee weapon in use: the equipped one (a pipe picked up in the street takes
+## over until it breaks). Empty = bare fists or the pipe.
+func melee_weapon() -> Dictionary:
+	if melee == "" or pipe_hits > 0:
+		return {}
+	return Weapons.MELEE[melee]
+
+
+## A combo move, timed for the melee weapon (heavy weapons swing slower).
+func combo_move(step: int) -> Dictionary:
+	var move: Dictionary = COMBO[step].duplicate()
+	var w := melee_weapon()
+	if not w.is_empty():
+		var sp: float = w.get("speed", 1.0)
+		move.time /= sp
+		move.hit_at /= sp
+		if w.get("knock_all", false):
+			move.knockdown = true
+	return move
 
 
 func _update_attack(delta: float) -> void:
 	attack_timer += delta
-	var move: Dictionary = COMBO[combo_step]
+	var move := combo_move(combo_step)
 	if not attack_hit_done and attack_timer >= move.hit_at:
 		attack_hit_done = true
 		_do_hit(move)
+		if melee_weapon().get("multi", false):
+			multi_hit_at = move.hit_at + 0.08
+	if multi_hit_at > 0.0 and attack_timer >= multi_hit_at:
+		multi_hit_at = -1.0
+		_do_hit(move, true)   # the Buzz Cleaver bites a second time
 	if attack_timer >= move.time:
 		attacking = false
 		if queued_attack and combo_step < COMBO.size() - 1:
@@ -479,27 +557,42 @@ func punch_damage(base: int) -> int:
 	var d := maxi(1, int(round(base * power)))
 	if pipe_hits > 0:
 		d += 1
+	else:
+		d += int(melee_weapon().get("damage", 0))
 	if cloak_timer > 0.0:
 		d *= 2
 	return d
 
 
-func _do_hit(move: Dictionary) -> void:
+func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	if height > 90.0 * size:
 		return   # too high up to reach anything on the ground
 	# Holding a pipe: longer reach and +1 damage, but it wears out.
-	var reach: float = move.reach * (0.85 + size * 0.15) + (PIPE_REACH if pipe_hits > 0 else 0.0)
+	# A melee weapon from the Armoury adds its own reach and damage (Weapons.MELEE).
+	var w := melee_weapon()
+	var reach: float = move.reach * (0.85 + size * 0.15) + (PIPE_REACH if pipe_hits > 0 else w.get("reach", 0.0) * size)
 	var damage := punch_damage(move.damage)
+	if second_bite:
+		damage = maxi(1, damage / 2)
+	var wide: bool = w.get("wide", false)
+	var push: float = w.get("push", 1.0)
+	var finisher: bool = combo_step == COMBO.size() - 1 and not second_bite
 	var landed_any := false
+	var hit_list: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.can_be_hit() and e.in_reach(position, facing, reach):
+		if e.can_be_hit() and _melee_reaches(e, reach, wide):
 			e.take_hit(damage, facing, move.knockdown)
+			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
+				e.knock_speed *= push
 			add_energy(4)
 			landed_any = true
+			hit_list.append(e)
 	for c in get_tree().get_nodes_in_group("breakable"):
-		if c.in_reach(position, facing, reach):
+		if c.in_reach(position, facing, reach) or (wide and _wide_reaches(c.position, reach)):
 			c.hit(facing, damage)
 			landed_any = true
+	if not w.is_empty():
+		_melee_feel(w, reach, landed_any, hit_list, finisher)
 	if landed_any and pipe_hits > 0:
 		pipe_hits -= 1
 		if pipe_hits == 0:
@@ -508,6 +601,92 @@ func _do_hit(move: Dictionary) -> void:
 				game.show_message("PIPE BROKE!")
 			Audio.play("metal_break")
 		weapon_changed.emit()
+
+
+## The lane rule for melee: same lane and in front, or (wide weapons, like the
+## Wrecking Ball) the lanes next to you too.
+func _melee_reaches(e, reach: float, wide: bool) -> bool:
+	return e.in_reach(position, facing, reach) or (wide and _wide_reaches(e.position, reach))
+
+
+func _wide_reaches(p: Vector2, reach: float) -> bool:
+	var dx := (p.x - position.x) * facing
+	return dx > -20.0 and dx < reach and absf(p.y - position.y) < Cfg.LANE_TOLERANCE * 2.2
+
+
+## The extra weight of a melee weapon hit, and the 3rd hit's finishing move.
+func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, finisher: bool) -> void:
+	var game = get_tree().get_first_node_in_group("game")
+	if game == null:
+		return
+	var col := Color(w.color)
+	var parent := get_parent()
+	var Puff = load("res://scripts/puff.gd")
+	if landed:
+		game.shake(w.get("shake", 1.0) * (1.5 if finisher else 1.0))
+		if w.get("stop", 0.0) > 0.0:
+			game.hit_stop(w.stop)
+		Audio.play(w.hit)
+		for e in hit_list:
+			Cfg.sparks(parent, e.position, 95.0 * size, facing, col.lightened(0.3), 4)
+			if w.get("type", "") == "heavy" and w.get("shake", 0.0) >= 6.0:
+				Puff.burst(parent, e.position, 10.0, Vector2(facing, 0.0), Color(0.7, 0.66, 0.6, 0.5), 2, 12.0, 0.5)
+	if not finisher:
+		return
+	match w.get("finish", ""):
+		"slash":
+			# the Arc Saber throws a glowing crescent along the lane
+			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "slash", 100.0 * size, 0.0)
+		"piston":
+			# the Pile Lance fires its spike: BANG at the tip, hits a bit further than the lance
+			var tip := position + Vector2(facing * reach, 0.0)
+			game.shot_impact(tip, 100.0 * size, facing, col, 2, 12.0, 0.06, "piston_bang")
+			Puff.burst(parent, tip, 100.0 * size, Vector2(facing, 0.0), Color(0.8, 0.8, 0.82, 0.55), 4, 12.0, 0.5)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.can_be_hit() and not (e in hit_list) and e.in_reach(position, facing, reach + 90.0):
+					e.take_hit(punch_damage(2), facing, true)
+		"quake":
+			# the Quake Hammer smashes the ground: everyone near falls over
+			_fx("ring", 300.0, col)
+			Audio.play("quake")
+			game.shake(18.0)
+			game.hit_stop(0.08)
+			Puff.burst(parent, position + Vector2(facing * 60.0, 0.0), 6.0, Vector2(facing, 0.0), Color(0.72, 0.66, 0.56, 0.6), 6, 16.0, 0.7)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.can_be_hit() and not (e in hit_list) and absf(e.position.x - position.x) < 300.0 \
+						and absf(e.position.y - position.y) < 110.0:
+					e.take_hit(punch_damage(2), signf(e.position.x - position.x + 0.01), true)
+			for c in get_tree().get_nodes_in_group("breakable"):
+				if absf(c.position.x - position.x) < 300.0 and absf(c.position.y - position.y) < 110.0:
+					c.hit(signf(c.position.x - position.x + 0.01), 2)
+		"chain":
+			# the Shock Baton's zap jumps to up to two more robots close to the one it hit
+			if hit_list.is_empty():
+				return
+			var src = hit_list[0]
+			var jumped := 0
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if jumped >= 2:
+					break
+				if e.can_be_hit() and not (e in hit_list) and e.position.distance_to(src.position) < 340.0:
+					var fx = SpecialFx.new()
+					fx.kind = "bolt"
+					fx.color = col.lightened(0.4)
+					fx.from = src.position + Vector2(0.0, -90.0)
+					fx.to = e.position + Vector2(0.0, -90.0)
+					parent.add_child(fx)
+					e.take_hit(punch_damage(1), signf(e.position.x - src.position.x + 0.01), false)
+					jumped += 1
+			if jumped > 0:
+				Audio.play("lightning", 1.2, -4.0)
+		"spin":
+			# the Wrecking Ball swings right round: it also flattens robots BEHIND you
+			_fx("ring", reach, col.lightened(0.3))
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var dx: float = (e.position.x - position.x) * facing
+				if e.can_be_hit() and not (e in hit_list) and dx < 0.0 and dx > -reach \
+						and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2:
+					e.take_hit(punch_damage(3), -facing, true)
 
 
 # ---------------------------------------------------------------- special ability
@@ -782,7 +961,7 @@ func _draw() -> void:
 		frame = 1
 	elif attacking:
 		anim = ["jab", "jab2", "upper"][combo_step]
-		var move: Dictionary = COMBO[combo_step]
+		var move := combo_move(combo_step)
 		frame = mini(int(attack_timer / move.time * 3.0), 2)
 	elif not on_ground():
 		anim = "jump"
@@ -827,7 +1006,7 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 		var g: Dictionary = Weapons.GUNS[id]
 		var col := Color(g.color)
 		var mz := muzzle_offset()
-		var m := Vector2(mz.x, -mz.y)
+		var m := Vector2(mz.x - gun_kick, -mz.y)
 		var flash_at := m + Vector2(6.0, 0.0)
 		var look: String = g.look
 		var mount: Dictionary = GUN_MOUNTS[gun_mount]
@@ -845,7 +1024,7 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			var body := Transform2D(0.0, Vector2(facing, 1.0), 0.0, Vector2(0.0, -height))
 			draw_set_transform_matrix(body * Transform2D(-atan2(al.y, absf(al.x)) * flip, Vector2(flip, 1.0), 0.0, pv))
 			turned = true
-			m = Vector2(mount.barrel * size, 0.0)
+			m = Vector2(mount.barrel * size - gun_kick, 0.0)   # the kick slides the gun back along its barrel
 			flash_at = m + Vector2(6.0, 0.0)
 			if look == "built_in":
 				look = "rifle"       # the arm blaster has no separate picture of its own
@@ -892,13 +1071,15 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 				draw_colored_polygon(PackedVector2Array([m + Vector2(8, -6), m + Vector2(26, -22), m + Vector2(30, -22),
 					m + Vector2(30, 22), m + Vector2(26, 22), m + Vector2(8, 6)]), col)
 				flash_at = m + Vector2(34.0, 0.0)
+		if look == "twin":
+			flash_at += Vector2(0.0, -7.0 if twin_side == 0 else 7.0)   # alternate barrels
 		if muzzle_flash > 0.0:
-			var f := flash_at
-			draw_colored_polygon(PackedVector2Array([f + Vector2(0, -14), f + Vector2(34, 0), f + Vector2(0, 14)]), Color(1.0, 0.85, 0.3))
-			draw_circle(f, 11.0, Color(1.0, 0.97, 0.8))
+			_draw_flash(flash_at, m)
 		if turned:
 			draw_set_transform(Vector2(0.0, -height), 0.0, Vector2(facing, 1.0))
-	if pipe_hits > 0 and not anim.begins_with("shoot"):
+	if not melee_weapon().is_empty() and not dead and not anim.begins_with("shoot"):
+		_draw_melee_weapon(anim, frame)
+	elif pipe_hits > 0 and not anim.begins_with("shoot"):
 		# where the near fist is in this frame (sprite pixels x2), then the pipe sticks out of it
 		var fist := Vector2(68.0, -104.0)
 		var tip_dir := Vector2(1.0, -0.15)
@@ -921,3 +1102,268 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 		draw_line(a, b, outline, 14.0)
 		draw_line(a, b, Color("9aa3ad"), 10.0)
 		draw_line(a + Vector2(0.0, -3.0), b + Vector2(0.0, -3.0), Color("d0d6de"), 3.0)
+
+
+## The muzzle flash, in the gun's own style (Weapons.FEEL "flash"). Drawn in the gun's
+## space: +x points out of the barrel. f = the muzzle, m = the gun's front end.
+func _draw_flash(f: Vector2, m: Vector2) -> void:
+	var fe: Dictionary = flash_feel
+	var t := 1.0 - muzzle_flash / maxf(flash_len, 0.001)    # 0 just fired -> 1 gone
+	var a := 1.0 - t
+	var s: float = fe.get("size", 1.0) * size
+	var col := Color(fe.get("col", "ffd34a"))
+	var hot := Color(1.0, 0.97, 0.85, a)
+	var c2 := Color(col.r, col.g, col.b, a)
+	match fe.get("flash", "star"):
+		"ring":
+			draw_circle(f, 16.0 * s * (1.0 - t * 0.4), Color(col.r, col.g, col.b, a * 0.6))
+			draw_circle(f, 8.0 * s, hot)
+			draw_arc(f, (12.0 + 26.0 * t) * s, 0.0, TAU, 16, c2, 3.0 * a + 1.0)
+		"star":
+			var rot := randf() * 0.6 - 0.3
+			var pts := PackedVector2Array()
+			for i in 8:
+				var ang := rot + TAU * i / 8.0
+				var rr: float = (30.0 if i == 0 else (16.0 if i % 2 == 0 else 6.0)) * s
+				pts.append(f + Vector2(cos(ang), sin(ang)) * rr)
+			draw_colored_polygon(pts, c2)
+			draw_circle(f, 6.0 * s, hot)
+		"cone":
+			# a big shotgun blast: a wide cone, two side jets and a white-hot core
+			var L := 70.0 * s * (0.7 + t * 0.5)
+			draw_colored_polygon(PackedVector2Array([f + Vector2(0, -12) * s, f + Vector2(L, -26.0 * s), f + Vector2(L * 1.15, 0),
+				f + Vector2(L, 26.0 * s), f + Vector2(0, 12) * s]), Color(col.r, col.g, col.b, a * 0.85))
+			for side in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([f, f + Vector2(18.0, side * 30.0) * s, f + Vector2(8.0, side * 6.0) * s]), c2)
+			draw_colored_polygon(PackedVector2Array([f + Vector2(0, -7) * s, f + Vector2(L * 0.6, 0), f + Vector2(0, 7) * s]), hot)
+		"flame", "frost":
+			var frost: bool = fe.flash == "frost"
+			for i in 3:
+				var p := f + Vector2((6.0 + i * 10.0) * s, randf_range(-4.0, 4.0) * s)
+				var r := (7.0 + i * 3.0 + randf() * 3.0) * s
+				draw_circle(p, r, Color(col.r, col.g, col.b, a * (0.8 - i * 0.2)))
+			draw_circle(f + Vector2(4.0, 0.0) * s, 5.0 * s, Color(1.0, 1.0, 1.0, a) if frost else hot)
+		"beam":
+			draw_line(f, f + Vector2(110.0 * s, 0.0), Color(col.r, col.g, col.b, a * 0.5), 12.0 * s)
+			draw_line(f, f + Vector2(110.0 * s, 0.0), hot, 3.0)
+			draw_circle(f, 11.0 * s, Color(col.r, col.g, col.b, a * 0.7))
+			draw_circle(f, 5.0 * s, hot)
+		"arc":
+			# lightning crackles out of the coil
+			for k in 3:
+				var pts := PackedVector2Array([f])
+				var ang := (k - 1) * 0.7
+				for i in 4:
+					pts.append(f + Vector2(cos(ang), sin(ang)) * (i + 1) * 12.0 * s + Vector2(randf_range(-6, 6), randf_range(-6, 6)))
+				draw_polyline(pts, Color(col.r, col.g, col.b, a * 0.6), 5.0)
+				draw_polyline(pts, Color(1, 1, 1, a), 2.0)
+			draw_circle(f, 9.0 * s, hot)
+		"backblast":
+			draw_circle(f, 14.0 * s * (1.0 - t * 0.5), c2)
+			draw_circle(f, 7.0 * s, hot)
+			# fire blasting out of the back of the tube
+			var back := Vector2(m.x - 96.0 * size, f.y)
+			var L := 60.0 * s * (0.6 + t)
+			draw_colored_polygon(PackedVector2Array([back + Vector2(0, -12) * s, back + Vector2(-L, -22.0 * s), back + Vector2(-L * 1.2, 0),
+				back + Vector2(-L, 22.0 * s), back + Vector2(0, 12) * s]), Color(col.r, col.g * 0.8, col.b * 0.5, a * 0.8))
+			draw_colored_polygon(PackedVector2Array([back + Vector2(0, -6) * s, back + Vector2(-L * 0.6, 0), back + Vector2(0, 6) * s]), hot)
+		"rail":
+			# a blinding streak, a double shock ring and flares out of the sides
+			draw_line(f, f + Vector2(200.0 * s, 0.0), Color(col.r, col.g, col.b, a * 0.45), 22.0 * s * a + 2.0)
+			draw_line(f, f + Vector2(200.0 * s, 0.0), hot, 5.0)
+			draw_arc(f, (14.0 + 40.0 * t) * s, 0.0, TAU, 20, c2, 4.0 * a + 1.0)
+			draw_arc(f + Vector2(30.0, 0.0) * s, (8.0 + 26.0 * t) * s, 0.0, TAU, 16, c2, 3.0 * a + 1.0)
+			draw_line(f + Vector2(0.0, -34.0) * s, f + Vector2(0.0, 34.0) * s, Color(1, 1, 1, a * 0.8), 4.0)
+			draw_circle(f, 12.0 * s, hot)
+		"wave":
+			for i in 3:
+				var rr := (14.0 + i * 12.0 + t * 30.0) * s
+				draw_arc(f + Vector2(i * 6.0, 0.0), rr, -0.9, 0.9, 10, Color(col.r, col.g, col.b, a * (1.0 - i * 0.25)), 4.0)
+			draw_circle(f, 7.0 * s, hot)
+		"fan":
+			for k in 3:
+				var ang := (k - 1) * 0.45
+				var d := Vector2(cos(ang), sin(ang))
+				var n := Vector2(-d.y, d.x)
+				draw_colored_polygon(PackedVector2Array([f + n * 6.0 * s, f + d * 34.0 * s, f - n * 6.0 * s]), c2)
+			draw_circle(f, 8.0 * s, hot)
+		"splat":
+			for i in 4:
+				draw_circle(f + Vector2(randf_range(2, 22), randf_range(-10, 10)) * s, randf_range(4.0, 8.0) * s, c2)
+			draw_circle(f, 6.0 * s, Color(0.85, 1.0, 0.7, a))
+		"spark":
+			for i in 7:
+				var ang := randf_range(-1.0, 1.0)
+				var d := Vector2(cos(ang), sin(ang))
+				draw_line(f + d * 6.0 * s, f + d * randf_range(20.0, 40.0) * s, c2, 3.0)
+			draw_circle(f, 7.0 * s, hot)
+		"puff":
+			draw_circle(f + Vector2(10.0 * t, 0.0) * s, (10.0 + 18.0 * t) * s, Color(0.85, 0.82, 0.78, a * 0.7))
+			draw_circle(f, 8.0 * s * a, Color(1.0, 0.7, 0.3, a))
+
+
+## A melee weapon from the Armoury, held in the near hand. While a combo move plays it
+## swings through an arc (with a trail), otherwise it rests the way the pipe does.
+func _draw_melee_weapon(anim: String, _frame: int) -> void:
+	var w := melee_weapon()
+	var col := Color(w.color)
+	var look: String = w.look
+	var outline := Color(0.08, 0.06, 0.12)
+	var grip := Vector2(68.0, -104.0) * size
+	var d := Vector2(1.0, -0.3).normalized()
+	var swing_from := 0.0
+	var swing_now := 0.0
+	var trail_a := 0.0
+	var thrust := 0.0
+	var pivot := Vector2(30.0, -128.0) * size
+	var arm := 50.0 * size
+	if attacking:
+		var move := combo_move(combo_step)
+		# start angle -> end angle of the swing (0 = straight ahead, negative = up)
+		var arcs := {"jab": [0.55, -0.2], "jab2": [-1.7, 0.55], "upper": [1.2, -1.45]}
+		if look == "lance":
+			arcs = {"jab": [0.05, -0.05], "jab2": [0.15, 0.05], "upper": [0.1, -0.35]}
+		var ab: Array = arcs.get(anim, [0.5, -0.2])
+		var q := clampf(attack_timer / maxf(move.hit_at * 1.5, 0.01), 0.0, 1.0)
+		var e := 1.0 - pow(1.0 - q, 3.0)
+		swing_from = ab[0]
+		swing_now = lerpf(ab[0], ab[1], e)
+		d = Vector2(cos(swing_now), sin(swing_now))
+		if look == "lance":
+			thrust = sin(clampf(attack_timer / move.time, 0.0, 1.0) * PI) * 55.0 * size
+		grip = pivot + d * (arm + thrust)
+		trail_a = (1.0 - clampf((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01), 0.0, 1.0)) * minf(q * 3.0, 1.0)
+	else:
+		match anim:
+			"hurt":
+				grip = Vector2(36.0, -130.0) * size
+				d = Vector2(0.3, -0.95)
+			"jump":
+				grip = Vector2(60.0, -118.0) * size
+				d = Vector2(0.75, -0.65)
+		if look == "hammer":
+			d = Vector2(0.25, -0.97)       # resting on the shoulder, head up
+		elif look == "ball" and anim != "hurt":
+			d = Vector2(0.9, 0.0)
+	var L: float = {"baton": 70.0, "wrench": 70.0, "saber": 100.0, "cleaver": 82.0, "lance": 150.0,
+		"ball": 85.0, "hammer": 84.0}.get(look, 70.0) * size
+	var n := Vector2(-d.y, d.x)
+
+	# the swing trail: a fading fan from where the swing started to where the weapon is now
+	if trail_a > 0.02 and look != "lance":
+		var glow: bool = w.get("glow", false)
+		var tc := col.lightened(0.4) if glow else Color(1.0, 1.0, 1.0)
+		var r0 := arm + L * 0.35
+		var r1 := arm + L * 1.05
+		var steps := 8
+		for i in steps:
+			var a0 := lerpf(swing_from, swing_now, float(i) / steps)
+			var a1 := lerpf(swing_from, swing_now, float(i + 1) / steps)
+			var alpha := trail_a * (0.55 if glow else 0.3) * float(i + 1) / steps
+			draw_colored_polygon(PackedVector2Array([pivot + Vector2(cos(a0), sin(a0)) * r0, pivot + Vector2(cos(a0), sin(a0)) * r1,
+				pivot + Vector2(cos(a1), sin(a1)) * r1, pivot + Vector2(cos(a1), sin(a1)) * r0]), Color(tc.r, tc.g, tc.b, alpha))
+	elif trail_a > 0.02:
+		for i in 3:   # the lance's thrust: speed lines along the shaft
+			var off := n * (i - 1) * 12.0 * size
+			draw_line(grip - d * 30.0 + off, grip - d * (90.0 + i * 20.0) + off, Color(1, 1, 1, trail_a * 0.5), 3.0)
+
+	var tip := grip + d * L
+	match look:
+		"baton":
+			draw_line(grip - d * 10.0, tip, outline, 14.0)
+			draw_line(grip - d * 8.0, grip + d * 16.0, Color("2c2f36"), 10.0)
+			draw_line(grip + d * 16.0, tip, Color("3a4a6a"), 9.0)
+			draw_line(grip + d * 20.0, tip - d * 4.0, col, 3.0)
+			draw_circle(tip, 9.0 * size, Color(col.r, col.g, col.b, 0.5))
+			draw_circle(tip, 4.0 * size, Color.WHITE)
+			if attacking or int(Time.get_ticks_msec() * 0.011) % 3 == 0:
+				for i in 2:
+					var sp := tip + Vector2(randf_range(-12, 12), randf_range(-12, 12)) * size
+					draw_line(tip, sp, Color(0.8, 0.95, 1.0), 2.0)
+		"wrench":
+			draw_line(grip - d * 12.0, tip, outline, 16.0)
+			draw_line(grip - d * 10.0, tip - d * 4.0, Color("8a909a"), 11.0)
+			draw_line(grip - d * 10.0, tip - d * 4.0 - n * 3.0, Color("c0c4cc"), 3.0)
+			var head := tip + d * 6.0
+			draw_circle(head, 19.0 * size, outline)
+			draw_circle(head, 16.0 * size, Color("9aa3ad"))
+			draw_circle(head - n * 4.0, 6.0 * size, Color("c8ccd4"))
+			# the open jaw
+			draw_colored_polygon(PackedVector2Array([head + d * 4.0 - n * 6.0 * size, head + d * 22.0 * size - n * 8.0 * size,
+				head + d * 22.0 * size + n * 8.0 * size, head + d * 4.0 + n * 6.0 * size]), Color(0.05, 0.05, 0.08, 0.95))
+		"saber":
+			var b0 := grip + d * 12.0
+			draw_line(grip - d * 16.0, b0, outline, 14.0)
+			draw_line(grip - d * 14.0, b0, Color("4a505c"), 9.0)
+			draw_line(b0 - n * 12.0 * size, b0 + n * 12.0 * size, outline, 6.0)
+			var flick := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.05)
+			draw_line(b0, tip, Color(col.r, col.g, col.b, 0.35 * flick), 22.0 * size)
+			draw_line(b0, tip, Color(col.r, col.g, col.b, 0.9), 11.0 * size)
+			draw_line(b0, tip, Color(1.0, 0.92, 0.96), 4.0 * size)
+		"cleaver":
+			draw_line(grip - d * 14.0, grip + d * 14.0, outline, 14.0)
+			draw_line(grip - d * 12.0, grip + d * 12.0, Color("2c2f36"), 10.0)
+			var b0 := grip + d * 10.0
+			var blade := PackedVector2Array([b0 - n * 6.0 * size, tip - n * 6.0 * size, tip + n * 18.0 * size, b0 + n * 22.0 * size])
+			draw_colored_polygon(blade, outline)
+			draw_colored_polygon(PackedVector2Array([b0 - n * 3.0 * size + d * 2.0, tip - n * 3.0 * size - d * 2.0,
+				tip + n * 15.0 * size - d * 2.0, b0 + n * 19.0 * size + d * 2.0]), Color("9aa3ad"))
+			draw_line(b0 - n * 2.0 * size, tip - n * 2.0 * size, col, 5.0 * size)   # orange spine
+			# the chain of teeth runs round the edge (fast while swinging)
+			var run := fmod(Time.get_ticks_msec() * (0.4 if attacking else 0.05), 12.0)
+			var k := 0.0
+			while k < L - 14.0:
+				var p := b0 + d * (k + run) + n * 20.0 * size
+				draw_colored_polygon(PackedVector2Array([p, p + d * 6.0 + n * 7.0 * size, p + d * 10.0]), Color("454a54"))
+				k += 12.0
+		"lance":
+			var spike := 28.0 * size
+			if attacking and combo_step == COMBO.size() - 1 and attack_hit_done:
+				spike += 36.0 * size     # the piston has fired the spike out
+			draw_line(grip - d * 40.0, tip, outline, 12.0)
+			draw_line(grip - d * 38.0, tip, Color("6e7682"), 7.0)
+			draw_line(grip + d * 18.0, grip + d * 56.0, outline, 22.0)
+			draw_line(grip + d * 20.0, grip + d * 54.0, col.darkened(0.2), 17.0)
+			draw_line(grip + d * 20.0 - n * 5.0, grip + d * 54.0 - n * 5.0, col.lightened(0.3), 4.0)
+			draw_line(tip - d * 6.0, tip + d * (spike - 10.0), Color("c0c4cc"), 6.0)
+			draw_colored_polygon(PackedVector2Array([tip + d * (spike - 14.0) - n * 11.0 * size, tip + d * (spike + 18.0 * size),
+				tip + d * (spike - 14.0) + n * 11.0 * size]), Color("d8dde6"))
+			draw_polyline(PackedVector2Array([tip + d * (spike - 14.0) - n * 11.0 * size, tip + d * (spike + 18.0 * size),
+				tip + d * (spike - 14.0) + n * 11.0 * size, tip + d * (spike - 14.0) - n * 11.0 * size]), outline, 2.0)
+		"ball":
+			draw_line(grip - d * 8.0, grip + d * 18.0, outline, 14.0)
+			draw_line(grip - d * 6.0, grip + d * 16.0, Color("2c2f36"), 10.0)
+			var hand := grip + d * 18.0
+			var ball := tip
+			if not attacking:
+				# hanging from the chain, swinging a little as the mech walks
+				var sway := sin(walk_phase * 0.5 + Time.get_ticks_msec() * 0.003) * 0.35
+				ball = hand + Vector2(sin(sway), cos(sway)) * 62.0 * size
+			for i in 6:
+				var p := hand.lerp(ball, (i + 0.5) / 6.0)
+				draw_circle(p, 5.0 * size, outline)
+				draw_circle(p, 3.5 * size, Color("8a909a"))
+			var r := 24.0 * size
+			for i in 8:
+				var ang := TAU * i / 8.0 + Time.get_ticks_msec() * (0.01 if attacking else 0.0)
+				var dd := Vector2(cos(ang), sin(ang))
+				var nn := Vector2(-dd.y, dd.x)
+				draw_colored_polygon(PackedVector2Array([ball + dd * r * 0.8 + nn * 6.0 * size, ball + dd * (r + 11.0 * size),
+					ball + dd * r * 0.8 - nn * 6.0 * size]), Color("c0c4cc"))
+			draw_circle(ball, r + 2.0, outline)
+			draw_circle(ball, r, col)
+			draw_circle(ball + Vector2(-7.0, -8.0) * size, r * 0.35, col.lightened(0.35))
+		"hammer":
+			draw_line(grip - d * 16.0, tip, outline, 13.0)
+			draw_line(grip - d * 14.0, tip, Color("5a3a24"), 8.0)
+			var hw := 30.0 * size      # half the head's length (across the handle)
+			var hd := 17.0 * size      # half its depth (along the handle)
+			var c := tip + d * hd * 0.6
+			var head := PackedVector2Array([c - n * hw - d * hd, c + n * hw - d * hd, c + n * hw + d * hd, c - n * hw + d * hd])
+			draw_colored_polygon(head, outline)
+			var inner := PackedVector2Array([c - n * (hw - 3.0) - d * (hd - 3.0), c + n * (hw - 3.0) - d * (hd - 3.0),
+				c + n * (hw - 3.0) + d * (hd - 3.0), c - n * (hw - 3.0) + d * (hd - 3.0)])
+			draw_colored_polygon(inner, Color("6e7682"))
+			var glow := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
+			draw_line(c - n * (hw - 8.0), c + n * (hw - 8.0), Color(col.r, col.g, col.b, glow), 5.0 * size)
+			draw_circle(c, 6.0 * size, Color(col.r, col.g, col.b, glow))

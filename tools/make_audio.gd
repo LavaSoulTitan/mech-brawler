@@ -31,7 +31,75 @@ func _initialize() -> void:
 		t = Time.get_ticks_msec()
 		_save_wav(MUSIC_DIR + id + ".wav", _render_song(SONGS[id]), true)
 		print("music %s made in %d ms" % [id, Time.get_ticks_msec() - t])
+	# Made last, so adding them didn't change the random noise of anything made before.
+	_make_weapon_feel_sfx()
 	quit()
+
+
+## Heavier gun layers and the melee weapons (weapons.gd FEEL and MELEE).
+func _make_weapon_feel_sfx() -> void:
+	# ---- gun layers
+	_sfx("boom_tail", 0.5, func(b):          # the low rumble after a big gun fires
+		layer(b, 0, 0.45, 70, 30, "sine", 1.0, 0.5, 1.4)
+		layer(b, 0, 0.35, 600, 120, "noise", 0.5, 0.5, 1.6)
+		layer(b, 0, 0.06, 2400, 900, "noise", 0.5, 0.5, 2.0), 0.85)
+	_sfx("casing", 0.2, func(b):             # an empty shell tinkling on the street
+		clang(b, 0, 0.08, 2600, 0.5)
+		clang(b, 0.09, 0.07, 2900, 0.3), 0.4)
+	_sfx("sizzle", 0.16, func(b):            # an energy shot burning into metal
+		layer(b, 0, 0.15, 9000, 4000, "noise", 0.6, 0.5, 1.2)
+		layer(b, 0, 0.1, 900, 400, "saw", 0.2, 0.5, 1.5), 0.5)
+	_sfx("piston_bang", 0.45, func(b):       # the Pile Lance firing its spike
+		layer(b, 0, 0.05, 4000, 1500, "noise", 0.9, 0.5, 1.5)
+		layer(b, 0, 0.3, 140, 40, "sine", 1.0, 0.5, 1.2)
+		clang(b, 0.01, 0.35, 330, 0.5)
+		layer(b, 0.05, 0.3, 1400, 300, "noise", 0.3, 0.5, 1.5), 0.95)
+	# ---- melee swings
+	_sfx("baton_swing", 0.2, func(b):
+		layer(b, 0, 0.16, 3800, 1200, "noise", 0.4, 0.5, 1.0, 0.02)
+		layer(b, 0, 0.18, 1800, 900, "saw", 0.2, 0.5, 1.0, 0.003, 0.06), 0.5)
+	_sfx("baton_zap", 0.22, func(b):
+		layer(b, 0, 0.2, 9000, 3000, "noise", 0.6, 0.5, 1.0)
+		layer(b, 0, 0.2, 2200, 600, "saw", 0.35, 0.5, 1.0, 0.003, 0.1)
+		layer(b, 0, 0.1, 180, 70, "sine", 0.6, 0.5, 1.5), 0.6)
+	_sfx("heavy_swing", 0.32, func(b):       # a big slow whoosh
+		layer(b, 0, 0.3, 1800, 300, "noise", 0.6, 0.5, 0.8, 0.06)
+		layer(b, 0, 0.26, 140, 60, "sine", 0.4, 0.5, 1.0, 0.05), 0.6)
+	_sfx("wrench_clang", 0.5, func(b):
+		layer(b, 0, 0.06, 5000, 1500, "noise", 0.7, 0.5, 2.0)
+		layer(b, 0, 0.16, 170, 60, "sine", 0.9, 0.5, 1.5)
+		clang(b, 0, 0.45, 520, 0.6), 0.85)
+	_sfx("saber_swing", 0.28, func(b):       # an energy blade humming through the air
+		layer(b, 0, 0.26, 180, 120, "saw", 0.45, 0.5, 0.7, 0.02, 0.04)
+		layer(b, 0, 0.26, 183, 122, "saw", 0.35, 0.5, 0.7, 0.02)
+		layer(b, 0, 0.2, 2600, 900, "noise", 0.25, 0.5, 1.0, 0.03), 0.6)
+	_sfx("saber_hit", 0.3, func(b):
+		layer(b, 0, 0.25, 8000, 2500, "noise", 0.6, 0.5, 1.2)
+		layer(b, 0, 0.28, 260, 90, "saw", 0.5, 0.5, 1.0, 0.003, 0.05)
+		layer(b, 0, 0.12, 160, 60, "sine", 0.6, 0.5, 1.5), 0.8)
+	_sfx("saw_rev", 0.3, func(b):            # a chainsaw blade revving
+		layer(b, 0, 0.28, 90, 140, "pulse", 0.5, 0.3, 0.4, 0.01, 0.0, 38.0)
+		layer(b, 0, 0.28, 3000, 5000, "noise", 0.3, 0.5, 0.6, 0.01, 0.0, 38.0), 0.6)
+	_sfx("lance_thrust", 0.22, func(b):
+		layer(b, 0, 0.12, 5000, 1800, "noise", 0.5, 0.5, 1.0, 0.01)
+		layer(b, 0, 0.08, 400, 200, "pulse", 0.3, 0.5, 1.5)
+		layer(b, 0.04, 0.15, 120, 80, "sine", 0.5, 0.5, 1.2), 0.6)
+	_sfx("chain_swing", 0.42, func(b):       # a heavy ball on a rattling chain
+		layer(b, 0, 0.4, 1200, 250, "noise", 0.6, 0.5, 0.7, 0.08)
+		clang(b, 0.03, 0.05, 1800, 0.15)
+		clang(b, 0.08, 0.05, 1890, 0.15)
+		clang(b, 0.13, 0.05, 1980, 0.15)
+		clang(b, 0.18, 0.05, 2070, 0.15), 0.6)
+	_sfx("wreck_hit", 0.6, func(b):          # a huge crunching smash
+		layer(b, 0, 0.12, 3000, 400, "noise", 1.0, 0.5, 1.2)
+		layer(b, 0, 0.5, 110, 28, "sine", 1.0, 0.5, 1.1)
+		layer(b, 0, 0.1, 300, 90, "pulse", 0.5, 0.5, 1.0)
+		clang(b, 0.01, 0.3, 260, 0.35), 1.0)
+	_sfx("hammer_slam", 0.55, func(b):
+		layer(b, 0, 0.08, 4000, 800, "noise", 0.8, 0.5, 1.5)
+		layer(b, 0, 0.45, 95, 30, "sine", 1.0, 0.5, 1.2)
+		clang(b, 0, 0.4, 380, 0.45)
+		layer(b, 0.02, 0.3, 1600, 2400, "saw", 0.15, 0.5, 1.0, 0.003, 0.05), 0.95)
 
 
 # ================================================================ basic pieces

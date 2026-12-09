@@ -35,6 +35,9 @@ class GunIcon extends Control:
 	var owned := true
 
 	func _draw() -> void:
+		if Weapons.is_melee(gun):
+			_draw_melee()
+			return
 		var g: Dictionary = Weapons.GUNS[gun]
 		var col := Color(g.color) if owned else Color(0.25, 0.25, 0.3)
 		var c := size * 0.5
@@ -54,6 +57,57 @@ class GunIcon extends Control:
 				draw_rect(Rect2(c + Vector2(18, -6), Vector2(8, 3)), o)
 				draw_rect(Rect2(c + Vector2(18, 3), Vector2(8, 3)), o)
 
+	## A melee weapon, drawn diagonally (handle bottom left, business end top right).
+	func _draw_melee() -> void:
+		var w: Dictionary = Weapons.MELEE[gun]
+		var col := Color(w.color) if owned else Color(0.25, 0.25, 0.3)
+		var metal := Color("9aa3ad") if owned else Color(0.3, 0.3, 0.35)
+		var o := Color(0.05, 0.04, 0.08)
+		var c := size * 0.5
+		var d := Vector2(1.0, -0.6).normalized()
+		var n := Vector2(-d.y, d.x)
+		var g := c - d * 30.0
+		var tip := c + d * 26.0
+		draw_line(g - d * 4.0, tip, o, 9.0)
+		draw_line(g, g + d * 14.0, Color("2c2f36"), 6.0)
+		match w.look:
+			"baton":
+				draw_line(g + d * 14.0, tip, Color("3a4a6a"), 6.0)
+				draw_circle(tip, 6.0, col)
+				draw_circle(tip, 2.5, Color.WHITE)
+			"wrench":
+				draw_line(g + d * 14.0, tip, metal, 6.0)
+				draw_circle(tip + d * 4.0, 11.0, o)
+				draw_circle(tip + d * 4.0, 9.0, metal)
+				draw_line(tip + d * 6.0, tip + d * 16.0, o, 7.0)
+			"saber":
+				draw_line(g + d * 14.0 - n * 7.0, g + d * 14.0 + n * 7.0, o, 4.0)
+				draw_line(g + d * 15.0, tip + d * 10.0, Color(col.r, col.g, col.b, 0.4), 12.0)
+				draw_line(g + d * 15.0, tip + d * 10.0, col, 6.0)
+				draw_line(g + d * 15.0, tip + d * 10.0, Color(1.0, 0.92, 0.96) if owned else col, 2.0)
+			"cleaver":
+				var b0 := g + d * 14.0
+				draw_colored_polygon(PackedVector2Array([b0 - n * 4.0, tip - n * 4.0, tip + n * 11.0, b0 + n * 13.0]), metal)
+				draw_line(b0 - n * 2.0, tip - n * 2.0, col, 3.0)
+			"lance":
+				draw_line(g + d * 14.0, tip + d * 4.0, Color("6e7682"), 4.0)
+				draw_line(g + d * 16.0, g + d * 30.0, col, 10.0)
+				draw_colored_polygon(PackedVector2Array([tip - n * 6.0, tip + d * 18.0, tip + n * 6.0]), metal.lightened(0.2))
+			"ball":
+				for i in 4:
+					draw_circle(g + d * (16.0 + i * 7.0), 3.0, metal)
+				var b := tip + d * 6.0
+				draw_circle(b, 15.0, o)
+				draw_circle(b, 13.0, col)
+				draw_circle(b + Vector2(-4, -4), 4.5, col.lightened(0.35))
+			"hammer":
+				draw_line(g + d * 14.0, tip, Color("5a3a24") if owned else metal, 5.0)
+				draw_colored_polygon(PackedVector2Array([tip - n * 18.0 - d * 9.0, tip + n * 18.0 - d * 9.0,
+					tip + n * 18.0 + d * 9.0, tip - n * 18.0 + d * 9.0]), o)
+				draw_colored_polygon(PackedVector2Array([tip - n * 16.0 - d * 7.0, tip + n * 16.0 - d * 7.0,
+					tip + n * 16.0 + d * 7.0, tip - n * 16.0 + d * 7.0]), metal)
+				draw_line(tip - n * 11.0, tip + n * 11.0, col, 3.0)
+
 
 var header: Control
 var content: Control
@@ -63,6 +117,8 @@ var xp_bar: ProgressBar
 var popup = null
 var hangar_pick := ""
 var armoury_pick := ""
+var armoury_tab := "guns"      # "guns" or "melee"
+var melee_pick := ""
 var code_msg: Label
 var code_edit: LineEdit
 
@@ -547,7 +603,7 @@ func _buy_mech(id: String) -> void:
 ## shared out the same way as in a stage (main._assign_controllers): with one
 ## controller it is player 2's, and player 1 uses the mouse, touch or keyboard
 ## (WASD / arrows). Buying mechs is in the MECH SHOP (the 1-player Hangar).
-const TEAM_ROWS := ["mech", "primary", "secondary"]
+const TEAM_ROWS := ["mech", "primary", "secondary", "melee"]
 const TEAM_COLORS := [Color("ffd34a"), Color("5be3ff")]
 var team_on := false
 var team_row := [0, 0]      # the highlighted line on each side
@@ -618,9 +674,9 @@ func _team_side(pid: int) -> Control:
 	v.add_child(title)
 	var view := MechView.new()
 	view.sheet = _sheet_for(id)
-	view.zoom = 0.85 / m.size
+	view.zoom = 0.62 / m.size
 	view.anim = "walk"
-	view.custom_minimum_size = Vector2(0, 170)
+	view.custom_minimum_size = Vector2(0, 118)   # (smaller since the MELEE line came in)
 	v.add_child(view)
 	var info := Ui.label("%s  -  HEALTH %d  -  %s" % [m.tier.to_upper(), m.hp, Mechs.SPECIALS[m.special].get_slice(":", 0)], 14, _tier_color(m.tier))
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -632,6 +688,9 @@ func _team_side(pid: int) -> Control:
 	var g2: String = Weapons.GUNS[guns[1]].name if guns[1] != "" else "(none)"
 	var c2: Color = Weapons.RARITY_COLOR[Weapons.GUNS[guns[1]].rarity] if guns[1] != "" else Color("c0c4cc")
 	v.add_child(_team_line(pid, 2, "GUN 2", g2, c2))
+	var mel := Profile.melee_for(pid)
+	v.add_child(_team_line(pid, 3, "MELEE", Weapons.MELEE[mel].name if mel != "" else "FISTS",
+		Weapons.RARITY_COLOR[Weapons.MELEE[mel].rarity] if mel != "" else Color("c0c4cc")))
 	return box
 
 
@@ -648,6 +707,7 @@ func _team_line(pid: int, row: int, what: String, value: String, value_col: Colo
 	h.add_child(l)
 	var left := Ui.button("<", _team_change.bind(pid, row, -1), 22, 54.0)
 	left.focus_mode = Control.FOCUS_NONE
+	left.custom_minimum_size.y = 50.0
 	h.add_child(left)
 	var val := Ui.label(value, 20, value_col)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -656,6 +716,7 @@ func _team_line(pid: int, row: int, what: String, value: String, value_col: Colo
 	h.add_child(val)
 	var right := Ui.button(">", _team_change.bind(pid, row, 1), 22, 54.0)
 	right.focus_mode = Control.FOCUS_NONE
+	right.custom_minimum_size.y = 50.0
 	h.add_child(right)
 	return frame
 
@@ -680,6 +741,10 @@ func _team_change(pid: int, row: int, step: int) -> void:
 			var cur: String = guns[0] if slot == "primary" else guns[1]
 			var next: String = choices[wrapi(choices.find(cur) + step, 0, choices.size())]
 			Profile.equip_for(pid, slot, next)
+		"melee":
+			var choices: Array = [""] + Weapons.MELEE_LOOT.filter(func(w): return w in Profile.data.melee_owned)
+			var next: String = choices[wrapi(choices.find(Profile.melee_for(pid)) + step, 0, choices.size())]
+			Profile.equip_melee_for(pid, next)
 	Audio.play("click")
 	show_team_hangar()
 
@@ -759,6 +824,19 @@ func show_armoury() -> void:
 	var left := VBoxContainer.new()
 	h.add_child(left)
 	_back_row(left)
+	# two tabs: guns (primary / secondary) and melee weapons (the ATTACK button)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	left.add_child(tabs)
+	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
+		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 150.0)
+		tb.custom_minimum_size.y = 40.0
+		if armoury_tab == t[1]:
+			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		tabs.add_child(tb)
+	if armoury_tab == "melee":
+		_show_melee_armoury(left, h)
+		return
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
@@ -836,6 +914,73 @@ func _pick_gun(id: String) -> void:
 	show_armoury()
 
 
+## The MELEE tab: collectable melee weapons. The equipped one replaces the bare fists
+## for the ATTACK combo.
+func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
+	if melee_pick == "":
+		melee_pick = Profile.data.melee if Profile.data.melee != "" else Weapons.MELEE_LOOT[0]
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	left.add_child(grid)
+	for id in Weapons.MELEE_LOOT:
+		var w: Dictionary = Weapons.MELEE[id]
+		var owned: bool = id in Profile.data.melee_owned
+		var b := Ui.button("", func(): melee_pick = id; show_armoury(), 12, 120.0)
+		b.custom_minimum_size = Vector2(120, 96)
+		if id == melee_pick:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		var icon := GunIcon.new()
+		icon.gun = id
+		icon.owned = owned
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.offset_bottom = -22.0
+		b.add_child(icon)
+		var n := Ui.label(("[E] " if id == Profile.data.melee else "") + (w.name if owned else "???"), 10,
+			Weapons.RARITY_COLOR[w.rarity] if owned else Color(0.5, 0.5, 0.55))
+		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		n.offset_top = -22.0
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		b.add_child(n)
+		grid.add_child(b)
+	left.add_child(Ui.label("%d / %d melee weapons collected. Get more from LOOT BOXES." % [Profile.data.melee_owned.size(), Weapons.MELEE_LOOT.size()], 16))
+
+	var w2: Dictionary = Weapons.MELEE[melee_pick]
+	var owned2: bool = melee_pick in Profile.data.melee_owned
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(right)
+	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
+	right.add_child(Ui.label(Weapons.MELEE[Profile.data.melee].name if Profile.data.melee != "" else "FISTS", 18))
+	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 14, Color("c0c4cc")))
+	right.add_child(HSeparator.new())
+	if owned2:
+		right.add_child(Ui.label(w2.name, 28, Weapons.RARITY_COLOR[w2.rarity]))
+		right.add_child(Ui.label("%s   MELEE weapon" % w2.rarity.to_upper(), 16, Weapons.RARITY_COLOR[w2.rarity]))
+		var inf := Ui.label(w2.info, 18)
+		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+		inf.custom_minimum_size.x = 360
+		right.add_child(inf)
+		right.add_child(_stat_bar("POWER", (w2.damage + 1) / 5.0, ""))
+		right.add_child(_stat_bar("REACH", w2.reach / 120.0, ""))
+		right.add_child(_stat_bar("SPEED", w2.speed / 1.2, ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		right.add_child(row)
+		var e := Ui.button("EQUIP", func(): Profile.equip("melee", melee_pick); show_armoury(), 20, 180.0)
+		e.disabled = Profile.data.melee == melee_pick
+		row.add_child(e)
+		if Profile.data.melee != "":
+			row.add_child(Ui.button("USE FISTS", func(): Profile.equip("melee", ""); show_armoury(), 20, 180.0))
+	else:
+		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w2.rarity.to_lower(), 18))
+
+
 func _equip(slot: String, id: String) -> void:
 	Profile.equip(slot, id)
 	show_armoury()
@@ -910,7 +1055,7 @@ func _open_box() -> void:
 				_open_box()
 				return
 			"equip":
-				Profile.equip("primary", result.weapon)
+				Profile.equip("melee" if result.get("melee", false) else "primary", result.weapon)
 		_close_popup()
 		show_loot())
 	add_child(opening)

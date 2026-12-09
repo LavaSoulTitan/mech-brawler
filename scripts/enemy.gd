@@ -276,22 +276,19 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 
 
 ## Hit by a mech's shot: chips away health and nudges it back, but (unlike a
-## punch) doesn't stun it, so fists still matter.
-func take_shot(damage: int, dir: float) -> void:
+## punch) doesn't stun it, so fists still matter. push: how hard this kind of shot
+## shoves (1 = normal; a rail slug shoves much harder). The sparks, shake and impact
+## flash come from the shot itself (player_shot.gd IMPACT, main.shot_impact).
+func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
 	hp -= damage
 	flash = 0.08
-	var size: float = stats.size
-	Cfg.sparks(get_parent(), position, 95.0 * size + height, dir, Color("b8f4ff"), 3)
 	Audio.play("ping")
-	var game = get_tree().get_first_node_in_group("game")
-	if game != null:
-		game.shake(2.0)
 	if hp <= 0:
 		_set_state(State.DEAD)
-		vert_speed = 520.0
-		knock_speed = dir * 380.0
+		vert_speed = 520.0 + 60.0 * push
+		knock_speed = dir * 380.0 * clampf(push, 1.0, 1.8)
 	else:
-		knock_speed += dir * (15.0 if kind == "heavy" else 45.0)
+		knock_speed += dir * (15.0 if kind == "heavy" else 45.0) * push
 
 
 func _explode() -> void:

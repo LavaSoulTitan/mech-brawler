@@ -27,6 +27,9 @@ const SFX_NAMES := [
 	"fight", "go", "stage_clear", "ko",
 	"shockwave", "dash", "lightning", "fang", "shield", "cloak",
 	"chest_charge", "chest_burst", "reveal_common", "reveal_rare", "reveal_legendary",
+	"boom_tail", "casing", "sizzle", "piston_bang",
+	"baton_swing", "baton_zap", "heavy_swing", "wrench_clang", "saber_swing", "saber_hit",
+	"saw_rev", "lance_thrust", "chain_swing", "wreck_hit", "hammer_slam",
 ]
 const MUSIC_NAMES := ["menu", "stage1", "stage2", "stage3", "boss"]
 
@@ -49,6 +52,9 @@ const RULES := {
 	"jump": [1, 0.05, -5.0, 0.03], "jump2": [1, 0.05, -5.0, 0.0], "land": [1, 0.1, -3.0, 0.05],
 	"player_hurt": [1, 0.1, -1.0, 0.04], "overheat": [1, 0.3, -4.0, 0.0], "empty": [1, 0.15, -5.0, 0.0],
 	"stage_clear": [1, 0.5, 0.0, 0.0], "ko": [1, 0.5, 0.0, 0.0], "warning": [1, 1.0, -3.0, 0.0],
+	"boom_tail": [2, 0.1, -3.0, 0.06], "casing": [2, 0.06, -10.0, 0.15], "sizzle": [2, 0.06, -7.0, 0.1],
+	"piston_bang": [1, 0.1, 0.0, 0.04], "saw_rev": [1, 0.08, -4.0, 0.05], "baton_zap": [2, 0.05, -5.0, 0.08],
+	"wreck_hit": [1, 0.08, 0.0, 0.04], "hammer_slam": [1, 0.08, 0.0, 0.04],
 }
 const DEFAULT_RULE := [2, 0.04, -2.0, 0.03]
 const MUSIC_DB := -4.0       # music sits a little under the sound effects
