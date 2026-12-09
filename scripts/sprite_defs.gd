@@ -1,0 +1,66 @@
+extends RefCounted
+## Layout of every character sprite sheet in art/. Shared by the sprite painter
+## (tools/make_sprites.gd) and the game (sprites.gd), so they always agree.
+##
+## Each sheet is one PNG strip of equal-sized frames, in the order the animations
+## are listed. w x h = one frame in pixels. ox = the x pixel of the character's
+## feet centre (the feet are on the bottom row). Characters face right.
+## One sprite pixel = 2 game units, so it lines up with the chunky-pixel screen.
+##
+## To replace a sheet with real art later, keep the same frame size, order and
+## feet position, and just swap the PNG.
+
+const MECH_ANIMS := [["idle", 4], ["walk", 6], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 6]]
+const BOSS_ANIMS := [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
+
+const SHEETS := {
+	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
+	"rustback": {"w": 128, "h": 96, "ox": 40, "anims": MECH_ANIMS},
+	"mech_sparrow": {"w": 120, "h": 90, "ox": 38, "anims": MECH_ANIMS},
+	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
+	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
+	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
+	"mech_ironclad": {"w": 152, "h": 116, "ox": 48, "anims": MECH_ANIMS},
+	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
+	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
+	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	# bosses
+	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_crusher": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_wrecker2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_overlord": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	# enemy robots
+	"scrapper": {"w": 112, "h": 84, "ox": 44,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+	"gunner": {"w": 120, "h": 84, "ox": 44,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+	"bruiser": {"w": 140, "h": 112, "ox": 56,
+		"anims": [["idle", 2], ["walk", 4], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+}
+
+
+## Index of frame i of an animation within its sheet (i wraps around).
+static func frame_index(sheet: String, anim: String, i: int) -> int:
+	var start := 0
+	for a in SHEETS[sheet].anims:
+		if a[0] == anim:
+			return start + posmod(i, a[1])
+		start += a[1]
+	return 0
+
+
+static func frame_count(sheet: String, anim: String) -> int:
+	for a in SHEETS[sheet].anims:
+		if a[0] == anim:
+			return a[1]
+	return 1
+
+
+static func total_frames(sheet: String) -> int:
+	var n := 0
+	for a in SHEETS[sheet].anims:
+		n += a[1]
+	return n

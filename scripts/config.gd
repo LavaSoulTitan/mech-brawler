@@ -1,0 +1,57 @@
+extends RefCounted
+## Shared numbers for the prototype. Change these to tweak the stage.
+
+const STAGE_WIDTH := 4000.0     # total length of the street
+const BASE_HEIGHT := 720.0      # design resolution is 1280 x 720
+const SIDEWALK_TOP := 400.0     # where the building walls meet the ground
+const LANE_TOP := 470.0         # furthest "into the screen" a mech can walk
+const LANE_BOTTOM := 680.0      # closest "to the camera" a mech can walk
+const LANE_TOLERANCE := 34.0    # how far apart (up/down) two things can be and still be "in the same lane"
+
+const MAX_DEBRIS := 140         # cap on flying bits at once, to keep the tablet smooth
+
+const Debris = preload("res://scripts/debris.gd")
+
+
+## How many more debris pieces may be spawned right now.
+static func debris_room(tree: SceneTree) -> int:
+	return maxi(0, MAX_DEBRIS - tree.get_node_count_in_group("debris"))
+
+
+## The lane rule: attacks only connect when attacker and target are in the same lane.
+static func same_lane(y_a: float, y_b: float) -> bool:
+	return absf(y_a - y_b) < LANE_TOLERANCE
+
+
+## A little burst of sparks where a hit lands. `lift` is how high above the ground.
+static func sparks(parent: Node, ground_pos: Vector2, lift: float, dir: float, color: Color, count: int = 6) -> void:
+	for i in mini(count, debris_room(parent.get_tree())):
+		var d = Debris.new()
+		d.position = ground_pos + Vector2(randf_range(-10.0, 10.0), -lift + randf_range(-12.0, 12.0))
+		d.ground_y = ground_pos.y + randf_range(-4.0, 6.0)
+		d.velocity = Vector2(dir * randf_range(80.0, 320.0), randf_range(-520.0, -160.0))
+		d.spin = randf_range(-14.0, 14.0)
+		d.size = Vector2(randf_range(5.0, 10.0), randf_range(3.0, 6.0))
+		d.color = color
+		parent.add_child.call_deferred(d)
+
+
+## A box drawn arcade style: flat colour, a light edge on top, a shaded edge at the
+## bottom and right, and a dark outline. Used for all the placeholder art.
+static func shaded_box(ci: CanvasItem, rect: Rect2, fill: Color) -> void:
+	ci.draw_rect(rect, fill)
+	var edge := minf(4.0, rect.size.y * 0.25)
+	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, edge)), fill.lightened(0.28))
+	ci.draw_rect(Rect2(rect.position.x, rect.end.y - edge, rect.size.x, edge), fill.darkened(0.3))
+	var side := minf(4.0, rect.size.x * 0.2)
+	ci.draw_rect(Rect2(rect.end.x - side, rect.position.y + edge, side, rect.size.y - edge * 2.0), fill.darkened(0.18))
+	ci.draw_rect(rect, Color(0.06, 0.05, 0.1), false, 2.0)
+
+
+## Points for a flat ellipse, used for ground shadows.
+static func ellipse_points(center: Vector2, rx: float, ry: float, count: int = 24) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in count:
+		var a := TAU * float(i) / float(count)
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts

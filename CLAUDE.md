@@ -1,0 +1,272 @@
+# Mech Brawler - project context for Claude
+
+A single-player mech brawler designed by a child (the user's son) and built by the user
+with Claude's help. The user has never built a game before: explain steps plainly, give
+exact click-by-click instructions for anything done outside the code, and keep each step
+small enough to be playable.
+
+## Platform and tech
+- Engine: Godot 4.7 (standard build, not .NET), GDScript, 2D, GL Compatibility renderer.
+- Target device: latest-generation Amazon Fire tablet. Sideloaded Android APK, landscape,
+  touch controls, fully offline. Budget hardware, so aim for a smooth 60 FPS (30 FPS minimum
+  in the busiest scene), small textures, capped particles, object pooling for bullets/debris.
+- Development happens on the user's high-end Windows PC (press F5 in Godot). The PC cannot
+  predict tablet performance, so test on the real tablet early and often.
+- Design resolution 1280 x 720, stretch mode canvas_items, aspect expand (the tablet is taller
+  than 16:9, so backgrounds must extend beyond the 720 px design height).
+- No ads, no real-money purchases, no online features, no accounts. Safe for a child.
+
+## Game design (agreed)
+**Format:** 2D side-scrolling brawler with depth lanes, in the spirit of Streets of Rage and
+Double Dragon, with run-and-gun elements. Stages with 3 sections each, screen locks while
+enemies are present, a boss at the end of each stage. Version 1: 6 to 8 short stages.
+Original characters, enemies and names only (no copying existing games).
+
+**Art direction:** higher-definition, more modern and realistic pixel art than Contra III.
+Placeholder shapes first (current state); real art later. Claude cannot paint finished sprite
+art, but can turn photos of the son's paper drawings into sprites (cut out, clean up, pack into
+sheets) and animate them with cut-out animation. Drawings work best as separate parts (body,
+arms, legs, weapon), dark outlines on white paper, side-on, facing right.
+
+**Lane rule (most important):** attacks and projectiles only connect when attacker and target
+are in the same lane, within a small tolerance. Sprites lower on screen draw in front
+(y-sort), and every character has a ground shadow.
+
+**Controls (touch, landscape):** left thumb floating joystick (8 directions); right thumb
+buttons: attack (3-hit combo), fire weapon, jump, special ability (cooldown ring), optional
+weapon swap. Large tap targets. Keyboard (WASD/arrows, Space, J) for PC testing.
+
+**Economy:**
+- Gold: main currency, buys mechs.
+- Iron: crafting/upgrade material.
+- Titanium: rare, needed for Titan mechs. Earned from bosses, hard missions, hidden areas,
+  the daily-reward streak (e.g. days 3 and 7), and rare drops from defeated enemies.
+- Everything in the shop that is not a mech or weapon is free (skins, colours, trails, emotes).
+- Weapons are never bought: they come from loot boxes (earned in play, free) and drops from
+  defeated foes. Duplicate weapons convert to iron.
+- Pickup weapons found in a stage (pipe, blaster) are temporary; weapons from loot boxes are
+  permanent collection items.
+
+**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan):**
+
+| Tier | Mech | Style | Unlock |
+|---|---|---|---|
+| Common | Rustback | Balanced starter | Level 1, gold |
+| Common | Sparrow-X | Fast and light, double jump | Level 1, gold |
+| Common | Grunt MK1 | Slow and tough | Level 1, gold |
+| Rare | Stormcaller | Electric, long range | Level 3, gold + iron |
+| Rare | Viper Frame | Quick, high damage | Level 3, gold + iron |
+| Rare | Ironclad | Heavy armour | Level 3, gold + iron |
+| Legendary | Phoenix Prime | Fire, revives once per stage | Level 6, lots of gold or a code |
+| Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
+| Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
+| Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
+
+Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
+Titan mechs are locked until level 10 and always require titanium.
+
+**Codes:** player types a mech's name into a Codes screen (RUSTBACK, STORMCALLER, PHOENIX...).
+Each code unlocks that mech once per player; one special code unlocks a Legendary. Invalid or
+used codes show a friendly message. (The son wants easy early progression and a very powerful
+legendary code.)
+
+**Enemies:** grunts (melee), shooters (ranged), heavies (tanky), bosses with attack patterns.
+About 6 on screen at once. Easy early on with generous drops, tougher later.
+
+**Destructible scenery:** crates, barrels, signs (1 to 2 hits); vehicles, vending machines
+(several hits or a special); breakable walls/pillars that open shortcuts; explosive barrels
+that hurt enemies and the player. Broken objects drop items.
+
+**Items:** gold coins, iron scraps, repair kit (health), energy cell (refills special),
+temporary weapons, loot boxes, titanium (rare).
+
+**Later (not now):** 2-player co-op (a Bluetooth gamepad for player 2 is the likely approach).
+Keep input, camera, spawning and HUD written so more than one player is possible.
+Possibly a 3D "Mech Arena" style mode far in the future.
+
+## Roadmap
+1. DONE: Prototype 1 - placeholder mech, 8-way movement across depth lanes, jump, scrolling
+   street with parallax, breakable crates (2 hits, same lane only), debris, floating joystick
+   and buttons, FPS counter.
+2. DONE: Prototype 2 - enemies (Scrapper grunt, Gunner shooter, Bruiser heavy) with simple AI,
+   wind-up telegraph, health bars, 3-hit combo (jab, jab, knockdown uppercut), hit reactions,
+   lane-based hit detection, player health + KO restart, 4 screen-locking fight zones (waves),
+   pooled enemy bolts. The user liked it.
+3. DONE: Prototype 3 - props (crate, barrel, sign, vending machine, car, explosive barrel that
+   hurts everyone nearby and chain-reacts, cracked wall hiding a secret stash with titanium),
+   item drops from props and robots (gold, iron, titanium, repair kit, energy cell) with a
+   pickup magnet, per-run gold/iron/titanium counters, energy meter (for the future special).
+Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
+3b. DONE: Arcade polish pass in code: world drawn at half resolution in a SubViewport and
+   scaled up sharp (PIXEL_SCALE in main.gd), shaded boxes with outlines, screen shake,
+   hit-stop, impact stars, Gunner muzzle flash, fireball + smoke explosions, detailed street
+   backdrop (neon signs, fire escapes, rooftops, street lamps, manholes, puddles). Plus the
+   user's request: mechs can jump onto and stand on solid props; more interactive street
+   (fire hydrant water jet that knocks robots down and launches the mech; car alarms).
+   Goal: a 16-bit arcade run-and-gun feel (spirit of Contra III, all original art).
+   The user wants the environment as interactive as possible: keep adding interactions.
+   Also done: landing on a prop stomps it (Player.STOMP_SPEED; big falls do 2 damage).
+3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
+   in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
+   Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your
+   own" on 2026-12-08). Later: better art from the son's drawings or a sprite pack, swapped in
+   by replacing the PNGs (same layout, see sprite_defs.gd). Props are still drawn in code.
+3d. DONE: Shooting weapons (2026-12-08): hold-to-fire button (L/C), arm blaster with heat
+   and overheat, temporary pickup weapons placed in the stage (main.WEAPON_SPOTS) and dropped
+   by robots/props: Steel Pipe (melee, 20 hits), Spread Blaster (3-way fan, 30 ammo),
+   Rockets (explode, don't hurt the player, 6 ammo). Shots chip enemies (enemy.take_shot)
+   without stunning; melee stays the way to knock down. Rustback sheet has shoot frames.
+Overnight 2026-12-08/09 (user approved 4, 5, 7 and the weapons pass "without needing to stop
+and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
+4. DONE: Bosses (boss.gd: 6 bosses, attacks punch/charge/missiles/slam/summon, telegraphed,
+   angry below half health, HUD boss bar), boss zone at the end of each stage
+   (Stages.BOSS_X), stage-clear panel with gold bonus, XP, loot box; KO and pause panels.
+5. DONE: Save file (profile.gd autoload "Profile", user://save.json), XP levels, main menu
+   (menu.tscn): stage select, Hangar (10 mechs, buy/select), Codes, reset. 10 mechs with
+   their own stats, palette-swapped sprites and specials (SPECIAL button, 50 energy).
+6. Android export to the Fire tablet; test touch and performance on the device.
+   APK BUILD DONE 2026-12-09 (see "Android build" below); testing on the tablet NOT DONE yet
+   (tablet model not known yet).
+7. DONE: Loot boxes (permanent guns, duplicates -> iron), daily reward streak, 6 stages
+   (stages.gd; stages 2-6 use seeded random scenery and colour themes).
+7b. DONE (user asked 2026-12-08): 18 collection guns (energy/projectile/particle) in
+   weapons.gd, primary + secondary chosen in the Armoury, SWAP button, per-gun heat.
+Design choices made overnight without the user (revisit if he disagrees): codes unlock
+Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
+pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
+prices/levels in mechs.gd.
+
+8. DONE (2026-12-09): Sound and music. All original and synthesized by tools/make_audio.gd
+   (chiptune pulse/triangle/saw/noise; no outside assets): 76 effects in audio/sfx, 5 looping
+   tunes in audio/music (menu, stage1-3 taking turns per stage, boss). Loop points are a WAV
+   "smpl" chunk the importer reads; import uses QOA compression (Godot default). Regenerate with
+   `godot --headless --path . --quit-after 600 -s tools/make_audio.gd` then `--import`.
+   Check with `godot --headless --path . --quit-after 3000 -s tools/test_audio.gd`.
+
+   Stage clear exit (user, 2026-12-09): after the boss dies, main._on_boss_died waits for the
+   loot to be picked up (2.5-6 s), sweeps up the rest, then sets player.auto_exit so the mech
+   walks off screen right (controls hidden, 7 s cap) before the clear panel shows.
+
+## Code layout (scripts/)
+- audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
+  must match make_audio.gd), Audio.play_music(track) / stop_music() / duck(on) for music.
+  Buses "Music" and "SFX" are made in code. 12 pooled AudioStreamPlayers (VOICES) and per-sound
+  RULES (max copies, min gap, dB, pitch wobble) keep the voice count low for the tablet.
+  Volumes are device-wide in user://settings.cfg (not in the save slots); Ui.settings_panel()
+  is the SETTINGS pop-up (menu home button and the pause screen): volume sliders plus an IN-GAME MUSIC switch (Audio.game_music; off = no stage/boss music, menu music still plays, user asked 2026-12-09). Ui.button() plays "click".
+  The user's audio brief: upbeat energetic title tune, stronger guns sound bigger (Weapons.SOUND_POWER
+  by rarity + "heavy_thump" for legendary/big-recoil guns), footsteps ("step", pitch/volume by
+  mech size in player._process), tinkling coins, a healing sound for repair kits.
+  Sound tables: Weapons.SOUNDS (gun -> sound), Player.SPECIAL_SOUND, Main.PICKUP_SOUND,
+  Prop.MATERIAL (wood/metal/stone _hit/_break). Scripts that use Audio can't be preloaded by
+  a -s test script (autoloads aren't registered yet at compile time): load() them at runtime.
+- Scenes: menu.tscn (menu.gd, the main scene) and main.tscn (main.gd, one stage).
+  Profile.current_stage picks the stage; main.tscn run alone plays stage 1.
+- profile.gd: autoload "Profile" (project.godot). 3 save slots user://save_N.json (Profile.slot,
+  load_slot, new_game_in refuses a filled slot, delete_slot; title screen only deletes after a
+  confirm). Old user://save.json migrates to slot 1; user://last_slot.txt picks the slot for
+  F6 runs. data dict saved as JSON; add(), add_xp(),
+  buy_mech(), redeem_code(), open_loot_box(), equip(slot, id), claim_daily(), stage_cleared().
+  `testing = true` stops it reading/writing the real save (set it in test scripts!), or point
+  save_prefix / old_save / last_slot_file at test files (set them in _process, after
+  Profile._ready). Running main.tscn without that autosaves to the REAL last-played slot.
+  Saves via a .tmp file + rename; also saves on window close / app pause. Autosave points in
+  main.gd: stage start, end of each fight zone, boss arrival, boss death, clear/KO.
+  menu.gd starts on a title screen of 3 slot cards (PLAY + small delete, or NEW GAME); Profile.in_session skips the title when returning from a stage.
+- mechs.gd / weapons.gd / stages.gd: data tables (mechs + specials + codes, guns + loot odds,
+  stages + waves + themes + scenery). boss.gd has the BOSSES table.
+- ui.gd: label(), button(), panel() helpers for menus/pop-ups (PROCESS_MODE_ALWAYS buttons).
+  emulate_mouse_from_touch is ON so GUI buttons work on the tablet; touch_controls.gd ignores
+  mouse events with device == InputEvent.DEVICE_ID_EMULATION to avoid double input.
+- special_fx.gd: wave/ring/trail/bolt pictures for specials and the boss slam.
+- main.gd: builds the whole scene in code (backdrop layers, y-sorted world, camera, UI),
+  places the PROPS list, runs the WAVES list (screen lock = camera limits + player/enemy
+  arena_min/max), owns the bullet pool (fire_bullet), drop_items(), collect(), explode(),
+  and the per-run `run` totals. It is in group "game". Game-feel helpers: shake(), hit_stop()
+  (Engine.time_scale), impact(). The world (backdrop, y-sorted world, camera) lives in the
+  `stage` SubViewport (low-res, nearest filter, camera zoom 1/PIXEL_SCALE); HUD and touch
+  controls are in a CanvasLayer on the main viewport so they stay sharp.
+- player.gd: setup(mech_id, primary, secondary) loads stats from mechs.gd (sheet
+  "rustback" or "mech_<id>"); movement, jump (height separate from lane y), COMBO table,
+  punch_damage(), guns (slots, active_slot, pickup_gun, per-gun heat), try_special(),
+  take_hit, revive, KO, heal, energy, launch(). floor_h = top of the solid prop under the mech (props' top_at()), so it
+  can land on and stand on props; shadow is drawn at floor_h.
+  In group "players" (enemies target the nearest one, ready for co-op).
+- enemy.gd: one script, KINDS table (grunt/shooter/heavy), state machine (WALK, WINDUP,
+  RECOVER, HURT, DOWN, DEAD), health bar. In group "enemies"; emits died(enemy).
+- sprite_defs.gd: layout of each sprite sheet (frame size, feet position, animation order).
+  sprites.gd: Sprites.draw(ci, sheet, anim, frame, tint) draws a frame, 1 sprite px = 2 units;
+  a tint above white (Color(5,5,5)) is the white hit flash.
+- art/*.png: sprite strips. Regenerate with
+  `godot --headless --path . --quit-after 600 -s tools/make_sprites.gd` then
+  `godot --headless --path . --import` (always pass --quit-after to -s scripts: a script
+  error otherwise leaves Godot running forever).
+- bullet.gd: pooled enemy bolt, flies along its lane, can be jumped over.
+- player_shot.gd: pooled player shot (main.fire_player_shot), KINDS bolt/spread/rocket;
+  `drift` moves a spread pellet across lanes; hits enemies (lane rule) and breakables.
+  Player guns: GUNS table, heat, gun_ammo, give_weapon(), pipe_hits in player.gd.
+- hud.gd: player health and energy bars, gold/iron/titanium counters, weapon/ammo/heat panel,
+  banner messages.
+- prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).
+  Groups "breakable" (and "solid" if it blocks walking).
+- pickup.gd: dropped item (pops out, bounces, magnet, 15 s lifetime). Group "pickups".
+- explosion.gd / floater.gd / impact.gd: explosion picture (damage is in main.explode),
+  "+1 GOLD" text, and the hit star.
+- debris.gd: flying wreckage and hit sparks, capped by Cfg.MAX_DEBRIS (group "debris").
+- Drop tables everywhere are rows of [item kind, chance 0-1, min, max].
+- touch_controls.gd: floating joystick + buttons; handles touch and mouse; emits jump_pressed
+  and attack_pressed signals, exposes move_vector and fire_held (FIRE is a hold button).
+- stage_layer.gd: sky / far skyline / near street layers (parallax).
+- config.gd: shared constants (stage width, lane limits, LANE_TOLERANCE), same_lane() (the
+  lane rule, use it for every hit check), sparks(), debris_room() and shaded_box() (the
+  placeholder art style: fill, light top edge, dark bottom/right edge, outline).
+Conventions: position.x is distance along the street, position.y is the lane; jump height is a
+separate variable so the shadow stays on the ground. Input actions are created in code in
+main.gd. emulate_mouse_from_touch and emulate_touch_from_mouse are both off in project.godot
+(touch_controls.gd handles both event types itself).
+
+## Android build
+- Tools live in D:\Workspace\AndroidDev: jdk-25 (Temurin 25.0.5.1 LTS; the user wants the latest
+  fully patched LTS of any SDK/JDK), sdk (platform-tools, build-tools 35.0.1, platforms
+  android-35; sdkmanager is deprecated, use `sdk\cmdline-tools\latest\bin\android.exe --no-metrics
+  --sdk=D:\Workspace\AndroidDev\sdk sdk install build-tools/35.0.1`), keystore\mechbrawler-debug.keystore
+  (alias androiddebugkey, password in keystore\keystore_password.txt, which build_android.ps1
+  reads; neither file is in git; every build must be signed with it or updates fail).
+  Export templates 4.7.2 (Android only) are in %APPDATA%\Godot\export_templates\4.7.2.stable.
+  Editor Settings > Export > Android point at these paths.
+- Build: `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1` (add -Install to adb
+  install over USB). Output: ..\builds\MechBrawler.apk (next to the project folder) (release template,
+  signed with the keystore above). Preset in export_presets.cfg: package com.mechbrawler.game,
+  arm64 + armv7, no permissions, immersive; project.godot sets sensor-landscape orientation,
+  ETC2/ASTC import and icon.png. Bump version/code in export_presets.cfg for each new build.
+- The tablet: Fire HD 10 Kids Pro 2023 (KFTUWI, Fire OS 8 = Android 11, arm64, screen
+  1920x1200 = 1280x800 in game units). Android users: 0 = the parent, 12 = the son's
+  Amazon Kids profile). Install: `adb install --user 12 -r ..\builds\MechBrawler.apk` then
+  `adb shell pm install-existing --user 0 com.mechbrawler.game`. Amazon Kids blocks an app in
+  the son's profile ("Time Limits check") until the parent adds it there. Launch for testing:
+  `adb shell am start --user 12 -n com.mechbrawler.game/com.godot.game.GodotAppLauncher`.
+  The Android back button pauses the stage (quit_on_go_back off); leaving the app pauses too.
+- Performance (2026-12-09): the tablet (Mali-G52) choked on the backdrop: stage_layer.gd's
+  ~12,000 shapes were submitted every frame (~430 draw calls). main._make_layer now bakes each
+  layer once into a SubViewport texture (UPDATE_ONCE, LAYER_RECTS) shown as a Sprite2D: ~100
+  draw calls, steady 60 FPS on the tablet. Keep static scenery baked; never draw thousands of
+  shapes in a live canvas item. main.gd prints a "PERF ..." line every 2 s (PERF_LOG), read it
+  with `adb logcat -d | Select-String -CaseSensitive "PERF x"`.
+- Speed test on the tablet: build a copy with export preset command_line/extra_args set to
+  "--perf-test [--perf-gun=ID] [--perf-mech=ID]" (restore it after!), install, launch. The menu
+  then plays stage 1 by itself on a throwaway profile (Profile.testing + Profile.autoplay), so
+  the son's saves are never touched. Intent extras don't reach Godot (launcher activity drops them).
+- Icons: tools/make_icon.gd makes icon.png and art/icon_*.png from the Rustback sheet.
+
+## Testing without opening the editor
+A Godot executable can run the game headlessly for checks. On the user's PC it is at
+D:\Workspace\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe (a folder
+named like an .exe). Example (adjust the path):
+`godot --headless --path . --quit-after 180` runs 180 frames and prints any script errors.
+Behaviour can be tested with a throwaway script that extends SceneTree, adds main.tscn to the
+root with call_deferred, simulates input (Input.action_press, or Input.parse_input_event), and
+prints results. Note that injected touch positions are window pixels and get scaled to game
+coordinates, and a headless window is small, so convert accordingly. Screenshots need a display
+(on the user's Windows PC, run without --headless and with --rendering-driver opengl3, then
+save root.get_texture().get_image() to a PNG; a window flashes up briefly). Claude cannot judge game feel
+(speed, jump, difficulty); ask the user to playtest and report.

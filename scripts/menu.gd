@@ -1,0 +1,722 @@
+extends Control
+## The main menu, built in code: Play (stage select), Hangar (choose and buy
+## mechs), Armoury (choose your primary and secondary guns), Loot Boxes, Codes,
+## and the daily reward pop-up. Everything is saved through the Profile autoload.
+
+const Ui = preload("res://scripts/ui.gd")
+const Mechs = preload("res://scripts/mechs.gd")
+const Weapons = preload("res://scripts/weapons.gd")
+const Stages = preload("res://scripts/stages.gd")
+const Sprites = preload("res://scripts/sprites.gd")
+const StageLayer = preload("res://scripts/stage_layer.gd")
+const Main = preload("res://scripts/main.gd")
+
+
+## A little window that shows a mech's sprite, animated.
+class MechView extends Control:
+	var sheet := "rustback"
+	var anim := "idle"
+	var zoom := 1.0
+	var dim := false
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var frame := int(Time.get_ticks_msec() * (0.004 if anim == "idle" else 0.01))
+		draw_set_transform(Vector2(size.x * 0.5 - 10.0 * zoom, size.y - 6.0), 0.0, Vector2(zoom, zoom))
+		Sprites.draw(self, sheet, anim, frame, Color(0.15, 0.15, 0.2) if dim else Color.WHITE)
+
+
+## A weapon icon: a coloured gun shape.
+class GunIcon extends Control:
+	var gun := "blaster"
+	var owned := true
+
+	func _draw() -> void:
+		var g: Dictionary = Weapons.GUNS[gun]
+		var col := Color(g.color) if owned else Color(0.25, 0.25, 0.3)
+		var c := size * 0.5
+		var o := Color(0.05, 0.04, 0.08)
+		draw_rect(Rect2(c + Vector2(-26, -8), Vector2(46, 16)), o)
+		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 12)), col)
+		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 3)), col.lightened(0.35))
+		draw_rect(Rect2(c + Vector2(-18, 4), Vector2(8, 12)), o)
+		match g.look:
+			"tank":
+				draw_rect(Rect2(c + Vector2(-30, -20), Vector2(14, 14)), col.darkened(0.2))
+			"dish":
+				draw_rect(Rect2(c + Vector2(18, -14), Vector2(5, 28)), col.lightened(0.2))
+			"rocket", "tube":
+				draw_rect(Rect2(c + Vector2(-28, -12), Vector2(50, 6)), col.darkened(0.3))
+			"twin", "spread":
+				draw_rect(Rect2(c + Vector2(18, -6), Vector2(8, 3)), o)
+				draw_rect(Rect2(c + Vector2(18, 3), Vector2(8, 3)), o)
+
+
+var header: Control
+var content: Control
+var res_label: Label
+var level_label: Label
+var xp_bar: ProgressBar
+var popup = null
+var hangar_pick := ""
+var armoury_pick := ""
+var code_msg: Label
+var code_edit: LineEdit
+
+
+func _ready() -> void:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	Main.setup_input_actions()
+	# Hidden speed test (launched over adb with --perf-test): plays stage 1 by itself on a
+	# throwaway profile, never touching a save slot.
+	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	if "--perf-test" in args and not Profile.autoplay:
+		Profile.testing = true
+		Profile.slot = 0
+		Profile.data = Profile.defaults()
+		for a in args:   # --perf-gun=inferno tests with that gun, --perf-mech=colossus with that mech
+			if a.begins_with("--perf-gun="):
+				Profile.data.primary = a.get_slice("=", 1)
+				Profile.data.weapons.append(Profile.data.primary)
+			elif a.begins_with("--perf-mech="):
+				Profile.data.selected = a.get_slice("=", 1)
+				Profile.data.owned.append(Profile.data.selected)
+		Profile.autoplay = true
+		Profile.current_stage = 0
+		get_tree().change_scene_to_file.call_deferred("res://main.tscn")
+		return
+	Audio.play_music("menu")
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_background()
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.add_theme_constant_override("separation", 6)
+	add_child(v)
+	header = _build_header()
+	v.add_child(header)
+	content = MarginContainer.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		content.add_theme_constant_override("margin_" + side, 20)
+	v.add_child(content)
+	# coming back from a stage goes straight to the menu; a fresh start shows the title
+	if Profile.in_session:
+		_enter_home()
+	else:
+		show_title()
+
+
+func _build_background() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	for kind in ["sky", "far"]:
+		var l = StageLayer.new()
+		l.kind = kind
+		l.theme = Stages.STAGES[0].theme
+		l.position = Vector2(0.0, 120.0)
+		layer.add_child(l)
+	var ground := ColorRect.new()
+	ground.color = Color("1e1a2e")
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ground.offset_top = 580.0
+	layer.add_child(ground)
+
+
+func _build_header() -> Control:
+	var pc := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.04, 0.09, 0.85)
+	st.content_margin_left = 20
+	st.content_margin_right = 20
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	pc.add_theme_stylebox_override("panel", st)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 24)
+	pc.add_child(h)
+	h.add_child(Ui.label("MECH BRAWLER", 34, Color("ffe066")))
+	var lv := VBoxContainer.new()
+	level_label = Ui.label("", 18)
+	lv.add_child(level_label)
+	xp_bar = ProgressBar.new()
+	xp_bar.custom_minimum_size = Vector2(180, 12)
+	xp_bar.show_percentage = false
+	lv.add_child(xp_bar)
+	h.add_child(lv)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(spacer)
+	res_label = Ui.label("", 24)
+	h.add_child(res_label)
+	_refresh_header()
+	return pc
+
+
+func _refresh_header() -> void:
+	var d: Dictionary = Profile.data
+	level_label.text = "LEVEL %d   XP %d / %d" % [d.level, d.xp, Profile.xp_for_level(d.level)]
+	xp_bar.max_value = Profile.xp_for_level(d.level)
+	xp_bar.value = d.xp
+	res_label.text = "GOLD %d    IRON %d    TITANIUM %d    LOOT BOXES %d" % [d.gold, d.iron, d.titanium, d.loot_boxes]
+
+
+func _clear() -> void:
+	for c in content.get_children():
+		c.queue_free()
+	_refresh_header()
+
+
+func _back_row(parent: Control) -> void:
+	var b := Ui.button("< BACK", show_home, 22, 160.0)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(b)
+
+
+# ---------------------------------------------------------------- title screen
+
+## The first screen: 3 save slots. A filled slot has PLAY and a small DELETE
+## (which asks first). An empty slot has NEW GAME. Nothing here can overwrite a
+## filled slot, so progress is only lost by deleting it on purpose.
+func show_title() -> void:
+	_clear()
+	header.visible = false
+	var center := CenterContainer.new()
+	content.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 18)
+	center.add_child(v)
+	var logo := Ui.label("MECH BRAWLER", 84, Color("ffe066"))
+	logo.add_theme_constant_override("outline_size", 14)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(logo)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
+	for n in range(1, Profile.SLOTS + 1):
+		row.add_child(_slot_card(n))
+	var note := Ui.label("The game saves by itself as you play.", 16, Color("c0c4cc"))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+
+func _slot_card(n: int) -> Control:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Ui.panel_style())
+	card.custom_minimum_size = Vector2(340, 300)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	card.add_child(v)
+	var title := Ui.label("SAVE %d" % n, 30, Color("ffe066"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	if Profile.slot_exists(n):
+		var d := Profile.read_slot(n)
+		var mech_name: String = Mechs.MECHS[d.selected].name if Mechs.MECHS.has(d.selected) else "?"
+		for line in ["Level %d" % d.level, mech_name, "%d gold   %d iron   %d titanium" % [d.gold, d.iron, d.titanium],
+				"%d mechs   %d guns" % [d.owned.size(), d.weapons.size()],
+				"%d of %d stages cleared" % [d.stages_cleared.size(), Stages.count()]]:
+			var l := Ui.label(line, 18)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+		var spacer := Control.new()
+		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(spacer)
+		var play := Ui.button("PLAY", func(): _play_slot(n), 32, 280.0)
+		play.custom_minimum_size.y = 76.0
+		play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(play)
+		var del := Ui.button("delete", func(): _ask_delete(n), 14, 90.0)
+		del.custom_minimum_size.y = 34.0
+		del.size_flags_horizontal = Control.SIZE_SHRINK_END
+		v.add_child(del)
+	else:
+		var l := Ui.label("Empty", 22, Color("c0c4cc"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		var spacer := Control.new()
+		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(spacer)
+		var ng := Ui.button("NEW GAME", func(): _new_game(n), 28, 280.0)
+		ng.custom_minimum_size.y = 76.0
+		ng.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ng)
+	return card
+
+
+func _play_slot(n: int) -> void:
+	Profile.load_slot(n)
+	_enter_home()
+
+
+func _new_game(n: int) -> void:
+	if Profile.new_game_in(n):
+		_enter_home()
+	else:
+		show_title()   # the slot is not empty after all: never overwrite it
+
+
+## Deleting takes two deliberate taps: "delete", then a red confirm.
+func _ask_delete(n: int) -> void:
+	var d := Profile.read_slot(n)
+	_popup("DELETE SAVE %d?" % n, ["Level %d, %d gold, %d mechs, %d guns." % [d.level, d.gold, d.owned.size(), d.weapons.size()],
+		"This save will be gone for good. It can't be undone!"],
+		[["NO, KEEP IT", _close_popup], ["YES, DELETE IT", func(): _delete_slot(n)]])
+
+
+func _delete_slot(n: int) -> void:
+	_close_popup()
+	Profile.delete_slot(n)
+	show_title()
+
+func _enter_home() -> void:
+	Profile.in_session = true
+	header.visible = true
+	show_home()
+	if not Profile.daily_waiting().is_empty():
+		_show_daily()
+
+
+# ---------------------------------------------------------------- home
+
+func show_home() -> void:
+	_clear()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 40)
+	content.add_child(h)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(col)
+	var play := Ui.button("PLAY", show_stages, 40, 360.0)
+	play.custom_minimum_size.y = 90.0
+	col.add_child(play)
+	col.add_child(Ui.button("HANGAR  (mechs)", show_hangar, 26, 360.0))
+	col.add_child(Ui.button("ARMOURY  (guns)", show_armoury, 26, 360.0))
+	col.add_child(Ui.button("LOOT BOXES  (%d)" % Profile.data.loot_boxes, show_loot, 26, 360.0))
+	col.add_child(Ui.button("CODES", show_codes, 26, 360.0))
+	col.add_child(Ui.button("SETTINGS", show_sound, 26, 360.0))
+	# the selected mech, big, on the right
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(right)
+	var m: Dictionary = Profile.mech()
+	var view := MechView.new()
+	view.sheet = _sheet_for(Profile.data.selected)
+	view.zoom = 1.6
+	view.custom_minimum_size = Vector2(420, 330)
+	right.add_child(view)
+	var name_l := Ui.label(m.name, 32, Color("ffe066"))
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	right.add_child(name_l)
+	var guns := "%s" % Weapons.GUNS[Profile.data.primary].name
+	if Profile.data.secondary != "":
+		guns += "  +  " + Weapons.GUNS[Profile.data.secondary].name
+	var g_l := Ui.label(guns, 18)
+	g_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	right.add_child(g_l)
+	var title_b := Ui.button("TITLE SCREEN", show_title, 14, 150.0)
+	title_b.custom_minimum_size.y = 36.0
+	title_b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right.add_child(title_b)
+
+
+func _sheet_for(id: String) -> String:
+	return "rustback" if id == "rustback" else "mech_" + id
+
+
+# ---------------------------------------------------------------- stages
+
+func show_stages() -> void:
+	_clear()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	content.add_child(v)
+	_back_row(v)
+	v.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	v.add_child(grid)
+	for i in Stages.count():
+		var st: Dictionary = Stages.STAGES[i]
+		var unlocked: bool = i < Profile.data.stages_unlocked
+		var cleared: bool = i in Profile.data.stages_cleared
+		var text := "%d. %s" % [i + 1, st.name]
+		if not unlocked:
+			text = "%d. LOCKED" % (i + 1)
+		elif cleared:
+			text += "  *"
+		var b := Ui.button(text, _play.bind(i), 24, 380.0)
+		b.custom_minimum_size.y = 100.0
+		b.disabled = not unlocked
+		grid.add_child(b)
+	v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one.", 18))
+
+
+func _play(index: int) -> void:
+	Profile.current_stage = index
+	Profile.save_game()
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+# ---------------------------------------------------------------- hangar
+
+func show_hangar() -> void:
+	_clear()
+	if hangar_pick == "":
+		hangar_pick = Profile.data.selected
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	content.add_child(h)
+	var left := VBoxContainer.new()
+	h.add_child(left)
+	_back_row(left)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	left.add_child(grid)
+	for id in Mechs.ORDER:
+		var m: Dictionary = Mechs.MECHS[id]
+		var b := Ui.button("", _pick_mech.bind(id), 14, 112.0)
+		b.custom_minimum_size = Vector2(112, 140)
+		if id == hangar_pick:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		var view := MechView.new()
+		view.sheet = _sheet_for(id)
+		view.zoom = 0.55 / m.size
+		view.dim = not Profile.owns(id)
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		view.offset_bottom = -26.0
+		b.add_child(view)
+		var n := Ui.label(m.name, 12, _tier_color(m.tier))
+		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		n.offset_top = -24.0
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(n)
+		grid.add_child(b)
+
+	# details of the picked mech
+	var m: Dictionary = Mechs.MECHS[hangar_pick]
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 6)
+	h.add_child(right)
+	var top := HBoxContainer.new()
+	right.add_child(top)
+	var view2 := MechView.new()
+	view2.sheet = _sheet_for(hangar_pick)
+	view2.zoom = 1.1
+	view2.anim = "walk"
+	view2.dim = not Profile.owns(hangar_pick)
+	view2.custom_minimum_size = Vector2(230, 240)
+	top.add_child(view2)
+	var info := VBoxContainer.new()
+	top.add_child(info)
+	info.add_child(Ui.label(m.name, 30, Color("ffe066")))
+	info.add_child(Ui.label(m.tier.to_upper() + " MECH", 18, _tier_color(m.tier)))
+	var info_l := Ui.label(m.info, 16)
+	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	info_l.custom_minimum_size.x = 300
+	info.add_child(info_l)
+	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp)))
+	info.add_child(_stat_bar("SPEED", m.speed / 1.4, ""))
+	info.add_child(_stat_bar("POWER", m.power / 2.2, ""))
+	info.add_child(_stat_bar("JUMP", m.jump / 1.2, ""))
+	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], 16, Color("8fb8ff"))
+	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
+	sp.custom_minimum_size.x = 520
+	right.add_child(sp)
+	if m.get("double_jump", false):
+		right.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
+	if m.get("revive", false):
+		right.add_child(Ui.label("Comes back to life once per stage", 16, Color("ffb347")))
+	# buy or select
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	right.add_child(row)
+	if Profile.owns(hangar_pick):
+		var sel := Ui.button("SELECTED" if Profile.data.selected == hangar_pick else "SELECT", _select_mech.bind(hangar_pick), 26)
+		sel.disabled = Profile.data.selected == hangar_pick
+		row.add_child(sel)
+	else:
+		var c: Array = m.cost
+		var price := "%d GOLD" % c[0]
+		if c[1] > 0:
+			price += " + %d IRON" % c[1]
+		if c[2] > 0:
+			price += " + %d TITANIUM" % c[2]
+		var reason := Profile.buy_block_reason(hangar_pick)
+		var buy := Ui.button("BUY", _buy_mech.bind(hangar_pick), 26, 160.0)
+		buy.disabled = reason != ""
+		row.add_child(buy)
+		var pv := VBoxContainer.new()
+		pv.add_child(Ui.label(price, 18))
+		pv.add_child(Ui.label("Needs level %d  (you are level %d)" % [m.level, Profile.data.level], 16,
+			Color("ff8a7a") if Profile.data.level < m.level else Color("9dff5a")))
+		if m.tier == "Titan":
+			pv.add_child(Ui.label("Titans always need titanium.", 14, Color("5be3ff")))
+		row.add_child(pv)
+
+
+func _stat_bar(name: String, frac: float, text: String) -> Control:
+	var h := HBoxContainer.new()
+	var l := Ui.label(name, 14)
+	l.custom_minimum_size.x = 80
+	h.add_child(l)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(200, 14)
+	bar.max_value = 1.0
+	bar.value = clampf(frac, 0.05, 1.0)
+	bar.show_percentage = false
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(bar)
+	if text != "":
+		h.add_child(Ui.label(text, 14))
+	return h
+
+
+func _tier_color(tier: String) -> Color:
+	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a")}[tier]
+
+
+func _pick_mech(id: String) -> void:
+	hangar_pick = id
+	show_hangar()
+
+
+func _select_mech(id: String) -> void:
+	Profile.select_mech(id)
+	show_hangar()
+
+
+func _buy_mech(id: String) -> void:
+	if Profile.buy_mech(id):
+		Audio.play("buy")
+		Profile.select_mech(id)
+		_popup("NEW MECH!", [Mechs.MECHS[id].name + " joined your hangar!"], [["GREAT!", func(): _close_popup(); show_hangar()]])
+	show_hangar()
+
+
+# ---------------------------------------------------------------- armoury (guns)
+
+func show_armoury() -> void:
+	_clear()
+	if armoury_pick == "":
+		armoury_pick = Profile.data.primary
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	content.add_child(h)
+	var left := VBoxContainer.new()
+	h.add_child(left)
+	_back_row(left)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	left.add_child(grid)
+	for id in Weapons.collection_order():
+		var g: Dictionary = Weapons.GUNS[id]
+		var owned: bool = id in Profile.data.weapons
+		var b := Ui.button("", _pick_gun.bind(id), 12, 104.0)
+		b.custom_minimum_size = Vector2(104, 86)
+		if id == armoury_pick:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		var icon := GunIcon.new()
+		icon.gun = id
+		icon.owned = owned
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.offset_bottom = -22.0
+		b.add_child(icon)
+		var tag := ""
+		if id == Profile.data.primary:
+			tag = "[1] "
+		elif id == Profile.data.secondary:
+			tag = "[2] "
+		var n := Ui.label(tag + (g.name if owned else "???"), 10, Weapons.RARITY_COLOR[g.rarity] if owned else Color(0.5, 0.5, 0.55))
+		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		n.offset_top = -22.0
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		b.add_child(n)
+		grid.add_child(b)
+	left.add_child(Ui.label("%d / %d guns collected. Get more from LOOT BOXES." % [Profile.data.weapons.size(), Weapons.collection_order().size()], 16))
+
+	var g2: Dictionary = Weapons.GUNS[armoury_pick]
+	var owned2: bool = armoury_pick in Profile.data.weapons
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(right)
+	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
+	right.add_child(Ui.label("PRIMARY:  " + Weapons.GUNS[Profile.data.primary].name, 18))
+	right.add_child(Ui.label("SECONDARY:  " + (Weapons.GUNS[Profile.data.secondary].name if Profile.data.secondary != "" else "(none)"), 18))
+	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 14, Color("c0c4cc")))
+	var sep := HSeparator.new()
+	right.add_child(sep)
+	if owned2:
+		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
+		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
+		var inf := Ui.label(g2.get("info", ""), 18)
+		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+		inf.custom_minimum_size.x = 360
+		right.add_child(inf)
+		right.add_child(_stat_bar("FIRE RATE", 0.1 / g2.rate, ""))
+		right.add_child(_stat_bar("HEAT", g2.heat / 40.0, ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		right.add_child(row)
+		var p := Ui.button("SET PRIMARY", _equip.bind("primary", armoury_pick), 20, 180.0)
+		p.disabled = Profile.data.primary == armoury_pick
+		row.add_child(p)
+		var s := Ui.button("SET SECONDARY", _equip.bind("secondary", armoury_pick), 20, 180.0)
+		s.disabled = Profile.data.secondary == armoury_pick
+		row.add_child(s)
+		if Profile.data.secondary != "":
+			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
+			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			right.add_child(rm)
+	else:
+		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+
+
+func _pick_gun(id: String) -> void:
+	armoury_pick = id
+	show_armoury()
+
+
+func _equip(slot: String, id: String) -> void:
+	Profile.equip(slot, id)
+	show_armoury()
+
+
+# ---------------------------------------------------------------- loot boxes
+
+func show_loot() -> void:
+	_clear()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	content.add_child(v)
+	_back_row(v)
+	v.add_child(Ui.label("LOOT BOXES", 30, Color("ffe066")))
+	v.add_child(Ui.label("You have %d. Win them by clearing stages, from daily rewards, and from big robots." % Profile.data.loot_boxes, 18))
+	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
+	var b := Ui.button("OPEN A LOOT BOX", _open_box, 30, 420.0)
+	b.custom_minimum_size.y = 90.0
+	b.disabled = Profile.data.loot_boxes <= 0
+	v.add_child(b)
+
+
+func _open_box() -> void:
+	var result := Profile.open_loot_box()
+	if result.is_empty():
+		return
+	_refresh_header()
+	# a short "shaking box" moment before the reveal
+	var box := Ui.panel("OPENING...", ["*  *  *"], [])
+	add_child(box)
+	popup = box
+	Audio.play("box_shake")
+	var tw := create_tween()
+	tw.set_loops(6)
+	tw.tween_property(box, "position:x", 12.0, 0.05)
+	tw.tween_property(box, "position:x", -12.0, 0.05)
+	await get_tree().create_timer(0.7).timeout
+	_close_popup()
+	Audio.play("box_open")
+	var g: Dictionary = Weapons.GUNS[result.weapon]
+	var lines := [g.rarity.to_upper() + "  " + g.type.to_upper() + " WEAPON", g.get("info", "")]
+	if result.new:
+		lines.append("NEW! Equip it in the ARMOURY.")
+	else:
+		lines.append("You already have this one: +%d IRON" % result.iron)
+	_popup(g.name, lines, [["EQUIP AS PRIMARY", func(): Profile.equip("primary", result.weapon); _close_popup(); show_loot()],
+		["OK", func(): _close_popup(); show_loot()]])
+
+
+# ---------------------------------------------------------------- codes
+
+func show_codes() -> void:
+	_clear()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	content.add_child(v)
+	_back_row(v)
+	v.add_child(Ui.label("CODES", 30, Color("ffe066")))
+	v.add_child(Ui.label("Know a secret code? Type it here. (Hint: try a mech's name!)", 20))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	code_edit = LineEdit.new()
+	code_edit.custom_minimum_size = Vector2(420, 64)
+	code_edit.add_theme_font_size_override("font_size", 30)
+	code_edit.placeholder_text = "TYPE A CODE"
+	code_edit.max_length = 20
+	code_edit.text_submitted.connect(func(_t): _redeem())
+	row.add_child(code_edit)
+	row.add_child(Ui.button("ENTER", _redeem, 28, 160.0))
+	code_msg = Ui.label("", 24, Color("ffe066"))
+	v.add_child(code_msg)
+
+
+func _redeem() -> void:
+	code_msg.text = Profile.redeem_code(code_edit.text)
+	Audio.play("unlock" if code_msg.text.begins_with("UNLOCKED") else "error")
+	code_edit.text = ""
+	_refresh_header()
+
+
+# ---------------------------------------------------------------- daily reward
+
+func _show_daily() -> void:
+	var r: Dictionary = Profile.daily_waiting()
+	var day: int = 1 if Profile.data.daily_last != Profile.today() - 1 else Profile.data.daily_streak + 1
+	_popup("DAILY REWARD", ["Day %d of your streak!" % day, _reward_text(r), "Come back tomorrow for more. Days 3 and 7 give titanium!"],
+		[["CLAIM!", _claim_daily]])
+
+
+func _claim_daily() -> void:
+	Profile.claim_daily()
+	Audio.play("reward")
+	_close_popup()
+	show_home()
+
+
+func _reward_text(r: Dictionary) -> String:
+	var parts := []
+	for k in r:
+		parts.append("+%d %s" % [r[k], k.replace("_", " ").to_upper()])
+	return "  ".join(parts)
+
+
+# ---------------------------------------------------------------- settings
+
+func show_sound() -> void:
+	_close_popup()
+	popup = Ui.settings_panel(_close_popup)
+	add_child(popup)
+
+
+# ---------------------------------------------------------------- pop-ups
+
+func _popup(title: String, lines: Array, buttons: Array) -> void:
+	_close_popup()
+	popup = Ui.panel(title, lines, buttons)
+	add_child(popup)
+
+
+func _close_popup() -> void:
+	if popup != null and is_instance_valid(popup):
+		popup.queue_free()
+	popup = null
+	_refresh_header()

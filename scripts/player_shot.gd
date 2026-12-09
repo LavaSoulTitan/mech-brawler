@@ -1,0 +1,243 @@
+extends Node2D
+## A shot fired by a mech. Re-used from a pool in main.gd. The guns themselves
+## are in weapons.gd; this is how each kind of shot flies and what it does.
+## Like everything else, a shot only hits things in the lane it is in right now
+## (sonic waves are wide and reach the next lanes too).
+##
+## speed / accel: how fast it flies (accel < 0 slows it down, like fire).
+## damage per hit. life: seconds before it fizzles.
+## pierce: goes through robots (each one is hit once). boom: explodes.
+## lob: thrown in an arc (grenades). home: steers towards robots' lanes.
+
+const Cfg = preload("res://scripts/config.gd")
+
+const KINDS := {
+	# energy
+	"bolt": {"speed": 900.0, "damage": 1, "life": 0.75},
+	"spread": {"speed": 780.0, "damage": 1, "life": 0.6},
+	"plasma": {"speed": 620.0, "damage": 3, "life": 0.9, "pierce": true},
+	"zap": {"speed": 1300.0, "damage": 2, "life": 0.5, "pierce": true},
+	"laser": {"speed": 2600.0, "damage": 2, "life": 0.3, "pierce": true},
+	"sonic": {"speed": 650.0, "damage": 2, "life": 0.7, "pierce": true, "wide": true},
+	# projectiles
+	"bullet": {"speed": 1200.0, "damage": 1, "life": 0.5},
+	"shell": {"speed": 1000.0, "damage": 1, "life": 0.28},
+	"rocket": {"speed": 260.0, "accel": 1500.0, "damage": 0, "life": 1.3, "boom": true},
+	"grenade": {"speed": 520.0, "damage": 0, "life": 2.0, "boom": true, "lob": true},
+	"saw": {"speed": 600.0, "damage": 2, "life": 1.2, "pierce": true},
+	"rail": {"speed": 2200.0, "damage": 5, "life": 0.5, "pierce": true},
+	"homing": {"speed": 420.0, "accel": 700.0, "damage": 2, "life": 1.4, "home": true},
+	# particles
+	"flame": {"speed": 620.0, "accel": -900.0, "damage": 1, "life": 0.35, "pierce": true},
+	"frost": {"speed": 600.0, "accel": -850.0, "damage": 1, "life": 0.38, "pierce": true, "chill": true},
+	"acid": {"speed": 560.0, "accel": -300.0, "damage": 1, "life": 0.6},
+	"inferno": {"speed": 700.0, "accel": -800.0, "damage": 2, "life": 0.45, "pierce": true},
+}
+
+var active := false
+var kind := "bolt"
+var k: Dictionary = KINDS.bolt
+var dir := 1.0
+var drift := 0.0         # up/down speed (spread pellets)
+var lift := 106.0        # how high above the ground it flies
+var lift_speed := 0.0    # for lobbed grenades
+var speed := 0.0
+var age := 0.0
+var hit_ids: Array = []  # things a piercing shot has already hit
+var seed_ := 0.0
+
+
+func _ready() -> void:
+	_stop()
+
+
+func fire(ground_pos: Vector2, direction: float, shot_kind: String, height_above_ground: float, y_drift: float) -> void:
+	kind = shot_kind
+	k = KINDS[kind]
+	position = ground_pos
+	dir = direction
+	lift = height_above_ground
+	drift = y_drift
+	speed = k.speed
+	age = 0.0
+	hit_ids.clear()
+	seed_ = randf() * 10.0
+	lift_speed = 520.0 if k.get("lob", false) else 0.0
+	active = true
+	visible = true
+	set_physics_process(true)
+
+
+func _stop() -> void:
+	active = false
+	visible = false
+	set_physics_process(false)
+
+
+func _physics_process(delta: float) -> void:
+	age += delta
+	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
+	position.x += dir * speed * delta
+	if k.get("home", false):
+		_steer(delta)
+	position.y += drift * delta
+	if k.get("lob", false):
+		lift_speed -= 1500.0 * delta
+		lift += lift_speed * delta
+		if lift <= 4.0:
+			_boom()
+			return
+	if (kind == "rocket" or kind == "homing") and Engine.get_physics_frames() % 3 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, Color(0.6, 0.6, 0.65), 1)   # smoke trail
+	queue_redraw()
+
+	if position.y < Cfg.LANE_TOP - 10.0 or position.y > Cfg.LANE_BOTTOM + 10.0:
+		if k.get("lob", false):
+			position.y = clampf(position.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
+			drift = 0.0
+		else:
+			_stop()
+			return
+
+	var tol := Cfg.LANE_TOLERANCE * (2.1 if k.get("wide", false) else 1.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.can_be_hit() and absf(e.position.y - position.y) <= tol \
+				and absf(e.position.x - position.x) < 34.0 * e.stats.size and not (e in hit_ids):
+			if k.get("lob", false) and lift > 150.0 * e.stats.size:
+				continue   # a grenade flies over robots until it comes down
+			_hit_enemy(e)
+			if not active:
+				return
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if Cfg.same_lane(c.position.y, position.y) and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
+			if k.get("lob", false) and lift > c.stats.get("height", 60.0) + 20.0:
+				continue
+			if k.get("boom", false):
+				_boom()
+				return
+			c.hit(dir, 1)
+			if k.get("pierce", false):
+				hit_ids.append(c)
+			else:
+				_stop()
+				return
+	if age >= k.life:
+		if k.get("boom", false):
+			_boom()
+		else:
+			_stop()
+
+
+## Mini-missiles turn towards the nearest robot ahead.
+func _steer(delta: float) -> void:
+	var best = null
+	var best_d := 900.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var dx: float = (e.position.x - position.x) * dir
+		if e.can_be_hit() and dx > 0.0 and dx < best_d:
+			best_d = dx
+			best = e
+	if best != null:
+		var want := clampf((best.position.y - position.y) * 5.0, -320.0, 320.0)
+		drift = move_toward(drift, want, 1200.0 * delta)
+	else:
+		drift = move_toward(drift, 0.0, 600.0 * delta)
+
+
+func _hit_enemy(e) -> void:
+	if k.get("boom", false):
+		_boom()
+		return
+	e.take_shot(k.damage, dir)
+	if k.get("chill", false) and e.has_method("chill"):
+		e.chill(2.0)
+	if kind == "rail":
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null:
+			game.shake(6.0)
+	if k.get("pierce", false):
+		hit_ids.append(e)
+	else:
+		_stop()
+
+
+func _boom() -> void:
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.explode(position, false)
+	_stop()
+
+
+func _draw() -> void:
+	var c := Vector2(0.0, -lift)
+	var t: float = age / float(k.life)
+	match kind:
+		"bolt":
+			draw_rect(Rect2(c + Vector2(-dir * 26.0 - 2.0, -3.0), Vector2(28.0, 6.0)), Color(0.36, 0.89, 1.0, 0.45))
+			draw_rect(Rect2(c + Vector2(-8.0, -4.0), Vector2(16.0, 8.0)), Color("5be3ff"))
+			draw_rect(Rect2(c + Vector2(-5.0, -2.0), Vector2(10.0, 4.0)), Color.WHITE)
+		"spread":
+			draw_circle(c, 8.0, Color("9dff5a"))
+			draw_circle(c, 4.0, Color("f4ffd8"))
+		"plasma":
+			var r := 14.0 + sin(age * 30.0) * 2.0
+			draw_circle(c, r + 8.0, Color(0.78, 0.42, 1.0, 0.3))
+			draw_circle(c, r, Color("c86bff"))
+			draw_circle(c, r * 0.5, Color("f4e0ff"))
+		"zap":
+			var pts := PackedVector2Array()
+			for i in 6:
+				pts.append(c + Vector2(-dir * i * 9.0, randf_range(-7.0, 7.0)))
+			draw_polyline(pts, Color(0.72, 0.96, 1.0, 0.5), 7.0)
+			draw_polyline(pts, Color.WHITE, 2.5)
+		"laser":
+			var back := minf(age * k.speed, 900.0)
+			draw_line(c, c - Vector2(dir * back, 0.0), Color(1.0, 0.29, 0.42, 0.45), 12.0)
+			draw_line(c, c - Vector2(dir * back, 0.0), Color("ffd0d8"), 4.0)
+		"sonic":
+			for i in 3:
+				var rr := 22.0 + i * 12.0 + age * 40.0
+				draw_arc(c - Vector2(dir * i * 14.0, 0.0), rr, -0.9 if dir > 0 else PI - 0.9, 0.9 if dir > 0 else PI + 0.9, 12,
+					Color(1.0, 0.88, 0.4, 0.8 - i * 0.25), 4.0)
+		"bullet":
+			draw_rect(Rect2(c + Vector2(-dir * 14.0 - 3.0, -1.5), Vector2(14.0, 3.0)), Color(1.0, 0.9, 0.5, 0.5))
+			draw_rect(Rect2(c + Vector2(-4.0, -2.5), Vector2(8.0, 5.0)), Color("ffd34a"))
+		"shell":
+			draw_circle(c, 4.0, Color("ffb347"))
+			draw_circle(c, 2.0, Color.WHITE)
+		"rocket", "homing":
+			var s := 1.0 if kind == "rocket" else 0.65
+			draw_rect(Rect2(c + Vector2(-14.0, -5.0) * s, Vector2(28.0, 10.0) * s), Color("6b7a3a") if kind == "rocket" else Color("d6a02f"))
+			draw_rect(Rect2(c + Vector2(dir * 14.0 * s - 4.0 * s, -5.0 * s), Vector2(8.0, 10.0) * s), Color("d6362f"))
+			var flame := c + Vector2(-dir * 24.0 * s, 0.0)
+			draw_circle(flame, (7.0 + randf() * 3.0) * s, Color(1.0, 0.6, 0.2, 0.9))
+			draw_circle(flame, 4.0 * s, Color(1.0, 0.95, 0.7))
+		"grenade":
+			draw_circle(c, 9.0, Color("2c3a22"))
+			draw_circle(c + Vector2(-3.0, -3.0), 4.0, Color("6a8a4a"))
+			if int(age * 12.0) % 2 == 0:
+				draw_circle(c + Vector2(0.0, -10.0), 3.0, Color("ff3b3b"))
+		"saw":
+			var a := age * 30.0 * dir
+			for i in 8:
+				var ang := a + TAU * i / 8.0
+				draw_line(c, c + Vector2(cos(ang), sin(ang)) * 17.0, Color("8a909a"), 6.0)
+			draw_circle(c, 12.0, Color("c0c4cc"))
+			draw_circle(c, 4.0, Color("454a54"))
+		"rail":
+			draw_line(c, c - Vector2(dir * 120.0, 0.0), Color(0.25, 0.55, 0.85, 0.5), 14.0)
+			draw_line(c, c - Vector2(dir * 120.0, 0.0), Color("cfe8ff"), 5.0)
+			draw_rect(Rect2(c + Vector2(-10.0, -5.0), Vector2(20.0, 10.0)), Color("3f8ad0"))
+		"flame", "inferno":
+			var big := 1.6 if kind == "inferno" else 1.0
+			var r: float = (8.0 + t * 22.0) * big
+			draw_circle(c + Vector2(0.0, -t * 14.0), r, Color(1.0, 0.35 + 0.3 * (1.0 - t), 0.1, 0.75 * (1.0 - t * 0.6)))
+			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
+		"frost":
+			var r: float = 8.0 + t * 20.0
+			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
+			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
+		"acid":
+			draw_circle(c, 9.0, Color("4fbf1a"))
+			draw_circle(c + Vector2(-2.0, -3.0), 4.0, Color("c8ff8a"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 10.0, 3.0, 10), Color(0.0, 0.0, 0.0, 0.2))

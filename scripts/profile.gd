@@ -1,0 +1,319 @@
+extends Node
+## The player's saved progress (an autoload called "Profile", so every script can
+## reach it). There are 3 save slots: user://save_1.json, save_2.json, save_3.json.
+## On Windows they are in %APPDATA%\Godot\app_userdata\Mech Brawler\ and on the
+## tablet inside the app. user://last_slot.txt remembers the slot played last.
+##
+## A slot is only ever filled by NEW GAME on an empty slot, and only emptied by
+## DELETE (with a confirm) on the title screen, so progress can't be wiped by accident.
+
+const Mechs = preload("res://scripts/mechs.gd")
+const Weapons = preload("res://scripts/weapons.gd")
+const SLOTS := 3
+var old_save := "user://save.json"            # the single save from before slots existed
+var last_slot_file := "user://last_slot.txt"
+var save_prefix := "user://save_"             # tests point this at different files
+
+## Daily reward for each day of a streak (it loops after day 7).
+const DAILY := [
+	{"gold": 50}, {"iron": 10}, {"titanium": 2}, {"gold": 100},
+	{"loot_boxes": 1}, {"iron": 20}, {"titanium": 5, "loot_boxes": 1},
+]
+
+signal saved   # the HUD shows a little "GAME SAVED" when this fires
+
+var data := {}
+var slot := 0                   # the save slot being played (1-3), 0 = none chosen yet
+var current_stage := 0          # which stage the game scene plays (not saved)
+var in_session := false         # true once a slot was picked on the title screen (not saved)
+var testing := false            # tests set this so they never touch any save file
+var autoplay := false           # speed test: the stage plays itself (see menu.gd --perf-test)
+
+
+func _ready() -> void:
+	migrate_old_save()
+	data = defaults()
+	# Playing a stage straight from the editor (F6) uses the slot played last.
+	if not testing and FileAccess.file_exists(last_slot_file):
+		var s := int(FileAccess.get_file_as_string(last_slot_file).strip_edges())
+		if s >= 1 and s <= SLOTS and slot_exists(s):
+			slot = s
+			load_game()
+
+
+func defaults() -> Dictionary:
+	return {
+		"gold": 0, "iron": 0, "titanium": 0,
+		"xp": 0, "level": 1,
+		"owned": ["rustback"], "selected": "rustback",
+		"weapons": ["blaster"], "primary": "blaster", "secondary": "",
+		"loot_boxes": 0,
+		"stages_unlocked": 1, "stages_cleared": [],
+		"used_codes": [],
+		"daily_last": -1, "daily_streak": 0,
+	}
+
+
+func slot_path(n: int) -> String:
+	return save_prefix + str(n) + ".json"
+
+
+## The save from before there were slots becomes slot 1.
+func migrate_old_save() -> void:
+	if testing or not FileAccess.file_exists(old_save) or FileAccess.file_exists(slot_path(1)):
+		return
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(old_save), ProjectSettings.globalize_path(slot_path(1)))
+
+
+func slot_exists(n: int) -> bool:
+	return not testing and FileAccess.file_exists(slot_path(n))
+
+
+## Read a slot's file into a dictionary (defaults filled in), without playing it.
+func read_slot(n: int) -> Dictionary:
+	var d := defaults()
+	if not slot_exists(n):
+		return d
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(slot_path(n)))
+	if parsed is Dictionary:
+		for k in parsed:
+			if d.has(k):
+				d[k] = parsed[k]
+	# JSON stores numbers as floats; keep counters whole
+	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak"]:
+		d[k] = int(d[k])
+	var cleared: Array = []
+	for s in d.stages_cleared:
+		cleared.append(int(s))
+	d.stages_cleared = cleared
+	return d
+
+
+## Start playing a slot that has a save in it.
+func load_slot(n: int) -> void:
+	slot = n
+	load_game()
+	_remember_slot()
+
+
+func load_game() -> void:
+	data = read_slot(slot) if slot > 0 else defaults()
+
+
+## Start a new game in an EMPTY slot. Refuses (returns false) if the slot is in use.
+func new_game_in(n: int) -> bool:
+	if slot_exists(n):
+		return false
+	slot = n
+	data = defaults()
+	save_game()
+	_remember_slot()
+	return true
+
+
+## Empty a slot for good (the title screen asks first).
+func delete_slot(n: int) -> void:
+	if testing:
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(n)))
+	if slot == n:
+		slot = 0
+		data = defaults()
+
+
+func _remember_slot() -> void:
+	if testing:
+		return
+	var f := FileAccess.open(last_slot_file, FileAccess.WRITE)
+	if f != null:
+		f.store_string(str(slot))
+
+
+## Is a slot being played? (Saving only happens then.)
+func has_save() -> bool:
+	return slot > 0 and slot_exists(slot)
+
+
+## Write the save. It goes to a temporary file first and is then swapped in, so
+## a crash or a flat battery in the middle of saving can never break the save.
+func save_game() -> void:
+	if testing or slot == 0:
+		saved.emit()
+		return
+	var path := slot_path(slot)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data, "  "))
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	saved.emit()
+
+
+## Save when the game is closed, or when the tablet switches to another app.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		save_game()
+
+
+
+# ---------------------------------------------------------------- resources and XP
+
+func add(kind: String, amount: int) -> void:
+	data[kind] = int(data[kind]) + amount
+
+
+func can_afford(cost: Array) -> bool:
+	return data.gold >= cost[0] and data.iron >= cost[1] and data.titanium >= cost[2]
+
+
+## XP needed to go from this level to the next. Small steps early on.
+static func xp_for_level(level: int) -> int:
+	return 80 + 40 * (level - 1)
+
+
+## Adds XP; returns how many levels were gained.
+func add_xp(amount: int) -> int:
+	data.xp += amount
+	var gained := 0
+	while data.xp >= xp_for_level(data.level):
+		data.xp -= xp_for_level(data.level)
+		data.level += 1
+		gained += 1
+	return gained
+
+
+# ---------------------------------------------------------------- mechs
+
+func mech() -> Dictionary:
+	return Mechs.MECHS[data.selected]
+
+
+func owns(id: String) -> bool:
+	return id in data.owned
+
+
+## Why a mech can't be bought yet ("" if it can).
+func buy_block_reason(id: String) -> String:
+	var m: Dictionary = Mechs.MECHS[id]
+	if owns(id):
+		return "Owned"
+	if data.level < m.level:
+		return "Needs level %d" % m.level
+	if not can_afford(m.cost):
+		return "Not enough resources"
+	return ""
+
+
+func buy_mech(id: String) -> bool:
+	if buy_block_reason(id) != "":
+		return false
+	var c: Array = Mechs.MECHS[id].cost
+	data.gold -= c[0]
+	data.iron -= c[1]
+	data.titanium -= c[2]
+	data.owned.append(id)
+	save_game()
+	return true
+
+
+func select_mech(id: String) -> void:
+	if owns(id):
+		data.selected = id
+		save_game()
+
+
+## Type a code. Returns a friendly message for the screen.
+func redeem_code(text: String) -> String:
+	var code := text.strip_edges().to_upper().replace(" ", "").replace("-", "")
+	if code == "":
+		return "Type a code first!"
+	if code in Mechs.TITAN_CODES:
+		return "Titans can't be unlocked with a code. Build one with titanium!"
+	if not Mechs.CODES.has(code):
+		return "Hmm, that code doesn't work. Try a mech's name!"
+	var id: String = Mechs.CODES[code]
+	if id in data.used_codes or owns(id):
+		return "You already have %s!" % Mechs.MECHS[id].name
+	data.used_codes.append(id)
+	data.owned.append(id)
+	save_game()
+	return "UNLOCKED: %s!" % Mechs.MECHS[id].name
+
+
+# ---------------------------------------------------------------- weapons and loot boxes
+
+## Open a loot box. Returns {"weapon": id, "new": bool, "iron": n}.
+func open_loot_box() -> Dictionary:
+	if data.loot_boxes <= 0:
+		return {}
+	data.loot_boxes -= 1
+	var id := Weapons.roll_loot()
+	var result := {"weapon": id, "new": true, "iron": 0}
+	if id in data.weapons:
+		result.new = false
+		result.iron = Weapons.DUPLICATE_IRON[Weapons.GUNS[id].rarity]
+		data.iron += result.iron
+	else:
+		data.weapons.append(id)
+	save_game()
+	return result
+
+
+## Put a collection weapon in the primary or secondary slot (the other slot is
+## cleared if it held the same gun).
+func equip(slot: String, id: String) -> void:
+	if not (id in data.weapons) and id != "":
+		return
+	var other := "secondary" if slot == "primary" else "primary"
+	if data[other] == id:
+		data[other] = data[slot]
+	data[slot] = id
+	if data.primary == "":
+		data.primary = "blaster"
+	save_game()
+
+
+# ---------------------------------------------------------------- stages
+
+func stage_cleared(index: int) -> void:
+	if not (index in data.stages_cleared):
+		data.stages_cleared.append(index)
+	data.stages_unlocked = maxi(data.stages_unlocked, mini(index + 2, 99))
+	save_game()
+
+
+# ---------------------------------------------------------------- daily reward
+
+static func today() -> int:
+	var d := Time.get_date_dict_from_system()
+	return int(Time.get_unix_time_from_datetime_dict({"year": d.year, "month": d.month, "day": d.day}) / 86400)
+
+
+## Is there a reward waiting today? Returns the reward (or {} if already claimed).
+func daily_waiting() -> Dictionary:
+	if data.daily_last == today():
+		return {}
+	return DAILY[(_next_streak() - 1) % DAILY.size()]
+
+
+func _next_streak() -> int:
+	if data.daily_last == today() - 1:
+		return data.daily_streak + 1
+	return 1
+
+
+## Claim today's reward. Returns {"day": n, "reward": {...}} or {} if nothing waiting.
+func claim_daily() -> Dictionary:
+	if data.daily_last == today():
+		return {}
+	var streak := _next_streak()
+	var reward: Dictionary = DAILY[(streak - 1) % DAILY.size()]
+	for k in reward:
+		data[k] = int(data[k]) + int(reward[k])
+	data.daily_streak = streak
+	data.daily_last = today()
+	save_game()
+	return {"day": streak, "reward": reward}

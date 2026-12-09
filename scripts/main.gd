@@ -1,0 +1,762 @@
+extends Node2D
+## One stage of the game. Builds the whole scene in code, so there is nothing to
+## wire up in the editor. Which stage and which mech come from the Profile
+## autoload (chosen in the menu); running main.tscn on its own plays stage 1.
+
+const Cfg = preload("res://scripts/config.gd")
+const StageLayer = preload("res://scripts/stage_layer.gd")
+const Player = preload("res://scripts/player.gd")
+const Prop = preload("res://scripts/prop.gd")
+const Enemy = preload("res://scripts/enemy.gd")
+const Boss = preload("res://scripts/boss.gd")
+const Bullet = preload("res://scripts/bullet.gd")
+const Pickup = preload("res://scripts/pickup.gd")
+const Explosion = preload("res://scripts/explosion.gd")
+const Floater = preload("res://scripts/floater.gd")
+const Impact = preload("res://scripts/impact.gd")
+const PlayerShot = preload("res://scripts/player_shot.gd")
+const TouchControls = preload("res://scripts/touch_controls.gd")
+const Hud = preload("res://scripts/hud.gd")
+const Stages = preload("res://scripts/stages.gd")
+const Mechs = preload("res://scripts/mechs.gd")
+const Weapons = preload("res://scripts/weapons.gd")
+const Ui = preload("res://scripts/ui.gd")
+
+const EXPLOSION_RADIUS := 150.0
+const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
+
+const MAX_ON_SCREEN := 6
+const BULLET_POOL_SIZE := 24
+const SHOT_POOL_SIZE := 48
+
+## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
+const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12}
+const CLEAR_XP := 50
+const BOSS_XP := 60
+const CLEAR_GOLD := 50
+
+## Which tune each stage plays (they take turns).
+const STAGE_MUSIC := ["stage1", "stage2", "stage3"]
+
+## The game world is drawn at 1/PIXEL_SCALE resolution and blown up with sharp
+## edges, which gives everything a chunky pixel-art look (and is cheaper for the
+## tablet to draw). 1 = off, 2 = arcade pixels. The HUD and buttons stay sharp.
+const PIXEL_SCALE := 2
+
+var stage_index := 0
+var stage_def: Dictionary
+var player
+var camera: Camera2D
+var stage: SubViewport           # the low-resolution "screen" the world is drawn into
+var world: Node2D
+var shake_amount := 0.0
+var sky_layer
+var far_layer
+var hud
+var ui_layer: CanvasLayer
+var controls
+var fps_label: Label
+
+var bullets: Array = []
+var shots: Array = []       # the mech's own shots (pooled)
+# What the player has picked up this run (it is also saved straight away).
+var run := {"gold": 0, "iron": 0, "titanium": 0, "xp": 0, "loot_boxes": 0}
+var waves: Array = []
+var wave_index := 0
+var in_wave := false
+var boss_started := false
+var boss = null
+var finished := false
+var to_spawn: Array = []
+var alive: Array = []
+var spawn_timer := 0.0
+var spawn_side := 1.0
+var arena_left := 0.0
+var arena_right := 0.0
+
+
+func _ready() -> void:
+	Engine.max_fps = 60
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	add_to_group("game")
+	stage_index = clampi(Profile.current_stage, 0, Stages.count() - 1)
+	stage_def = Stages.STAGES[stage_index]
+	for i in Stages.WAVE_X.size():
+		waves.append({"x": Stages.WAVE_X[i], "enemies": stage_def.waves[i]})
+	_setup_input_actions()
+	_build_stage_view()
+	_build_backdrop()
+	_build_world()
+	_build_ui()
+	hud.show_banner("STAGE %d: %s" % [stage_index + 1, stage_def.name], 2.5)
+	Profile.saved.connect(hud.show_saved)
+	Audio.duck(false)
+	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
+	Profile.save_game()   # autosave: stage start
+
+
+func _process(delta: float) -> void:
+	camera.position = Vector2(player.position.x, Cfg.BASE_HEIGHT * 0.5)
+	# Screen shake: jiggle the camera, calming down quickly.
+	if shake_amount > 0.0:
+		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amount
+		shake_amount = move_toward(shake_amount, 0.0, delta * 60.0)
+	else:
+		camera.offset = Vector2.ZERO
+	# Parallax: the sky stays put, distant buildings scroll slower than the street.
+	var left := camera.get_screen_center_position().x - get_viewport_rect().size.x * 0.5
+	sky_layer.position.x = left
+	far_layer.position.x = left * 0.6
+	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+	if Profile.autoplay:   # speed test: walk right, fire, punch, never die
+		player.hp = player.max_hp
+		Input.action_press("move_right")
+		Input.action_press("fire")
+		var f := Engine.get_process_frames()
+		for a in [["attack", 12], ["jump", 100], ["special", 240], ["swap", 600]]:
+			if f % a[1] == 0:
+				Input.action_press(a[0])
+			else:
+				Input.action_release(a[0])
+		if f % 240 == 0:
+			player.energy = player.MAX_ENERGY
+	if PERF_LOG:
+		_perf_t += delta
+		if _perf_t >= 2.0:
+			_perf_t = 0.0
+			print("PERF x=%d fps=%d nodes=%d draws=%d prims=%d proc=%.1f phys=%.1f debris=%d pickups=%d enemies=%d" % [
+				player.position.x, Engine.get_frames_per_second(),
+				Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+				get_tree().get_nodes_in_group("debris").size(),
+				get_tree().get_nodes_in_group("pickups").size(),
+				get_tree().get_nodes_in_group("enemies").size()])
+
+
+const PERF_LOG := true   # prints frame stats every 2 s (shows in adb logcat on the tablet)
+var _perf_t := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	_update_waves(delta)
+
+
+static func setup_input_actions() -> void:
+	var map := {
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"move_up": [KEY_W, KEY_UP],
+		"move_down": [KEY_S, KEY_DOWN],
+		"jump": [KEY_SPACE, KEY_K],
+		"attack": [KEY_J, KEY_X],
+		"fire": [KEY_L, KEY_C],
+		"special": [KEY_I, KEY_V],
+		"swap": [KEY_Q, KEY_TAB],
+		"pause": [KEY_ESCAPE, KEY_P],
+	}
+	for action in map:
+		if InputMap.has_action(action):
+			continue   # already set up (the scene was restarted)
+		InputMap.add_action(action)
+		for key in map[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+
+
+func _setup_input_actions() -> void:
+	setup_input_actions()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not finished and not player.dead:
+		toggle_pause()
+
+
+func _build_stage_view() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	var view := SubViewportContainer.new()
+	view.stretch = true
+	view.stretch_shrink = PIXEL_SCALE
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(view)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage = SubViewport.new()
+	stage.snap_2d_transforms_to_pixel = true
+	stage.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	view.add_child(stage)
+
+
+func _build_backdrop() -> void:
+	var backdrop := Node2D.new()
+	backdrop.z_index = -100
+	stage.add_child(backdrop)
+	sky_layer = _make_layer(backdrop, "sky")
+	far_layer = _make_layer(backdrop, "far")
+	_make_layer(backdrop, "near")
+
+
+## The area each backdrop layer draws into (world units), used to bake it into a picture.
+const LAYER_RECTS := {
+	"sky": Rect2(-300.0, -400.0, 2600.0, 880.0),
+	"far": Rect2(-100.0, -40.0, 3500.0, 940.0),
+	"near": Rect2(-300.0, -40.0, Cfg.STAGE_WIDTH + 600.0, 980.0),
+}
+
+
+## Each layer is thousands of little shapes. Drawing them every frame was far too slow
+## on the tablet, so the layer is drawn ONCE into an off-screen picture (at the stage's
+## low resolution) and the game then shows just that picture: one quad per layer.
+## Returns the node to move for parallax.
+func _make_layer(parent: Node, kind: String) -> Node2D:
+	var layer = StageLayer.new()
+	layer.kind = kind
+	layer.theme = stage_def.theme
+	layer.stage_name = stage_def.name
+	var rect: Rect2 = LAYER_RECTS[kind]
+	var bake := SubViewport.new()
+	bake.disable_3d = true
+	bake.transparent_bg = true
+	bake.size = Vector2i(ceili(rect.size.x / PIXEL_SCALE), ceili(rect.size.y / PIXEL_SCALE))
+	bake.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var holder := Node2D.new()
+	holder.scale = Vector2.ONE / float(PIXEL_SCALE)
+	holder.position = -rect.position / float(PIXEL_SCALE)
+	holder.add_child(layer)
+	bake.add_child(holder)
+	add_child(bake)   # outside the stage view; it only renders once
+	var mover := Node2D.new()
+	parent.add_child(mover)
+	var picture := Sprite2D.new()
+	picture.texture = bake.get_texture()
+	picture.centered = false
+	picture.position = rect.position
+	picture.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mover.add_child(picture)
+	return mover
+
+
+func _build_world() -> void:
+	# Everything in here is drawn back-to-front by its y position, which is what
+	# lets the mech walk behind and in front of crates and enemies.
+	world = Node2D.new()
+	world.y_sort_enabled = true
+	stage.add_child(world)
+
+	for entry in Stages.props_for(stage_index):
+		var prop = Prop.new()
+		prop.kind = entry[0]
+		prop.position = Vector2(entry[1], entry[2])
+		world.add_child(prop)
+
+	player = Player.new()
+	var d: Dictionary = Profile.data
+	var mech_id: String = d.selected if Mechs.MECHS.has(d.selected) and d.selected in d.owned else "rustback"
+	var primary: String = d.primary if Weapons.GUNS.has(d.primary) and d.primary in d.weapons else "blaster"
+	var secondary: String = d.secondary if Weapons.GUNS.has(d.secondary) and d.secondary in d.weapons else ""
+	player.setup(mech_id, primary, secondary)
+	player.position = Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	world.add_child(player)
+	player.died.connect(_on_player_died)
+
+	for i in BULLET_POOL_SIZE:
+		var b = Bullet.new()
+		world.add_child(b)
+		bullets.append(b)
+	for i in SHOT_POOL_SIZE:
+		var s = PlayerShot.new()
+		world.add_child(s)
+		shots.append(s)
+
+	# Weapons lying in the street, ready to grab
+	for entry in Stages.weapons_for(stage_index):
+		var item = Pickup.new()
+		item.kind = entry[0]
+		item.position = Vector2(entry[1], entry[2])
+		item.landed = true
+		item.life = INF
+		world.add_child(item)
+
+	camera = Camera2D.new()
+	camera.limit_left = 0
+	camera.limit_right = int(Cfg.STAGE_WIDTH)
+	camera.limit_smoothed = true
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 7.0
+	camera.position = Vector2(player.position.x, Cfg.BASE_HEIGHT * 0.5)
+	camera.zoom = Vector2.ONE / float(PIXEL_SCALE)   # show the full 1280-wide view in the small stage
+	stage.add_child(camera)
+	camera.make_current()
+	camera.reset_smoothing()
+	player.landed.connect(func(_speed): shake(3.0))
+
+
+func _build_ui() -> void:
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 10
+	ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(ui_layer)
+
+	hud = Hud.new()
+	ui_layer.add_child(hud)
+	hud.mech_name = player.mech_name
+	player.health_changed.connect(hud.set_health)
+	player.energy_changed.connect(hud.set_energy)
+	hud.player = player   # the HUD reads the weapon, ammo, heat and special from the mech
+	hud.set_health(player.hp, player.max_hp)
+	hud.set_energy(player.energy, player.MAX_ENERGY)
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
+
+	controls = TouchControls.new()
+	ui_layer.add_child(controls)
+	controls.process_mode = Node.PROCESS_MODE_PAUSABLE
+	controls.jump_pressed.connect(player.try_jump)
+	controls.attack_pressed.connect(player.try_attack)
+	controls.special_pressed.connect(player.try_special)
+	controls.swap_pressed.connect(player.try_swap)
+	controls.pause_pressed.connect(toggle_pause)
+	controls.player = player
+	player.controls = controls
+
+	var title := Ui.label("WASD: move  Space: jump  J: punch  L: fire (hold)  I: special  Q: swap gun  Esc: pause", 14)
+	title.position = Vector2(16.0, 140.0)
+	title.visible = not OS.has_feature("mobile")   # keyboard help is for the PC only
+	ui_layer.add_child(title)
+
+	fps_label = Ui.label("", 16)
+	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ui_layer.add_child(fps_label)
+	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fps_label.offset_left = -180.0
+	fps_label.offset_right = -16.0
+	fps_label.offset_top = 80.0
+	fps_label.offset_bottom = 100.0
+
+
+# ---------------------------------------------------------------- bullets
+
+## Called by the mech when it fires. Re-uses a sleeping shot from the pool.
+func fire_player_shot(ground_pos: Vector2, dir: float, kind: String, lift: float, drift: float) -> void:
+	for s in shots:
+		if not s.active:
+			s.fire(ground_pos, dir, kind, lift, drift)
+			return
+
+
+## Called by Gunner enemies and bosses. Re-uses a sleeping bolt from the pool.
+func fire_bullet(ground_pos: Vector2, dir: float, lift: float, damage: int) -> void:
+	for b in bullets:
+		if not b.active:
+			b.fire(ground_pos, dir, lift, damage)
+			Audio.play("enemy_shot")
+			return
+
+
+# ---------------------------------------------------------------- game feel
+
+## Jiggle the screen. Bigger number = bigger shake. Shakes don't stack, the biggest wins.
+func shake(amount: float) -> void:
+	shake_amount = maxf(shake_amount, amount)
+
+
+## Freeze the action for a split second so big hits feel heavy.
+func hit_stop(seconds: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+## A punch landed on something: flash a star, shake a little, freeze a moment.
+func impact(ground_pos: Vector2, lift: float, big: bool) -> void:
+	var fx = Impact.new()
+	fx.position = ground_pos + Vector2(0.0, 2.0)
+	fx.lift = lift
+	fx.big = big
+	world.add_child(fx)
+	shake(9.0 if big else 4.0)
+	Audio.play("hit_big" if big else "hit")
+	hit_stop(0.09 if big else 0.045)
+
+
+# ---------------------------------------------------------------- items
+
+## Roll a drop table ([kind, chance, min, max] rows) and scatter the items.
+func drop_items(ground_pos: Vector2, table: Array) -> void:
+	for row in table:
+		if randf() > row[1]:
+			continue
+		var count := randi_range(row[2], row[3])
+		for i in count:
+			var item = Pickup.new()
+			item.kind = row[0]
+			item.position = ground_pos + Vector2(0.0, randf_range(-12.0, 12.0))
+			world.add_child.call_deferred(item)
+			item.pop(randf_range(-120.0, 120.0))
+
+
+## Called by a pickup when a mech walks over it. Resources are saved straight
+## away, so you keep them even if you get knocked out.
+func collect(kind: String, who, where: Vector2) -> void:
+	var text := ""
+	var color := Color.WHITE
+	Audio.play(PICKUP_SOUND.get(kind, "coin"))
+	match kind:
+		"gold", "iron", "titanium":
+			run[kind] += 1
+			Profile.add(kind, 1)
+			hud.set_resources(run.gold, run.iron, run.titanium)
+			text = "+1 " + kind.to_upper()
+			color = {"gold": Color("ffd34a"), "iron": Color("c0c4cc"), "titanium": Color("5be3ff")}[kind]
+			if kind == "titanium":
+				hud.show_banner("TITANIUM!", 1.5)
+		"lootbox":
+			run.loot_boxes += 1
+			Profile.add("loot_boxes", 1)
+			text = "LOOT BOX!"
+			color = Color("ffb030")
+			hud.show_banner("LOOT BOX!", 1.5)
+		"repair":
+			who.heal(30)
+			text = "+30 HEALTH"
+			color = Color("5ee35e")
+		"energy":
+			who.add_energy(50)
+			text = "+50 ENERGY"
+			color = Color("6fb6ff")
+		"pipe", "spread", "rocket":
+			who.give_weapon(kind)
+			text = {"pipe": "STEEL PIPE!", "spread": "SPREAD BLASTER!", "rocket": "ROCKETS!"}[kind]
+			color = Color("ffe066")
+	if world == null:
+		return
+	var f = Floater.new()
+	f.text = text
+	f.color = color
+	f.position = where + Vector2(0.0, -70.0)
+	world.add_child(f)
+
+
+## The sound each kind of pickup makes.
+const PICKUP_SOUND := {"gold": "coin", "iron": "clink", "titanium": "sparkle", "lootbox": "lootbox",
+	"repair": "heal", "energy": "energy_up", "pipe": "weapon_get", "spread": "weapon_get", "rocket": "weapon_get"}
+
+
+## Just the picture and the noise of an explosion (no damage).
+func explode_fx(ground_pos: Vector2) -> void:
+	var fx = Explosion.new()
+	fx.radius = EXPLOSION_RADIUS
+	fx.position = ground_pos
+	world.add_child.call_deferred(fx)
+	shake(16.0)
+	Audio.play("explosion")
+	Cfg.sparks(world, ground_pos, 50.0, 1.0, Color("ffb347"), 8)
+	Cfg.sparks(world, ground_pos, 50.0, -1.0, Color("ffef8a"), 8)
+
+
+## A big boom: hurts everything close by, mech included, and sets off other barrels.
+func explode(ground_pos: Vector2, hurts_player: bool = true) -> void:
+	explode_fx(ground_pos)
+	hit_stop(0.07)
+	for p in get_tree().get_nodes_in_group("players"):
+		if hurts_player and _in_blast(ground_pos, p.position) and p.height < 100.0:
+			p.take_hit(20, _away(ground_pos, p.position))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if _in_blast(ground_pos, e.position) and e.can_be_hit():
+			e.take_hit(5, _away(ground_pos, e.position), true)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if _in_blast(ground_pos, c.position):
+			c.hit.call_deferred(_away(ground_pos, c.position), 3)   # chain reaction, a moment later
+
+
+func _in_blast(center: Vector2, p: Vector2) -> bool:
+	return absf(p.x - center.x) < EXPLOSION_RADIUS and absf(p.y - center.y) < EXPLOSION_DEPTH
+
+
+func _away(center: Vector2, p: Vector2) -> float:
+	return 1.0 if p.x >= center.x else -1.0
+
+
+func show_message(text: String) -> void:
+	hud.show_banner(text, 1.8)
+
+
+# ---------------------------------------------------------------- waves and the boss
+
+func _update_waves(delta: float) -> void:
+	if finished:
+		return
+	if in_wave:
+		spawn_timer -= delta
+		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < MAX_ON_SCREEN:
+			_spawn_enemy(to_spawn.pop_front())
+			spawn_timer = 0.9
+		if to_spawn.is_empty() and alive.is_empty() and not boss_started:
+			_end_wave()
+	elif player.dead:
+		return
+	elif wave_index < waves.size() and player.position.x >= waves[wave_index].x:
+		_start_wave()
+	elif wave_index >= waves.size() and not boss_started and player.position.x >= Stages.BOSS_X:
+		_start_boss()
+
+
+func _lock_arena(left: float) -> void:
+	var width := get_viewport_rect().size.x
+	arena_left = clampf(left, 0.0, Cfg.STAGE_WIDTH - width)
+	arena_right = arena_left + width
+	camera.limit_left = int(arena_left)
+	camera.limit_right = int(arena_right)
+	player.arena_min = arena_left + 40.0
+	player.arena_max = arena_right - 40.0
+
+
+func _start_wave() -> void:
+	in_wave = true
+	to_spawn = waves[wave_index].enemies.duplicate()
+	spawn_timer = 0.3
+	# Lock the screen: the camera can't scroll and the player can't walk off the
+	# edges until every enemy is beaten. Centred on the player, so they are inside it.
+	_lock_arena(player.position.x - get_viewport_rect().size.x * 0.5)
+	hud.show_banner("FIGHT!", 1.2)
+	Audio.play("fight")
+
+
+func _start_boss() -> void:
+	Profile.save_game()   # autosave: just before the boss fight
+	boss_started = true
+	in_wave = true
+	to_spawn = []
+	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
+	boss = Boss.new()
+	boss.boss_id = stage_def.boss
+	boss.hp_mult = 1.0
+	boss.dmg_mult = stage_def.dmg
+	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	boss.arena_min = arena_left + 60.0
+	boss.arena_max = arena_right - 60.0
+	boss.died.connect(_on_boss_died)
+	world.add_child(boss)
+	alive.append(boss)
+	hud.boss = boss
+	hud.show_banner("WARNING!  " + boss.display_name, 2.5, true)
+	Audio.play("warning")
+	Audio.play_music("boss")
+	shake(10.0)
+
+
+## The boss calls in two Scrappers to help.
+func boss_summon() -> void:
+	for i in 2:
+		_spawn_enemy("grunt")
+	hud.show_banner("BACKUP ARRIVING!", 1.2)
+	Audio.play("summon")
+
+
+func _spawn_enemy(kind: String) -> void:
+	var e = Enemy.new()
+	e.kind = kind
+	e.hp_mult = stage_def.hp
+	e.dmg_mult = stage_def.dmg
+	# Alternate sides, starting just off-screen so they walk in.
+	spawn_side = -spawn_side
+	var x := arena_right + 70.0 if spawn_side > 0.0 else arena_left - 70.0
+	if x < 20.0 or x > Cfg.STAGE_WIDTH - 20.0:
+		x = arena_right + 70.0 if x < 20.0 else arena_left - 70.0
+	e.position = Vector2(x, randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0))
+	e.arena_min = arena_left + 40.0
+	e.arena_max = arena_right - 40.0
+	e.died.connect(_on_enemy_died)
+	world.add_child(e)
+	alive.append(e)
+
+
+func _on_enemy_died(e) -> void:
+	alive.erase(e)
+	run.xp += XP_FOR.get(e.kind, 5)
+	player.add_energy(6)
+
+
+func _end_wave() -> void:
+	Profile.save_game()   # autosave: after each fight zone
+	in_wave = false
+	wave_index += 1
+	camera.limit_left = 0
+	camera.limit_right = int(Cfg.STAGE_WIDTH)
+	player.arena_min = 40.0
+	player.arena_max = Cfg.STAGE_WIDTH - 40.0
+	if wave_index >= waves.size():
+		hud.show_banner("BOSS AHEAD  >>", 2.5, true)
+	else:
+		hud.show_banner("GO  >>", 2.5, true)
+	Audio.play("go")
+
+
+func _on_boss_died(b) -> void:
+	alive.erase(b)
+	hud.boss = null
+	finished = true
+	Profile.save_game()   # autosave: boss beaten (the rewards are saved again on the clear screen)
+	run.xp += BOSS_XP * (stage_index + 1)
+	# the boss's treasure
+	var drops: Array = [["gold", 1.0, 12 + stage_index * 4, 16 + stage_index * 4], ["iron", 1.0, 3, 5],
+		["titanium", 1.0, 2 + int(stage_index * 0.5), 3 + int(stage_index * 0.5)], ["lootbox", 1.0, 1, 1]]
+	drop_items(b.position, drops)
+	# any robots still around power down
+	for e in alive.duplicate():
+		if is_instance_valid(e):
+			e.take_hit(999, 1.0, true)
+	hud.show_banner("STAGE CLEAR!", 0.0)
+	Audio.stop_music(0.4)
+	Audio.play("stage_clear")
+	Engine.time_scale = 1.0
+	# Give the player a moment to grab the boss's treasure (6 s at most)...
+	var waited := 0.0
+	while waited < 6.0 and (waited < 2.5 or _loot_left()):
+		await get_tree().create_timer(0.25).timeout
+		waited += 0.25
+	_collect_leftovers()
+	# ...then the mech marches off the right of the screen, on to the next stage.
+	if not player.dead:
+		controls.visible = false
+		player.auto_exit = true
+		player.arena_max = Cfg.STAGE_WIDTH + 1000.0
+		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5
+		waited = 0.0
+		while waited < 7.0 and player.position.x < edge + 120.0 * player.size:
+			await get_tree().create_timer(0.1).timeout
+			waited += 0.1
+	_show_stage_clear()
+
+
+## Is any of the boss's treasure still lying on the street?
+func _loot_left() -> bool:
+	for item in get_tree().get_nodes_in_group("pickups"):
+		if item.kind in ["gold", "iron", "titanium", "lootbox"]:
+			return true
+	return false
+
+
+## When the stage ends, everything still lying on the street is scooped up.
+func _collect_leftovers() -> void:
+	for item in get_tree().get_nodes_in_group("pickups"):
+		if item.kind in ["gold", "iron", "titanium", "lootbox"]:
+			collect(item.kind, player, item.position)
+			item.queue_free()
+
+
+func _show_stage_clear() -> void:
+	controls.visible = false
+	var gold_bonus := CLEAR_GOLD * (stage_index + 1)
+	Profile.add("gold", gold_bonus)
+	Profile.add("loot_boxes", 1)
+	run.xp += CLEAR_XP
+	var level_before: int = Profile.data.level
+	var levels := Profile.add_xp(run.xp)
+	var first_clear: bool = not (stage_index in Profile.data.stages_cleared)
+	Profile.stage_cleared(stage_index)
+	Profile.save_game()
+	var lines := [
+		"Gold collected:  %d   (+%d stage bonus)" % [run.gold, gold_bonus],
+		"Iron: %d     Titanium: %d" % [run.iron, run.titanium],
+		"Loot boxes: %d   (+1 for clearing the stage)" % run.loot_boxes,
+		"XP: +%d" % run.xp,
+	]
+	if levels > 0:
+		lines.append("LEVEL UP!  Level %d -> %d" % [level_before, Profile.data.level])
+	if first_clear and stage_index + 1 < Stages.count():
+		lines.append("NEW STAGE UNLOCKED: " + Stages.STAGES[stage_index + 1].name)
+	var buttons := []
+	if stage_index + 1 < Stages.count():
+		buttons.append(["NEXT STAGE", _go_stage.bind(stage_index + 1)])
+	else:
+		lines.append("YOU BEAT EVERY STAGE! THE CITY IS SAVED!")
+	buttons.append(["PLAY AGAIN", _go_stage.bind(stage_index)])
+	buttons.append(["HANGAR", _go_menu])
+	var panel = Ui.panel("STAGE %d CLEAR!" % (stage_index + 1), lines, buttons)
+	ui_layer.add_child(panel)
+	if levels > 0:
+		Audio.play("level_up")
+
+
+func _on_player_died() -> void:
+	hud.show_banner("KNOCKED OUT!", 0.0)
+	Audio.stop_music(0.3)
+	Audio.play("ko")
+	Profile.add_xp(int(run.xp * 0.5))    # half the XP is kept even when knocked out
+	run.xp = 0
+	Profile.save_game()
+	await get_tree().create_timer(2.0).timeout
+	controls.visible = false
+	var panel = Ui.panel("KNOCKED OUT!", ["You keep everything you picked up.", "Try again, or visit the Hangar for a new mech."],
+		[["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+	ui_layer.add_child(panel)
+
+
+var pause_panel = null
+
+
+func _notification(what: int) -> void:
+	# Android back button/gesture: pause instead of quitting the app (quit_on_go_back is off).
+	# Leaving the app (home button, notifications) also pauses, so nothing hits the mech meanwhile.
+	if not is_instance_valid(player):
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		toggle_pause()
+	elif OS.has_feature("mobile") and pause_panel == null \
+			and (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED):
+		toggle_pause()
+
+
+func toggle_pause() -> void:
+	if finished or player.dead:
+		return
+	if pause_panel != null:
+		pause_panel.queue_free()
+		pause_panel = null
+		if is_instance_valid(sound_panel):
+			sound_panel.queue_free()
+		get_tree().paused = false
+		controls.visible = true
+		Audio.duck(false)
+		return
+	get_tree().paused = true
+	controls.visible = false
+	Audio.duck(true)
+	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s" % [stage_index + 1, stage_def.name]],
+		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+	ui_layer.add_child(pause_panel)
+
+
+## The SETTINGS pop-up (volumes, in-game music), on top of the pause screen.
+func _show_sound() -> void:
+	var p = Ui.settings_panel(func(): sound_panel.queue_free())
+	sound_panel = p
+	ui_layer.add_child(p)
+
+
+var sound_panel = null
+
+
+func _go_stage(index: int) -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	Profile.save_game()
+	Profile.current_stage = index
+	get_tree().reload_current_scene()
+
+
+func _go_menu() -> void:
+	get_tree().paused = false
+	Audio.duck(false)
+	Engine.time_scale = 1.0
+	Profile.save_game()
+	get_tree().change_scene_to_file("res://menu.tscn")
