@@ -10,6 +10,8 @@ code layout and build details live in [CLAUDE.md](CLAUDE.md); read both before s
 - Branch names are all lower case with hyphens between words, for example
   `add-boss-intro-banner` or `fix-save-slot-delete`. No slashes, underscores or capitals.
 - An agent may approve and merge its own pull request once all checks pass.
+- `main` requires signed commits. Use **Squash and merge** on GitHub: GitHub signs the
+  squashed commit, so local commits on the branch do not need signing.
 - Text files are stored with LF line endings (`.gitattributes`); PNG and WAV are binary.
 
 ## Secrets and privacy (the repository is public)
