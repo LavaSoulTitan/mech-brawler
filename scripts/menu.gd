@@ -70,6 +70,7 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	Main.setup_input_actions()
+	add_to_group("pad_menu")    # a controller highlight is kept on this screen (pad.gd)
 	# Hidden speed test (launched over adb with --perf-test): plays stage 1 by itself on a
 	# throwaway profile, never touching a save slot.
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
