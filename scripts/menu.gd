@@ -51,6 +51,11 @@ class GunIcon extends Control:
 				draw_rect(Rect2(c + Vector2(-30, -20), Vector2(14, 14)), col.darkened(0.2))
 			"dish":
 				draw_rect(Rect2(c + Vector2(18, -14), Vector2(5, 28)), col.lightened(0.2))
+			"fusion":
+				draw_circle(c + Vector2(-28, 0), 11, o)
+				draw_circle(c + Vector2(-28, 0), 9, col)
+				draw_circle(c + Vector2(-28, 0), 4, Color(1.0, 0.95, 0.6) if owned else col)
+				draw_rect(Rect2(c + Vector2(-20, -1), Vector2(38, 3)), Color("ffd34a") if owned else col)
 			"rocket", "tube":
 				draw_rect(Rect2(c + Vector2(-28, -12), Vector2(50, 6)), col.darkened(0.3))
 			"twin", "spread":

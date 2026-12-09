@@ -117,7 +117,7 @@ const STAGE1_PROPS := [
 	["crate", 3560.0, 655.0], ["explosive", 3850.0, 500.0],
 ]
 ## Pickup weapons lying in the street on stage 1: [kind, x, lane y].
-const STAGE1_WEAPONS := [["pipe", 640.0, 590.0], ["spread", 1720.0, 640.0], ["rocket", 2980.0, 560.0]]
+const STAGE1_WEAPONS := [["spread", 1720.0, 640.0], ["rocket", 2980.0, 560.0]]
 
 ## Props that stand against the back of the street (their lane y is fixed).
 const BACK_ROW := {"sign": 482.0, "vending": 478.0, "mailbox": 484.0, "fence": 476.0,
@@ -175,5 +175,5 @@ static func _near_special(specials: Array, x: float, y: float) -> bool:
 static func weapons_for(index: int) -> Array:
 	if index == 0:
 		return STAGE1_WEAPONS
-	var kinds := ["pipe", "spread", "rocket"]
-	return [[kinds[index % 3], 640.0, 590.0], [kinds[(index + 1) % 3], 1720.0, 640.0], [kinds[(index + 2) % 3], 2980.0, 560.0]]
+	var kinds := ["spread", "rocket"]   # (the steel pipe pickup was removed: the user found it annoying)
+	return [[kinds[index % 2], 1720.0, 640.0], [kinds[(index + 1) % 2], 2980.0, 560.0]]

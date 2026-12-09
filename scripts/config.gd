@@ -7,6 +7,7 @@ const SIDEWALK_TOP := 400.0     # where the building walls meet the ground
 const LANE_TOP := 470.0         # furthest "into the screen" a mech can walk
 const LANE_BOTTOM := 680.0      # closest "to the camera" a mech can walk
 const LANE_TOLERANCE := 34.0    # how far apart (up/down) two things can be and still be "in the same lane"
+const BURN_TICK := 0.45        # a robot set on fire by lava loses 1 health this often
 
 const MAX_DEBRIS := 140         # cap on flying bits at once, to keep the tablet smooth
 

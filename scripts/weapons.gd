@@ -82,6 +82,9 @@ const GUNS := {
 	"inferno": {"name": "INFERNO CANNON", "type": "particle", "rate": 0.07, "heat": 6.5, "jitter": 80.0,
 		"shots": [["inferno", 0.0]], "rarity": "Legendary", "look": "tank", "color": "ff8a1a",
 		"info": "A roaring wall of fire."},
+	"inferno_beam": {"name": "INFERNO BEAM", "type": "energy", "rate": 0.07, "heat": 4.5, "recoil": 25.0,
+		"shots": [["lava", 0.0]], "rarity": "Legendary", "look": "fusion", "color": "ff5a1a",
+		"info": "A fusion reactor that pours out a beam of white-hot lava. Huge damage and sets robots on fire."},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -90,14 +93,14 @@ const SOUNDS := {
 	"machine_gun": "bullet", "shotgun": "shotgun", "flamethrower": "flame", "grenade": "grenade_fire",
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
-	"swarm": "homing", "inferno": "inferno",
+	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
 ##   kick:   how far the barrel slams back (pixels), then slides forward again
 ##   shake:  screen shake for every shot
 ##   flash:  the muzzle flash picture (drawn in player.gd: ring, star, cone, flame, frost,
-##           beam, arc, backblast, rail, wave, fan, splat, spark, puff)
+##           beam, arc, backblast, rail, wave, fan, splat, spark, puff, fusion)
 ##   size:   how big the flash is; time: how long it shows (s); col: its colour
 ##   casing: empty shells thrown out of the side (count), shell: their colour
 ##   smoke:  smoke puffs from the barrel; stop: freeze-frame on firing (only the biggest)
@@ -132,6 +135,8 @@ const FEEL := {
 	"swarm": {"kick": 10.0, "shake": 4.0, "flash": "backblast", "size": 1.0, "time": 0.12, "col": "ffd34a",
 		"smoke": 3},
 	"inferno": {"kick": 2.5, "shake": 1.8, "flash": "flame", "size": 1.6, "time": 0.08, "col": "ffae3a"},
+	"inferno_beam": {"kick": 4.0, "shake": 2.6, "flash": "fusion", "size": 1.5, "time": 0.09, "col": "ff6a1a",
+		"smoke": 1, "extra": "sizzle"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
@@ -186,7 +191,7 @@ const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1
 ## What can come out of a loot box, and how likely each rarity is.
 const LOOT := ["rapid", "twin", "machine_gun", "shotgun", "flamethrower", "grenade",
 	"scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
-	"rocket_pod", "storm", "railgun", "swarm", "inferno"]
+	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam"]
 const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0}
 ## A weapon you already own turns into this much iron.
 const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60}
