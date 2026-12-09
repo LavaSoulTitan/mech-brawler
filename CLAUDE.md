@@ -91,8 +91,13 @@ that hurt enemies and the player. Broken objects drop items.
 temporary weapons, loot boxes, titanium (rare).
 
 **2-player co-op (DONE 2026-12-09, couch co-op on one screen):** the 1 PLAYER / 2 PLAYERS button
-on the stage select (Profile.data.players, saved). Player 2 picks a mech in the Hangar
-(SELECT FOR PLAYER 2, Profile.data.p2_selected; "" = same as player 1) and uses player 1's guns.
+on the stage select (Profile.data.players, saved). In 2-player mode HANGAR becomes the TEAM HANGAR
+(menu.show_team_hangar, user asked 2026-12-09): split screen, P1 left / P2 right, each side has
+MECH / GUN 1 / GUN 2 lines changed with < >, and each controller drives its own side at once
+(menu._input, same controller rule as a stage). Buying is in MECH SHOP (the 1-player Hangar).
+Saved as p2_selected / p2_primary / p2_secondary ("" = player 1's); Profile.guns_for(pid),
+equip_for(pid, ...), p2_mech(). Check with
+godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_team_hangar.gd.
 Controllers: two or more = one each (P1 also keeps keyboard/touch); one = P1 on keyboard/touch,
 P2 on the controller; none = P2 joins when one is plugged in (main._assign_controllers,
 assign_pads; P2's actions are "p2_jump" etc., controller only). Defaults chosen for a child:

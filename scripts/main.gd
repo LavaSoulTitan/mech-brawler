@@ -455,14 +455,15 @@ func _build_world() -> void:
 	camera.reset_smoothing()
 
 
-## Put a mech in the street. pid 0 = player 1, 1 = player 2 (own mech, same guns).
+## Put a mech in the street. pid 0 = player 1, 1 = player 2 (own mech and guns).
 func _add_player(pid: int, where: Vector2):
 	var p = Player.new()
 	var d: Dictionary = Profile.data
 	var want: String = d.selected if pid == 0 else Profile.p2_mech()
 	var mech_id: String = want if Mechs.MECHS.has(want) and want in d.owned else "rustback"
-	var primary: String = d.primary if Weapons.GUNS.has(d.primary) and d.primary in d.weapons else "blaster"
-	var secondary: String = d.secondary if Weapons.GUNS.has(d.secondary) and d.secondary in d.weapons else ""
+	var guns: Array = Profile.guns_for(pid)
+	var primary: String = guns[0] if Weapons.GUNS.has(guns[0]) and guns[0] in d.weapons else "blaster"
+	var secondary: String = guns[1] if Weapons.GUNS.has(guns[1]) and guns[1] in d.weapons else ""
 	p.setup(mech_id, primary, secondary)
 	p.pid = pid
 	p.act = "" if pid == 0 else P2
