@@ -39,6 +39,9 @@ are in the same lane, within a small tolerance. Sprites lower on screen draw in 
 **Controls (touch, landscape):** left thumb floating joystick (8 directions); right thumb
 buttons: attack (3-hit combo), fire weapon, jump, special ability (cooldown ring), optional
 weapon swap. Large tap targets. Keyboard (WASD/arrows, Space, J) for PC testing.
+Game controller (Xbox layout, Bluetooth or USB, PC and tablet; added 2026-12-09): stick/D-pad
+move, A jump, X punch, RT/RB fire, B special, Y/LB swap, START pause (main.PAD_MAP).
+Menus: D-pad/stick moves a yellow highlight, A presses, B goes back.
 
 **Economy:**
 - Gold: main currency, buys mechs.
@@ -222,6 +225,12 @@ prices/levels in mechs.gd.
   "+1 GOLD" text, and the hit star.
 - debris.gd: flying wreckage and hit sparks, capped by Cfg.MAX_DEBRIS (group "debris").
 - Drop tables everywhere are rows of [item kind, chance 0-1, min, max].
+- pad.gd: autoload "Pad", controller support for menus and pop-ups: Pad.using_pad (true after
+  controller input, false after a touch/click; hides the touch controls and swaps the help line),
+  highlight (focus) kept inside the newest Ui.panel (group "pad_scope", 0.6 s grace so mashing A
+  does not press a new pop-up) or a screen in group "pad_menu"; B presses a button whose text is in
+  Ui.BACK_WORDS. Controller events for the game actions: main.PAD_MAP, device -1 (any pad;
+  give each player its own device for co-op).
 - touch_controls.gd: floating joystick + buttons; handles touch and mouse; emits jump_pressed
   and attack_pressed signals, exposes move_vector and fire_held (FIRE is a hold button).
 - stage_layer.gd: sky / far skyline / near street layers (parallax).

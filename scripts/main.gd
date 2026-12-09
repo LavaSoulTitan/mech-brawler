@@ -56,6 +56,7 @@ var hud
 var ui_layer: CanvasLayer
 var controls
 var fps_label: Label
+var help_label: Label            # keyboard or controller help line
 
 var bullets: Array = []
 var shots: Array = []       # the mech's own shots (pooled)
@@ -98,6 +99,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	camera.position = Vector2(player.position.x, Cfg.BASE_HEIGHT * 0.5)
+	# help line: the controller buttons once a controller is used (also on the tablet)
+	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
+	help_label.visible = Pad.using_pad or not OS.has_feature("mobile")
 	# Screen shake: jiggle the camera, calming down quickly.
 	if shake_amount > 0.0:
 		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amount
@@ -145,6 +149,26 @@ func _physics_process(delta: float) -> void:
 	_update_waves(delta)
 
 
+## Game controller (Xbox layout; Godot maps other gamepads to the same names).
+## Left stick or D-pad: move. A: jump. X: punch. RT or RB: fire (hold). B: special.
+## Y or LB: swap gun. START or VIEW (BACK): pause. Menus: see pad.gd.
+const PAD_DEADZONE := 0.3
+const PAD_MAP := {
+	"move_left": [JOY_BUTTON_DPAD_LEFT, [JOY_AXIS_LEFT_X, -1.0]],
+	"move_right": [JOY_BUTTON_DPAD_RIGHT, [JOY_AXIS_LEFT_X, 1.0]],
+	"move_up": [JOY_BUTTON_DPAD_UP, [JOY_AXIS_LEFT_Y, -1.0]],
+	"move_down": [JOY_BUTTON_DPAD_DOWN, [JOY_AXIS_LEFT_Y, 1.0]],
+	"jump": [JOY_BUTTON_A],
+	"attack": [JOY_BUTTON_X],
+	"fire": [[JOY_AXIS_TRIGGER_RIGHT, 1.0], JOY_BUTTON_RIGHT_SHOULDER],
+	"special": [JOY_BUTTON_B],
+	"swap": [JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER],
+	"pause": [JOY_BUTTON_START, JOY_BUTTON_BACK],
+}
+const KEY_HELP := "WASD: move  Space: jump  J: punch  L: fire (hold)  I: special  Q: swap gun  Esc: pause"
+const PAD_HELP := "Stick: move  A: jump  X: punch  RT: fire (hold)  B: special  Y: swap gun  START: pause"
+
+
 static func setup_input_actions() -> void:
 	var map := {
 		"move_left": [KEY_A, KEY_LEFT],
@@ -161,11 +185,36 @@ static func setup_input_actions() -> void:
 	for action in map:
 		if InputMap.has_action(action):
 			continue   # already set up (the scene was restarted)
-		InputMap.add_action(action)
+		InputMap.add_action(action, PAD_DEADZONE)
 		for key in map[action]:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
+		for p in PAD_MAP.get(action, []):
+			InputMap.action_add_event(action, _pad_event(p))
+	# menus: A presses the highlighted button, B goes back (see pad.gd)
+	for action in ["ui_accept", "ui_cancel"]:
+		var b := JOY_BUTTON_A if action == "ui_accept" else JOY_BUTTON_B
+		var has := false
+		for e in InputMap.action_get_events(action):
+			has = has or (e is InputEventJoypadButton and e.button_index == b)
+		if not has:
+			InputMap.action_add_event(action, _pad_event(b))
+
+
+## A controller event for PAD_MAP: a button number, or [axis, direction].
+## device -1 = any controller (for 2-player co-op later, give each player its own device).
+static func _pad_event(p) -> InputEvent:
+	if p is Array:
+		var m := InputEventJoypadMotion.new()
+		m.device = -1
+		m.axis = p[0]
+		m.axis_value = p[1]
+		return m
+	var b := InputEventJoypadButton.new()
+	b.device = -1
+	b.button_index = p
+	return b
 
 
 func _setup_input_actions() -> void:
@@ -327,9 +376,10 @@ func _build_ui() -> void:
 	controls.player = player
 	player.controls = controls
 
-	var title := Ui.label("WASD: move  Space: jump  J: punch  L: fire (hold)  I: special  Q: swap gun  Esc: pause", 14)
+	help_label = Ui.label(KEY_HELP, 14)
+	var title := help_label
 	title.position = Vector2(16.0, 140.0)
-	title.visible = not OS.has_feature("mobile")   # keyboard help is for the PC only
+	title.visible = not OS.has_feature("mobile")   # keyboard help is for the PC only (see _process)
 	ui_layer.add_child(title)
 
 	fps_label = Ui.label("", 16)

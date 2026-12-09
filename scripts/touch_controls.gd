@@ -136,6 +136,8 @@ func _drag(index: int, pos: Vector2) -> void:
 
 
 func _draw() -> void:
+	if Pad.using_pad:
+		return   # playing with a controller: hide the touch buttons (a tap brings them back)
 	var s := get_viewport_rect().size
 	var active := _stick_index != -1
 	var origin := _stick_origin if active else Vector2(190.0, s.y - 170.0)

@@ -7,6 +7,8 @@ const EDGE := Color("e0a63a")
 const BUTTON := Color("2f3a5c")
 const BUTTON_HOVER := Color("44548a")
 const BUTTON_DOWN := Color("e0a63a")
+## Buttons that mean "go back / close": a controller B button presses them (see pad.gd).
+const BACK_WORDS := ["< BACK", "NO, KEEP IT", "OK", "DONE", "RESUME"]
 
 
 static func label(text: String, size: int = 20, color: Color = Color.WHITE) -> Label:
@@ -42,7 +44,14 @@ static func button(text: String, on_press: Callable, size: int = 26, min_w: floa
 	b.add_theme_stylebox_override("hover", _box(BUTTON_HOVER, Color(1, 1, 1, 0.6)))
 	b.add_theme_stylebox_override("pressed", _box(BUTTON_DOWN, Color.WHITE))
 	b.add_theme_stylebox_override("disabled", _box(Color(0.15, 0.15, 0.18), Color(1, 1, 1, 0.15)))
-	b.add_theme_stylebox_override("focus", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
+	# the controller highlight (Pad.gd); hidden again after a tap or click
+	var focus := _box(Color(0, 0, 0, 0), Color("ffe066"))
+	focus.set_border_width_all(5)
+	focus.set_expand_margin_all(4)
+	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_color_override("font_focus_color", Color("ffe066"))
+	if text in BACK_WORDS:
+		b.set_meta("pad_back", true)   # the controller B button presses this
 	b.add_theme_color_override("font_pressed_color", Color("1a1426"))
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -69,6 +78,8 @@ static func panel(title: String, lines: Array, buttons: Array, extras: Array = [
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_to_group("pad_scope")              # a controller highlight stays inside it
+	root.set_meta("born", Time.get_ticks_msec())
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
