@@ -10,6 +10,7 @@ const Stages = preload("res://scripts/stages.gd")
 const Sprites = preload("res://scripts/sprites.gd")
 const StageLayer = preload("res://scripts/stage_layer.gd")
 const Main = preload("res://scripts/main.gd")
+const ChestOpening = preload("res://scripts/chest_opening.gd")
 
 
 ## A little window that shows a mech's sprite, animated.
@@ -166,6 +167,7 @@ func _refresh_header() -> void:
 
 
 func _clear() -> void:
+	content.visible = true    # (hidden while a loot box chest is being opened)
 	for c in content.get_children():
 		c.queue_free()
 	_refresh_header()
@@ -603,46 +605,79 @@ func _equip(slot: String, id: String) -> void:
 
 # ---------------------------------------------------------------- loot boxes
 
+const MAX_CHESTS_SHOWN := 8
+
+## The loot box room: one treasure chest for each box you own. Tap one (or pick it
+## with the controller and press A) to open it (chest_opening.gd).
 func show_loot() -> void:
 	_clear()
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 10)
 	content.add_child(v)
 	_back_row(v)
+	var n: int = Profile.data.loot_boxes
 	v.add_child(Ui.label("LOOT BOXES", 30, Color("ffe066")))
-	v.add_child(Ui.label("You have %d. Win them by clearing stages, from daily rewards, and from big robots." % Profile.data.loot_boxes, 18))
+	if n <= 0:
+		v.add_child(Ui.label("No loot boxes right now. Win them by clearing stages, from daily rewards, and from big robots.", 20))
+	else:
+		v.add_child(Ui.label("You have %d! %s" % [n, "Press A on a chest to open it." if Pad.using_pad else "Tap a chest to open it."], 22))
 	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
-	var b := Ui.button("OPEN A LOOT BOX", _open_box, 30, 420.0)
-	b.custom_minimum_size.y = 90.0
-	b.disabled = Profile.data.loot_boxes <= 0
-	v.add_child(b)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 16)
+	row.add_theme_constant_override("v_separation", 8)
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(row)
+	var clear := StyleBoxEmpty.new()
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(1, 1, 1, 0.08)
+	hover.set_corner_radius_all(14)
+	for i in mini(n, MAX_CHESTS_SHOWN):
+		var b := Ui.button("", _open_box, 26, 170.0)
+		b.custom_minimum_size = Vector2(170, 170)
+		b.add_theme_stylebox_override("normal", clear)
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_stylebox_override("pressed", hover)
+		var c := ChestOpening.ChestView.new()
+		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.zoom = 1.0
+		c.phase = i * 1.3
+		c.glow = 0.25
+		b.add_child(c)
+		row.add_child(b)
+	if n > MAX_CHESTS_SHOWN:
+		var more := Ui.label("+%d MORE" % (n - MAX_CHESTS_SHOWN), 30, Color("ffe066"))
+		more.custom_minimum_size = Vector2(170, 170)
+		more.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(more)
 
 
+## Open one box: the gun is picked and saved straight away, then the show plays.
 func _open_box() -> void:
+	if popup != null and is_instance_valid(popup):
+		_close_popup()
 	var result := Profile.open_loot_box()
 	if result.is_empty():
 		return
 	_refresh_header()
-	# a short "shaking box" moment before the reveal
-	var box := Ui.panel("OPENING...", ["*  *  *"], [])
-	add_child(box)
-	popup = box
-	Audio.play("box_shake")
-	var tw := create_tween()
-	tw.set_loops(6)
-	tw.tween_property(box, "position:x", 12.0, 0.05)
-	tw.tween_property(box, "position:x", -12.0, 0.05)
-	await get_tree().create_timer(0.7).timeout
-	_close_popup()
-	Audio.play("box_open")
-	var g: Dictionary = Weapons.GUNS[result.weapon]
-	var lines := [g.rarity.to_upper() + "  " + g.type.to_upper() + " WEAPON", g.get("info", "")]
-	if result.new:
-		lines.append("NEW! Equip it in the ARMOURY.")
-	else:
-		lines.append("You already have this one: +%d IRON" % result.iron)
-	_popup(g.name, lines, [["EQUIP AS PRIMARY", func(): Profile.equip("primary", result.weapon); _close_popup(); show_loot()],
-		["OK", func(): _close_popup(); show_loot()]])
+	var icon := GunIcon.new()
+	icon.gun = result.weapon
+	var opening := ChestOpening.new()
+	opening.setup(result, icon, Profile.data.loot_boxes)
+	opening.chosen.connect(func(what: String):
+		match what:
+			"next":
+				_open_box()
+				return
+			"equip":
+				Profile.equip("primary", result.weapon)
+		_close_popup()
+		show_loot())
+	add_child(opening)
+	content.visible = false
+	popup = opening
 
 
 # ---------------------------------------------------------------- codes
