@@ -3,10 +3,18 @@ extends RefCounted
 ## Stage 1 has hand-placed scenery; the others are laid out by a seeded random
 ## mix (the same every time you play), using the `mix` of prop kinds.
 ##
-## waves: the enemies in each fight zone (grunt, shooter, heavy; see enemy.gd).
+## waves: the enemies in each fight zone (grunt, shooter, heavy, hopper, sniper,
+##   mortar; see enemy.gd).
 ## hp / dmg: how much tougher the robots are than on stage 1.
 ## boss: which boss waits at the end (see BOSSES in boss.gd).
 ## theme: colours for the sky, buildings and road (see stage_layer.gd).
+## biome: which backdrop and scenery is drawn: "city" (stages 1-6, the default),
+##   "suburbs", "country", "desert" or "jungle" (stages 7-12, outside the city).
+## mix: how often each prop kind turns up (stages 2-12).
+## specials: the interactive things a stage always has in the same places
+##   (trampolines, geysers, beehives...): [kind, x, lane y]. A stage with
+##   specials gets these instead of the city's hydrants and secret wall.
+## summon: which robot the boss calls in as backup (default "grunt").
 
 const WAVE_X := [900.0, 1800.0, 2700.0]
 const BOSS_X := 3380.0       # walk past this and the boss arrives
@@ -41,6 +49,59 @@ const STAGES := [
 		"mix": {"crate": 3, "barrel": 3, "explosive": 4, "car": 1, "sign": 1, "vending": 2},
 		"theme": {"sky": ["1a0508", "4a0a14", "b02a2a"], "sun": "ff8a6a", "far": ["3a1018", "260a10"],
 			"buildings": ["4a2a30", "3a3040", "5a2a2a", "2f2f3a", "4a3a3a"], "road": "2a2428", "pavement": "6a5a60"}},
+
+	# ---- Beyond the city: the robots fall back to the suburbs, the farms, the desert
+	# and at last to an old temple deep in the jungle.
+	{"name": "MAPLE LANE", "biome": "suburbs", "boss": "mower", "hp": 1.9, "dmg": 1.55, "summon": "hopper",
+		"waves": [["grunt", "hopper", "grunt", "shooter"], ["hopper", "hopper", "heavy", "shooter", "grunt"],
+			["heavy", "hopper", "shooter", "shooter", "grunt", "hopper"]],
+		"mix": {"fence": 4, "bin": 4, "mailbox": 3, "gnome": 2, "minivan": 1, "bbq": 2, "crate": 1},
+		"specials": [["trampoline", 760.0, 600.0], ["sprinkler", 1420.0, 560.0], ["trampoline", 2050.0, 520.0],
+			["shed", 2330.0, 478.0], ["sprinkler", 2600.0, 640.0], ["trampoline", 3150.0, 620.0]],
+		"theme": {"sky": ["3a7ad0", "7ab8ec", "d8f0ff"], "sun": "fff8d0", "far": ["7aa86a", "5a8a55"],
+			"buildings": ["e8d8b0", "b8d0e0", "f0c0a0", "c8e0b0", "e0e0e8"], "roof": ["a04a3a", "4a5a7a", "6a4a3a"],
+			"grass": "5fae48", "road": "3f4148", "pavement": "b8b4aa", "day": true}},
+	{"name": "HAYFIELD FARM", "biome": "country", "boss": "harvester", "hp": 2.0, "dmg": 1.6, "summon": "hopper",
+		"waves": [["hopper", "grunt", "sniper", "grunt"], ["heavy", "hopper", "sniper", "grunt", "hopper"],
+			["heavy", "heavy", "sniper", "hopper", "shooter", "grunt"]],
+		"mix": {"haybale": 5, "woodfence": 3, "scarecrow": 2, "crate": 2, "barrel": 2, "explosive": 1},
+		"specials": [["beehive", 980.0, 520.0], ["tractor", 1500.0, 620.0], ["trough", 1880.0, 560.0],
+			["barn", 2240.0, 478.0], ["beehive", 2420.0, 640.0], ["trough", 2900.0, 600.0]],
+		"theme": {"sky": ["4a88d8", "88c0ec", "fff0c0"], "sun": "fff4b0", "far": ["6aa050", "4f8a40"],
+			"buildings": ["b03a2a", "c8a060", "8a6a4a"], "grass": "7ab850", "field": "e0c060",
+			"road": "8a6a48", "pavement": "6f9a48", "day": true}},
+	{"name": "RUSTY BADLANDS", "biome": "desert", "boss": "stinger", "hp": 2.15, "dmg": 1.65, "summon": "sniper",
+		"waves": [["sniper", "grunt", "hopper", "grunt"], ["mortar", "heavy", "grunt", "sniper", "hopper"],
+			["mortar", "heavy", "sniper", "hopper", "grunt", "grunt"]],
+		"mix": {"rock": 3, "cactus": 4, "skull": 2, "oildrum": 3, "pot": 2, "haybale": 1, "woodfence": 2},
+		"specials": [["geyser", 1100.0, 600.0], ["tumbleweed", 1300.0, 540.0], ["geyser", 2000.0, 520.0],
+			["shrine", 2300.0, 478.0], ["tumbleweed", 2500.0, 640.0], ["geyser", 2850.0, 640.0]],
+		"theme": {"sky": ["3a1a3a", "b8483a", "f8b060"], "sun": "ffe080", "far": ["a8503a", "7a3a2a"],
+			"buildings": ["c0603a", "a04a30", "d88a50"], "road": "a86a40", "pavement": "b87a50"}},
+	{"name": "SCORCHED DUNES", "biome": "desert", "boss": "warden", "hp": 2.3, "dmg": 1.7, "summon": "sniper",
+		"waves": [["mortar", "sniper", "grunt", "hopper", "grunt"], ["heavy", "mortar", "sniper", "hopper", "hopper"],
+			["heavy", "heavy", "mortar", "sniper", "sniper", "hopper", "grunt"]],
+		"mix": {"rock": 2, "cactus": 3, "skull": 2, "oildrum": 3, "pot": 4},
+		"specials": [["tumbleweed", 900.0, 600.0], ["geyser", 1350.0, 560.0], ["tumbleweed", 1800.0, 520.0],
+			["geyser", 2300.0, 640.0], ["shrine", 2600.0, 478.0], ["tumbleweed", 3000.0, 580.0], ["geyser", 3250.0, 520.0]],
+		"theme": {"sky": ["2a78c8", "78b8e8", "fff0c8"], "sun": "fffbe0", "far": ["e0b070", "c8955a"],
+			"buildings": ["e8c080", "d0a060", "f0d098"], "road": "d8b070", "pavement": "e0bc78", "ruins": true, "day": true}},
+	{"name": "JUNGLE RIVER", "biome": "jungle", "boss": "ape", "hp": 2.45, "dmg": 1.75, "summon": "hopper",
+		"waves": [["hopper", "hopper", "sniper", "grunt", "heavy"], ["mortar", "hopper", "heavy", "sniper", "grunt", "hopper"],
+			["heavy", "heavy", "mortar", "sniper", "hopper", "hopper", "grunt"]],
+		"mix": {"log": 3, "palm": 3, "pot": 3, "crate": 2, "explosive": 2},
+		"specials": [["mushroom", 820.0, 600.0], ["palm", 1250.0, 520.0], ["mushroom", 1900.0, 640.0],
+			["totem", 2350.0, 478.0], ["palm", 2700.0, 600.0], ["mushroom", 3100.0, 540.0]],
+		"theme": {"sky": ["1a4a5a", "4a9a8a", "d0f0c0"], "sun": "f8ffd0", "far": ["2a6a40", "1a5030"],
+			"buildings": ["2f7a3a", "3f8a2a", "1f6a4a"], "road": "6a4a2a", "pavement": "4a7a2a", "day": true}},
+	{"name": "LOST TEMPLE", "biome": "jungle", "boss": "idol", "hp": 2.6, "dmg": 1.8, "summon": "mortar",
+		"waves": [["heavy", "hopper", "sniper", "mortar", "grunt"], ["heavy", "heavy", "hopper", "sniper", "mortar", "hopper"],
+			["heavy", "heavy", "mortar", "mortar", "sniper", "hopper", "hopper", "grunt"]],
+		"mix": {"log": 2, "palm": 2, "pot": 4, "explosive": 3, "statue": 2},
+		"specials": [["mushroom", 760.0, 560.0], ["palm", 1500.0, 640.0], ["mushroom", 2050.0, 520.0],
+			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
+		"theme": {"sky": ["0a1a24", "2a4a4a", "e89a5a"], "sun": "ffd890", "far": ["1f4a30", "143824"],
+			"buildings": ["6a7a5a", "5a6a50", "7a8a6a"], "road": "5a5a48", "pavement": "6a7058", "ruins": true}},
 ]
 
 ## Stage 1's hand-placed scenery: [kind, x, lane y]. Kinds are in prop.gd.
@@ -58,9 +119,18 @@ const STAGE1_PROPS := [
 ## Pickup weapons lying in the street on stage 1: [kind, x, lane y].
 const STAGE1_WEAPONS := [["pipe", 640.0, 590.0], ["spread", 1720.0, 640.0], ["rocket", 2980.0, 560.0]]
 
+## Props that stand against the back of the street (their lane y is fixed).
+const BACK_ROW := {"sign": 482.0, "vending": 478.0, "mailbox": 484.0, "fence": 476.0,
+	"woodfence": 476.0, "scarecrow": 484.0, "statue": 478.0}
+
 
 static func count() -> int:
 	return STAGES.size()
+
+
+## "city", "suburbs", "country", "desert" or "jungle".
+static func biome(index: int) -> String:
+	return STAGES[index].get("biome", "city")
 
 
 static func props_for(index: int) -> Array:
@@ -73,20 +143,33 @@ static func props_for(index: int) -> Array:
 	for k in st.mix:
 		for n in st.mix[k]:
 			bag.append(k)
+	var specials: Array = st.get("specials", [])
 	var out: Array = []
 	var x := 480.0
 	while x < 3900.0:
 		var k: String = bag[rng.randi() % bag.size()]
 		var y := rng.randf_range(500.0, 665.0)
-		if k in ["sign", "vending"]:
-			y = 482.0 if k == "sign" else 478.0
-		out.append([k, x, y])
+		if k in BACK_ROW:
+			y = BACK_ROW[k]
+		if not _near_special(specials, x, y):
+			out.append([k, x, y])
 		x += rng.randf_range(120.0, 210.0)
-	# every stage has two hydrants and a secret wall (with a titanium stash)
+	if st.has("specials"):
+		out.append_array(specials)
+		return out
+	# every city stage has two hydrants and a secret wall (with a titanium stash)
 	out.append(["hydrant", 1300.0 + index * 40.0, 640.0])
 	out.append(["hydrant", 2650.0, 520.0])
 	out.append(["wall", 2200.0 + index * 90.0, 476.0])
 	return out
+
+
+## Keep the random scenery from landing on top of a special (a trampoline, a geyser...).
+static func _near_special(specials: Array, x: float, y: float) -> bool:
+	for sp in specials:
+		if absf(sp[1] - x) < 140.0 and absf(sp[2] - y) < 80.0:
+			return true
+	return false
 
 
 static func weapons_for(index: int) -> Array:

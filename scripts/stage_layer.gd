@@ -12,6 +12,10 @@ var kind := "sky"
 ## Colours for this stage (from stages.gd). Missing keys fall back to stage 1.
 var theme := {}
 var stage_name := ""
+## "city" (stages 1-6) or a biome drawn by biome_art.gd: suburbs, country, desert, jungle.
+var biome := "city"
+
+const BiomeArt = preload("res://scripts/biome_art.gd")
 
 
 func _c(key: String, i: int, fallback: String) -> Color:
@@ -22,6 +26,16 @@ func _c(key: String, i: int, fallback: String) -> Color:
 
 
 func _draw() -> void:
+	if biome != "city":
+		match kind:
+			"sky":
+				_draw_sky()
+			"far":
+				BiomeArt.draw_far(self, biome, theme)
+			"near":
+				BiomeArt.draw_near(self, biome, theme)
+				_draw_boss_sign()
+		return
 	match kind:
 		"sky":
 			_draw_sky()
@@ -48,9 +62,23 @@ func _draw_sky() -> void:
 		var col := top.lerp(mid, t * 2.0) if t < 0.5 else mid.lerp(horizon, (t - 0.5) * 2.0)
 		draw_rect(Rect2(-300.0, y0 + i * h, 2600.0, h + 1.0), col)
 
-	# stars in the dark part
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
+	if theme.get("day", false):
+		# a daytime sky: a high sun and fluffy white clouds, no stars
+		var day_sun := _c("sun", 0, "fff8d0")
+		draw_circle(Vector2(1500.0, -120.0), 110.0, Color(day_sun.r, day_sun.g, day_sun.b, 0.25))
+		draw_circle(Vector2(1500.0, -120.0), 70.0, day_sun)
+		for i in 9:
+			var cp := Vector2(rng.randf_range(-250.0, 2200.0), rng.randf_range(-300.0, 250.0))
+			var cw := rng.randf_range(90.0, 180.0)
+			for k in 4:
+				draw_circle(cp + Vector2(k * cw * 0.3, -sin(k * 1.1) * 18.0), cw * 0.22, Color(1.0, 1.0, 1.0, 0.85))
+			draw_rect(Rect2(cp.x - cw * 0.15, cp.y, cw * 1.2, cw * 0.18), Color(1.0, 1.0, 1.0, 0.85))
+			draw_rect(Rect2(cp.x - cw * 0.15, cp.y + cw * 0.14, cw * 1.2, 4.0), Color(0.8, 0.88, 1.0, 0.8))
+		return
+
+	# stars in the dark part
 	for i in (140 if moon else 60):
 		var p := Vector2(rng.randf_range(-300.0, 2300.0), rng.randf_range(-400.0, 220.0 if moon else 120.0))
 		var s := 2.0 if rng.randf() < 0.8 else 4.0
@@ -270,7 +298,12 @@ func _draw_near() -> void:
 		draw_rect(Rect2(base.x + 28.0, base.y - 216.0, 18.0, 5.0), Color("fff2c0"))
 		lamp_x += 620.0
 
-	# end-of-stage sign
+	_draw_boss_sign()
+
+
+## The sign at the far end of every stage.
+func _draw_boss_sign() -> void:
+	var ground := Cfg.SIDEWALK_TOP
 	var sx := Cfg.STAGE_WIDTH - 420.0
 	draw_rect(Rect2(sx + 20.0, ground - 190.0, 10.0, 190.0), Color("2b2018"))
 	draw_rect(Rect2(sx + 270.0, ground - 190.0, 10.0, 190.0), Color("2b2018"))

@@ -417,7 +417,7 @@ func show_stages() -> void:
 	if two:
 		head.add_child(Ui.button("TEAM HANGAR", show_team_hangar, 18, 180.0))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4   # 12 stages: three rows of four
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	v.add_child(grid)
@@ -428,13 +428,19 @@ func show_stages() -> void:
 		var text := "%d. %s" % [i + 1, st.name]
 		if not unlocked:
 			text = "%d. LOCKED" % (i + 1)
-		elif cleared:
-			text += "  *"
-		var b := Ui.button(text, _play.bind(i), 24, 380.0)
-		b.custom_minimum_size.y = 100.0
+		else:
+			if cleared:
+				text += "  *"
+			text += "\n" + REGION_NAMES[Stages.biome(i)]
+		var b := Ui.button(text, _play.bind(i), 20, 290.0)
+		b.custom_minimum_size.y = 84.0
 		b.disabled = not unlocked
 		grid.add_child(b)
 	v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one.", 18))
+
+
+## The region each stage is in, shown under its name on the stage select.
+const REGION_NAMES := {"city": "CITY", "suburbs": "SUBURBS", "country": "COUNTRYSIDE", "desert": "DESERT", "jungle": "JUNGLE"}
 
 
 func _toggle_players() -> void:

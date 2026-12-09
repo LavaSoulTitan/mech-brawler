@@ -157,7 +157,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    APK BUILD DONE 2026-12-09 (see "Android build" below); testing on the tablet NOT DONE yet
    (tablet model not known yet).
 7. DONE: Loot boxes (permanent guns, duplicates -> iron), daily reward streak, 6 stages
-   (stages.gd; stages 2-6 use seeded random scenery and colour themes).
+   (stages.gd; stages 2-12 use seeded random scenery and colour themes; 12 stages since step 9).
    Loot boxes are treasure chests (2026-12-09): the LOOT BOXES screen shows one chest per box
    (art/chest.png, painted by make_sprites.gd); tapping one (or A) plays chest_opening.gd: 2 s
    charge (shake, flashing lights, glow climbing the rarity ladder), burst, rays + the gun rising,
@@ -190,6 +190,25 @@ prices/levels in mechs.gd.
    "smpl" chunk the importer reads; import uses QOA compression (Godot default). Regenerate with
    `godot --headless --path . --quit-after 600 -s tools/make_audio.gd` then `--import`.
    Check with `godot --headless --path . --quit-after 3000 -s tools/test_audio.gd`.
+
+9. DONE (2026-12-09, asked for by the user): stages 7-12 beyond the city (stages.gd "biome"):
+   7 MAPLE LANE (suburbs), 8 HAYFIELD FARM (country), 9 RUSTY BADLANDS (desert at sunset, the
+   farm-to-desert step), 10 SCORCHED DUNES (desert, ruins), 11 JUNGLE RIVER, 12 LOST TEMPLE
+   (jungle ruins, final boss). Backdrops: biome_art.gd (called by stage_layer.gd, baked like the
+   city; theme colours in stages.gd, "day": true = daytime sky). Each stage has fixed
+   interactive "specials" (stages.gd) plus a seeded random "mix". New props (prop.gd flags):
+   trampoline / mushroom bounce the mech (player._stomp -> prop.bounce_on), sprinkler / trough
+   water jets, geyser erupts on a cycle (rumble warning first), tumbleweed rolls and bowls robots
+   over, cactus prickles robots, beehive -> bees.gd swarm that stings robots, palm drops coconuts
+   (shell.gd kind "coconut") on robots, bbq / oildrum explode, gnome is lucky, shed / barn /
+   shrine / totem are secret stashes; hazards only ever hurt robots, except the explosives.
+   New robots (enemy.gd): hopper (leaps, LEAP state), sniper (red aiming beam), mortar (lobs
+   shell.gd bombs onto a red ring, from any lane). Six bosses (boss.gd + BOSS_LOOKS extras):
+   LAWN TYRANT, THRESHER, SAND STINGER, DUNE WARDEN, IRON APE, THE STONE IDOL; new attacks
+   "rain" (bombs on red rings) and "burrow" (a mound chases you, shakes, erupts). Boss backup
+   is the stage's "summon" kind. Stage select is 4 per row with the region name.
+   Check with `godot --headless --path . --fixed-fps 60 --quit-after 60000 -s tools/test_stages.gd`
+   (optional `-- 7 12` for a range; odd stages run in 2-player co-op). Not playtested yet.
 
    Stage clear exit (user, 2026-12-09): after the boss dies, main._on_boss_died waits for the
    loot to be picked up (2.5-6 s), sweeps up the rest, then sets player.auto_exit so the mech
@@ -241,8 +260,9 @@ prices/levels in mechs.gd.
   take_hit, revive, KO, heal, energy, launch(). floor_h = top of the solid prop under the mech (props' top_at()), so it
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
-- enemy.gd: one script, KINDS table (grunt/shooter/heavy), state machine (WALK, WINDUP,
-  RECOVER, HURT, DOWN, DEAD), health bar. In group "enemies"; emits died(enemy).
+- enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
+  RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
+- shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
 - sprite_defs.gd: layout of each sprite sheet (frame size, feet position, animation order).
   sprites.gd: Sprites.draw(ci, sheet, anim, frame, tint) draws a frame, 1 sprite px = 2 units;
   a tint above white (Color(5,5,5)) is the white hit flash.
@@ -279,7 +299,8 @@ prices/levels in mechs.gd.
   give each player its own device for co-op).
 - touch_controls.gd: floating joystick + buttons; handles touch and mouse; emits jump_pressed
   and attack_pressed signals, exposes move_vector and fire_held (FIRE is a hold button).
-- stage_layer.gd: sky / far skyline / near street layers (parallax).
+- stage_layer.gd: sky / far skyline / near street layers (parallax). biome_art.gd draws the far
+  and near layers for the suburbs / country / desert / jungle stages.
 - config.gd: shared constants (stage width, lane limits, LANE_TOLERANCE), same_lane() (the
   lane rule, use it for every hit check), sparks(), debris_room() and shaded_box() (the
   placeholder art style: fill, light top edge, dark bottom/right edge, outline).

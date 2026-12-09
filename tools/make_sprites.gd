@@ -39,10 +39,14 @@ func _initialize() -> void:
 	for id in LOOKS:
 		_sheet(LOOKS[id].sheet, _mech_frame.bind(LOOKS[id]))
 	for id in BOSS_LOOKS:
-		_sheet(id, _boss_frame.bind(BOSS_LOOKS[id][0], BOSS_LOOKS[id][1]))
+		var look: Array = BOSS_LOOKS[id]
+		_sheet(id, _boss_frame.bind(look[0], look[1], look[2] if look.size() > 2 else ""))
 	_sheet("scrapper", _scrapper_frame)
 	_sheet("gunner", _gunner_frame)
 	_sheet("bruiser", _bruiser_frame)
+	_sheet("hopper", _hopper_frame)
+	_sheet("sniper", _sniper_frame)
+	_sheet("mortar", _mortar_frame)
 	_sheet("chest", _chest_frame)
 	print("Sprites painted into ", OUT)
 	quit()
@@ -376,10 +380,78 @@ func _fist(x: float, y: float, s: float) -> void:
 const BOSS_LOOKS := {
 	"boss_wrecker": [RED, STEEL], "boss_volt": [BLUE, ICE], "boss_crusher": [PURPLE, PINK],
 	"boss_wrecker2": [BRONZE, RED], "boss_volt2": [TEAL, ICE], "boss_overlord": [BLACK, GOLD],
+	# beyond the city: [body, trim, extra part]
+	"boss_mower": [LAWN, GOLD, "blades"], "boss_harvester": [FIRE, GOLD, "reel"],
+	"boss_stinger": [SAND, RED, "tail"], "boss_warden": [SAND_PALE, TEAL, "horns"],
+	"boss_ape": [BLACK, FIRE, "hump"], "boss_idol": [STONE, JADE, "mask"],
 }
 
+const LAWN := [Color("123a12"), Color("1f5e1f"), Color("3f9a3a"), Color("6ac85a"), Color("b0f0a0")]
+const SAND := [Color("4a2a14"), Color("8a5434"), Color("c0784a"), Color("e0a070"), Color("ffd8b0")]
+const SAND_PALE := [Color("5a4020"), Color("9a7a48"), Color("d8b070"), Color("f0d098"), Color("fff0d0")]
+const STONE := [Color("2a3024"), Color("4a5440"), Color("7a8a6a"), Color("9aaa88"), Color("c8d4b8")]
+const JADE := [Color("0a3a24"), Color("147a4a"), Color("2fd08a"), Color("8af0c0"), Color("e0fff0")]
+const ARMY := [Color("1a2410"), Color("34481e"), Color("5a7a4a"), Color("7a9a64"), Color("aac88a")]
 
-func _boss_frame(anim: String, i: int, count: int, bod: Array, trim: Array) -> void:
+
+## Extra parts that make each new boss its own machine. `front` = drawn in front of
+## the body (after it), otherwise behind it.
+func _boss_extra(extra: String, front: bool, anim: String, i: int, b: int, bod: Array, trim: Array) -> void:
+	match extra:
+		"blades":   # a mower deck with spinning blades at its feet, a grass bag on its back
+			if front:
+				_block(12, -14, 30, 9, STEEL)
+				for k in 4:
+					_rect(14 + k * 7 + (i % 2) * 3, -6, 4, 3, STEEL[4])
+				_rect(12, -15, 30, 2, trim[2])
+			else:
+				_block(-36, -52 + b, 13, 26, LAWN)
+				_rect(-34, -46 + b, 9, 1, LAWN[4])
+		"reel":     # a spiked threshing drum held out in front
+			if front:
+				var cx := 40.0
+				var cy := -30.0 + b
+				_disc(cx, cy, 11, trim[1])
+				_disc(cx, cy, 8, trim[2])
+				for k in 6:
+					var ang := (k + (i % 2) * 0.5) * TAU / 6.0
+					_rect(cx + cos(ang) * 11.0 - 1.0, cy + sin(ang) * 11.0 - 1.0, 3, 3, STEEL[4])
+				_disc(cx, cy, 3, STEEL[3])
+		"tail":     # a segmented scorpion tail curling over its back, stinger glowing
+			if not front:
+				var pts := [Vector2(-22, -40), Vector2(-30, -54), Vector2(-32, -68), Vector2(-27, -79),
+					Vector2(-16, -85), Vector2(-4, -86)]
+				for k in pts.size() - 1:
+					for s in 3:
+						var q: Vector2 = pts[k].lerp(pts[k + 1], s / 3.0)
+						_pod(q.x - 5, q.y - 5 + b, 11, 11, bod if s == 0 else [bod[0], bod[1], bod[1], bod[2], bod[3]])
+				_block(-2, -88 + b, 8, 8, trim)
+				_block(4, -82 + b, 4, 7, trim)
+				_disc(6, -74 + b, 2, trim[3] if anim != "windup" else RED[4])
+		"horns":    # tall horns and a striped head-dress
+			if front:
+				_block(-13, -88 + b, 4, 14, trim)
+				_block(11, -88 + b, 4, 14, trim)
+				for k in 3:
+					_rect(-17, -62 + b + k * 4, 6, 2, trim[2])
+					_rect(11, -62 + b + k * 4, 6, 2, trim[2])
+		"hump":     # a big hunched back and heavy brow
+			if not front:
+				_pod(-34, -76 + b, 26, 26, bod)
+				_rect(-30, -70 + b, 18, 1, bod[4])
+			else:
+				_block(-10, -76 + b, 22, 4, bod)
+		"mask":     # a carved stone face on its chest, eyes glowing jade, vines
+			if front:
+				_block(-12, -60 + b, 24, 20, STONE)
+				_rect(-8, -54 + b, 5, 3, trim[3] if anim != "hurt" else STONE[1])
+				_rect(4, -54 + b, 5, 3, trim[3] if anim != "hurt" else STONE[1])
+				_rect(-6, -46 + b, 12, 2, STONE[0])
+				for k in 4:
+					_rect(-16 + k * 9, -66 + b + (k % 2) * 6, 2, 14, LAWN[2])
+
+
+func _boss_frame(anim: String, i: int, count: int, bod: Array, trim: Array, extra: String = "") -> void:
 	sc = 1.9
 	var a := anim
 	var p: Dictionary
@@ -401,8 +473,10 @@ func _boss_frame(anim: String, i: int, count: int, bod: Array, trim: Array) -> v
 	_block(-30, -74 + b, 18, 18, STEEL_DARK)
 	for k in 3:
 		_block(-28 + k * 5, -80 + b, 4, 7, RED if anim != "hurt" else STEEL)
+	_boss_extra(extra, false, anim, i, b, bod, trim)
 	_robot_legs(p, bod)
 	_robot_body(p, bod, trim)
+	_boss_extra(extra, true, anim, i, b, bod, trim)
 	# armour: shoulder pads, glowing core, jaw grill
 	_block(-24, -66 + b, 15, 12, STEEL)
 	_block(9, -66 + b, 15, 12, STEEL)
@@ -500,6 +574,77 @@ func _scrapper_frame(anim: String, i: int, count: int) -> void:
 	_px(8, -35 + p.bob, Color("8a4220"))
 	_px(9, -34 + p.bob, Color("8a4220"))
 	_robot_fist_arm(p, GREEN, LIME)
+
+
+## Hopper: an orange Scrapper on big spring legs (it crouches before it leaps).
+func _hopper_frame(anim: String, i: int, count: int) -> void:
+	var p := _robot_pose(anim, i, count)
+	if anim == "windup":
+		p.bob = 5            # crouched low, about to spring
+	elif anim == "strike":
+		p.bob = -6           # stretched out in the air
+		p.arm = 14
+	var b: int = p.bob
+	_block(-24, -55 + b, 8, 18, [FIRE[0], FIRE[0], FIRE[1], FIRE[2], FIRE[3]])
+	# spring legs: coils between the hips and big flat feet
+	for leg in [[-13 + p.dx, p.lift_b, STEEL_DARK], [3 - p.dx, p.lift_f, STEEL]]:
+		var lx: int = leg[0]
+		var lift: int = leg[1]
+		var top := -27 + b
+		var coil_h := (-5 - lift) - top + 1
+		for k in int(coil_h / 3):
+			_rect(lx + (k % 2), top + k * 3, 10, 2, leg[2][3] if k % 2 == 0 else leg[2][1])
+		_block(lx - 3, -5 - lift, 16, 5, FIRE)
+	_robot_body(p, FIRE, GOLD)
+	_rect(-17, -58 + b, 3, 6, GOLD[2])   # racing stripes
+	_rect(-12, -58 + b, 3, 6, GOLD[2])
+	_robot_fist_arm(p, FIRE, GOLD)
+
+
+## Sniper: a sandy Gunner with a long rifle and a red scope.
+func _sniper_frame(anim: String, i: int, count: int) -> void:
+	var p := _robot_pose(anim, i, count)
+	var b: int = p.bob
+	_block(-24, -55 + b, 8, 18, [SAND[0], SAND[0], SAND[1], SAND[2], SAND[3]])
+	_robot_legs(p, SAND)
+	_robot_body(p, SAND, RED)
+	if p.hurt:
+		_block(6, -64 + b, 30, 7, STEEL)
+		return
+	var a: int = p.arm
+	_block(4 + a, -52 + b, 46, 6, STEEL)            # long barrel
+	_rect(6 + a, -49 + b, 42, 1, STEEL[1])
+	_block(48 + a, -54 + b, 5, 10, STEEL_DARK)      # muzzle brake
+	_block(14 + a, -59 + b, 14, 6, STEEL_DARK)      # scope
+	_disc(27 + a, -56 + b, 2, RED[2])
+	var muzzle := Vector2(54 + a, -49 + b)
+	if p.glow > 0:
+		_disc(muzzle.x, muzzle.y, maxf(1.0, p.glow - 2.0), RED[3])
+	if p.flash:
+		for k in 12:
+			_rect(muzzle.x + k, muzzle.y - (5 - k / 3), 1, (5 - k / 3) * 2 + 1, Color(1.0, 0.85, 0.3) if k > 2 else Color(1.0, 0.97, 0.8))
+
+
+## Mortar: a stocky army-green robot with a bomb tube on its back.
+func _mortar_frame(anim: String, i: int, count: int) -> void:
+	sc = 1.15
+	var p := _robot_pose(anim, i, count)
+	var b: int = p.bob
+	# the tube, angled up and forward over its shoulder
+	for k in 7:
+		_block(-20 + k * 3, -66 + b - k * 4, 9, 9, STEEL_DARK if k < 6 else STEEL)
+	if p.flash:
+		_disc(2, -96 + b, 6, Color(1.0, 0.85, 0.3))
+		_disc(2, -96 + b, 3, Color(1.0, 0.97, 0.8))
+	elif p.glow > 0:
+		_disc(2, -92 + b, 2, GOLD[3])
+	_block(-25, -56 + b, 9, 20, [ARMY[0], ARMY[0], ARMY[1], ARMY[2], ARMY[3]])
+	_robot_legs(p, ARMY)
+	_robot_body(p, ARMY, GOLD)
+	_block(-8, -40 + b, 16, 7, STEEL_DARK)     # ammo belt
+	for k in 4:
+		_rect(-7 + k * 4, -38 + b, 2, 3, GOLD[2])
+	_robot_fist_arm(p, ARMY, GOLD)
 
 
 func _gunner_frame(anim: String, i: int, count: int) -> void:

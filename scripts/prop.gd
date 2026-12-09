@@ -6,6 +6,19 @@ extends Node2D
 ##   wall                      - a cracked wall hiding a secret stash (titanium!)
 ##   hydrant                   - breaks into a water jet that knocks robots over
 ##                               and bounces your mech high into the air
+## Beyond the city (stages 7-12) there is more to play with:
+##   suburbs  fence, bin, mailbox, gnome (lucky!), minivan, bbq (explodes),
+##            trampoline (bounce!), sprinkler (water jet), shed (secret stash)
+##   country  haybale, woodfence, scarecrow, tractor, trough (water), barn (secret),
+##            beehive (breaks into a bee swarm that stings robots)
+##   desert   rock (tall, stand on it), cactus (prickles robots that touch it),
+##            skull, oildrum (explodes), pot, shrine (secret), geyser (erupts every
+##            few seconds: launches mechs, knocks robots down), tumbleweed (rolls up
+##            and down the street, bowling robots over)
+##   jungle   log, palm (hit it and coconuts fall on robots), mushroom (bounce!),
+##            statue, totem (secret)
+## Behaviour comes from flags in KINDS: explode, spray, alarm, secret, bounce,
+## tough (can't be broken), bees, coconuts, prickly, geyser, roll, lucky.
 ## Solid props can be jumped on and stood on (see top_at).
 ## Like characters: position.x = along the street, position.y = lane.
 ## Only attacks from the same lane can hit it.
@@ -26,26 +39,128 @@ const KINDS := {
 	"sign": {"hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
-	"vending": {"hp": 6, "half_w": 40.0, "half_d": 16.0, "height": 130.0, "solid": true,
+	"vending": {"hp": 6, "half_w": 40.0, "half_d": 16.0, "height": 130.0, "solid": true, "glass": true,
 		"colors": [Color("c43c4c"), Color("e8e8f0"), Color("5be3ff"), Color("454a54")],
 		"drops": [["gold", 1.0, 5, 8], ["repair", 1.0, 1, 1], ["energy", 0.6, 1, 1], ["spread", 0.4, 1, 1]]},
-	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true,
+	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1], ["pipe", 0.6, 1, 1]]},
-	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true,
+	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
 		"colors": [Color("d6362f"), Color("ffcf3a"), Color("2c2f36")],
 		"drops": []},
-	"hydrant": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 50.0, "solid": true,
+	"hydrant": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 50.0, "solid": true, "spray": 1150.0,
 		"colors": [Color("d6362f"), Color("ffcf3a"), Color("9fd0ff")],
 		"drops": [["gold", 0.5, 1, 1]]},
-	"wall": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 150.0, "solid": true,
+	"wall": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
 		"colors": [Color("8a8f99"), Color("6a6e77"), Color("b0b4bc")],
 		"drops": [["gold", 1.0, 10, 10], ["iron", 1.0, 2, 2], ["titanium", 1.0, 1, 1]]},
+
+	# ---- suburbs
+	"fence": {"hp": 1, "half_w": 52.0, "half_d": 6.0, "height": 52.0, "solid": false,
+		"colors": [Color("f2f0e8"), Color("c8c4b8"), Color("5fae48")],
+		"drops": [["gold", 0.5, 1, 1]]},
+	"bin": {"hp": 2, "half_w": 22.0, "half_d": 14.0, "height": 64.0, "solid": true,
+		"colors": [Color("3f7a4a"), Color("2c5534"), Color("c8c4b8"), Color("8a6a4a")],
+		"drops": [["gold", 0.6, 1, 2], ["iron", 0.4, 1, 1], ["energy", 0.15, 1, 1]]},
+	"mailbox": {"hp": 1, "half_w": 16.0, "half_d": 8.0, "height": 72.0, "solid": false,
+		"colors": [Color("3d6fb5"), Color("f2f0e8"), Color("e04a40")],
+		"drops": [["gold", 1.0, 2, 3]]},
+	"gnome": {"hp": 1, "half_w": 14.0, "half_d": 8.0, "height": 42.0, "solid": false, "lucky": true,
+		"colors": [Color("e04a40"), Color("3d6fb5"), Color("f2f0e8"), Color("ffd0a0")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
+	"minivan": {"hp": 9, "half_w": 110.0, "half_d": 30.0, "height": 92.0, "solid": true, "alarm": true, "glass": true,
+		"colors": [Color("c8c4b8"), Color("2a2c36"), Color("9fd0ff"), Color("8a2a2a")],
+		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.12, 1, 1], ["pipe", 0.5, 1, 1]]},
+	"bbq": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 58.0, "solid": true, "explode": true,
+		"colors": [Color("2c2f36"), Color("ff8a1a"), Color("6e7682")],
+		"drops": []},
+	"trampoline": {"hp": 1, "half_w": 46.0, "half_d": 18.0, "height": 30.0, "solid": true, "tough": true, "bounce": 1500.0,
+		"colors": [Color("2a2c36")], "drops": []},
+	"sprinkler": {"hp": 1, "half_w": 12.0, "half_d": 8.0, "height": 22.0, "solid": false, "spray": 1000.0,
+		"colors": [Color("4a8a4a"), Color("9fd0ff")],
+		"drops": [["gold", 0.6, 1, 2]]},
+	"shed": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
+		"colors": [Color("a87a4a"), Color("7a4f26"), Color("6a4a3a")],
+		"drops": [["gold", 1.0, 10, 12], ["iron", 1.0, 2, 3], ["titanium", 1.0, 1, 1]]},
+
+	# ---- country
+	"haybale": {"hp": 2, "half_w": 40.0, "half_d": 16.0, "height": 58.0, "solid": true,
+		"colors": [Color("e8c860"), Color("c8a040"), Color("fff0a0")],
+		"drops": [["gold", 0.6, 1, 2], ["repair", 0.1, 1, 1], ["energy", 0.12, 1, 1]]},
+	"woodfence": {"hp": 1, "half_w": 56.0, "half_d": 6.0, "height": 50.0, "solid": false,
+		"colors": [Color("9a6a3a"), Color("6a4a2a")],
+		"drops": [["gold", 0.5, 1, 1]]},
+	"scarecrow": {"hp": 1, "half_w": 24.0, "half_d": 8.0, "height": 110.0, "solid": false,
+		"colors": [Color("e8c860"), Color("3d6fb5"), Color("8a5a2a"), Color("c84a3a")],
+		"drops": [["gold", 1.0, 2, 3], ["energy", 0.4, 1, 1]]},
+	"trough": {"hp": 2, "half_w": 50.0, "half_d": 14.0, "height": 40.0, "solid": true, "spray": 1050.0,
+		"colors": [Color("8a6a4a"), Color("9fd0ff"), Color("5a4030")],
+		"drops": [["gold", 0.6, 1, 2]]},
+	"tractor": {"hp": 10, "half_w": 112.0, "half_d": 30.0, "height": 100.0, "solid": true, "alarm": true, "glass": true,
+		"colors": [Color("3f9a3a"), Color("ffcf3a"), Color("2a2c36"), Color("9fd0ff")],
+		"drops": [["gold", 1.0, 7, 10], ["iron", 1.0, 3, 4], ["titanium", 0.2, 1, 1], ["rocket", 0.5, 1, 1]]},
+	"beehive": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 70.0, "solid": false, "bees": true,
+		"colors": [Color("f0c040"), Color("c8902a"), Color("6a4a2a")],
+		"drops": [["gold", 1.0, 2, 3], ["repair", 0.3, 1, 1]]},
+	"barn": {"hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
+		"colors": [Color("b03a2a"), Color("f2f0e8"), Color("7a2a1a")],
+		"drops": [["gold", 1.0, 12, 14], ["iron", 1.0, 2, 3], ["titanium", 1.0, 1, 1]]},
+
+	# ---- desert
+	"rock": {"hp": 6, "half_w": 58.0, "half_d": 22.0, "height": 104.0, "solid": true,
+		"colors": [Color("b8784a"), Color("8a5434"), Color("d89a68")],
+		"drops": [["gold", 1.0, 3, 5], ["iron", 1.0, 1, 2], ["titanium", 0.08, 1, 1]]},
+	"cactus": {"hp": 2, "half_w": 22.0, "half_d": 10.0, "height": 96.0, "solid": false, "prickly": true,
+		"colors": [Color("4a9a4a"), Color("2f6a30"), Color("ffe080")],
+		"drops": [["gold", 0.7, 1, 2], ["energy", 0.2, 1, 1]]},
+	"skull": {"hp": 1, "half_w": 22.0, "half_d": 8.0, "height": 30.0, "solid": false,
+		"colors": [Color("f0e8d0"), Color("c8b898")],
+		"drops": [["gold", 1.0, 2, 3], ["titanium", 0.05, 1, 1]]},
+	"oildrum": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
+		"colors": [Color("8a3a1a"), Color("2c2f36"), Color("ffcf3a")],
+		"drops": []},
+	"pot": {"hp": 1, "half_w": 18.0, "half_d": 10.0, "height": 46.0, "solid": false,
+		"colors": [Color("c8704a"), Color("8a4a2a"), Color("f0d098")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.15, 1, 1]]},
+	"geyser": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1250.0,
+		"colors": [Color("8a6a4a")], "drops": []},
+	"tumbleweed": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 44.0, "solid": false, "roll": true,
+		"colors": [Color("c8a060"), Color("8a6a3a")],
+		"drops": [["gold", 1.0, 2, 3]]},
+	"shrine": {"hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
+		"colors": [Color("d8b080"), Color("a8804a"), Color("f0d8a8")],
+		"drops": [["gold", 1.0, 12, 14], ["iron", 1.0, 3, 3], ["titanium", 1.0, 1, 2]]},
+
+	# ---- jungle
+	"log": {"hp": 3, "half_w": 78.0, "half_d": 16.0, "height": 42.0, "solid": true,
+		"colors": [Color("7a4f26"), Color("5a3a1a"), Color("c99a5b"), Color("4a8a3a")],
+		"drops": [["gold", 1.0, 2, 3], ["iron", 0.3, 1, 1]]},
+	"palm": {"hp": 4, "half_w": 18.0, "half_d": 10.0, "height": 210.0, "solid": false, "coconuts": true,
+		"colors": [Color("8a6a3a"), Color("3f9a3a"), Color("5a3a1a")],
+		"drops": [["gold", 1.0, 2, 3], ["repair", 0.3, 1, 1]]},
+	"mushroom": {"hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1650.0,
+		"colors": [Color("e04a8a")], "drops": []},
+	"statue": {"hp": 4, "half_w": 30.0, "half_d": 12.0, "height": 120.0, "solid": true,
+		"colors": [Color("7a8a6a"), Color("5a6a50"), Color("4a8a3a")],
+		"drops": [["gold", 1.0, 4, 6], ["iron", 1.0, 1, 2], ["titanium", 0.15, 1, 1]]},
+	"totem": {"hp": 3, "half_w": 60.0, "half_d": 10.0, "height": 160.0, "solid": true, "secret": true,
+		"colors": [Color("8a9a7a"), Color("5a6a50"), Color("3f8a3a")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 3], ["titanium", 1.0, 2, 2]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
 const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "metal", "vending": "metal",
-	"hydrant": "metal", "explosive": "metal", "wall": "stone"}
+	"hydrant": "metal", "explosive": "metal", "wall": "stone",
+	"fence": "wood", "bin": "metal", "mailbox": "metal", "gnome": "stone", "minivan": "metal", "bbq": "metal",
+	"trampoline": "metal", "sprinkler": "metal", "shed": "wood",
+	"haybale": "wood", "woodfence": "wood", "scarecrow": "wood", "trough": "wood", "tractor": "metal",
+	"beehive": "wood", "barn": "wood",
+	"rock": "stone", "cactus": "wood", "skull": "stone", "oildrum": "metal", "pot": "stone", "geyser": "stone",
+	"tumbleweed": "wood", "shrine": "stone",
+	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone"}
+
+const Shell = preload("res://scripts/shell.gd")
+const Bees = preload("res://scripts/bees.gd")
 
 var kind := "crate"
 var stats: Dictionary
@@ -57,9 +172,20 @@ var alarm := 0.0           # car alarm time left
 var spray := 0.0           # hydrant water jet time left
 var spray_tick := 0.0
 var water_sound := 0.0     # time until the gushing sound plays again
+var squash := 0.0          # trampoline / mushroom springing back after a bounce
+var clock := 0.0           # geyser: where it is in its rest / rumble / erupt cycle
+var tick := 0.0            # cactus prickles, tumbleweed bumps
+var roll_home := 0.0       # tumbleweed: the middle of the stretch it rolls along
+var roll_dir := -1.0
+var bumped := {}           # tumbleweed: robot id -> time until it can bowl it over again
 
 const SPRAY_TIME := 6.0
 const SPRAY_HALF_W := 40.0
+const GEYSER_CYCLE := 4.6     # seconds: rest, then RUMBLE (a warning), then ERUPT
+const GEYSER_RUMBLE := 2.8
+const GEYSER_ERUPT := 3.6
+const ROLL_SPEED := 95.0
+const ROLL_RANGE := 240.0
 
 
 func _ready() -> void:
@@ -68,12 +194,18 @@ func _ready() -> void:
 	hp = max_hp
 	if stats.solid:
 		add_to_group("solid")
-	add_to_group("breakable")
+	if not stats.get("tough", false):
+		add_to_group("breakable")
+	roll_home = position.x
+	clock = fmod(position.x * 0.0013, 1.0) * GEYSER_CYCLE   # geysers don't all go off together
 
 
 func _process(delta: float) -> void:
 	if shake > 0.0:
 		shake = maxf(shake - delta, 0.0)
+		queue_redraw()
+	if squash > 0.0:
+		squash = maxf(squash - delta, 0.0)
 		queue_redraw()
 	if alarm > 0.0:
 		alarm = maxf(alarm - delta, 0.0)
@@ -84,22 +216,91 @@ func _process(delta: float) -> void:
 		if water_sound <= 0.0 and spray > 1.0:
 			water_sound = 2.0
 			Audio.play("water")
-		_update_spray(delta)
+		_update_spray(delta, stats.get("spray", 1150.0))
 		queue_redraw()
+	if broken:
+		return
+	if stats.has("geyser"):
+		_update_geyser(delta)
+	elif stats.has("roll"):
+		_update_roll(delta)
+	elif stats.has("prickly"):
+		_update_prickles(delta)
 
 
 ## The broken hydrant's water jet: knocks robots down and launches mechs upward.
-func _update_spray(delta: float) -> void:
+func _update_spray(delta: float, launch_speed: float) -> void:
 	spray_tick -= delta
 	if spray_tick > 0.0:
 		return
 	spray_tick = 0.15
 	for p in get_tree().get_nodes_in_group("players"):
 		if absf(p.position.x - position.x) < SPRAY_HALF_W and Cfg.same_lane(p.position.y, position.y) and p.height < 40.0:
-			p.launch(1150.0)
+			p.launch(launch_speed)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if absf(e.position.x - position.x) < SPRAY_HALF_W + 10.0 and Cfg.same_lane(e.position.y, position.y) and e.can_be_hit():
 			e.take_hit(1, 1.0 if e.position.x >= position.x else -1.0, true)
+
+
+## A desert geyser: rests, rumbles (steam puffs: a warning), then blasts a jet of
+## steam that throws mechs high into the air and knocks robots over.
+func _update_geyser(delta: float) -> void:
+	var before := clock
+	clock = fmod(clock + delta, GEYSER_CYCLE)
+	if before < GEYSER_ERUPT and clock >= GEYSER_ERUPT:
+		Audio.play("water", 0.7)
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null:
+			game.shake(3.0)
+	if clock >= GEYSER_ERUPT:
+		_update_spray(delta, stats.geyser)
+	queue_redraw()
+
+
+func geyser_erupting() -> bool:
+	return stats.has("geyser") and clock >= GEYSER_ERUPT
+
+
+## A tumbleweed rolls up and down its stretch of street, bowling robots over.
+func _update_roll(delta: float) -> void:
+	position.x += roll_dir * ROLL_SPEED * delta
+	if absf(position.x - roll_home) > ROLL_RANGE:
+		roll_dir = -signf(position.x - roll_home)
+	for id in bumped.keys():
+		bumped[id] -= delta
+		if bumped[id] <= 0.0:
+			bumped.erase(id)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf(e.position.x - position.x) < 34.0 and Cfg.same_lane(e.position.y, position.y) \
+				and e.can_be_hit() and not bumped.has(e.get_instance_id()) and e.height < 40.0:
+			bumped[e.get_instance_id()] = 1.2
+			e.take_hit(1, roll_dir, true)
+			Audio.play("wood_hit", 1.3)
+	queue_redraw()
+
+
+## A cactus prickles any robot that touches it (never the mechs).
+func _update_prickles(delta: float) -> void:
+	tick -= delta
+	if tick > 0.0:
+		return
+	tick = 0.5
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf(e.position.x - position.x) < stats.half_w + 22.0 and Cfg.same_lane(e.position.y, position.y) \
+				and e.can_be_hit() and e.height < 60.0:
+			e.take_shot(1, 1.0 if e.position.x >= position.x else -1.0)
+
+
+## A mech landed on top of this. Trampolines and mushrooms throw it back up high.
+## Returns true if it bounced (then it doesn't get stomped).
+func bounce_on(p) -> bool:
+	if broken or not stats.has("bounce"):
+		return false
+	p.launch(stats.bounce)
+	squash = 0.25
+	Audio.play("jump2", 0.6)
+	queue_redraw()
+	return true
 
 
 ## Would a mech standing at p, `h` pixels off the ground, bump into this?
@@ -139,19 +340,40 @@ func hit(dir: float, damage: int = 1) -> void:
 		Cfg.sparks(get_parent(), position + Vector2(-dir * stats.half_w, 0.0), stats.height * 0.5, -dir, Color("fff2a8"), 3)
 	if hp > 0:
 		Audio.play(MATERIAL[kind] + "_hit")
-	if kind == "car" and hp > 0:
+	if stats.get("alarm", false) and hp > 0:
 		if alarm <= 0.0:
 			Audio.play("alarm")
 		alarm = 4.0   # car alarm! lights flash for a few seconds
+	if stats.get("coconuts", false):
+		_drop_coconut()
 	if hp <= 0:
 		_break_apart(dir)
 
 
+## Shaking a palm tree drops a coconut, aimed at the nearest robot underneath.
+func _drop_coconut() -> void:
+	var spot := position + Vector2(randf_range(-110.0, 110.0), randf_range(-30.0, 30.0))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf(e.position.x - position.x) < 200.0 and absf(e.position.y - position.y) < 90.0:
+			spot = e.position
+			break
+	var c = Shell.new()
+	c.kind = "coconut"
+	c.position = Vector2(spot.x, clampf(spot.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM))
+	c.fall_time = 0.5
+	c.drop_from = 200.0
+	c.player_damage = 0
+	c.enemy_damage = 2
+	c.radius = 40.0
+	get_parent().add_child.call_deferred(c)
+
+
 func _break_apart(dir: float) -> void:
 	broken = true
-	if kind != "explosive":   # (the explosion makes the noise)
+	var explodes: bool = stats.get("explode", false)
+	if not explodes:   # (the explosion makes the noise)
 		Audio.play(MATERIAL[kind] + "_break")
-	if kind == "vending" or kind == "car":
+	if stats.get("glass", false):
 		Audio.play("glass")
 	remove_from_group("solid")
 	remove_from_group("breakable")
@@ -170,13 +392,20 @@ func _break_apart(dir: float) -> void:
 		parent.add_child.call_deferred(d)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
-		if kind == "explosive":
+		if explodes:
 			game.explode(position)
 		else:
 			game.drop_items(position, stats.drops)
-		if kind == "wall":
+		if stats.get("secret", false):
 			game.show_message("SECRET STASH!")
-	if kind == "hydrant":
+		elif stats.get("lucky", false):
+			game.show_message("LUCKY GNOME!")
+	if stats.get("bees", false):
+		var swarm = Bees.new()
+		swarm.position = position
+		parent.add_child.call_deferred(swarm)
+		Audio.play("zap", 1.5)
+	if stats.has("spray"):
 		spray = SPRAY_TIME   # the stump stays and gushes water for a while
 		queue_redraw()
 		return
@@ -205,7 +434,33 @@ func _draw() -> void:
 		"car": _draw_car()
 		"wall": _draw_wall()
 		"hydrant": _draw_hydrant()
-	if hp < max_hp and not broken:
+		"fence": _draw_fence(Color("f2f0e8"), true)
+		"woodfence": _draw_fence(Color("9a6a3a"), false)
+		"bin": _draw_bin()
+		"mailbox": _draw_mailbox()
+		"gnome": _draw_gnome()
+		"minivan": _draw_minivan()
+		"bbq": _draw_bbq()
+		"trampoline": _draw_trampoline()
+		"sprinkler": _draw_sprinkler()
+		"shed", "barn", "shrine", "totem": _draw_secret()
+		"haybale": _draw_haybale()
+		"scarecrow": _draw_scarecrow()
+		"trough": _draw_trough()
+		"tractor": _draw_tractor()
+		"beehive": _draw_beehive()
+		"rock": _draw_rock()
+		"cactus": _draw_cactus()
+		"skull": _draw_skull()
+		"oildrum": _draw_barrel(Color("8a3a1a"), true)
+		"pot": _draw_pot()
+		"geyser": _draw_geyser()
+		"tumbleweed": _draw_tumbleweed()
+		"log": _draw_log()
+		"palm": _draw_palm()
+		"mushroom": _draw_mushroom()
+		"statue": _draw_statue()
+	if hp < max_hp and not broken and not stats.get("tough", false):
 		_draw_cracks()
 
 
@@ -346,3 +601,347 @@ func _draw_wall() -> void:
 	if int(Time.get_ticks_msec() * 0.002) % 3 == 0:
 		draw_circle(Vector2(2.0, -92.0), 3.0, Color("5be3ff"))
 	queue_redraw()
+
+
+# ---------------------------------------------------------------- beyond the city
+# Placeholder art like the rest: shaded boxes and simple shapes, so a later art
+# pass can swap any of these for sprites without touching the behaviour above.
+
+const INK := Color(0.06, 0.05, 0.1)
+
+
+## A water jet from a broken sprinkler or trough (same as the hydrant's).
+func _draw_jet(base: float, color: Color) -> void:
+	if spray <= 0.0:
+		return
+	var strength := clampf(spray / 1.0, 0.0, 1.0)
+	var top := -220.0 * strength - 20.0 + base
+	var t := Time.get_ticks_msec() * 0.001
+	draw_rect(Rect2(-12.0, top, 24.0, base - top), Color(color.r, color.g, color.b, 0.55))
+	draw_rect(Rect2(-6.0, top, 12.0, base - top), Color(0.9, 0.97, 1.0, 0.8))
+	for i in 8:
+		var phase := fmod(t * 1.7 + i * 0.125, 1.0)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		draw_circle(Vector2(side * (10.0 + phase * 40.0), top + phase * phase * 180.0), 5.0 - phase * 2.5,
+			Color(0.75, 0.9, 1.0, 0.85 - phase * 0.6))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 36.0 * strength + 10.0, 8.0, 16), Color(0.5, 0.75, 1.0, 0.35))
+
+
+func _draw_fence(wood: Color, pointy: bool) -> void:
+	var w: float = stats.half_w
+	_box(Rect2(-w, -36.0, w * 2.0, 6.0), wood.darkened(0.1))
+	_box(Rect2(-w, -16.0, w * 2.0, 6.0), wood.darkened(0.1))
+	var x := -w
+	while x < w - 4.0:
+		_box(Rect2(x, -48.0, 12.0, 48.0), wood)
+		if pointy:
+			draw_colored_polygon(PackedVector2Array([Vector2(x, -48.0), Vector2(x + 6.0, -56.0), Vector2(x + 12.0, -48.0)]), wood)
+		x += 18.0
+
+
+func _draw_bin() -> void:
+	_box(Rect2(-20.0, -58.0, 40.0, 58.0), Color("3f7a4a"))
+	draw_rect(Rect2(-16.0, -52.0, 4.0, 48.0), Color("5a9a64"))
+	_box(Rect2(-23.0, -66.0, 46.0, 10.0), Color("2c5534"))
+	draw_circle(Vector2(-14.0, -2.0), 6.0, INK)
+	draw_circle(Vector2(14.0, -2.0), 6.0, INK)
+
+
+func _draw_mailbox() -> void:
+	_box(Rect2(-3.0, -46.0, 6.0, 46.0), Color("6a4a3a"))
+	_box(Rect2(-16.0, -70.0, 32.0, 26.0), Color("3d6fb5"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -70.0), 16.0, 8.0, 12), Color("4f80c8"))
+	_box(Rect2(14.0, -72.0, 4.0, 16.0), Color("e04a40"))
+	_box(Rect2(-10.0, -62.0, 14.0, 4.0), Color("f2f0e8"))
+
+
+func _draw_gnome() -> void:
+	_box(Rect2(-11.0, -22.0, 22.0, 22.0), Color("3d6fb5"))       # coat
+	draw_circle(Vector2(0.0, -26.0), 8.0, Color("ffd0a0"))        # face
+	draw_colored_polygon(PackedVector2Array([Vector2(-8, -18), Vector2(8, -18), Vector2(0, -6)]), Color("f2f0e8"))   # beard
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, -30), Vector2(10, -30), Vector2(2, -46)]), Color("e04a40"))   # hat
+	if int(Time.get_ticks_msec() * 0.002) % 4 == 0:
+		draw_circle(Vector2(6.0, -40.0), 2.0, Color("fff0a0"))   # a lucky twinkle
+	queue_redraw()
+
+
+func _draw_minivan() -> void:
+	var w := 110.0
+	var body := Color("c8c4b8")
+	_box(Rect2(-w, -70.0, w * 2.0, 52.0), body)
+	_box(Rect2(-w + 6.0, -92.0, w * 1.6, 26.0), body.darkened(0.05))
+	for i in 3:
+		draw_rect(Rect2(-w + 14.0 + i * 58.0, -88.0, 48.0, 20.0), Color("9fd0ff"))
+	draw_rect(Rect2(-w, -44.0, w * 2.0, 6.0), Color("8a2a2a"))   # stripe
+	draw_rect(Rect2(w - 12.0, -60.0, 12.0, 10.0), Color("ffef8a"))
+	draw_rect(Rect2(-w, -60.0, 10.0, 10.0), Color("ff4a3a"))
+	if alarm > 0.0 and int(alarm * 8.0) % 2 == 0:
+		draw_circle(Vector2(w - 6.0, -55.0), 16.0, Color(1.0, 0.75, 0.2, 0.6))
+		draw_circle(Vector2(-w + 5.0, -55.0), 16.0, Color(1.0, 0.75, 0.2, 0.6))
+	for x in [-w * 0.62, w * 0.62]:
+		draw_circle(Vector2(x, -16.0), 18.0, Color("2a2c36"))
+		draw_circle(Vector2(x, -16.0), 8.0, Color("c0c4cc"))
+
+
+func _draw_bbq() -> void:
+	for x in [-16.0, 14.0]:
+		draw_line(Vector2(x, 0.0), Vector2(x * 0.5, -30.0), INK, 3.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -34.0), 24.0, 14.0, 16), Color("2c2f36"))
+	draw_rect(Rect2(-24.0, -48.0, 48.0, 14.0), Color("2c2f36"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -48.0), 24.0, 6.0, 16), Color("ff8a1a"))   # hot coals
+	var t := Time.get_ticks_msec() * 0.004
+	for i in 3:
+		var y := -54.0 - fmod(t * 10.0 + i * 12.0, 30.0)
+		draw_circle(Vector2(-10.0 + i * 10.0 + sin(t + i) * 3.0, y), 3.0, Color(0.8, 0.8, 0.8, 0.4))   # smoke
+	if int(Time.get_ticks_msec() * 0.003) % 2 == 0:
+		draw_circle(Vector2(18.0, -58.0), 4.0, Color("ffef8a"))   # blinking: it can blow up!
+	queue_redraw()
+
+
+func _draw_trampoline() -> void:
+	var s := squash / 0.25
+	var dip := 10.0 * s
+	for x in [-40.0, -14.0, 14.0, 40.0]:
+		draw_line(Vector2(x, 0.0), Vector2(x * 0.95, -24.0), INK, 4.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -26.0), 50.0, 14.0, 20), Color("3d6fb5"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -26.0 + dip), 42.0, 10.0, 20), Color("1e2238"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(-10.0, -28.0 + dip), 14.0, 3.0, 10), Color(1, 1, 1, 0.2))
+
+
+func _draw_sprinkler() -> void:
+	if not broken:
+		_box(Rect2(-6.0, -16.0, 12.0, 16.0), Color("4a8a4a"))
+		_box(Rect2(-12.0, -22.0, 24.0, 6.0), Color("9aa3ad"))
+		return
+	_box(Rect2(-6.0, -6.0, 12.0, 6.0), Color("4a8a4a"))
+	_draw_jet(-6.0, Color(0.55, 0.8, 1.0))
+
+
+## The stage's secret stash, dressed for its biome: a garden shed, a barn door,
+## a desert shrine or a jungle totem. Break it open for titanium.
+func _draw_secret() -> void:
+	var w: float = stats.half_w
+	var h: float = stats.height
+	var c: Array = stats.colors
+	match kind:
+		"shed":
+			_box(Rect2(-w, -h + 30.0, w * 2.0, h - 30.0), c[0])
+			draw_colored_polygon(PackedVector2Array([Vector2(-w - 8, -h + 30), Vector2(w + 8, -h + 30), Vector2(0, -h - 6)]), c[2])
+			for i in 8:
+				draw_line(Vector2(-w + 9.0 + i * 18.0, -h + 32.0), Vector2(-w + 9.0 + i * 18.0, 0.0), c[1], 2.0)
+			_box(Rect2(-20.0, -70.0, 40.0, 70.0), c[1])
+		"barn":
+			_box(Rect2(-w, -h, w * 2.0, h), c[0])
+			_box(Rect2(-w + 20.0, -100.0, w * 2.0 - 40.0, 100.0), c[2])
+			draw_line(Vector2(-w + 20.0, -100.0), Vector2(w - 20.0, 0.0), c[1], 6.0)
+			draw_line(Vector2(w - 20.0, -100.0), Vector2(-w + 20.0, 0.0), c[1], 6.0)
+			draw_rect(Rect2(-w + 20.0, -100.0, w * 2.0 - 40.0, 100.0), c[1], false, 5.0)
+		"shrine":
+			_box(Rect2(-w, -30.0, w * 2.0, 30.0), c[1])
+			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
+			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
+			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"totem":
+			for i in 3:
+				var y := -h + i * 52.0
+				_box(Rect2(-w + 10.0, y, w * 2.0 - 20.0, 52.0), c[0].darkened(0.1 * i))
+				draw_rect(Rect2(-24.0, y + 14.0, 14.0, 10.0), INK)
+				draw_rect(Rect2(10.0, y + 14.0, 14.0, 10.0), INK)
+				draw_rect(Rect2(-16.0, y + 34.0, 32.0, 6.0), INK)
+			for i in 5:
+				draw_line(Vector2(-w + 14.0 + i * 22.0, -h), Vector2(-w + 8.0 + i * 24.0, -h + 70.0 + i * 8.0), c[2], 4.0)   # vines
+	# the crack and the glint of treasure (same clue as the city's cracked wall)
+	draw_polyline(PackedVector2Array([Vector2(-8, -h * 0.9), Vector2(6, -h * 0.7), Vector2(-12, -h * 0.5), Vector2(8, -h * 0.3), Vector2(-4, 0)]), INK, 4.0)
+	if int(Time.get_ticks_msec() * 0.002) % 3 == 0:
+		draw_circle(Vector2(2.0, -h * 0.6), 3.0, Color("5be3ff"))
+	queue_redraw()
+
+
+func _draw_haybale() -> void:
+	var w := 40.0
+	var h := 58.0
+	_box(Rect2(-w, -h, w * 2.0, h), Color("e8c860"))
+	for i in 6:
+		var y := -h + 6.0 + i * 9.0
+		draw_line(Vector2(-w + 4.0, y), Vector2(w - 6.0, y + 2.0), Color("c8a040"), 2.0)
+	for x in [-w * 0.45, w * 0.35]:
+		draw_rect(Rect2(x, -h, 4.0, h), Color("8a5a2a"))   # twine
+	draw_colored_polygon(PackedVector2Array([Vector2(-w, -h), Vector2(w, -h), Vector2(w - 8, -h - 10), Vector2(-w + 8, -h - 10)]), Color("fff0a0"))
+
+
+func _draw_scarecrow() -> void:
+	_box(Rect2(-3.0, -100.0, 6.0, 100.0), Color("8a5a2a"))
+	_box(Rect2(-30.0, -78.0, 60.0, 6.0), Color("8a5a2a"))
+	_box(Rect2(-16.0, -82.0, 32.0, 38.0), Color("3d6fb5"))   # shirt
+	draw_rect(Rect2(-6.0, -72.0, 8.0, 8.0), Color("c84a3a"))  # patch
+	draw_circle(Vector2(0.0, -92.0), 11.0, Color("e8c860"))   # sack head
+	draw_rect(Rect2(-5.0, -95.0, 3.0, 3.0), INK)
+	draw_rect(Rect2(3.0, -95.0, 3.0, 3.0), INK)
+	draw_colored_polygon(PackedVector2Array([Vector2(-18, -100), Vector2(18, -100), Vector2(8, -112), Vector2(-8, -112)]), Color("6a4a2a"))   # hat
+	for x in [-30.0, 30.0]:
+		draw_line(Vector2(x, -74.0), Vector2(x + signf(x) * 6.0, -66.0), Color("e8c860"), 3.0)   # straw hands
+
+
+func _draw_trough() -> void:
+	var w := 50.0
+	if broken:
+		_box(Rect2(-w, -12.0, w * 2.0, 12.0), Color("5a4030"))
+		_draw_jet(-12.0, Color(0.55, 0.8, 1.0))
+		return
+	_box(Rect2(-w, -40.0, w * 2.0, 40.0), Color("8a6a4a"))
+	draw_rect(Rect2(-w + 6.0, -36.0, w * 2.0 - 12.0, 8.0), Color("9fd0ff"))
+	draw_rect(Rect2(-w + 6.0, -36.0, w, 3.0), Color("cfe8ff"))
+	for x in [-w + 18.0, 0.0, w - 18.0]:
+		draw_line(Vector2(x, -26.0), Vector2(x, 0.0), Color("5a4030"), 2.0)
+
+
+func _draw_tractor() -> void:
+	var w := 112.0
+	var green := Color("3f9a3a")
+	_box(Rect2(-w * 0.2, -76.0, w * 1.1, 44.0), green)                 # engine
+	_box(Rect2(-w * 0.85, -110.0, w * 0.6, 70.0), green.darkened(0.1))  # cab
+	draw_rect(Rect2(-w * 0.8, -104.0, w * 0.5, 30.0), Color("9fd0ff"))
+	_box(Rect2(w * 0.5, -96.0, 8.0, 22.0), Color("2a2c36"))             # exhaust
+	if alarm > 0.0 and int(alarm * 8.0) % 2 == 0:
+		draw_circle(Vector2(-w * 0.55, -116.0), 14.0, Color(1.0, 0.75, 0.2, 0.7))   # roof beacon
+	_box(Rect2(-w * 0.62, -120.0, 14.0, 8.0), Color("ffcf3a"))
+	draw_circle(Vector2(-w * 0.55, -34.0), 34.0, Color("2a2c36"))   # big back wheel
+	draw_circle(Vector2(-w * 0.55, -34.0), 16.0, Color("ffcf3a"))
+	draw_circle(Vector2(w * 0.65, -20.0), 20.0, Color("2a2c36"))
+	draw_circle(Vector2(w * 0.65, -20.0), 9.0, Color("ffcf3a"))
+
+
+func _draw_beehive() -> void:
+	_box(Rect2(-3.0, -40.0, 6.0, 40.0), Color("6a4a2a"))
+	for i in 4:
+		var r := 20.0 - absf(i - 1.5) * 4.0
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -46.0 - i * 9.0), r, 6.0, 14), Color("f0c040").darkened(0.08 * (i % 2)))
+	draw_circle(Vector2(0.0, -52.0), 4.0, INK)
+	var t := Time.get_ticks_msec() * 0.003
+	for i in 3:
+		var p := Vector2(cos(t + i * 2.1) * 26.0, -60.0 + sin(t * 1.3 + i) * 14.0)
+		draw_rect(Rect2(p.x - 2.0, p.y - 1.5, 4.0, 3.0), Color("ffd040"))
+	queue_redraw()
+
+
+func _draw_rock() -> void:
+	var w := 58.0
+	var h := 104.0
+	var pts := PackedVector2Array([Vector2(-w, 0), Vector2(-w + 6, -h * 0.6), Vector2(-w * 0.5, -h),
+		Vector2(w * 0.4, -h), Vector2(w - 4, -h * 0.55), Vector2(w, 0)])
+	draw_colored_polygon(pts, Color("b8784a"))
+	draw_colored_polygon(PackedVector2Array([Vector2(w * 0.1, -h), Vector2(w * 0.4, -h), Vector2(w - 4, -h * 0.55), Vector2(w, 0), Vector2(w * 0.3, 0)]), Color("8a5434"))
+	for i in 3:
+		draw_line(Vector2(-w + 8.0, -h * (0.25 + i * 0.22)), Vector2(w - 8.0, -h * (0.22 + i * 0.22)), Color("8a5434"), 2.0)   # rock layers
+	draw_colored_polygon(PackedVector2Array([Vector2(-w * 0.5, -h), Vector2(w * 0.4, -h), Vector2(w * 0.3, -h - 8), Vector2(-w * 0.4, -h - 8)]), Color("d89a68"))
+	pts.append(pts[0])
+	draw_polyline(pts, INK, 2.0)
+
+
+func _draw_cactus() -> void:
+	var g := Color("4a9a4a")
+	_box(Rect2(-10.0, -92.0, 20.0, 92.0), g)
+	_box(Rect2(-28.0, -66.0, 10.0, 30.0), g)
+	_box(Rect2(-28.0, -40.0, 20.0, 8.0), g)
+	_box(Rect2(18.0, -80.0, 10.0, 34.0), g)
+	_box(Rect2(8.0, -50.0, 20.0, 8.0), g)
+	for i in 8:
+		draw_rect(Rect2(-12.0 + (i % 2) * 22.0, -86.0 + i * 10.0, 3.0, 2.0), Color("f0f0d0"))   # prickles
+	draw_circle(Vector2(0.0, -94.0), 5.0, Color("ff6a8a"))   # a flower on top
+
+
+func _draw_skull() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -16.0), 18.0, 14.0, 14), Color("f0e8d0"))
+	draw_rect(Rect2(-8.0, -6.0, 16.0, 6.0), Color("f0e8d0"))
+	draw_circle(Vector2(-6.0, -18.0), 4.0, INK)
+	draw_circle(Vector2(6.0, -18.0), 4.0, INK)
+	draw_line(Vector2(-16.0, -24.0), Vector2(-30.0, -34.0), Color("f0e8d0"), 4.0)   # horns
+	draw_line(Vector2(16.0, -24.0), Vector2(30.0, -34.0), Color("f0e8d0"), 4.0)
+
+
+func _draw_pot() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -20.0), 18.0, 20.0, 16), Color("c8704a"))
+	_box(Rect2(-9.0, -46.0, 18.0, 10.0), Color("c8704a"))
+	draw_rect(Rect2(-17.0, -24.0, 34.0, 4.0), Color("f0d098"))
+	draw_rect(Rect2(-14.0, -16.0, 28.0, 3.0), Color("8a4a2a"))
+	draw_rect(Rect2(-10.0, -32.0, 4.0, 10.0), Color(1, 1, 1, 0.25))
+
+
+func _draw_geyser() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("6a4a30"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 16.0, 5.0, 12), Color("2a1a10"))
+	var t := Time.get_ticks_msec() * 0.001
+	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
+		# rumbling: puffs of steam and a shaking rim (get ready!)
+		for i in 4:
+			var ph := fmod(t * 2.0 + i * 0.25, 1.0)
+			draw_circle(Vector2(sin(i * 1.7) * 10.0, -8.0 - ph * 40.0), 6.0 + ph * 6.0, Color(1, 1, 1, 0.6 - ph * 0.5))
+		for i in 6:
+			draw_circle(Vector2(randf_range(-24.0, 24.0), randf_range(-4.0, 4.0)), 3.0, Color("8a6a4a"))
+	elif clock >= GEYSER_ERUPT:
+		var left := (GEYSER_CYCLE - clock) / (GEYSER_CYCLE - GEYSER_ERUPT)
+		var top := -280.0 * clampf(left * 2.0, 0.3, 1.0)
+		draw_rect(Rect2(-16.0, top, 32.0, -top), Color(1.0, 0.95, 0.85, 0.55))
+		draw_rect(Rect2(-8.0, top, 16.0, -top), Color(1.0, 1.0, 1.0, 0.85))
+		for i in 8:
+			var ph := fmod(t * 1.5 + i * 0.125, 1.0)
+			var side := -1.0 if i % 2 == 0 else 1.0
+			draw_circle(Vector2(side * (12.0 + ph * 40.0), top + ph * 60.0), 12.0 - ph * 6.0, Color(1, 1, 1, 0.7 - ph * 0.5))
+
+
+func _draw_tumbleweed() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var hop := absf(sin(t * 5.0)) * 10.0
+	var c := Vector2(0.0, -24.0 - hop)
+	var spin := position.x * 0.04
+	draw_circle(c, 22.0, Color(0.78, 0.62, 0.38, 0.5))
+	for i in 7:
+		var a := spin + i * TAU / 7.0
+		draw_line(c + Vector2(cos(a), sin(a)) * 20.0, c - Vector2(cos(a + 1.0), sin(a + 1.0)) * 20.0, Color("8a6a3a"), 2.0)
+	draw_arc(c, 21.0, 0.0, TAU, 14, Color("8a6a3a"), 2.0)
+
+
+func _draw_log() -> void:
+	var w := 78.0
+	_box(Rect2(-w, -40.0, w * 2.0, 40.0), Color("7a4f26"))
+	for i in 3:
+		draw_line(Vector2(-w + 10.0, -30.0 + i * 10.0), Vector2(w - 20.0, -32.0 + i * 11.0), Color("5a3a1a"), 2.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(w - 2.0, -20.0), 10.0, 20.0, 14), Color("c99a5b"))
+	draw_arc(Vector2(w - 2.0, -20.0), 8.0, 0.0, TAU, 10, Color("8a6a3a"), 2.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(-w * 0.3, -40.0), 26.0, 6.0, 12), Color("4a8a3a"))   # moss
+
+
+func _draw_palm() -> void:
+	var lean := 18.0
+	for i in 10:
+		var y := -i * 20.0
+		var x := lean * pow(i / 10.0, 2.0)
+		_box(Rect2(x - 9.0, y - 20.0, 18.0, 21.0), Color("8a6a3a").darkened(0.06 * (i % 2)))
+	var top := Vector2(lean, -205.0)
+	for a in [-2.6, -2.0, -1.2, -0.5, 0.1]:
+		var tip := top + Vector2(cos(a) * 80.0, sin(a) * 30.0 + 26.0)
+		var mid := top + Vector2(cos(a) * 40.0, sin(a) * 30.0 - 6.0)
+		draw_colored_polygon(PackedVector2Array([top, mid + Vector2(0, -8), tip, mid + Vector2(0, 8)]), Color("3f9a3a"))
+		draw_line(top, tip, Color("2f7a2a"), 2.0)
+	for i in hp:
+		draw_circle(top + Vector2(-8.0 + i * 6.0, 8.0 + (i % 2) * 4.0), 6.0, Color("5a3a1a"))   # coconuts left
+
+
+func _draw_mushroom() -> void:
+	var s := squash / 0.25
+	_box(Rect2(-12.0, -40.0, 24.0, 40.0), Color("f0e8d0"))
+	var cap := Vector2(0.0, -44.0 + s * 8.0)
+	draw_colored_polygon(Cfg.ellipse_points(cap, 48.0 + s * 6.0, 18.0 - s * 4.0, 20), Color("e04a8a"))
+	draw_colored_polygon(Cfg.ellipse_points(cap + Vector2(0.0, 4.0), 44.0, 8.0, 16), Color("a8306a"))
+	for p in [Vector2(-24, -6), Vector2(4, -10), Vector2(26, -4), Vector2(-8, 2)]:
+		draw_circle(cap + p, 5.0, Color("fff0f8"))
+
+
+func _draw_statue() -> void:
+	_box(Rect2(-30.0, -24.0, 60.0, 24.0), Color("5a6a50"))
+	_box(Rect2(-20.0, -100.0, 40.0, 76.0), Color("7a8a6a"))
+	_box(Rect2(-24.0, -120.0, 48.0, 24.0), Color("7a8a6a").lightened(0.1))
+	draw_rect(Rect2(-14.0, -112.0, 8.0, 6.0), INK)
+	draw_rect(Rect2(6.0, -112.0, 8.0, 6.0), INK)
+	draw_rect(Rect2(-10.0, -102.0, 20.0, 4.0), INK)
+	draw_line(Vector2(-20.0, -90.0), Vector2(-8.0, -40.0), Color("4a8a3a"), 4.0)   # vine

@@ -3,6 +3,9 @@ extends Node2D
 ##   grunt   - "Scrapper": walks up and punches
 ##   shooter - "Gunner":   keeps its distance and fires bolts along its lane
 ##   heavy   - "Bruiser":  slow and tough, hits hard
+##   hopper  - "Hopper":   leaps at the mech (stages 7-12)
+##   sniper  - "Sniper":   long range, shows an aiming beam first (stages 7-12)
+##   mortar  - "Mortar":   lobs bombs onto a marked spot, from any lane (stages 7-12)
 ##
 ## Like the player: position.x = along the street, position.y = lane,
 ## `height` = off the ground (when knocked into the air).
@@ -12,7 +15,7 @@ signal died(enemy)
 const Cfg = preload("res://scripts/config.gd")
 const Debris = preload("res://scripts/debris.gd")
 
-enum State { WALK, WINDUP, RECOVER, HURT, DOWN, DEAD }
+enum State { WALK, WINDUP, RECOVER, HURT, DOWN, DEAD, LEAP }
 
 const GRAVITY := 2400.0
 
@@ -32,8 +35,32 @@ const KINDS := {
 		"body": Color("8a4a8f"), "trim": Color("ff9de2"),
 		"drops": [["gold", 1.0, 5, 7], ["iron", 0.6, 1, 2], ["repair", 0.3, 1, 1], ["titanium", 0.05, 1, 1],
 			["rocket", 0.4, 1, 1], ["lootbox", 0.05, 1, 1]]},
+	# ---- met beyond the city (stages 7-12)
+	# Hopper: crouches (the warning), then leaps at you and lands with a thump. Step
+	# out of its lane, or jump, while it is in the air.
+	"hopper": {"hp": 4, "speed": 165.0, "damage": 9, "range": 250.0, "windup": 0.5,
+		"cooldown": [1.2, 2.0], "size": 0.95, "hurt_time": 0.3, "knock": 170.0,
+		"body": Color("d0702a"), "trim": Color("ffd34a"),
+		"drops": [["gold", 1.0, 2, 4], ["iron", 0.25, 1, 1], ["energy", 0.15, 1, 1], ["titanium", 0.03, 1, 1]]},
+	# Sniper: stays far away; a red aiming beam shows its lane before it fires.
+	"sniper": {"hp": 3, "speed": 115.0, "damage": 10, "range": 620.0, "windup": 1.0,
+		"cooldown": [2.2, 3.2], "size": 0.95, "hurt_time": 0.32, "knock": 170.0,
+		"body": Color("c8a868"), "trim": Color("ff5a4a"),
+		"drops": [["gold", 1.0, 3, 4], ["energy", 0.3, 1, 1], ["titanium", 0.03, 1, 1], ["spread", 0.2, 1, 1]]},
+	# Mortar: lobs bombs from any lane. A red ring shows where each one lands.
+	"mortar": {"hp": 6, "speed": 95.0, "damage": 12, "range": 520.0, "windup": 0.7,
+		"cooldown": [2.6, 3.6], "size": 1.15, "hurt_time": 0.24, "knock": 110.0,
+		"body": Color("5a7a4a"), "trim": Color("ffcf3a"),
+		"drops": [["gold", 1.0, 3, 5], ["iron", 0.5, 1, 2], ["repair", 0.2, 1, 1], ["titanium", 0.04, 1, 1],
+			["rocket", 0.3, 1, 1], ["lootbox", 0.03, 1, 1]]},
 }
 ## drops: [item kind, chance 0-1, min amount, max amount]. Generous early on.
+
+## Robots that keep their distance and shoot (they don't crowd round the mech).
+const RANGED := ["shooter", "sniper", "mortar"]
+const Shell = preload("res://scripts/shell.gd")
+
+var leap_speed := 0.0        # hopper: how fast it flies along the street mid-leap
 
 var kind := "grunt"
 var stats: Dictionary
@@ -114,6 +141,24 @@ func _physics_process(delta: float) -> void:
 		State.DEAD:
 			if height <= 0.0 and state_time >= 0.6:
 				_explode()
+		State.LEAP:
+			_move(Vector2(leap_speed * delta, 0.0))
+			if state_time > 0.1 and height <= 0.0:
+				_land_leap()
+
+
+## The Hopper comes down: a thump that hits a mech in its lane right underneath.
+func _land_leap() -> void:
+	_set_state(State.RECOVER)
+	state_time = -0.25   # a longer pause after landing: the moment to hit back
+	Audio.play("land", 1.2)
+	Cfg.sparks(get_parent(), position, 6.0, facing, Color("c8b89a"), 4)
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.shake(4.0)
+	for p in get_tree().get_nodes_in_group("players"):
+		if absf(p.position.x - position.x) < 80.0 and Cfg.same_lane(p.position.y, position.y) and p.height < 60.0:
+			p.take_hit(damage(), facing)
 
 
 func _process(delta: float) -> void:
@@ -154,9 +199,9 @@ func _think(delta: float) -> void:
 	if side_timer <= 0.0 or side == 0.0:
 		side_timer = randf_range(0.8, 1.4)
 		side = -signf(dx) if dx != 0.0 else 1.0
-		if kind != "shooter":
+		if not (kind in RANGED):
 			for e in get_tree().get_nodes_in_group("enemies"):
-				if e != self and e.kind != "shooter" and e.get_instance_id() < get_instance_id() \
+				if e != self and not (e.kind in RANGED) and e.get_instance_id() < get_instance_id() \
 						and signf(e.position.x - target.position.x) == side \
 						and absf(e.position.x - target.position.x) < 200.0:
 					side = -side
@@ -194,17 +239,39 @@ func _think(delta: float) -> void:
 			dodge_dir = -dodge_dir   # hit the edge of the street, try the other way
 
 	var in_range := absf(dx) <= range_ and absf(dx) > 30.0
-	if cooldown <= 0.0 and in_range and Cfg.same_lane(target.position.y, position.y) and height <= 0.0:
+	if kind == "hopper":
+		in_range = absf(dx) <= range_ and absf(dx) > 60.0
+	# (a Mortar lobs its bombs over the lanes, so it doesn't need to line up)
+	if cooldown <= 0.0 and in_range and (kind == "mortar" or Cfg.same_lane(target.position.y, position.y)) and height <= 0.0:
 		_set_state(State.WINDUP)
 
 
 func _strike() -> void:
 	_set_state(State.RECOVER)
 	cooldown = randf_range(stats.cooldown[0], stats.cooldown[1])
-	if kind == "shooter":
-		var game = get_tree().get_first_node_in_group("game")
+	var game = get_tree().get_first_node_in_group("game")
+	if kind == "shooter" or kind == "sniper":
 		if game != null:
 			game.fire_bullet(position + Vector2(facing * 84.0, 0.0), facing, 90.0, damage())
+		return
+	if kind == "mortar":
+		var target = _nearest_player()
+		if target != null:
+			var shell = Shell.new()
+			shell.position = target.position
+			shell.player_damage = damage()
+			shell.fall_time = 1.25
+			get_parent().add_child(shell)
+		Audio.play("grenade_fire", 0.8)
+		return
+	if kind == "hopper":
+		var target = _nearest_player()
+		var goal_x: float = target.position.x if target != null else position.x + facing * 200.0
+		_set_state(State.LEAP)
+		vert_speed = 780.0
+		height = 1.0
+		leap_speed = (goal_x - position.x) / (2.0 * 780.0 / GRAVITY)
+		Audio.play("jump", 0.8)
 		return
 	var range_: float = stats.range
 	Audio.play("enemy_swing", 0.8 if kind == "heavy" else 1.0)
@@ -317,7 +384,8 @@ func _explode() -> void:
 # ---------------------------------------------------------------- drawing
 
 const Sprites = preload("res://scripts/sprites.gd")
-const SHEET_FOR_KIND := {"grunt": "scrapper", "shooter": "gunner", "heavy": "bruiser"}
+const SHEET_FOR_KIND := {"grunt": "scrapper", "shooter": "gunner", "heavy": "bruiser",
+	"hopper": "hopper", "sniper": "sniper", "mortar": "mortar"}
 
 
 func _draw() -> void:
@@ -326,6 +394,11 @@ func _draw() -> void:
 	draw_colored_polygon(
 		Cfg.ellipse_points(Vector2.ZERO, 44.0 * shadow_scale, 11.0 * shadow_scale),
 		Color(0.0, 0.0, 0.0, 0.35))
+	# Sniper taking aim: a red beam along its lane (the warning: change lane or jump!)
+	if kind == "sniper" and state == State.WINDUP:
+		var a := 0.35 + 0.4 * float(int(state_time * 14.0) % 2)
+		draw_line(Vector2(facing * 84.0, -90.0), Vector2(facing * 760.0, -90.0), Color(1.0, 0.2, 0.15, a), 2.0)
+		draw_circle(Vector2(facing * 84.0, -90.0), 4.0, Color(1.0, 0.3, 0.2, a + 0.2))
 
 	# Knocked down: tip over backwards (away from the way it is facing).
 	var tip := 0.0
@@ -348,12 +421,15 @@ func _draw() -> void:
 			anim = "windup"
 			frame = int(state_time / 0.3)
 		State.RECOVER:
-			if kind == "shooter":
+			if kind in RANGED:
 				anim = "fire"
 				frame = 0 if state_time < 0.09 else 1
 			else:
 				anim = "strike"
 				frame = 0 if state_time < 0.15 else 1
+		State.LEAP:
+			anim = "strike"
+			frame = 0
 		_:
 			if moving:
 				anim = "walk"
