@@ -198,6 +198,12 @@ func _mech_frame(anim: String, i: int, count: int, look: Dictionary) -> void:
 func _rustback_frame(anim: String, i: int, count: int) -> void:
 	var p := {"bob": 0, "bdx": 0, "blift": 0, "fdx": 0, "flift": 0,
 		"near": "rest", "nreach": 0, "far": "rest", "freach": 0, "hurt": false, "tuck": 0}
+	# Gun poses: the body and legs of idle / walk / jump with the arm blaster raised
+	# ("shoot" alone is the still, standing pose).
+	if anim.begins_with("shoot"):
+		anim = "still" if anim == "shoot" else anim.trim_prefix("shoot_")
+		p.near = "gun"
+		p.far = "brace"
 	match anim:
 		"idle":
 			p.bob = [0, 0, 1, 1][i]
@@ -227,18 +233,6 @@ func _rustback_frame(anim: String, i: int, count: int) -> void:
 		"hurt":
 			p.hurt = true
 			p.bob = 2
-		"shoot":
-			p.near = "gun"
-			p.far = "brace"
-		"shoot_walk":
-			var ph := TAU * float(i) / float(count)
-			p.bdx = int(round(sin(ph) * 7.0))
-			p.fdx = -p.bdx
-			p.blift = maxi(0, int(round(cos(ph) * 4.0)))
-			p.flift = maxi(0, int(round(-cos(ph) * 4.0)))
-			p.bob = -int(round(absf(sin(ph)) * 2.0))
-			p.near = "gun"
-			p.far = "brace"
 	_paint_rustback(p)
 
 
