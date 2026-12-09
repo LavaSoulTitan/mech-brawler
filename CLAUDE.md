@@ -175,8 +175,8 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    shell casings, smoke (puff.gd), freeze-frame, an extra sound layer; player._fire_feel and
    player._draw_flash. player_shot.IMPACT (per shot kind): spark colour, impact star size,
    shake, freeze, knock-back (take_shot's push), hit sound; main.shot_impact draws it.
-   Weapons.MELEE: 7 original melee weapons (Shock Baton, Torque Wrench, Arc Saber, Buzz Cleaver,
-   Pile Lance, Wrecking Ball, Quake Hammer) from loot boxes (rolled together with guns), saved
+   Weapons.MELEE: 8 original melee weapons (Shock Baton, Torque Wrench, Arc Saber, Buzz Cleaver,
+   Pile Lance, Wrecking Ball, Quake Hammer, Inferno Blade) from loot boxes (rolled together with guns), saved
    in Profile.data.melee_owned, one equipped in data.melee ("" = fists) on the Armoury's MELEE
    tab. They change the ATTACK combo's reach/damage/speed, swing with a trail
    (player._draw_melee_weapon) and have finishers on the 3rd hit (slash wave, piston blast,
@@ -188,6 +188,13 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    0.07 s that draw back towards the gun ("beam" length) so they join into one solid beam; very
    high damage and each hit sets the robot on fire: enemy/boss burn(seconds), 1 health every
    Cfg.BURN_TICK, orange tint and embers.
+   Redrawn from the son's own drawing (2026-12-09): black body, red reactor box with glowing coils
+   and flames on top, grey rear barrel; the fire is a wide flame cone (yellow core, red streaks, dark
+   wisps) that widens with distance (player_shot._draw_lava), still lane-only.
+   INFERNO BLADE (the son's design, 2026-12-09): 8th melee weapon, Legendary, look "flame_blade"
+   (player._draw_flame_blade: black grip and cross-guard, wavy golden blade with a grey edge, flames
+   licking up round it). Every hit burns (MELEE "burn"), the finisher "fire_slash" throws a
+   "fireslash" flame crescent that burns too.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;

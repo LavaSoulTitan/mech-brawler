@@ -38,6 +38,8 @@ const KINDS := {
 	"lava": {"speed": 2300.0, "damage": 2, "life": 0.26, "pierce": true, "burn": 2.5, "beam": 300.0},
 	# melee: the slash wave thrown by the Arc Saber's last hit
 	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
+	# the Inferno Blade's finisher: a crescent of flame that sets robots on fire
+	"fireslash": {"speed": 950.0, "accel": -1400.0, "damage": 4, "life": 0.4, "pierce": true, "burn": 3.0},
 }
 
 ## What a hit looks and feels like, for each kind of shot:
@@ -61,6 +63,7 @@ const IMPACT := {
 	"inferno": ["ffae3a", 0, 1.2, 0.0, 0.4, ""],
 	"lava": ["ff6a1a", 1, 2.2, 0.0, 0.5, "sizzle"],
 	"slash": ["ff4a8a", 2, 5.0, 0.03, 1.8, "saber_hit"],
+	"fireslash": ["ff8a2a", 2, 6.0, 0.03, 1.8, "sizzle"],
 }
 
 var active := false
@@ -293,6 +296,8 @@ func _draw() -> void:
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
+		"fireslash":
+			_draw_fireslash(c, t)
 		"slash":
 			# a glowing crescent that fades as it slows down
 			var a := 1.0 - t * 0.7
@@ -327,25 +332,64 @@ func _top_of(e) -> float:
 ## One pulse of the Inferno Beam. Each pulse draws the beam back towards the gun, so
 ## the pulses overlap into one solid, wobbling river of lava: a dark red glow, molten
 ## orange, a yellow core and a white-hot centre, with lumps of glowing crust in it.
+## The Inferno Beam's fire, drawn like the player's design: a wide fan of flame that
+## spreads out the further it goes, a yellow core, red streaks and dark smoky
+## wisps. The pulses join up into one cone. (It still only hits its own lane.)
 func _draw_lava(c: Vector2, t: float) -> void:
 	var back := minf(age * speed, k.beam)
-	var a := 1.0 - t * 0.5
+	var a := 1.0 - t * 0.45
+	var head_d := age * speed            # how far the head is from the gun
+	var tail_d := maxf(head_d - back, 0.0)
 	var end := c - Vector2(dir * back, 0.0)
-	var wob := PackedVector2Array()
-	var steps := 8
-	for i in steps + 1:
-		var f := float(i) / steps
-		var x := lerpf(c.x, end.x, f)
-		wob.append(Vector2(x, sin(seed_ * 3.0 + x * 0.05 + age * 40.0) * 4.0))
-	draw_line(c, end, Color(0.75, 0.08, 0.0, 0.35 * a), 34.0)
-	draw_polyline(wob, Color(1.0, 0.35, 0.05, 0.9 * a), 20.0)
-	draw_polyline(wob, Color(1.0, 0.8, 0.2, a), 10.0)
-	draw_line(c, end, Color(1.0, 1.0, 0.85, a), 3.5)
+	var hw_head := minf(8.0 + head_d * 0.11, 80.0)
+	var hw_tail := minf(8.0 + tail_d * 0.11, 80.0)
+	var wob := sin(seed_ * 3.0 + age * 40.0)
+	for layer in 3:
+		var f: float = [1.0, 0.7, 0.38][layer]
+		var col: Color = [Color(0.78, 0.1, 0.04, 0.42 * a), Color(1.0, 0.45, 0.08, 0.7 * a), Color(1.0, 0.9, 0.35, 0.95 * a)][layer]
+		var w0 := hw_tail * f
+		var w1 := hw_head * f * (1.0 + wob * 0.08)
+		draw_colored_polygon(PackedVector2Array([end + Vector2(0.0, -w0), c + Vector2(0.0, -w1), c + Vector2(dir * w1 * 0.5, 0.0),
+			c + Vector2(0.0, w1), end + Vector2(0.0, w0)]), col)
+	# red streaks and dark wisps running along the fire
+	for i in 5:
+		var off := (float(i) / 4.0 - 0.5) * 1.7
+		var pts := PackedVector2Array()
+		for j in 7:
+			var g := float(j) / 6.0
+			var x := lerpf(end.x, c.x, g)
+			var w := lerpf(hw_tail, hw_head, g)
+			pts.append(Vector2(x, off * w + sin(seed_ * (i + 2) + x * 0.06 + age * 35.0) * 4.0))
+		var dark := i == 1 or i == 3
+		draw_polyline(pts, Color(0.25, 0.08, 0.06, 0.45 * a) if dark else Color(0.85, 0.1, 0.05, 0.8 * a), 2.0 if dark else 3.0)
+	# sparks thrown off the edges
 	for i in 3:
 		var f := fmod(seed_ * (i + 1) * 0.37, 1.0)
-		var p := c.lerp(end, f) + Vector2(0.0, sin(seed_ + i * 2.0) * 7.0)
-		draw_circle(p, 5.0 + i, Color(0.55, 0.08, 0.02, 0.8 * a))
-		draw_circle(p + Vector2(-1.0, -1.0), 2.5, Color(1.0, 0.55, 0.1, a))
-	# the hot head of the pulse
-	draw_circle(c, 15.0, Color(1.0, 0.4, 0.05, 0.7 * a))
-	draw_circle(c, 8.0, Color(1.0, 0.92, 0.5, a))
+		var w := lerpf(hw_tail, hw_head, f)
+		var p := end.lerp(c, f) + Vector2(0.0, (1.0 if i % 2 == 0 else -1.0) * (w + 6.0))
+		draw_circle(p, 3.0, Color(1.0, 0.75, 0.2, a))
+
+
+## The Inferno Blade's flame crescent: a curved wall of fire, yellow in the middle,
+## orange then red at the edges, with flame tongues licking up off it.
+func _draw_fireslash(c: Vector2, t: float) -> void:
+	var a := 1.0 - t * 0.7
+	for layer in 3:
+		var col: Color = [Color(0.85, 0.12, 0.05, 0.6 * a), Color(1.0, 0.5, 0.1, 0.85 * a), Color(1.0, 0.88, 0.3, a)][layer]
+		var outer: float = [56.0, 48.0, 40.0][layer]
+		var inner: float = [30.0, 34.0, 36.0][layer]
+		var pts := PackedVector2Array()
+		for i in 9:
+			var ang := -1.1 + 2.2 * i / 8.0
+			pts.append(c + Vector2(cos(ang) * outer * 0.8 * dir, sin(ang) * outer))
+		for i in 9:
+			var ang := 1.1 - 2.2 * i / 8.0
+			pts.append(c + Vector2(cos(ang) * inner * 0.7 * dir - dir * 4.0, sin(ang) * inner * 1.1))
+		draw_colored_polygon(pts, col)
+	# flame tongues rising off the front edge
+	for i in 6:
+		var ang := -0.9 + 1.8 * i / 5.0
+		var p := c + Vector2(cos(ang) * 44.0 * dir, sin(ang) * 54.0)
+		var h := 16.0 + 10.0 * sin(age * 30.0 + i * 1.7)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-5.0, 0.0), p + Vector2(dir * 4.0, -h), p + Vector2(5.0, 0.0)]),
+			Color(1.0, 0.35 + 0.1 * (i % 2), 0.08, 0.8 * a))

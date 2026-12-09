@@ -609,6 +609,8 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.can_be_hit() and _melee_reaches(e, reach, wide):
 			e.take_hit(damage, facing, move.knockdown)
+			if w.has("burn") and e.has_method("burn"):
+				e.burn(w.burn)   # the Inferno Blade sets robots on fire
 			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
 				e.knock_speed *= push
 			add_energy(4)
@@ -664,6 +666,11 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 		"slash":
 			# the Arc Saber throws a glowing crescent along the lane
 			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "slash", 100.0 * size, 0.0)
+		"fire_slash":
+			# the Inferno Blade throws a crescent of flame that sets robots on fire
+			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "fireslash", 100.0 * size, 0.0)
+			if game.has_method("light"):
+				game.light(position + Vector2(facing * 60.0 * size, 0.0), 100.0 * size, 140.0, Color(1.0, 0.5, 0.15, 0.9), 0.3)
 		"piston":
 			# the Pile Lance fires its spike: BANG at the tip, hits a bit further than the lance
 			var tip := position + Vector2(facing * reach, 0.0)
@@ -1286,7 +1293,7 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 		elif look == "ball" and anim != "hurt":
 			d = Vector2(0.9, 0.0)
 	var L: float = {"baton": 70.0, "wrench": 70.0, "saber": 100.0, "cleaver": 82.0, "lance": 150.0,
-		"ball": 85.0, "hammer": 84.0}.get(look, 70.0) * size
+		"ball": 85.0, "hammer": 84.0, "flame_blade": 108.0}.get(look, 70.0) * size
 	var n := Vector2(-d.y, d.x)
 
 	# the swing trail: a fading fan from where the swing started to where the weapon is now
@@ -1340,6 +1347,8 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 			draw_line(b0, tip, Color(col.r, col.g, col.b, 0.35 * flick), 22.0 * size)
 			draw_line(b0, tip, Color(col.r, col.g, col.b, 0.9), 11.0 * size)
 			draw_line(b0, tip, Color(1.0, 0.92, 0.96), 4.0 * size)
+		"flame_blade":
+			_draw_flame_blade(grip, d, n, L, outline)
 		"cleaver":
 			draw_line(grip - d * 14.0, grip + d * 14.0, outline, 14.0)
 			draw_line(grip - d * 12.0, grip + d * 12.0, Color("2c2f36"), 10.0)
@@ -1409,23 +1418,95 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 			draw_circle(c, 6.0 * size, Color(col.r, col.g, col.b, glow))
 
 
-## The Inferno Beam: a round fusion reactor at the back that glows and pulses, a heavy
-## finned barrel with a glowing slit, and a nozzle that glows hotter while it fires.
+## The Inferno Beam, drawn from the player's own design: a chunky black gun body
+## that narrows to the nozzle, a raised red reactor box on top with glowing orange
+## coils (pulsing, hotter while firing), and a grey barrel sticking out of the back.
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
-	var core := m + Vector2(-50.0, -4.0)
-	draw_circle(core, 20.0, outline)
-	draw_circle(core, 18.0, Color("4a505c"))
-	draw_circle(core, 12.0, Color(0.8, 0.15, 0.0))
-	draw_circle(core, 8.0 + pulse * 2.0, col.lerp(Color("ffd34a"), pulse))
-	draw_circle(core, 3.5, Color(1.0, 1.0, 0.85))
-	draw_rect(Rect2(m + Vector2(-34.0, -13.0), Vector2(70.0, 24.0)), outline)
-	draw_rect(Rect2(m + Vector2(-32.0, -11.0), Vector2(66.0, 20.0)), Color("3a3f4a"))
-	draw_rect(Rect2(m + Vector2(-32.0, -11.0), Vector2(66.0, 4.0)), Color("6e7682"))
-	draw_rect(Rect2(m + Vector2(-30.0, -2.0), Vector2(60.0, 4.0)), col.lerp(Color("ffd34a"), hot))   # glowing slit
-	for i in 4:
-		draw_rect(Rect2(m + Vector2(-26.0 + i * 14.0, -20.0), Vector2(8.0, 9.0)), outline)   # cooling fins
-		draw_rect(Rect2(m + Vector2(-25.0 + i * 14.0, -19.0), Vector2(6.0, 7.0)), Color("5a606c"))
-	draw_rect(Rect2(m + Vector2(32.0, -9.0), Vector2(8.0, 16.0)), outline)   # nozzle
-	draw_rect(Rect2(m + Vector2(33.0, -7.0), Vector2(6.0, 12.0)), Color(0.5, 0.1, 0.0).lerp(Color("ffb030"), maxf(hot, pulse * 0.3)))
+	var black := Color("1c1a20")
+	# grey barrel out of the back
+	draw_rect(Rect2(m + Vector2(-112.0, -7.0), Vector2(46.0, 13.0)), outline)
+	draw_rect(Rect2(m + Vector2(-110.0, -5.0), Vector2(44.0, 9.0)), Color("9aa0aa"))
+	draw_rect(Rect2(m + Vector2(-110.0, -5.0), Vector2(44.0, 3.0)), Color("c8ccd4"))
+	draw_rect(Rect2(m + Vector2(-114.0, -9.0), Vector2(6.0, 17.0)), Color("6e7682"))
+	# the black body: a big block at the back narrowing to the nozzle
+	var body := PackedVector2Array([m + Vector2(-72.0, -14.0), m + Vector2(-20.0, -14.0), m + Vector2(2.0, -7.0),
+		m + Vector2(2.0, 7.0), m + Vector2(-20.0, 15.0), m + Vector2(-76.0, 15.0)])
+	var rim := Geometry2D.offset_polygon(body, 2.5)
+	if not rim.is_empty():
+		draw_colored_polygon(rim[0], outline)
+	draw_colored_polygon(body, black)
+	draw_line(m + Vector2(-70.0, -12.0), m + Vector2(-20.0, -12.0), Color("3a3640"), 2.0)
+	# the nozzle mouth glows when it fires
+	draw_rect(Rect2(m + Vector2(-2.0, -6.0), Vector2(5.0, 12.0)), Color(0.4, 0.06, 0.0).lerp(Color("ffd34a"), maxf(hot, pulse * 0.25)))
+	# the reactor box on top: red housing, two arched coils of fire inside
+	draw_rect(Rect2(m + Vector2(-62.0, -36.0), Vector2(46.0, 24.0)), outline)
+	draw_rect(Rect2(m + Vector2(-60.0, -34.0), Vector2(42.0, 21.0)), Color("8a1a12"))
+	draw_rect(Rect2(m + Vector2(-60.0, -34.0), Vector2(42.0, 3.0)), Color("c0402a"))
+	var glow := col.lerp(Color("ffd34a"), maxf(pulse * 0.6, hot))
+	for k in 2:
+		var cx := -50.0 + k * 20.0
+		draw_arc(m + Vector2(cx, -14.0), 8.0, PI, TAU, 8, Color(1.0, 0.85, 0.3, 0.9), 4.0)
+		draw_arc(m + Vector2(cx, -14.0), 8.0, PI, TAU, 8, glow, 2.0)
+	# little flames flicker off the top of the reactor
+	for k in 4:
+		var fx := -56.0 + k * 11.0
+		var h := 6.0 + 5.0 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02 + k * 1.7)) + hot * 6.0
+		draw_colored_polygon(PackedVector2Array([m + Vector2(fx, -36.0), m + Vector2(fx + 3.0, -36.0 - h), m + Vector2(fx + 6.0, -36.0)]),
+			Color(1.0, 0.45, 0.1, 0.9) if k % 2 == 0 else Color(1.0, 0.8, 0.25, 0.9))
+
+
+## The Inferno Blade, drawn from the player's own design: a black grip and a wide
+## black cross-guard, a wavy golden blade with a grey edge, and red and orange
+## flames licking up all round it (they always rise, whichever way the blade points).
+func _draw_flame_blade(grip: Vector2, d: Vector2, n: Vector2, L: float, outline: Color) -> void:
+	var s := size
+	var ms := Time.get_ticks_msec() * 0.001
+	# grip and pommel
+	draw_line(grip - d * 22.0 * s, grip + d * 8.0 * s, outline, 14.0 * s)
+	draw_line(grip - d * 20.0 * s, grip + d * 6.0 * s, Color("1c1a20"), 9.0 * s)
+	draw_line(grip - d * 18.0 * s - n * 2.0 * s, grip + d * 4.0 * s - n * 2.0 * s, Color("3a3640"), 2.0)
+	var g0 := grip + d * 10.0 * s
+	# cross-guard: wide and black, a little wider on one side like the drawing
+	draw_line(g0 - n * 22.0 * s, g0 + n * 26.0 * s, outline, 13.0 * s)
+	draw_line(g0 - n * 20.0 * s, g0 + n * 24.0 * s, Color("1c1a20"), 8.0 * s)
+	# the blade: wavy edges, widest a third of the way up, a slanted tip
+	var b0 := g0 + d * 6.0 * s
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var steps := 10
+	for i in steps + 1:
+		var f := float(i) / steps
+		var w := (7.0 + 5.0 * sin(f * PI * 0.9) - 4.0 * f) * s
+		var wave := sin(f * 7.0) * 2.0 * s
+		var p := b0 + d * (L - 6.0 * s) * f
+		left.append(p - n * (w + wave))
+		right.append(p + n * (w - wave))
+	var tip := b0 + d * L - n * 4.0 * s
+	# flames first, so the blade sits in the middle of the fire
+	var up := Vector2(0.0, -1.0)
+	for i in 9:
+		var f := (i + 0.5) / 9.0
+		for side in [-1.0, 1.0]:
+			var base: Vector2 = (left if side < 0.0 else right)[int(f * steps)]
+			var flick := sin(ms * 13.0 + i * 1.9 + side) * 0.5 + 0.5
+			var h := (16.0 + 14.0 * flick) * s
+			var out: Vector2 = n * side * 6.0 * s
+			var col := Color(0.88, 0.16, 0.08, 0.85) if (i + int(side)) % 2 == 0 else Color(1.0, 0.55, 0.12, 0.9)
+			draw_colored_polygon(PackedVector2Array([base - d * 6.0 * s, base + out + up * h + d * 3.0 * s, base + d * 6.0 * s]), col)
+	var flame_tip := sin(ms * 11.0) * 4.0 * s
+	draw_colored_polygon(PackedVector2Array([tip - n * 6.0 * s, tip + d * (20.0 * s + flame_tip) + up * 10.0 * s, tip + n * 6.0 * s]), Color(1.0, 0.3, 0.08, 0.85))
+	var blade := PackedVector2Array(left)
+	blade.append(tip)
+	var r2 := right.duplicate()
+	r2.reverse()
+	blade.append_array(r2)
+	var edge := Geometry2D.offset_polygon(blade, 2.0 * s)
+	if not edge.is_empty():
+		draw_colored_polygon(edge[0], Color("5e5a62"))       # the grey edge
+	draw_colored_polygon(blade, Color("ffcf2a"))
+	# a hot pale streak down the middle
+	draw_line(b0 + d * 4.0 * s, b0 + d * (L * 0.85), Color(1.0, 0.96, 0.7, 0.9), 3.0 * s)
+	# glowing heat around it all
+	draw_circle(b0 + d * L * 0.5, 30.0 * s, Color(1.0, 0.45, 0.1, 0.12 + 0.05 * sin(ms * 9.0)))
