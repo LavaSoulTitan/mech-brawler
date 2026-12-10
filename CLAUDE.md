@@ -268,6 +268,26 @@ prices/levels in mechs.gd.
    down: all XP kept, top 5 saved per save slot for 1 and 2 players (data.survival_1p / survival_2p,
    Profile.add_survival_score). No stars or hard mode in the arena. Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 9000 -s tools/test_survival.gd`. Not playtested yet.
+13. THE RIFT WAR (agreed with the user 2026-12-10; plan doc "Mech Brawler: The Rift War"): a story, a world
+   map, then 15 new stages. Story: invaders from another dimension, the HOLLOW DEEP, open rifts; their rift
+   energy is what turned the robots rogue (red eyes). The player is a rookie Titan Guard pilot; COMMANDER VEGA
+   briefs, BOLT the helper drone jokes. Act 1 Home Front = the 12 existing stages (the Lost Temple sits on the
+   first rift); Act 2 The Rift Opens = FROSTBITE HARBOUR, EMBER ISLES, STORMREACH SKYPORT; Act 3 Into the Hollow
+   Deep = ABYSSAL TRENCH, THE HOLLOW DEEP (final boss the RIFT MOTHER). 3 stages per new region. Riftborn
+   enemies: flyers (shot by aiming up, shadow in their lane), organic ground creatures, giant kaiju bosses with
+   glowing weak spots and phases, based on the designer's kaiju drawings (spiky back, big toothed jaws, clawed
+   arms, long curled tail; reference: dark body with glowing blue spines). The user asked (2026-12-10) for the
+   new stages to be about DOUBLE the length of Act 1 stages with a MINI-BOSS halfway. Kid-friendly: Riftborn
+   burst into glowing goo and sparkles, no gore. Build order, one PR each: 1 world map + story scenes,
+   2 flying enemies, 3 organic enemies + mid-fight rifts, 4 Frostbite Harbour + first kaiju, then one region
+   per PR. Names (invaders, kaiju, regions, Vega, Bolt) are placeholders the designer may rename.
+   New stages go AFTER the secret stage in Stages.STAGES (index 13 on) so saved stars/clears keep their place.
+   STEP 1 DONE (2026-12-10): the PLAY screen is the WORLD MAP (world_map.gd, data + story text in world.gd):
+   regions with round stage pins (tap = pick, tap again or PLAY = play; with a controller the highlight picks
+   and A plays), drag / mouse wheel pans, an info bar with the challenge and stars, the secret stage pin north
+   of the city, Acts 2-3 drawn dark with "?" pins (COMING SOON). story.gd shows comic-style scenes once per
+   save (data.story_seen): "intro" on the first map visit, "rift_opens" once stage 12 is cleared; STORY
+   replays them. Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_world_map.gd`.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -295,6 +315,8 @@ prices/levels in mechs.gd.
   Saves via a .tmp file + rename; also saves on window close / app pause. Autosave points in
   main.gd: stage start, end of each fight zone, boss arrival, boss death, clear/KO.
   menu.gd starts on a title screen of 3 slot cards (PLAY + small delete, or NEW GAME); Profile.in_session skips the title when returning from a stage.
+- world.gd / world_map.gd / story.gd: the world map (regions, pins, route; menu.show_stages builds the screen)
+  and the story scenes (pictures drawn in code, the kaiju in story.gd Art._kaiju).
 - chest_opening.gd: the loot box opening show (ChestView = one drawn chest, used by menu.show_loot).
 - mechs.gd / weapons.gd / stages.gd: data tables (mechs + specials + codes, guns + loot odds,
   stages + waves + themes + scenery). boss.gd has the BOSSES table.

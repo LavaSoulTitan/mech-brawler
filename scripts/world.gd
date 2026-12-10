@@ -1,0 +1,109 @@
+extends RefCounted
+## THE RIFT WAR: the world map (the PLAY screen) and the story scenes.
+##
+## The story: invaders from another dimension, the Hollow Deep, open rifts into our
+## world. First their rift energy took over our robots (that is why the robots' eyes
+## glow red); after the Lost Temple the rifts open for real and the Riftborn come
+## through themselves. The player is a rookie pilot of the Titan Guard.
+##   Act 1 Home Front: the 12 stages that exist now (city to jungle temple).
+##   Act 2 The Rift Opens: Frostbite Harbour, Ember Isles, Stormreach Skyport.
+##   Act 3 Into the Hollow Deep: Abyssal Trench, The Hollow Deep (the Rift Mother).
+## Regions with no stages yet are drawn dark on the map with "?" pins (COMING SOON).
+##
+## The map is MAP_SIZE units (scaled to fit the screen height and panned sideways).
+## Each region has: its stages (indices into Stages.STAGES, in map order) and one pin
+## position per stage, the colour of its land, where its name goes, and one line of
+## story shown when a pin is picked. "soon": how many pins a region not built yet shows.
+
+const MAP_SIZE := Vector2(2320.0, 440.0)
+
+const REGIONS := [
+	{"name": "METRO CITY", "act": 1, "stages": [0, 1, 2, 3, 4, 5], "land": "8a8098", "look": "city",
+		"pins": [Vector2(110, 330), Vector2(205, 262), Vector2(130, 176), Vector2(250, 112), Vector2(365, 160), Vector2(330, 280)],
+		"label": Vector2(60, 400),
+		"story": "The robots have gone rogue and their eyes glow red. Take back the city!"},
+	{"name": "SUBURBS AND FARMS", "act": 1, "stages": [6, 7], "land": "6fb04f", "look": "farm",
+		"pins": [Vector2(455, 345), Vector2(560, 282)], "label": Vector2(420, 420),
+		"story": "The robots fall back to the quiet streets and the farms outside the city."},
+	{"name": "RUSTY BADLANDS", "act": 1, "stages": [8, 9], "land": "d89050", "look": "desert",
+		"pins": [Vector2(640, 190), Vector2(760, 132)], "label": Vector2(600, 64),
+		"story": "A strange signal is beaming out from somewhere past the desert."},
+	{"name": "JUNGLE RIVER", "act": 1, "stages": [10, 11], "land": "2f8a45", "look": "jungle",
+		"pins": [Vector2(870, 220), Vector2(960, 318)], "label": Vector2(830, 410),
+		"story": "The signal leads to an old temple, deep in the jungle..."},
+	{"name": "FROSTBITE HARBOUR", "act": 2, "stages": [], "soon": 3, "land": "d8eef8", "look": "ice",
+		"pins": [Vector2(1150, 120), Vector2(1240, 70), Vector2(1330, 132)], "label": Vector2(1110, 200),
+		"story": "COMING SOON: a rift opens under the sea ice, and the first kaiju rises."},
+	{"name": "EMBER ISLES", "act": 2, "stages": [], "soon": 3, "land": "6a3a30", "look": "volcano",
+		"pins": [Vector2(1300, 320), Vector2(1400, 375), Vector2(1490, 300)], "label": Vector2(1290, 252),
+		"story": "COMING SOON: rifts under the volcanoes, and a lava-backed beast."},
+	{"name": "STORMREACH SKYPORT", "act": 2, "stages": [], "soon": 3, "land": "b8c4dc", "look": "sky",
+		"pins": [Vector2(1590, 170), Vector2(1680, 110), Vector2(1770, 180)], "label": Vector2(1560, 56),
+		"story": "COMING SOON: flying Riftborn swarm the airship fleet in the storm."},
+	{"name": "ABYSSAL TRENCH", "act": 3, "stages": [], "soon": 3, "land": "143a5a", "look": "trench",
+		"pins": [Vector2(1860, 330), Vector2(1950, 380), Vector2(2030, 300)], "label": Vector2(1830, 262),
+		"story": "COMING SOON: the great rift at the bottom of the ocean."},
+	{"name": "THE HOLLOW DEEP", "act": 3, "stages": [], "soon": 3, "land": "4a2a6a", "look": "hollow",
+		"pins": [Vector2(2110, 200), Vector2(2190, 118), Vector2(2240, 250)], "label": Vector2(2080, 360),
+		"story": "COMING SOON: through the rift into the invaders' world, to face the Rift Mother."},
+]
+
+## The secret stage (Stages.SECRET) is off the route, on a hill north of the city.
+const SECRET_PIN := Vector2(470, 78)
+## The first rift, under the Lost Temple (shows once stage 12 is cleared).
+const TEMPLE_RIFT := Vector2(1035, 270)
+const TEMPLE_STAGE := 11
+
+const ACT_NAMES := {1: "ACT 1: HOME FRONT", 2: "ACT 2: THE RIFT OPENS", 3: "ACT 3: INTO THE HOLLOW DEEP"}
+
+
+## The region a stage is in (-1 if none, like the secret stage).
+static func region_of(stage: int) -> int:
+	for r in REGIONS.size():
+		if stage in REGIONS[r].stages:
+			return r
+	return -1
+
+
+## Every stage on the route, in the order the map joins them.
+static func route() -> Array:
+	var out: Array = []
+	for reg in REGIONS:
+		out.append_array(reg.stages)
+	return out
+
+
+# ---------------------------------------------------------------- story scenes
+## Each scene is a list of pages: the picture (story.gd draws it), who speaks
+## ("" = the narrator) and what they say. Shown once per save (Profile.data.story_seen),
+## and again from the STORY button on the map. Kept short: the player is a young child.
+
+const SPEAKERS := {
+	"vega": ["COMMANDER VEGA", "ffd34a"],
+	"bolt": ["BOLT", "5be3ff"],
+	"": ["", "ffffff"],
+}
+
+const STORY := {
+	"intro": [
+		{"art": "city_red", "who": "", "text": "Metro City. The robots have gone rogue. Their eyes glow red, and nobody knows why."},
+		{"art": "vega", "who": "vega", "text": "Pilot! Welcome to the Titan Guard. Your mech is fuelled up and ready to go."},
+		{"art": "bolt", "who": "bolt", "text": "Beep boop! I'm Bolt, your helper drone. I'll keep watch on the radar!"},
+		{"art": "mech", "who": "vega", "text": "Clear the robots out of the city. Then follow their trail, and find out who is controlling them."},
+	],
+	"rift_opens": [
+		{"art": "temple_rift", "who": "", "text": "The Stone Idol crumbles... and deep under the temple, something starts to glow."},
+		{"art": "rift", "who": "bolt", "text": "Whoa! That's no robot signal. It's a RIFT: a doorway to another world!"},
+		{"art": "kaiju", "who": "vega", "text": "Invaders from the Hollow Deep. They were controlling the robots all along, and now they are coming through themselves."},
+		{"art": "world", "who": "vega", "text": "Rifts are opening all over the world. Titan Guard, get ready: the Rift War has begun! (New regions are on their way.)"},
+	],
+}
+const STORY_ORDER := ["intro", "rift_opens"]
+
+
+## Is a story scene unlocked for this save? (intro always; the rift after stage 12.)
+static func story_open(id: String, data: Dictionary) -> bool:
+	match id:
+		"rift_opens":
+			return TEMPLE_STAGE in data.stages_cleared
+	return true

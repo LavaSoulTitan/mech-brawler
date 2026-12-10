@@ -30,6 +30,7 @@ var in_session := false         # true once a slot was picked on the title scree
 var testing := false            # tests set this so they never touch any save file
 var autoplay := false           # speed test: the stage plays itself (see menu.gd --perf-test)
 var survival := false          # the game scene runs the SURVIVAL ARENA instead of a stage (not saved)
+var map_stage := -1             # the stage last started from the world map this session (not saved)
 
 
 func _ready() -> void:
@@ -66,6 +67,8 @@ func defaults() -> Dictionary:
 		"stars": [], "hard_stars": [], "star_rewards": [], "secret_open": false,
 		# survival arena high scores, best first: {"score", "wave", "mech"} (1 player / 2 players)
 		"survival_1p": [], "survival_2p": [],
+		# story scenes already shown in this save (world.gd STORY: "intro", "rift_opens")
+		"story_seen": [],
 	}
 
 
