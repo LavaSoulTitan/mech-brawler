@@ -97,8 +97,10 @@ const STAGES := [
 		"theme": {"sky": ["1a4a5a", "4a9a8a", "d0f0c0"], "sun": "f8ffd0", "far": ["2a6a40", "1a5030"],
 			"buildings": ["2f7a3a", "3f8a2a", "1f6a4a"], "road": "6a4a2a", "pavement": "4a7a2a", "day": true}},
 	{"name": "LOST TEMPLE", "biome": "jungle", "boss": "idol", "hp": 2.6, "dmg": 1.8, "summon": "mortar",
-		"waves": [["heavy", "hopper", "sniper", "mortar", "grunt"], ["heavy", "heavy", "hopper", "sniper", "mortar", "hopper"],
-			["heavy", "heavy", "mortar", "mortar", "sniper", "hopper", "hopper", "grunt"]],
+		# the first Riftborn (riftborn.gd) slip out of the rift under the temple
+		# (crawlers scurry out first, and in the last fight a rift tears open: smash it quick)
+		"waves": [["heavy", "hopper", "sniper", "skitterwing", "crawler", "crawler"], ["heavy", "heavy", "hopper", "sniper", "skitterwing", "spitbloat"],
+			["heavy", "heavy", "mortar", "mortar", "skitterwing", "skitterwing", "spitbloat", "rift"]],
 		"mix": {"log": 2, "palm": 2, "pot": 4, "explosive": 3, "statue": 2},
 		"specials": [["mushroom", 760.0, 560.0], ["palm", 1500.0, 640.0], ["mushroom", 2050.0, 520.0],
 			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
@@ -115,7 +117,103 @@ const STAGES := [
 		"theme": {"sky": ["0a0418", "2a1050", "8a40c0"], "sun": "ffe8a0", "far": ["2a1a48", "1a1030"],
 			"buildings": ["5a4a7a", "4a5a8a", "6a5a6a", "3a3a5a", "7a6a4a"], "road": "26222e", "pavement": "6a6278",
 			"moon": true, "night": true}},
+
+	# ---- THE RIFT WAR, Act 2 (world.gd). These are LONG stages ("long": twice the street,
+	# 6 fight zones, a MINI-BOSS halfway ("mini", at MINI_X), then the boss at the end).
+	# Robots and Riftborn fight side by side now.
+	# FROSTBITE HARBOUR: a frozen sea port. Snow falls ("snow"), the last stage has the
+	# rift glowing out on the ice ("rift") and the first kaiju, GLACIMAW (kaiju.gd).
+	{"name": "FROSTBITE DOCKS", "biome": "frost", "long": true, "boss": "icebreaker", "mini": "frosthound",
+		"hp": 2.7, "dmg": 1.85, "summon": "crawler",
+		"waves": [["grunt", "crawler", "crawler", "shooter", "crawler"],
+			["heavy", "skitterwing", "grunt", "crawler", "sniper"],
+			["shellback", "grunt", "shooter", "crawler", "crawler", "skitterwing"],
+			["broodegg", "heavy", "grunt", "shooter", "skitterwing"],
+			["shellback", "hopper", "crawler", "crawler", "spitbloat", "grunt"],
+			["riftbrute", "heavy", "sniper", "skitterwing", "crawler", "crawler"]],
+		"mix": {"crate": 4, "barrel": 2, "explosive": 2, "iceblock": 3, "snowman": 2, "oildrum": 1},
+		"specials": [["hydrant", 1300.0, 640.0], ["container", 2350.0, 478.0], ["hydrant", 4300.0, 520.0],
+			["hydrant", 6100.0, 620.0]],
+		"theme": {"sky": ["8aa8c8", "c8dcec", "f4f8fc"], "sun": "ffffff", "far": ["9ab4cc", "7a94b0"],
+			"buildings": ["6a7a8a", "5a6a80", "7a8a9a"], "road": "8a96a4", "pavement": "a8b4c0", "day": true, "snow": true}},
+	{"name": "ICEBREAKER BAY", "biome": "frost", "long": true, "boss": "glacierape", "mini": "frostwarden",
+		"hp": 2.85, "dmg": 1.9, "summon": "skitterwing",
+		"waves": [["crawler", "crawler", "skitterwing", "hopper", "grunt"],
+			["tendrilpod", "shellback", "shooter", "crawler", "grunt"],
+			["riftbrute", "spitbloat", "sniper", "crawler", "crawler"],
+			["rift", "heavy", "grunt", "shooter", "skitterwing"],
+			["broodegg", "shellback", "mortar", "crawler", "spitbloat"],
+			["riftbrute", "tendrilpod", "heavy", "skitterwing", "skitterwing", "crawler"]],
+		"mix": {"crate": 3, "barrel": 2, "explosive": 3, "iceblock": 4, "snowman": 1, "oildrum": 2},
+		"specials": [["hydrant", 1500.0, 540.0], ["hydrant", 3900.0, 640.0], ["container", 5400.0, 478.0]],
+		"theme": {"sky": ["2a3a5a", "6a7aa0", "e8c0b0"], "sun": "ffe0c0", "far": ["6a7a98", "4a5a78"],
+			"buildings": ["5a6a7a", "4a5a70", "6a6a80"], "road": "7a8696", "pavement": "98a4b0", "snow": true}},
+	{"name": "GLACIER RIFT", "biome": "frost", "long": true, "boss": "glacimaw", "mini": "icebreaker",
+		"hp": 3.0, "dmg": 2.0, "summon": "crawler",
+		"waves": [["crawler", "crawler", "crawler", "skitterwing", "shellback"],
+			["rift", "tendrilpod", "grunt", "heavy", "spitbloat"],
+			["riftbrute", "shellback", "skitterwing", "crawler", "crawler", "sniper"],
+			["broodegg", "rift", "heavy", "spitbloat", "crawler"],
+			["riftbrute", "riftbrute", "skitterwing", "crawler", "crawler", "mortar"],
+			["rift", "tendrilpod", "shellback", "riftbrute", "spitbloat", "skitterwing"]],
+		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "iceblock": 5, "snowman": 1},
+		"specials": [["container", 1900.0, 478.0], ["hydrant", 4600.0, 600.0]],
+		"theme": {"sky": ["0a0a1a", "3a1a5a", "9a6ac0"], "sun": "e8d0ff", "far": ["5a5a7a", "3a3a56"],
+			"buildings": ["4a5a6a", "3a4a60", "5a5a70"], "road": "6a7484", "pavement": "8892a0", "snow": true, "rift": true}},
 ]
+
+## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
+const LONG_WIDTH := 8000.0
+const LONG_WAVE_X := [900.0, 1800.0, 2700.0, 4700.0, 5600.0, 6500.0]
+const MINI_X := 3600.0          # the mini-boss's fight, between the 3rd and 4th zones
+const MINI_HP := 0.55           # a mini-boss has this share of its full boss health
+
+
+static func is_long(index: int) -> bool:
+	return STAGES[index].get("long", false)
+
+
+## How long the street is.
+static func width(index: int) -> float:
+	return LONG_WIDTH if is_long(index) else 4000.0
+
+
+## Walk past this and the boss arrives.
+static func boss_x(index: int) -> float:
+	return width(index) - (4000.0 - BOSS_X)
+
+
+## The fight zones in order: {"x", "enemies"}, and for a long stage the mini-boss
+## fight {"x", "enemies": [], "mini": boss id} halfway.
+static func wave_plan(index: int, wave_list: Array) -> Array:
+	var xs: Array = LONG_WAVE_X if is_long(index) else WAVE_X
+	var out: Array = []
+	for i in mini(xs.size(), wave_list.size()):
+		out.append({"x": xs[i], "enemies": wave_list[i]})
+	if STAGES[index].has("mini") and out.size() > 3:
+		out.insert(3, {"x": MINI_X, "enemies": [], "mini": STAGES[index].mini})
+	return out
+
+
+## The number shown on the map and the clear screen (the secret stage has no number,
+## so the stages after it are 13, 14...).
+static func number(index: int) -> int:
+	return index + 1 if index < SECRET else index
+
+
+## "STAGE 14", or "SECRET STAGE".
+static func label(index: int) -> String:
+	return "SECRET STAGE" if index == SECRET else "STAGE %d" % number(index)
+
+
+## The stage that comes next on the route (the secret stage is skipped), or -1.
+static func next_stage(index: int) -> int:
+	if index == SECRET:
+		return -1
+	var n := index + 1
+	if n == SECRET:
+		n += 1
+	return n if n < STAGES.size() else -1
 
 ## Stage 1's hand-placed scenery: [kind, x, lane y]. Kinds are in prop.gd.
 ## Lane y runs from 470 (back, by the pavement) to 680 (front, nearest the camera).
@@ -165,7 +263,7 @@ static func props_for(index: int) -> Array:
 	var specials: Array = st.get("specials", [])
 	var out: Array = []
 	var x := 480.0
-	while x < 3900.0:
+	while x < width(index) - 100.0:
 		var k: String = bag[rng.randi() % bag.size()]
 		var y := rng.randf_range(500.0, 665.0)
 		if k in BACK_ROW:
@@ -195,7 +293,10 @@ static func weapons_for(index: int) -> Array:
 	if index == 0:
 		return STAGE1_WEAPONS
 	var kinds := ["spread", "rocket"]   # (the steel pipe pickup was removed: the user found it annoying)
-	return [[kinds[index % 2], 1720.0, 640.0], [kinds[(index + 1) % 2], 2980.0, 560.0]]
+	var out := [[kinds[index % 2], 1720.0, 640.0], [kinds[(index + 1) % 2], 2980.0, 560.0]]
+	if is_long(index):   # the second half of a long stage gets two more
+		out.append_array([[kinds[(index + 1) % 2], 5200.0, 600.0], [kinds[index % 2], 6900.0, 540.0]])
+	return out
 
 
 # ---------------------------------------------------------------- hard mode (New Game+)
@@ -244,7 +345,7 @@ static func hard_waves(index: int) -> Array:
 	var out: Array = []
 	for w in STAGES[index].waves.size():
 		var wave: Array = STAGES[index].waves[w].duplicate()
-		for i in HARD_EXTRA[w]:
+		for i in HARD_EXTRA[w % HARD_EXTRA.size()]:
 			wave.append(pool[rng.randi() % pool.size()])
 		# shuffle (seeded): robots turn up in a different order than on normal
 		for i in range(wave.size() - 1, 0, -1):
@@ -270,6 +371,7 @@ const CHALLENGES := [
 	["props", 12], ["time", 330], ["props", 15], ["secret"], ["health", 50], ["time", 360],
 	["secret"], ["props", 15], ["health", 50], ["secret"], ["time", 380], ["props", 15],
 	["time", 420],   # the secret stage
+	["secret"], ["props", 20], ["health", 40],   # Frostbite Harbour
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 

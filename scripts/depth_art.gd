@@ -13,6 +13,7 @@ extends RefCounted
 ## Colours come from the stage theme (stages.gd), so every stage gets its own.
 
 const Cfg = preload("res://scripts/config.gd")
+const FrostArt = preload("res://scripts/frost_art.gd")
 
 
 static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Color:
@@ -25,11 +26,14 @@ static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Colo
 # ================================================================= mid layer
 
 static func draw_mid(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
+	if biome == "frost":
+		FrostArt.mid(ci, theme)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 59
 	var far := _c(theme, "far", 1, "262449")
 	var base := Cfg.SIDEWALK_TOP + 10.0
-	var width := Cfg.STAGE_WIDTH * 0.2 + 1800.0
+	var width := Cfg.stage_width * 0.2 + 1800.0
 	var night: bool = theme.get("night", false)
 	match biome:
 		"city":
@@ -112,9 +116,12 @@ static func draw_mid(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
 # ================================================================= front layer
 
 static func draw_front(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
+	if biome == "frost":
+		FrostArt.front(ci, theme)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71
-	var width := Cfg.STAGE_WIDTH * 1.3 + 300.0
+	var width := Cfg.stage_width * 1.3 + 300.0
 	var dark := _c(theme, "far", 1, "262449").darkened(0.55)
 	dark.a = 0.95
 	match biome:

@@ -242,6 +242,6 @@ func _shot(name: String) -> void:
 ## Undo a screen lock so the test can move the mechs anywhere.
 func _unlock() -> void:
 	game.lock_min = 40.0
-	game.lock_max = game.Cfg.STAGE_WIDTH - 40.0
+	game.lock_max = game.Cfg.stage_width - 40.0
 	game.camera.limit_left = 0
-	game.camera.limit_right = int(game.Cfg.STAGE_WIDTH)
+	game.camera.limit_right = int(game.Cfg.stage_width)

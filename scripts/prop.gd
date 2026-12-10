@@ -146,6 +146,17 @@ const KINDS := {
 	"totem": {"hp": 3, "half_w": 60.0, "half_d": 10.0, "height": 160.0, "solid": true, "secret": true,
 		"colors": [Color("8a9a7a"), Color("5a6a50"), Color("3f8a3a")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 3], ["titanium", 1.0, 2, 2]]},
+
+	# ---- Frostbite Harbour (the Rift War)
+	"iceblock": {"hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 64.0, "solid": true,
+		"colors": [Color("bfe8f8"), Color("8ac8e8"), Color("f4fcff")],
+		"drops": [["gold", 0.8, 1, 3], ["iron", 0.3, 1, 1], ["energy", 0.15, 1, 1]]},
+	"snowman": {"hp": 1, "half_w": 22.0, "half_d": 10.0, "height": 76.0, "solid": false, "lucky": true,
+		"colors": [Color("f4f8fc"), Color("e05a30"), Color("2a2e38")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
+	"container": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+		"colors": [Color("b84a3a"), Color("8a3428"), Color("eef6fc")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -157,7 +168,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"beehive": "wood", "barn": "wood",
 	"rock": "stone", "cactus": "wood", "skull": "stone", "oildrum": "metal", "pot": "stone", "geyser": "stone",
 	"tumbleweed": "wood", "shrine": "stone",
-	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone"}
+	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone",
+	"iceblock": "stone", "snowman": "wood", "container": "metal"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -445,7 +457,9 @@ func _draw() -> void:
 		"bbq": _draw_bbq()
 		"trampoline": _draw_trampoline()
 		"sprinkler": _draw_sprinkler()
-		"shed", "barn", "shrine", "totem": _draw_secret()
+		"shed", "barn", "shrine", "totem", "container": _draw_secret()
+		"iceblock": _draw_iceblock()
+		"snowman": _draw_snowman()
 		"haybale": _draw_haybale()
 		"scarecrow": _draw_scarecrow()
 		"trough": _draw_trough()
@@ -743,6 +757,12 @@ func _draw_secret() -> void:
 			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
 			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"container":   # a shipping container with snow on its roof, doors at the front
+			_box(Rect2(-w, -h, w * 2.0, h), c[0])
+			for i in 10:
+				draw_line(Vector2(-w + 8.0 + i * 14.0, -h + 6.0), Vector2(-w + 8.0 + i * 14.0, -6.0), c[1], 3.0)
+			draw_rect(Rect2(-w - 2.0, -h - 8.0, w * 2.0 + 4.0, 10.0), c[2])
+			draw_rect(Rect2(-6.0, -h + 20.0, 4.0, h - 30.0), c[1].darkened(0.3))
 		"totem":
 			for i in 3:
 				var y := -h + i * 52.0
@@ -947,3 +967,33 @@ func _draw_statue() -> void:
 	draw_rect(Rect2(6.0, -112.0, 8.0, 6.0), INK)
 	draw_rect(Rect2(-10.0, -102.0, 20.0, 4.0), INK)
 	draw_line(Vector2(-20.0, -90.0), Vector2(-8.0, -40.0), Color("4a8a3a"), 4.0)   # vine
+
+
+## A block of sea ice: see-through blue, a white frosty top, a crack of light.
+func _draw_iceblock() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-34.0, -64.0, 68.0, 64.0), c[0])
+	draw_rect(Rect2(-34.0, -64.0, 68.0, 10.0), c[2])
+	draw_line(Vector2(-20.0, -50.0), Vector2(-6.0, -12.0), Color(1, 1, 1, 0.7), 3.0)
+	draw_line(Vector2(8.0, -46.0), Vector2(16.0, -26.0), Color(1, 1, 1, 0.5), 2.0)
+	draw_rect(Rect2(-30.0, -8.0, 60.0, 6.0), c[1])
+
+
+## A snowman with a carrot nose and a hat: lucky to knock over (like a garden gnome).
+func _draw_snowman() -> void:
+	var c: Array = stats.colors
+	draw_circle(Vector2(0.0, -22.0), 22.0, INK)
+	draw_circle(Vector2(0.0, -22.0), 20.0, c[0])
+	draw_circle(Vector2(0.0, -54.0), 16.0, INK)
+	draw_circle(Vector2(0.0, -54.0), 14.0, c[0])
+	draw_colored_polygon(PackedVector2Array([Vector2(2, -56), Vector2(18, -53), Vector2(2, -50)]), c[1])   # carrot
+	draw_circle(Vector2(-4.0, -59.0), 2.0, c[2])
+	draw_circle(Vector2(5.0, -60.0), 2.0, c[2])
+	for i in 3:
+		draw_circle(Vector2(0.0, -32.0 + i * 9.0), 2.5, c[2])   # buttons
+	draw_rect(Rect2(-12.0, -72.0, 24.0, 6.0), c[2])
+	draw_rect(Rect2(-8.0, -84.0, 16.0, 13.0), c[2])
+	draw_rect(Rect2(-14.0, -46.0, 28.0, 5.0), Color("3a7ab8"))   # scarf
+	if int(Time.get_ticks_msec() * 0.002) % 4 == 0:
+		draw_circle(Vector2(8.0, -78.0), 2.0, Color("fff0a0"))   # a lucky twinkle
+	queue_redraw()

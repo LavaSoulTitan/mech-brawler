@@ -30,6 +30,7 @@ var in_session := false         # true once a slot was picked on the title scree
 var testing := false            # tests set this so they never touch any save file
 var autoplay := false           # speed test: the stage plays itself (see menu.gd --perf-test)
 var survival := false          # the game scene runs the SURVIVAL ARENA instead of a stage (not saved)
+var map_stage := -1             # the stage last started from the world map this session (not saved)
 
 
 func _ready() -> void:
@@ -66,6 +67,8 @@ func defaults() -> Dictionary:
 		"stars": [], "hard_stars": [], "star_rewards": [], "secret_open": false,
 		# survival arena high scores, best first: {"score", "wave", "mech"} (1 player / 2 players)
 		"survival_1p": [], "survival_2p": [],
+		# story scenes already shown in this save (world.gd STORY: "intro", "rift_opens")
+		"story_seen": [],
 	}
 
 
@@ -106,6 +109,11 @@ func read_slot(n: int) -> Dictionary:
 	d.hard = bool(d.hard)
 	d.secret_open = bool(d.secret_open)
 	d.lucky_boxes = mini(d.lucky_boxes, d.loot_boxes)
+	# a save from before the Rift War: clearing stage 12 now also opens the next region
+	for c in d.stages_cleared:
+		d.stages_unlocked = unlock_after(c, d.stages_unlocked)
+	for c in d.hard_cleared:
+		d.hard_unlocked = unlock_after(c, d.hard_unlocked)
 	return d
 
 
@@ -373,10 +381,17 @@ func equip(slot: String, id: String) -> void:
 
 # ---------------------------------------------------------------- stages
 
+## How many stages are open (in Stages.STAGES order) once `index` is cleared: the
+## next stage on the route opens (the secret stage is skipped: stars open that one).
+static func unlock_after(index: int, unlocked: int) -> int:
+	var nxt := Stages.next_stage(index)
+	return unlocked if nxt < 0 else maxi(unlocked, nxt + 1)
+
+
 func stage_cleared(index: int) -> void:
 	if not (index in data.stages_cleared):
 		data.stages_cleared.append(index)
-	data.stages_unlocked = maxi(data.stages_unlocked, mini(index + 2, 99))
+	data.stages_unlocked = unlock_after(index, data.stages_unlocked)
 	save_game()
 
 
@@ -401,7 +416,7 @@ func set_hard(on: bool) -> void:
 func hard_stage_cleared(index: int) -> void:
 	if not (index in data.hard_cleared):
 		data.hard_cleared.append(index)
-	data.hard_unlocked = maxi(data.hard_unlocked, mini(index + 2, 99))
+	data.hard_unlocked = unlock_after(index, data.hard_unlocked)
 	save_game()
 
 

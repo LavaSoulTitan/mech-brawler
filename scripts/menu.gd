@@ -12,6 +12,9 @@ const StageLayer = preload("res://scripts/stage_layer.gd")
 const Main = preload("res://scripts/main.gd")
 const ChestOpening = preload("res://scripts/chest_opening.gd")
 const StarRow = preload("res://scripts/star_row.gd")
+const World = preload("res://scripts/world.gd")
+const WorldMap = preload("res://scripts/world_map.gd")
+const Story = preload("res://scripts/story.gd")
 
 
 ## A little window that shows a mech's sprite, animated.
@@ -426,76 +429,182 @@ func _sheet_for(id: String) -> String:
 
 # ---------------------------------------------------------------- stages
 
+## The PLAY screen is the WORLD MAP (world_map.gd, data and story in world.gd).
+## Pick a pin to see the stage below the map, tap it again (or PLAY) to play.
+## The first visit in a save shows the story intro; clearing the Lost Temple shows
+## "The Rift Opens" (each once per save, Profile.data.story_seen; STORY replays them).
+var map_view = null
+var map_info := {}         # the labels of the info bar under the map
+var map_pick = null        # the picked pin (stage index, "secret" or "r<region>")
+
+
 func show_stages() -> void:
 	_clear()
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	content.add_child(v)
-	_back_row(v)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 24)
+	head.add_theme_constant_override("separation", 14)
 	v.add_child(head)
-	head.add_child(Ui.label("CHOOSE A STAGE", 30, Color("ffe066")))
+	var back := Ui.button("< BACK", show_home, 20, 130.0)
+	head.add_child(back)
+	head.add_child(Ui.label("WORLD MAP", 30, Color("ffe066")))
 	# 1 or 2 players (co-op: two mechs on one screen, a controller for player 2)
 	var two: bool = Profile.data.players == 2
-	var pb := Ui.button("2 PLAYERS" if two else "1 PLAYER", _toggle_players, 22, 220.0)
-	head.add_child(pb)
+	head.add_child(Ui.button("2 PLAYERS" if two else "1 PLAYER", _toggle_players, 20, 170.0))
 	if two:
-		head.add_child(Ui.button("TEAM HANGAR", show_team_hangar, 18, 180.0))
+		head.add_child(Ui.button("TEAM HANGAR", show_team_hangar, 18, 170.0))
 	# NORMAL / HARD MODE (hard mode opens once every stage is cleared)
 	var hard: bool = Profile.playing_hard()
 	if Profile.hard_open():
-		var hb := Ui.button("HARD MODE" if hard else "NORMAL", _toggle_hard, 22, 200.0)
+		var hb := Ui.button("HARD MODE" if hard else "NORMAL", _toggle_hard, 20, 170.0)
 		if hard:
 			hb.modulate = HARD_COLOR
 		head.add_child(hb)
-	var grid := GridContainer.new()
-	grid.columns = 4   # 12 stages: three rows of four
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	v.add_child(grid)
-	for i in Stages.count():
-		var st: Dictionary = Stages.STAGES[i]
-		var unlocked: bool = i < (Profile.data.hard_unlocked if hard else Profile.data.stages_unlocked)
-		var cleared: bool = i in (Profile.data.hard_cleared if hard else Profile.data.stages_cleared)
-		var text := "%d. %s" % [i + 1, st.name]
-		if not unlocked:
-			text = "%d. LOCKED" % (i + 1)
-		else:
-			text += "\n" + REGION_NAMES[Stages.biome(i)]
-		var b := Ui.button(text, _play.bind(i), 20, 290.0)
-		b.custom_minimum_size.y = 84.0
-		b.disabled = not unlocked
-		if hard and unlocked:
-			b.modulate = HARD_COLOR
-		if unlocked:
-			_add_stars(b, Profile.stars_of(i, hard))
-		grid.add_child(b)
-	# the bottom row: the secret stage (once enough stars are collected) and the star count
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 20)
-	v.add_child(bottom)
-	if Profile.data.secret_open:
-		var sb := Ui.button("SECRET: %s\nEVERY ROBOT + THE SCRAP KING" % Stages.STAGES[Stages.SECRET].name,
-			_play.bind(Stages.SECRET), 18, 400.0)
-		sb.custom_minimum_size.y = 76.0
-		sb.modulate = Color(1.0, 0.85, 0.45) if not hard else HARD_COLOR
-		_add_stars(sb, Profile.stars_of(Stages.SECRET, hard))
-		bottom.add_child(sb)
-	var info := VBoxContainer.new()
-	bottom.add_child(info)
+	head.add_child(Ui.button("STORY", _replay_story, 20, 120.0))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	var stars_box := VBoxContainer.new()
+	head.add_child(stars_box)
+	stars_box.add_child(Ui.label("STARS: %d" % Profile.total_stars(), 22, Color("ffd34a")))
 	var next: Array = Profile.next_star_reward()
-	var star_line := "STARS: %d" % Profile.total_stars()
 	if not next.is_empty():
-		star_line += "     Next reward at %d stars: %s" % [next[0], Stages.reward_text(next[1], Mechs.MECHS)]
-	info.add_child(Ui.label(star_line, 20, Color("ffd34a")))
-	info.add_child(Ui.label("Stars: clear the stage, no knock-outs, and the stage's challenge (see PAUSE).", 16, Color("c0c4cc")))
-	if hard:
-		info.add_child(Ui.label("HARD MODE: tougher, faster robots, new fight mixes and better loot (lucky loot boxes!).", 16, HARD_COLOR))
-	elif Profile.hard_open():
-		info.add_child(Ui.label("HARD MODE is open: tap NORMAL to switch. Hard mode has its own stars.", 16))
+		stars_box.add_child(Ui.label("next reward at %d" % next[0], 14, Color("c0c4cc")))
+	# the map
+	var frame := PanelContainer.new()
+	var fs := Ui.panel_style()
+	for side in ["left", "right", "top", "bottom"]:
+		fs.set("content_margin_" + side, 4)
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(frame)
+	map_view = WorldMap.new()
+	map_view.hard = hard
+	map_view.data = Profile.data
+	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_view.picked.connect(_map_picked)
+	map_view.play.connect(_play)
+	frame.add_child(map_view)
+	# the info bar under the map: the picked stage and PLAY
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", Ui.panel_style())
+	bar.custom_minimum_size.y = 118.0
+	v.add_child(bar)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	bar.add_child(h)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	h.add_child(col)
+	map_info = {"title": Ui.label("", 26, Color("ffe066")), "line": Ui.label("", 18), "story": Ui.label("", 16, Color("c0c4cc"))}
+	map_info.story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for k in ["title", "line", "story"]:
+		col.add_child(map_info[k])
+	map_info.stars = StarRow.new().setup(0, 13.0)
+	h.add_child(map_info.stars)
+	map_info.play = Ui.button("PLAY", func(): _play_pick(), 34, 220.0)
+	map_info.play.custom_minimum_size.y = 78.0
+	h.add_child(map_info.play)
+	var unlocked: int = Profile.data.hard_unlocked if hard else Profile.data.stages_unlocked
+	# start on the stage last played (this session) if it is open, else the newest one
+	var start = Profile.current_stage if Profile.map_stage >= 0 else -1   # (NEXT STAGE moves current_stage on)
+	if start == Stages.SECRET and Profile.data.secret_open:
+		start = "secret"
+	elif start < 0 or start >= unlocked or World.region_of(start) < 0:
+		start = 0
+		for i in World.route():   # the newest open stage on the route
+			if i < unlocked:
+				start = i
+	map_view.select(start, false)   # the map centres on it once it knows its size
+	_focus_pick()
+	_story_check()
+
+
+func _map_picked(key) -> void:
+	map_pick = key
+	var hard: bool = Profile.playing_hard()
+	var coop: bool = Profile.data.players == 2
+	var can_play := false
+	var mask := 0
+	if key is int:
+		var st: Dictionary = Stages.STAGES[key]
+		var reg: Dictionary = World.REGIONS[World.region_of(key)]
+		var unlocked: bool = key < (Profile.data.hard_unlocked if hard else Profile.data.stages_unlocked)
+		can_play = unlocked
+		mask = Profile.stars_of(key, hard)
+		map_info.title.text = "STAGE %d: %s" % [Stages.number(key), st.name] + ("   (HARD)" if hard else "")
+		var route: Array = World.route()
+		var before: int = route[maxi(0, route.find(key) - 1)]
+		map_info.line.text = ("CHALLENGE: " + Stages.challenge_text(key, coop)) if unlocked \
+			else "LOCKED: beat stage %d's boss to open it." % Stages.number(before)
+		map_info.story.text = reg.name + ".  " + reg.story
+	elif str(key) == "secret":
+		can_play = Profile.data.secret_open
+		var st: Dictionary = Stages.STAGES[Stages.SECRET]
+		map_info.title.text = ("SECRET: %s" % st.name) if can_play else "SECRET STAGE"
+		if can_play:
+			mask = Profile.stars_of(Stages.SECRET, hard)
+			map_info.line.text = "CHALLENGE: " + Stages.challenge_text(Stages.SECRET, coop)
+			map_info.story.text = "The robots' hidden factory: every robot, and the golden SCRAP KING."
+		else:
+			map_info.line.text = "Collect %d stars to open it." % _secret_stars()
+			map_info.story.text = "Nobody knows what is up on this hill..."
 	else:
-		info.add_child(Ui.label("Beat a stage's boss to unlock the next one. Beat all 12 for HARD MODE!", 16))
+		var reg: Dictionary = World.REGIONS[int(String(key).substr(1).get_slice("_", 0))]
+		map_info.title.text = reg.name
+		map_info.line.text = World.ACT_NAMES[reg.act]
+		map_info.story.text = reg.story
+	map_info.stars.mask = mask
+	map_info.stars.visible = key is int or can_play
+	map_info.stars.queue_redraw()
+	map_info.play.disabled = not can_play
+	map_info.play.text = "PLAY" if can_play else ("SOON" if key is String and key.begins_with("r") else "LOCKED")
+
+
+func _play_pick() -> void:
+	if map_pick is int:
+		_play(map_pick)
+	elif str(map_pick) == "secret" and Profile.data.secret_open:
+		_play(Stages.SECRET)
+
+
+## With a controller, the highlight starts on the picked pin (A then plays it).
+func _focus_pick() -> void:
+	if Pad.using_pad and map_view != null and is_instance_valid(map_view) and map_view.pins.has(map_pick):
+		map_view.pins[map_pick].grab_focus.call_deferred()
+
+
+## The star total that opens the secret stage (from Stages.STAR_REWARDS).
+func _secret_stars() -> int:
+	for r in Stages.STAR_REWARDS:
+		if r[1].has("secret"):
+			return r[0]
+	return 0
+
+
+## Show the story scenes this save has not seen yet (the intro, then the rift).
+func _story_check() -> void:
+	var due: Array = []
+	for id in World.STORY_ORDER:
+		if not (id in Profile.data.story_seen) and World.story_open(id, Profile.data):
+			due.append(id)
+	if due.is_empty():
+		return
+	for id in due:
+		Profile.data.story_seen.append(id)
+	Profile.save_game()
+	add_child(Story.make(due, _focus_pick))
+
+
+## STORY on the map: watch the scenes this save has reached again.
+func _replay_story() -> void:
+	var open: Array = []
+	for id in World.STORY_ORDER:
+		if World.story_open(id, Profile.data):
+			open.append(id)
+	add_child(Story.make(open, _focus_pick))
 
 
 ## Three little stars in the bottom right corner of a stage button.
@@ -528,6 +637,7 @@ func _toggle_players() -> void:
 
 
 func _play(index: int) -> void:
+	Profile.map_stage = index
 	Profile.current_stage = index
 	Profile.survival = false
 	Profile.save_game()

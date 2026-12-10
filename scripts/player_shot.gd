@@ -156,6 +156,8 @@ func _physics_process(delta: float) -> void:
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size and not (e in hit_ids):
 			if lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
+			if e.has_method("hit_bottom") and lift < e.hit_bottom():
+				continue   # passes underneath a flying Riftborn (aim up to hit it)
 			_hit_enemy(e)
 			if not active:
 				return

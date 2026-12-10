@@ -268,6 +268,62 @@ prices/levels in mechs.gd.
    down: all XP kept, top 5 saved per save slot for 1 and 2 players (data.survival_1p / survival_2p,
    Profile.add_survival_score). No stars or hard mode in the arena. Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 9000 -s tools/test_survival.gd`. Not playtested yet.
+13. THE RIFT WAR (agreed with the user 2026-12-10; plan doc "Mech Brawler: The Rift War"): a story, a world
+   map, then 15 new stages. Story: invaders from another dimension, the HOLLOW DEEP, open rifts; their rift
+   energy is what turned the robots rogue (red eyes). The player is a rookie Titan Guard pilot; COMMANDER VEGA
+   briefs, BOLT the helper drone jokes. Act 1 Home Front = the 12 existing stages (the Lost Temple sits on the
+   first rift); Act 2 The Rift Opens = FROSTBITE HARBOUR, EMBER ISLES, STORMREACH SKYPORT; Act 3 Into the Hollow
+   Deep = ABYSSAL TRENCH, THE HOLLOW DEEP (final boss the RIFT MOTHER). 3 stages per new region. Riftborn
+   enemies: flyers (shot by aiming up, shadow in their lane), organic ground creatures, giant kaiju bosses with
+   glowing weak spots and phases, based on the designer's kaiju drawings (spiky back, big toothed jaws, clawed
+   arms, long curled tail; reference: dark body with glowing blue spines). The user asked (2026-12-10) for the
+   new stages to be about DOUBLE the length of Act 1 stages with a MINI-BOSS halfway. Kid-friendly: Riftborn
+   burst into glowing goo and sparkles, no gore. Build order, one PR each: 1 world map + story scenes,
+   2 flying enemies, 3 organic enemies + mid-fight rifts, 4 Frostbite Harbour + first kaiju, then one region
+   per PR. Names (invaders, kaiju, regions, Vega, Bolt) are placeholders the designer may rename.
+   New stages go AFTER the secret stage in Stages.STAGES (index 13 on) so saved stars/clears keep their place.
+   STEP 1 DONE (2026-12-10): the PLAY screen is the WORLD MAP (world_map.gd, data + story text in world.gd):
+   regions with round stage pins (tap = pick, tap again or PLAY = play; with a controller the highlight picks
+   and A plays), drag / mouse wheel pans, an info bar with the challenge and stars, the secret stage pin north
+   of the city, Acts 2-3 drawn dark with "?" pins (COMING SOON). story.gd shows comic-style scenes once per
+   save (data.story_seen): "intro" on the first map visit, "rift_opens" once stage 12 is cleared; STORY
+   replays them. Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_world_map.gd`.
+   STEP 2 DONE (2026-12-10): flying Riftborn (riftborn.gd extends enemy.gd; main._spawn_enemy picks it for
+   Riftborn.RIFT_KINDS). SKITTERWING (bat-winged, screeches then swoops along its lane) and SPITBLOAT (floating
+   acid sac, drops shell.gd kind "acid" globs on a green ring). Drawn in code (DRAW_SCALE), burst into goo.
+   Flyers hover at `height`: shots hit only between hit_bottom() and hit_top() (player_shot.gd), fists only
+   below SWOOP_REACH, explosions only below 160. First seen in the LOST TEMPLE's waves and in the survival
+   arena (SV_KINDS waves 5 and 8). Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000
+   -s tools/test_flyers.gd`. Not playtested: swoop speed, heights and health are guesses.
+   STEP 3 DONE (2026-12-10): organic Riftborn on the ground (riftborn.gd, drawn in code): CRAWLER (small pack
+   critter, pounces and bites), SHELLBACK (armoured beetle: shots off its FRONT bounce off, punch it or shoot it
+   from behind; charges along its lane, then is dizzy), RIFTBRUTE (big brute with blue spines: slams up close,
+   throws a rock, shell.gd kind "rock", at a mech far away). ROOTED ones (Riftborn.is_rooted; main._spawn_enemy
+   puts them inside the locked screen; never moved or knocked down): TENDRILPOD (lashes up close, spits acid from
+   anywhere on screen), BROODEGG (hatches a crawler every HATCH_TIME while fewer than BROOD_MAX of its crawlers
+   live) and the mid-fight RIFT (lets RIFT_LOAD Riftborn through, one every RIFT_TIME, then closes by itself
+   with no loot; smash it first). Nothing hatches while BUSY enemies are about. In the LOST TEMPLE (crawlers in
+   fight 1, a rift in fight 3) and the survival arena (SV_KINDS waves 9-14); the rest arrive with Frostbite
+   Harbour. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_organic.gd`.
+   Not playtested: health, speeds and timings are guesses.
+   STEP 4 DONE (2026-12-10): FROSTBITE HARBOUR, stages 13-15 on the map (Stages.STAGES indices 13, 14, 15:
+   FROSTBITE DOCKS, ICEBREAKER BAY, GLACIER RIFT). LONG stages ("long": true): Stages.width() 8000 (Cfg.stage_width
+   is now a static var that main.gd sets before building; main.layer_rect() sizes the baked layers, the widest stays
+   under the tablet's 8192 px texture limit), 6 fight zones at LONG_WAVE_X and a MINI-BOSS zone at MINI_X
+   (Stages.wave_plan inserts {"mini": id}; main._start_mini / _on_mini_died, MINI_HP of the boss's health, its own
+   loot, then "MINI-BOSS DOWN!  GO >>"); boss at Stages.boss_x(). main._make_boss builds every boss. New biome
+   "frost" (frost_art.gd: ice mountains, frozen sea, harbour cranes and ships, warehouses, snowy quay, icicles;
+   theme "snow" = rain.gd snow mode, "rift" = the rift on the ice), new props iceblock, snowman (lucky) and
+   container (secret stash). Bosses (boss.gd BOSSES, iced-over robot sheets via "tint"): FROST HOUND, ICEBREAKER,
+   FROST WARDEN, GLACIER APE, and the first KAIJU, GLACIMAW (kaiju.gd extends boss.gd, "kaiju": true, drawn in code
+   from the designer's drawings via story.gd's picture): ARMOUR (a third of the damage) except on the WEAK SPOT,
+   the glowing core in its belly that opens while it breathes and when it is worn out after breath / stomp;
+   attacks breath (ice beam along a lane), claw, stomp (quake + shell.gd "ice" icicles), tail (all lanes, jump),
+   summon; phase 2 below 2/3 health (roars, can summon), phase 3 = angry below 1/3. Unlocking skips the secret
+   stage (Profile.unlock_after, Stages.next_stage); old saves that beat stage 12 open stage 13 when loaded.
+   Stage numbers on screen: Stages.number() / label() (the secret stage has no number). Check with `godot
+   --headless --path . --fixed-fps 60 --quit-after 15000 -s tools/test_frostbite.gd`. Not playtested: the kaiju's
+   health, armour and attack timings, and how long the long stages feel, are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -295,6 +351,8 @@ prices/levels in mechs.gd.
   Saves via a .tmp file + rename; also saves on window close / app pause. Autosave points in
   main.gd: stage start, end of each fight zone, boss arrival, boss death, clear/KO.
   menu.gd starts on a title screen of 3 slot cards (PLAY + small delete, or NEW GAME); Profile.in_session skips the title when returning from a stage.
+- world.gd / world_map.gd / story.gd: the world map (regions, pins, route; menu.show_stages builds the screen)
+  and the story scenes (pictures drawn in code, the kaiju in story.gd Art._kaiju).
 - chest_opening.gd: the loot box opening show (ChestView = one drawn chest, used by menu.show_loot).
 - mechs.gd / weapons.gd / stages.gd: data tables (mechs + specials + codes, guns + loot odds,
   stages + waves + themes + scenery). boss.gd has the BOSSES table.
@@ -315,6 +373,9 @@ prices/levels in mechs.gd.
   take_hit, revive, KO, heal, energy, launch(). floor_h = top of the solid prop under the mech (props' top_at()), so it
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
+- riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
+- kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
+  Frostbite Harbour backdrops (biome "frost").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
@@ -374,7 +435,7 @@ prices/levels in mechs.gd.
   neon reflections in the wet road and lamp light cones (stage_layer.gd); "rain": true (stage 4) adds
   rain.gd (one node, follows the camera). Skies are dithered between colour bands, city walls are
   brick courses (stage_layer._bricks).
-- config.gd: shared constants (stage width, lane limits, LANE_TOLERANCE), same_lane() (the
+- config.gd: shared constants (stage_width is a static var: 4000, or 8000 on a long stage; lane limits, LANE_TOLERANCE), same_lane() (the
   lane rule, use it for every hit check), sparks(), debris_room() and shaded_box() (the
   placeholder art style: fill, light top edge, dark bottom/right edge, outline).
 Conventions: position.x is distance along the street, position.y is the lane; jump height is a

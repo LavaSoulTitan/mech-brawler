@@ -8,7 +8,9 @@ const StageLayer = preload("res://scripts/stage_layer.gd")
 const Player = preload("res://scripts/player.gd")
 const Prop = preload("res://scripts/prop.gd")
 const Enemy = preload("res://scripts/enemy.gd")
+const Riftborn = preload("res://scripts/riftborn.gd")
 const Boss = preload("res://scripts/boss.gd")
+const Kaiju = preload("res://scripts/kaiju.gd")
 const Bullet = preload("res://scripts/bullet.gd")
 const Pickup = preload("res://scripts/pickup.gd")
 const Explosion = preload("res://scripts/explosion.gd")
@@ -41,7 +43,9 @@ const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
 ## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
-const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9}
+const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9,
+	"skitterwing": 7, "spitbloat": 10, "crawler": 3, "shellback": 10, "riftbrute": 14, "tendrilpod": 8,
+	"broodegg": 8, "rift": 12}
 const CLEAR_XP := 50
 const BOSS_XP := 60
 const CLEAR_GOLD := 50
@@ -70,7 +74,7 @@ var coop := false
 var p2_has_pad := false
 var pad_of := [NO_PAD, NO_PAD]   # co-op: each player's controller (see _assign_controllers)
 var lock_min := 40.0             # how far left / right the mechs may walk (screen locks)
-var lock_max := Cfg.STAGE_WIDTH - 40.0
+var lock_max := Cfg.stage_width - 40.0
 var camera: Camera2D
 var stage: SubViewport           # the low-resolution "screen" the world is drawn into
 var world: Node2D
@@ -124,13 +128,13 @@ func _ready() -> void:
 	stage_index = clampi(Profile.current_stage, 0, Stages.total() - 1)
 	stage_def = Stages.STAGES[stage_index]
 	survival = Profile.survival
+	Cfg.stage_width = Stages.width(stage_index)   # (before anything is built: the long stages are longer)
 	hard = Profile.playing_hard() and not survival
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
 	var wave_list: Array = Stages.hard_waves(stage_index) if hard else stage_def.waves
 	if not survival:
-		for i in Stages.WAVE_X.size():
-			waves.append({"x": Stages.WAVE_X[i], "enemies": wave_list[i]})
+		waves = Stages.wave_plan(stage_index, wave_list)
 	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay
 	_setup_input_actions()
 	_build_stage_view()
@@ -148,7 +152,7 @@ func _ready() -> void:
 	if survival:
 		_start_survival()
 		return
-	hud.show_banner("STAGE %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
+	hud.show_banner("%s: %s%s" % [Stages.label(stage_index), stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
 	_announce_challenge()
 
 
@@ -429,13 +433,20 @@ const MID_SCROLL := 0.8
 const FRONT_SCROLL := 1.3
 
 ## The area each backdrop layer draws into (world units), used to bake it into a picture.
-const LAYER_RECTS := {
-	"sky": Rect2(-300.0, -400.0, 2600.0, 880.0),
-	"far": Rect2(-100.0, -40.0, 3500.0, 940.0),
-	"mid": Rect2(-100.0, -40.0, Cfg.STAGE_WIDTH * (1.0 - MID_SCROLL) + 1700.0, 480.0),
-	"near": Rect2(-300.0, -40.0, Cfg.STAGE_WIDTH + 600.0, 980.0),
-	"front": Rect2(-200.0, -60.0, Cfg.STAGE_WIDTH * FRONT_SCROLL + 400.0, 1000.0),
-}
+## (Longer stages need wider pictures; the widest, "front" on a long stage, stays under
+## the tablet's 8192-pixel texture limit at the half-resolution bake.)
+static func layer_rect(kind: String) -> Rect2:
+	var w := Cfg.stage_width
+	match kind:
+		"sky":
+			return Rect2(-300.0, -400.0, 2600.0, 880.0)
+		"far":
+			return Rect2(-100.0, -40.0, w * 0.4 + 1900.0, 940.0)
+		"mid":
+			return Rect2(-100.0, -40.0, w * (1.0 - MID_SCROLL) + 1700.0, 480.0)
+		"near":
+			return Rect2(-300.0, -40.0, w + 600.0, 980.0)
+	return Rect2(-200.0, -60.0, w * FRONT_SCROLL + 400.0, 1000.0)   # "front"
 
 
 ## Each layer is thousands of little shapes. Drawing them every frame was far too slow
@@ -448,7 +459,7 @@ func _make_layer(parent: Node, kind: String) -> Node2D:
 	layer.theme = stage_def.theme
 	layer.stage_name = stage_def.name
 	layer.biome = Stages.biome(stage_index)
-	var rect: Rect2 = LAYER_RECTS[kind]
+	var rect: Rect2 = layer_rect(kind)
 	var bake := SubViewport.new()
 	bake.disable_3d = true
 	bake.transparent_bg = true
@@ -508,7 +519,7 @@ func _build_world() -> void:
 
 	camera = Camera2D.new()
 	camera.limit_left = 0
-	camera.limit_right = int(Cfg.STAGE_WIDTH)
+	camera.limit_right = int(Cfg.stage_width)
 	camera.limit_smoothed = true
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
@@ -526,9 +537,10 @@ func _build_world() -> void:
 	stage.add_child(glow)
 	if night:
 		world.modulate = NIGHT_TINT
-	if stage_def.theme.get("rain", false):
+	if stage_def.theme.get("rain", false) or stage_def.theme.get("snow", false):
 		var rain = Rain.new()
 		rain.camera = camera
+		rain.snow = stage_def.theme.get("snow", false)
 		stage.add_child(rain)
 
 
@@ -827,7 +839,7 @@ func explode(ground_pos: Vector2, hurts_player: bool = true) -> void:
 		if hurts_player and _in_blast(ground_pos, p.position) and p.height < 100.0:
 			p.take_hit(20, _away(ground_pos, p.position))
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if _in_blast(ground_pos, e.position) and e.can_be_hit():
+		if _in_blast(ground_pos, e.position) and e.can_be_hit() and e.height < 160.0:
 			e.take_hit(5, _away(ground_pos, e.position), true)
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if _in_blast(ground_pos, c.position):
@@ -925,13 +937,13 @@ func _update_waves(delta: float) -> void:
 		return
 	elif wave_index < waves.size() and _lead_x() >= waves[wave_index].x:
 		_start_wave()
-	elif wave_index >= waves.size() and not boss_started and _lead_x() >= Stages.BOSS_X:
+	elif wave_index >= waves.size() and not boss_started and _lead_x() >= Stages.boss_x(stage_index):
 		_start_boss()
 
 
 func _lock_arena(left: float) -> void:
 	var width := get_viewport_rect().size.x
-	arena_left = clampf(left, 0.0, Cfg.STAGE_WIDTH - width)
+	arena_left = clampf(left, 0.0, Cfg.stage_width - width)
 	arena_right = arena_left + width
 	camera.limit_left = int(arena_left)
 	camera.limit_right = int(arena_right)
@@ -950,8 +962,57 @@ func _start_wave() -> void:
 	# Lock the screen: the camera can't scroll and the mechs can't walk off the
 	# edges until every enemy is beaten. Centred on the mechs, so they are inside it.
 	_lock_arena(_focus_x() - get_viewport_rect().size.x * 0.5)
+	if waves[wave_index].has("mini"):
+		_start_mini(waves[wave_index].mini)
+		return
 	hud.show_banner("FIGHT!", 1.2)
 	Audio.play("fight")
+
+
+## A long stage's MINI-BOSS (halfway): a boss with less health, in an ordinary
+## fight zone. Beating it ends the zone and the stage goes on.
+func _start_mini(id: String) -> void:
+	Profile.save_game()   # autosave: before the mini-boss
+	var b = _make_boss(id)
+	b.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	b.died.connect(_on_mini_died)
+	world.add_child(b)
+	b.max_hp = maxi(1, int(round(b.max_hp * Stages.MINI_HP)))   # (_ready gave it full boss health)
+	b.hp = b.max_hp
+	b.display_name = "MINI-BOSS: " + b.display_name
+	alive.append(b)
+	hud.boss = b
+	hud.show_banner("WARNING!  " + b.display_name, 2.5, true)
+	Audio.play("warning")
+	Audio.play_music("boss")
+	shake(8.0)
+
+
+func _on_mini_died(b) -> void:
+	alive.erase(b)
+	if hud.boss == b:
+		hud.boss = null
+	run.xp += int(BOSS_XP * 0.5 * (stage_index + 1) * (Stages.HARD_XP if hard else 1.0))
+	drop_items(b.position, [["gold", 1.0, 8 + stage_index * 2, 12 + stage_index * 2], ["iron", 1.0, 2, 4],
+		["titanium", 1.0, 1, 2], ["repair", 1.0, 1, 1]])
+	# anything it called in powers down with it
+	for e in alive.duplicate():
+		if is_instance_valid(e):
+			e.take_hit(999, 1.0, true)
+	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
+
+
+## A boss of the stage's (or the given) kind, tuned for hard mode and co-op.
+func _make_boss(id: String):
+	var b = Kaiju.new() if Boss.BOSSES[id].get("kaiju", false) else Boss.new()
+	b.boss_id = id
+	b.hp_mult = (COOP_HEALTH if _two_players() else 1.0) * (Stages.HARD_BOSS_HP if hard else 1.0)
+	b.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	if hard:
+		b.angry_at = Stages.HARD_BOSS_ANGRY
+	b.arena_min = arena_left + 60.0
+	b.arena_max = arena_right - 60.0
+	return b
 
 
 func _start_boss() -> void:
@@ -959,16 +1020,9 @@ func _start_boss() -> void:
 	boss_started = true
 	in_wave = true
 	to_spawn = []
-	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
-	boss = Boss.new()
-	boss.boss_id = stage_def.boss
-	boss.hp_mult = (COOP_HEALTH if _two_players() else 1.0) * (Stages.HARD_BOSS_HP if hard else 1.0)
-	boss.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
-	if hard:
-		boss.angry_at = Stages.HARD_BOSS_ANGRY
+	_lock_arena(Cfg.stage_width)   # the last screen of the street
+	boss = _make_boss(stage_def.boss)
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
-	boss.arena_min = arena_left + 60.0
-	boss.arena_max = arena_right - 60.0
 	boss.died.connect(_on_boss_died)
 	world.add_child(boss)
 	alive.append(boss)
@@ -987,8 +1041,11 @@ func boss_summon() -> void:
 	Audio.play("summon")
 
 
-func _spawn_enemy(kind: String) -> void:
-	var e = Enemy.new()
+## Brings in one enemy (a robot, or a Riftborn creature) and returns it.
+## at: where to put it (Vector2.INF = just off-screen, walking in; creatures that
+## never move, like a Brood Egg or a small rift, are put inside the fight area).
+func _spawn_enemy(kind: String, at: Vector2 = Vector2.INF) -> Node2D:
+	var e = Riftborn.new() if Riftborn.is_rift(kind) else Enemy.new()
 	e.kind = kind
 	e.hp_mult = robot_hp * (COOP_HEALTH if _two_players() else 1.0)
 	e.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
@@ -998,14 +1055,20 @@ func _spawn_enemy(kind: String) -> void:
 	# Alternate sides, starting just off-screen so they walk in.
 	spawn_side = -spawn_side
 	var x := arena_right + 70.0 if spawn_side > 0.0 else arena_left - 70.0
-	if x < 20.0 or x > Cfg.STAGE_WIDTH - 20.0:
+	if x < 20.0 or x > Cfg.stage_width - 20.0:
 		x = arena_right + 70.0 if x < 20.0 else arena_left - 70.0
 	e.position = Vector2(x, randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0))
+	if at == Vector2.INF and Riftborn.is_rooted(kind):
+		at = Vector2(randf_range(arena_left + 200.0, arena_right - 200.0), randf_range(Cfg.LANE_TOP + 20.0, Cfg.LANE_BOTTOM - 20.0))
+	if at != Vector2.INF:
+		e.position = at
+		e.entered = true
 	e.arena_min = arena_left + 40.0
 	e.arena_max = arena_right - 40.0
 	e.died.connect(_on_enemy_died)
 	world.add_child(e)
 	alive.append(e)
+	return e
 
 
 func _on_enemy_died(e) -> void:
@@ -1020,15 +1083,16 @@ func _on_enemy_died(e) -> void:
 func _end_wave() -> void:
 	Profile.save_game()   # autosave: after each fight zone
 	in_wave = false
+	var was_mini: bool = waves[wave_index].has("mini")
 	wave_index += 1
 	camera.limit_left = 0
-	camera.limit_right = int(Cfg.STAGE_WIDTH)
+	camera.limit_right = int(Cfg.stage_width)
 	lock_min = 40.0
-	lock_max = Cfg.STAGE_WIDTH - 40.0
+	lock_max = Cfg.stage_width - 40.0
 	if wave_index >= waves.size():
 		hud.show_banner("BOSS AHEAD  >>", 2.5, true)
 	else:
-		hud.show_banner("GO  >>", 2.5, true)
+		hud.show_banner("MINI-BOSS DOWN!  GO  >>" if was_mini else "GO  >>", 2.5, true)
 	Audio.play("go")
 
 
@@ -1066,7 +1130,7 @@ func _on_boss_died(b) -> void:
 	# ...then the mech marches off the right of the screen, on to the next stage.
 	if not _all_down():
 		controls.visible = false
-		lock_max = Cfg.STAGE_WIDTH + 1000.0
+		lock_max = Cfg.stage_width + 1000.0
 		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5
 		for p in players:
 			p.auto_exit = true
@@ -1107,10 +1171,11 @@ func _show_stage_clear() -> void:
 	var was_open: bool = Profile.hard_open()
 	var cleared_list: Array = Profile.data.hard_cleared if hard else Profile.data.stages_cleared
 	var first_clear: bool = not (stage_index in cleared_list)
-	var last_stage: bool = stage_index + 1 >= Stages.count()
+	var nxt := Stages.next_stage(stage_index)   # (-1: the secret stage, or the last stage there is)
+	var act1_end: bool = stage_index == Stages.count() - 1
 	var final_bonus := 0
 	if hard:
-		if first_clear and last_stage:
+		if first_clear and act1_end:
 			final_bonus = Stages.HARD_FINAL_TITANIUM
 			Profile.add("titanium", final_bonus)
 		Profile.hard_stage_cleared(stage_index)
@@ -1135,26 +1200,25 @@ func _show_stage_clear() -> void:
 		lines.append("LEVEL UP!  Level %d -> %d" % [level_before, Profile.data.level])
 	if stage_index == Stages.SECRET:
 		lines.append("YOU CONQUERED THE CHROME CITADEL!")
-		last_stage = true
-	elif first_clear and not last_stage:
-		lines.append(("NEW HARD STAGE UNLOCKED: " if hard else "NEW STAGE UNLOCKED: ") + Stages.STAGES[stage_index + 1].name)
+	elif first_clear and nxt >= 0:
+		lines.append(("NEW HARD STAGE UNLOCKED: " if hard else "NEW STAGE UNLOCKED: ") + Stages.STAGES[nxt].name)
 	var buttons := []
-	if not last_stage:
-		buttons.append(["NEXT STAGE", _go_stage.bind(stage_index + 1)])
-	elif stage_index == Stages.SECRET:
-		pass
-	elif hard:
-		lines.append("YOU BEAT HARD MODE! YOU ARE A TRUE MECH CHAMPION!")
+	if nxt >= 0:
+		buttons.append(["NEXT STAGE", _go_stage.bind(nxt)])
+	if act1_end and hard:
+		lines.append("YOU BEAT ACT 1 ON HARD MODE! YOU ARE A TRUE MECH CHAMPION!")
 		if final_bonus > 0:
 			lines.append("Champion's prize: +%d TITANIUM" % final_bonus)
-	else:
-		lines.append("YOU BEAT EVERY STAGE! THE CITY IS SAVED!")
+	elif act1_end:
+		lines.append("THE CITY IS SAVED! BUT A RIFT HAS OPENED...")
 		if Profile.hard_open():
-			lines.append("HARD MODE UNLOCKED! Pick it on the stage select." if not was_open
-				else "Try HARD MODE on the stage select!")
+			lines.append("HARD MODE UNLOCKED! Pick it on the world map." if not was_open
+				else "Try HARD MODE on the world map!")
+	elif nxt < 0 and stage_index != Stages.SECRET:
+		lines.append("YOU HAVE BEATEN EVERY STAGE SO FAR! MORE OF THE WORLD IS COMING SOON.")
 	buttons.append(["PLAY AGAIN", _go_stage.bind(stage_index)])
 	buttons.append(["HANGAR", _go_menu])
-	var title := "SECRET STAGE CLEAR!" if stage_index == Stages.SECRET else "STAGE %d CLEAR!" % (stage_index + 1)
+	var title := "SECRET STAGE CLEAR!" if stage_index == Stages.SECRET else "STAGE %d CLEAR!" % Stages.number(stage_index)
 	var star_row = StarRow.new().setup(Profile.stars_of(stage_index, hard), 26.0, earned & ~stars_before)
 	var panel = Ui.panel(title + ("  (HARD)" if hard else ""), lines, buttons, [star_row])
 	ui_layer.add_child(panel)
@@ -1234,7 +1298,7 @@ func toggle_pause() -> void:
 	get_tree().paused = true
 	controls.visible = false
 	Audio.duck(true)
-	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD MODE)" if hard else ""],
+	pause_panel = Ui.panel("PAUSED", ["%s: %s%s" % [Stages.label(stage_index).capitalize(), stage_def.name, "  (HARD MODE)" if hard else ""],
 		("SURVIVAL ARENA: wave %d, score %d" % [sv_wave, sv_score]) if survival
 			else "Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
 		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["START AGAIN" if survival else "RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
@@ -1292,7 +1356,8 @@ const SV_ARENA_LEFT := 1150.0   # the screen of the street the arena is on
 const SV_BREAK := 3.0           # seconds between waves
 const SV_BOSS_EVERY := 5
 ## The robots that can turn up, and the first wave each one does.
-const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["sniper", 6], ["mortar", 7]]
+const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["skitterwing", 5], ["sniper", 6], ["mortar", 7],
+	["spitbloat", 8], ["crawler", 9], ["shellback", 10], ["tendrilpod", 11], ["riftbrute", 12], ["broodegg", 13], ["rift", 14]]
 ## Bosses in the order they come (it loops, getting tougher each time round).
 const SV_BOSSES := ["wrecker", "volt", "crusher", "mower", "harvester", "wrecker2", "stinger",
 	"volt2", "warden", "ape", "overlord", "idol", "scrapking"]

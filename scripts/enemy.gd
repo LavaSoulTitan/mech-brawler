@@ -91,7 +91,7 @@ var dodge_dir := 0.0         # up/down while walking round a crate
 # Walls of the fight area, set by main.gd. Enemies start outside the screen
 # and walk in; once they are inside they stay inside.
 var arena_min := 40.0
-var arena_max := Cfg.STAGE_WIDTH - 40.0
+var arena_max := Cfg.stage_width - 40.0
 var entered := false
 
 
@@ -212,7 +212,7 @@ func _think(delta: float) -> void:
 					side = -side
 					break
 	var range_: float = stats.range
-	var goal := Vector2(target.position.x + side * range_ * 0.8, target.position.y)
+	var goal := Vector2(target.position.x + side * float(stats.get("stand", range_ * 0.8)), target.position.y)   # ("stand": how far away it likes to be)
 	goal.x = clampf(goal.x, arena_min + 20.0, arena_max - 20.0)
 
 	var to_goal := goal - position

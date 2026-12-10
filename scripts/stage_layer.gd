@@ -187,7 +187,7 @@ func _draw_near() -> void:
 
 	# building fronts
 	var x := 0.0
-	while x < Cfg.STAGE_WIDTH + 200.0:
+	while x < Cfg.stage_width + 200.0:
 		var w := rng.randf_range(260.0, 420.0)
 		var h := rng.randf_range(230.0, 330.0)
 		var col: Color = palette[rng.randi() % palette.size()]
@@ -278,33 +278,33 @@ func _draw_near() -> void:
 			dash += 18.0
 		x += w + rng.randf_range(0.0, 8.0)
 
-	var full_w := Cfg.STAGE_WIDTH + 600.0
+	var full_w := Cfg.stage_width + 600.0
 
 	# pavement: slabs, curb with a shadow underneath
 	draw_rect(Rect2(-300.0, ground, full_w, 60.0), pave)
 	draw_rect(Rect2(-300.0, ground, full_w, 4.0), pave.darkened(0.25))
 	var px := -300.0
-	while px < Cfg.STAGE_WIDTH + 300.0:
+	while px < Cfg.stage_width + 300.0:
 		draw_line(Vector2(px, ground), Vector2(px - 18.0, ground + 58.0), Color(0.0, 0.0, 0.0, 0.18), 2.0)
 		px += 90.0
-	draw_line(Vector2(-300.0, ground + 30.0), Vector2(Cfg.STAGE_WIDTH + 300.0, ground + 30.0), Color(0.0, 0.0, 0.0, 0.1), 2.0)
+	draw_line(Vector2(-300.0, ground + 30.0), Vector2(Cfg.stage_width + 300.0, ground + 30.0), Color(0.0, 0.0, 0.0, 0.1), 2.0)
 	draw_rect(Rect2(-300.0, ground + 58.0, full_w, 6.0), Color("c9c6d2"))
 	draw_rect(Rect2(-300.0, ground + 64.0, full_w, 8.0), Color("24242d"))
 
 	# road: asphalt with speckles, lane markings, manholes, cracks and puddles
 	draw_rect(Rect2(-300.0, ground + 72.0, full_w, 700.0), road)
 	for i in 900:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground + 76.0, 760.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground + 76.0, 760.0))
 		draw_rect(Rect2(p, Vector2(3.0, 2.0)), road.lightened(0.08) if rng.randf() < 0.5 else road.darkened(0.15))
 	var lx := -300.0
-	while lx < Cfg.STAGE_WIDTH + 300.0:
+	while lx < Cfg.stage_width + 300.0:
 		draw_rect(Rect2(lx, 560.0, 90.0, 6.0), Color(1.0, 1.0, 1.0, 0.5))
 		draw_rect(Rect2(lx + 40.0, 650.0, 90.0, 6.0), Color(1.0, 1.0, 1.0, 0.5))
 		lx += 170.0
 	if is_night:
 		_wet_reflections(signs, ground, rng)
 	var mx := 300.0
-	while mx < Cfg.STAGE_WIDTH:
+	while mx < Cfg.stage_width:
 		var mp := Vector2(mx + rng.randf_range(-60.0, 60.0), rng.randf_range(500.0, 690.0))
 		match rng.randi() % 3:
 			0:   # manhole
@@ -320,7 +320,7 @@ func _draw_near() -> void:
 
 	# street lamps along the pavement edge, with a pool of light on the ground
 	var lamp_x := 150.0
-	while lamp_x < Cfg.STAGE_WIDTH:
+	while lamp_x < Cfg.stage_width:
 		var base := Vector2(lamp_x, ground + 54.0)
 		draw_colored_polygon(Cfg.ellipse_points(base + Vector2(30.0, 60.0), 120.0, 34.0, 20), Color("403d46"))
 		draw_rect(Rect2(base.x - 4.0, base.y - 230.0, 8.0, 230.0), Color("2c2f36"))
@@ -344,7 +344,7 @@ func _draw_near() -> void:
 ## The sign at the far end of every stage.
 func _draw_boss_sign() -> void:
 	var ground := Cfg.SIDEWALK_TOP
-	var sx := Cfg.STAGE_WIDTH - 420.0
+	var sx := Cfg.stage_width - 420.0
 	draw_rect(Rect2(sx + 20.0, ground - 190.0, 10.0, 190.0), Color("2b2018"))
 	draw_rect(Rect2(sx + 270.0, ground - 190.0, 10.0, 190.0), Color("2b2018"))
 	Cfg.shaded_box(self, Rect2(sx, ground - 230.0, 300.0, 70.0), Color("e0a63a"))
@@ -395,4 +395,4 @@ func _wet_reflections(signs: Array, ground: float, rng: RandomNumberGenerator) -
 			var ww := w * (1.0 - t * 0.4) + rng.randf_range(-12.0, 12.0)
 			draw_rect(Rect2(cx - ww * 0.5 + rng.randf_range(-6.0, 6.0), y, ww, 2.0), Color(c.r, c.g, c.b, 0.28 * (1.0 - t)))
 			y += 6.0
-	draw_rect(Rect2(-300.0, top, Cfg.STAGE_WIDTH + 600.0, 2.0), Color(0.7, 0.8, 1.0, 0.15))
+	draw_rect(Rect2(-300.0, top, Cfg.stage_width + 600.0, 2.0), Color(0.7, 0.8, 1.0, 0.15))
