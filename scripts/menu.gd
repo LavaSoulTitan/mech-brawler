@@ -52,10 +52,15 @@ class GunIcon extends Control:
 			"dish":
 				draw_rect(Rect2(c + Vector2(18, -14), Vector2(5, 28)), col.lightened(0.2))
 			"fusion":
-				draw_circle(c + Vector2(-28, 0), 11, o)
-				draw_circle(c + Vector2(-28, 0), 9, col)
-				draw_circle(c + Vector2(-28, 0), 4, Color(1.0, 0.95, 0.6) if owned else col)
-				draw_rect(Rect2(c + Vector2(-20, -1), Vector2(38, 3)), Color("ffd34a") if owned else col)
+				# the player's design: black body, red reactor box on top, grey rear barrel
+				draw_rect(Rect2(c + Vector2(-40, -3), Vector2(16, 6)), Color("9aa0aa") if owned else col)
+				draw_rect(Rect2(c + Vector2(-26, -8), Vector2(46, 16)), o)
+				draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 12)), Color("1c1a20") if owned else col)
+				draw_rect(Rect2(c + Vector2(-20, -18), Vector2(24, 12)), o)
+				draw_rect(Rect2(c + Vector2(-19, -17), Vector2(22, 10)), Color("8a1a12") if owned else col)
+				if owned:
+					draw_arc(c + Vector2(-13, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
+					draw_arc(c + Vector2(-3, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
 			"rocket", "tube":
 				draw_rect(Rect2(c + Vector2(-28, -12), Vector2(50, 6)), col.darkened(0.3))
 			"twin", "spread":
@@ -105,6 +110,19 @@ class GunIcon extends Control:
 				draw_circle(b, 15.0, o)
 				draw_circle(b, 13.0, col)
 				draw_circle(b + Vector2(-4, -4), 4.5, col.lightened(0.35))
+			"flame_blade":
+				var hot := owned
+				draw_line(g + d * 8.0 - n * 9.0, g + d * 8.0 + n * 11.0, o, 6.0)
+				var b := g + d * 12.0
+				for i in 5:
+					var p := b + d * (6.0 + i * 8.0)
+					draw_colored_polygon(PackedVector2Array([p - n * 7.0, p - n * 4.0 + Vector2(0, -12.0 - (i % 2) * 5.0), p - n * 1.0]),
+						Color(0.9, 0.2, 0.1) if hot and i % 2 == 0 else (Color(1.0, 0.55, 0.15) if hot else col))
+					draw_colored_polygon(PackedVector2Array([p + n * 1.0, p + n * 4.0 + Vector2(0, -10.0 - ((i + 1) % 2) * 5.0), p + n * 7.0]),
+						Color(1.0, 0.55, 0.15) if hot and i % 2 == 0 else (Color(0.9, 0.2, 0.1) if hot else col))
+				draw_colored_polygon(PackedVector2Array([b - n * 5.0, tip + d * 10.0 - n * 2.0, tip + d * 12.0, b + n * 5.0]), Color("5e5a62"))
+				draw_colored_polygon(PackedVector2Array([b - n * 3.5, tip + d * 9.0 - n * 1.0, tip + d * 10.0, b + n * 3.5]),
+					Color("ffcf2a") if hot else metal)
 			"hammer":
 				draw_line(g + d * 14.0, tip, Color("5a3a24") if owned else metal, 5.0)
 				draw_colored_polygon(PackedVector2Array([tip - n * 18.0 - d * 9.0, tip + n * 18.0 - d * 9.0,

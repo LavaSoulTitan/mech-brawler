@@ -179,9 +179,14 @@ const MELEE := {
 		"reach": 55.0, "damage": 3, "speed": 0.8, "push": 1.4, "finish": "quake", "shake": 6.0, "stop": 0.04,
 		"swing": "heavy_swing", "hit": "hammer_slam", "type": "heavy",
 		"info": "A glowing war hammer. The last hit smashes the ground and knocks everyone over."},
+	# designed by the player: a wavy golden blade wrapped in flames, black guard and grip
+	"inferno_blade": {"name": "INFERNO BLADE", "rarity": "Legendary", "look": "flame_blade", "color": "ff7a1a", "glow": true,
+		"reach": 80.0, "damage": 3, "speed": 1.05, "burn": 2.0, "finish": "fire_slash", "shake": 3.0, "stop": 0.03,
+		"swing": "saber_swing", "hit": "sizzle", "type": "energy",
+		"info": "A blade of living fire. Every hit sets robots alight, and the last hit throws a wave of flame."},
 }
 const MELEE_LOOT := ["shock_baton", "torque_wrench", "arc_saber", "buzz_cleaver", "pile_lance",
-	"wrecking_ball", "quake_hammer"]
+	"wrecking_ball", "quake_hammer", "inferno_blade"]
 
 ## Stronger guns sound bigger: louder and deeper, and legendary guns add a bass thump.
 ## rarity -> [extra volume dB, pitch]
