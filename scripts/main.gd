@@ -532,15 +532,6 @@ func _build_world() -> void:
 		world.add_child(s)
 		shots.append(s)
 
-	# Weapons lying in the street, ready to grab
-	for entry in Stages.weapons_for(stage_index):
-		var item = Pickup.new()
-		item.kind = entry[0]
-		item.position = Vector2(entry[1], entry[2])
-		item.landed = true
-		item.life = INF
-		world.add_child(item)
-
 	camera = Camera2D.new()
 	camera.limit_left = 0
 	camera.limit_right = int(Cfg.stage_width)

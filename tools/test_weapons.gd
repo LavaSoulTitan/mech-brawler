@@ -26,7 +26,7 @@ func _process(_delta: float) -> bool:
 		profile.testing = true
 		profile.data = profile.defaults()
 		var W = load("res://scripts/weapons.gd")
-		guns = W.collection_order() + ["spread", "rocket"]
+		guns = W.collection_order()
 		melees = W.MELEE_LOOT.duplicate()
 		profile.data.melee_owned = melees.duplicate()
 		profile.data.melee = melees[0]
@@ -74,8 +74,6 @@ func _process(_delta: float) -> bool:
 			player.fire_cooldown = 0.0
 			set_meta("kicked", false)
 			set_meta("flashed", false)
-			if guns[step] in ["spread", "rocket"]:
-				player.give_weapon(guns[step])
 			player.position = Vector2(700.0, 580.0)
 			player.facing = 1.0
 			robots = [_robot(Vector2(900.0, 580.0)), _robot(Vector2(1000.0, 580.0))]

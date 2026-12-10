@@ -1,14 +1,14 @@
 extends RefCounted
 ## Every gun a mech can fire.
 ##
-## Two sorts:
-##  - Pickup guns (spread, rocket) are found in a stage. They have ammo and are
-##    lost when it runs out.
-##  - Collection guns come out of loot boxes and are kept for ever. In the Hangar
-##    you choose a PRIMARY and a SECONDARY gun; the SWAP button switches between
-##    them in a fight. They never run out, but they heat up (heat = heat per
-##    shot, a gun overheats at 100 and has to cool). Each gun has its own heat,
-##    so swapping lets the other one cool down.
+## Every gun (apart from the arm blaster and Dreadferno's breath) comes out of loot boxes
+## and is kept for ever. (The Spread Blaster and Rockets used to lie in the street as
+## temporary pickups with ammo; since 2026-12-10 they are loot-box guns like the rest.)
+## In the Hangar you choose a PRIMARY and a SECONDARY gun; the SWAP button switches between
+## them in a fight. They never run out, but they heat up (heat = heat per shot, a gun
+## overheats at 100 and has to cool: player.COOL_RATE a second, faster once overheated).
+## Each gun has its own heat, so swapping lets the other one cool down. The heat values
+## were retuned on 2026-12-10 so a gun fires about 2.5 times as long before it overheats.
 ##
 ## type: energy, projectile or particle (just for the Hangar list).
 ## shots: one [shot kind, up/down drift] per projectile (shot kinds are in player_shot.gd).
@@ -17,80 +17,81 @@ extends RefCounted
 ## color: the gun's colour on the arm and in menus.
 
 const GUNS := {
-	"blaster": {"name": "ARM BLASTER", "type": "energy", "rate": 0.2, "heat": 13.0, "ammo": 0,
+	"blaster": {"name": "ARM BLASTER", "type": "energy", "rate": 0.2, "heat": 13.6, "ammo": 0,
 		"shots": [["bolt", 0.0]], "rarity": "Starter", "look": "built_in", "color": "5be3ff",
 		"info": "Your mech's own gun. Never runs out, but overheats."},
-	# ---- pickup guns (temporary, found in stages)
-	"spread": {"name": "SPREAD BLASTER", "type": "energy", "rate": 0.3, "heat": 0.0, "ammo": 30,
-		"shots": [["spread", -160.0], ["spread", 0.0], ["spread", 160.0]], "rarity": "Pickup", "look": "spread", "color": "4f8a2a"},
-	"rocket": {"name": "ROCKETS", "type": "projectile", "rate": 0.6, "heat": 0.0, "ammo": 6, "recoil": 120.0,
-		"shots": [["rocket", 0.0]], "rarity": "Pickup", "look": "rocket", "color": "6b7a3a"},
-	# ---- collection guns: Common
-	"rapid": {"name": "RAPID BLASTER", "type": "energy", "rate": 0.12, "heat": 8.0,
+	# ---- Common
+	"spread": {"name": "SPREAD BLASTER", "type": "energy", "rate": 0.3, "heat": 19.0, "ammo": 0,
+		"shots": [["spread", -160.0], ["spread", 0.0], ["spread", 160.0]], "rarity": "Common", "look": "spread", "color": "4f8a2a",
+		"info": "Three pellets in a fan across the lanes."},
+	"rapid": {"name": "RAPID BLASTER", "type": "energy", "rate": 0.12, "heat": 8.4,
 		"shots": [["bolt", 0.0]], "rarity": "Common", "look": "rifle", "color": "4fa8ff",
 		"info": "A blaster that fires really fast."},
-	"twin": {"name": "TWIN BLASTER", "type": "energy", "rate": 0.22, "heat": 14.0,
+	"twin": {"name": "TWIN BLASTER", "type": "energy", "rate": 0.22, "heat": 14.7,
 		"shots": [["bolt", -40.0], ["bolt", 40.0]], "rarity": "Common", "look": "twin", "color": "5be3ff",
 		"info": "Two bolts at once."},
-	"machine_gun": {"name": "MACHINE GUN", "type": "projectile", "rate": 0.08, "heat": 6.0, "jitter": 25.0,
+	"machine_gun": {"name": "MACHINE GUN", "type": "projectile", "rate": 0.08, "heat": 5.6, "jitter": 25.0,
 		"shots": [["bullet", 0.0]], "rarity": "Common", "look": "rifle", "color": "7a7a6a",
 		"info": "A hail of bullets."},
-	"shotgun": {"name": "SCRAP SHOTGUN", "type": "projectile", "rate": 0.55, "heat": 24.0, "jitter": 140.0, "recoil": 60.0,
+	"shotgun": {"name": "SCRAP SHOTGUN", "type": "projectile", "rate": 0.55, "heat": 31.7, "jitter": 140.0, "recoil": 60.0,
 		"shots": [["shell", 0.0], ["shell", 0.0], ["shell", 0.0], ["shell", 0.0], ["shell", 0.0]],
 		"rarity": "Common", "look": "tube", "color": "8a5a3a", "info": "Five pellets, short range, big punch."},
-	"flamethrower": {"name": "FLAMETHROWER", "type": "particle", "rate": 0.05, "heat": 4.5, "jitter": 60.0,
+	"flamethrower": {"name": "FLAMETHROWER", "type": "particle", "rate": 0.05, "heat": 4.4, "jitter": 60.0,
 		"shots": [["flame", 0.0]], "rarity": "Common", "look": "tank", "color": "d6362f",
 		"info": "Short-range fire that goes through robots."},
-	"grenade": {"name": "GRENADE LAUNCHER", "type": "projectile", "rate": 0.75, "heat": 30.0, "recoil": 50.0,
+	"grenade": {"name": "GRENADE LAUNCHER", "type": "projectile", "rate": 0.75, "heat": 41.9, "recoil": 50.0,
 		"shots": [["grenade", 0.0]], "rarity": "Common", "look": "tube", "color": "4f6a3a",
 		"info": "Lobs bouncing bombs over crates."},
 	# ---- Rare
-	"scatter": {"name": "SCATTER CANNON", "type": "energy", "rate": 0.45, "heat": 24.0,
+	"rocket": {"name": "ROCKET LAUNCHER", "type": "projectile", "rate": 0.6, "heat": 38.0, "ammo": 0, "recoil": 120.0,
+		"shots": [["rocket", 0.0]], "rarity": "Rare", "look": "rocket", "color": "6b7a3a",
+		"info": "Big rockets that blow up (they never hurt you)."},
+	"scatter": {"name": "SCATTER CANNON", "type": "energy", "rate": 0.45, "heat": 27.8,
 		"shots": [["spread", -220.0], ["spread", -110.0], ["spread", 0.0], ["spread", 110.0], ["spread", 220.0]],
 		"rarity": "Rare", "look": "spread", "color": "9dff5a", "info": "Five pellets in a wide fan across lanes."},
-	"plasma": {"name": "PLASMA LANCE", "type": "energy", "rate": 0.5, "heat": 26.0,
+	"plasma": {"name": "PLASMA LANCE", "type": "energy", "rate": 0.5, "heat": 30.6,
 		"shots": [["plasma", 0.0]], "rarity": "Rare", "look": "rifle", "color": "c86bff",
 		"info": "Big plasma ball, goes through robots."},
-	"laser": {"name": "LASER RIFLE", "type": "energy", "rate": 0.35, "heat": 18.0,
+	"laser": {"name": "LASER RIFLE", "type": "energy", "rate": 0.35, "heat": 21.5,
 		"shots": [["laser", 0.0]], "rarity": "Rare", "look": "rifle", "color": "ff4a6a",
 		"info": "A beam that hits everything in the lane."},
-	"frost": {"name": "FROST SPRAYER", "type": "particle", "rate": 0.06, "heat": 5.0, "jitter": 50.0,
+	"frost": {"name": "FROST SPRAYER", "type": "particle", "rate": 0.06, "heat": 4.6, "jitter": 50.0,
 		"shots": [["frost", 0.0]], "rarity": "Rare", "look": "tank", "color": "9fd0ff",
 		"info": "Icy spray. Frozen robots move slowly."},
-	"acid": {"name": "ACID SPITTER", "type": "particle", "rate": 0.25, "heat": 14.0, "jitter": 30.0,
+	"acid": {"name": "ACID SPITTER", "type": "particle", "rate": 0.25, "heat": 16.0, "jitter": 30.0,
 		"shots": [["acid", 0.0], ["acid", 0.0]], "rarity": "Rare", "look": "tank", "color": "7dff3a",
 		"info": "Sticky acid blobs that melt robots."},
-	"saw": {"name": "SAW LAUNCHER", "type": "projectile", "rate": 0.45, "heat": 22.0,
+	"saw": {"name": "SAW LAUNCHER", "type": "projectile", "rate": 0.45, "heat": 27.0,
 		"shots": [["saw", 0.0]], "rarity": "Rare", "look": "tube", "color": "c0c4cc",
 		"info": "Spinning saw blades that slice through robots."},
-	"sonic": {"name": "SONIC BOOMER", "type": "energy", "rate": 0.6, "heat": 25.0,
+	"sonic": {"name": "SONIC BOOMER", "type": "energy", "rate": 0.6, "heat": 34.1,
 		"shots": [["sonic", 0.0]], "rarity": "Rare", "look": "dish", "color": "ffe066",
 		"info": "A sound wave that hits the lanes next to you too."},
 	# ---- Legendary
-	"rocket_pod": {"name": "ROCKET POD", "type": "projectile", "rate": 0.8, "heat": 34.0, "recoil": 90.0,
+	"rocket_pod": {"name": "ROCKET POD", "type": "projectile", "rate": 0.8, "heat": 45.4, "recoil": 90.0,
 		"shots": [["rocket", 0.0]], "rarity": "Legendary", "look": "rocket", "color": "6b7a3a",
 		"info": "Endless rockets (they need to cool)."},
-	"storm": {"name": "STORM COIL", "type": "energy", "rate": 0.2, "heat": 12.0,
+	"storm": {"name": "STORM COIL", "type": "energy", "rate": 0.2, "heat": 13.2,
 		"shots": [["zap", 0.0]], "rarity": "Legendary", "look": "dish", "color": "b8f4ff",
 		"info": "Lightning bolts that go through robots."},
-	"railgun": {"name": "RAIL GUN", "type": "projectile", "rate": 0.9, "heat": 40.0, "recoil": 140.0,
+	"railgun": {"name": "RAIL GUN", "type": "projectile", "rate": 0.9, "heat": 51.8, "recoil": 140.0,
 		"shots": [["rail", 0.0]], "rarity": "Legendary", "look": "rifle", "color": "3f8ad0",
 		"info": "One massive slug that smashes through everything."},
-	"swarm": {"name": "SWARM MISSILES", "type": "projectile", "rate": 0.7, "heat": 30.0,
+	"swarm": {"name": "SWARM MISSILES", "type": "projectile", "rate": 0.7, "heat": 40.0,
 		"shots": [["homing", -90.0], ["homing", 0.0], ["homing", 90.0]], "rarity": "Legendary", "look": "rocket", "color": "d6a02f",
 		"info": "Three mini-missiles that chase robots into their lanes."},
-	"inferno": {"name": "INFERNO CANNON", "type": "particle", "rate": 0.07, "heat": 6.5, "jitter": 80.0,
+	"inferno": {"name": "INFERNO CANNON", "type": "particle", "rate": 0.07, "heat": 5.8, "jitter": 80.0,
 		"shots": [["inferno", 0.0]], "rarity": "Legendary", "look": "tank", "color": "ff8a1a",
 		"info": "A roaring wall of fire."},
-	"inferno_beam": {"name": "INFERNO BEAM", "type": "energy", "rate": 0.07, "heat": 4.5, "recoil": 25.0,
+	"inferno_beam": {"name": "INFERNO BEAM", "type": "energy", "rate": 0.07, "heat": 5.0, "recoil": 25.0,
 		"shots": [["lava", 0.0]], "rarity": "Legendary", "look": "fusion", "color": "ff5a1a",
 		"info": "A fusion reactor that pours out a beam of white-hot lava. Huge damage and sets robots on fire."},
 	# ---- Dreadferno's own fire breath (never in a loot box: only the kaiju breathes it)
-	"dread_breath": {"name": "FIRE BREATH", "type": "particle", "rate": 0.06, "heat": 4.0, "ammo": 0,
+	"dread_breath": {"name": "FIRE BREATH", "type": "particle", "rate": 0.06, "heat": 4.2, "ammo": 0,
 		"shots": [["dreadfire", 0.0]], "rarity": "Starter", "look": "none", "color": "ff6a1a",
 		"info": "Dreadferno breathes a river of fire. Sets robots alight."},
 	# ---- Mythical: the rarest of all (designed by the player)
-	"inferno_rack": {"name": "INFERNO RACK", "type": "projectile", "rate": 0.11, "heat": 6.0, "recoil": 30.0,
+	"inferno_rack": {"name": "INFERNO RACK", "type": "projectile", "rate": 0.11, "heat": 7.0, "recoil": 30.0,
 		"shots": [["firemissile", 0.0]], "rarity": "Mythical", "look": "rack", "color": "ff4a1a",
 		"info": "A black launcher that fires flaming missiles super fast. Very high damage, and sets robots on fire."},
 }
@@ -205,8 +206,8 @@ const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1
 	"Rare": [2.5, 0.93], "Legendary": [4.0, 0.86], "Mythical": [5.0, 0.8]}
 
 ## What can come out of a loot box, and how likely each rarity is.
-const LOOT := ["rapid", "twin", "machine_gun", "shotgun", "flamethrower", "grenade",
-	"scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
+const LOOT := ["rapid", "twin", "spread", "machine_gun", "shotgun", "flamethrower", "grenade",
+	"rocket", "scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
 	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack"]
 const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0, "Mythical": 3.0}
 ## A weapon you already own turns into this much iron.

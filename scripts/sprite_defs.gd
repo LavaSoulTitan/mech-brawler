@@ -15,9 +15,13 @@ const MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2",
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
-## for the fire breath. Its frames are wide (long arms in front, a long tail behind), so the
+## for the fire breath (one pose per head angle). Its frames are wide (long arms in front, a long tail behind), so the
 ## strip keeps few frames to stay under the tablet's 8192 px texture limit.
-const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["breath", 2]]
+const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1],
+	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2]]
+## The breath poses turn the head to where the fire goes: degrees, up is positive
+## (player.gd picks the one nearest the aim). 34 frames x 236 px stays under 8192.
+const BREATH_PITCH := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 const BOSS_ANIMS := [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
 const SHEETS := {
@@ -32,7 +36,7 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_dreadferno": {"w": 236, "h": 136, "ox": 106, "anims": CREATURE_ANIMS},
+	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

@@ -40,7 +40,7 @@ are in the same lane, within a small tolerance. Sprites lower on screen draw in 
 buttons: attack (3-hit combo), fire weapon, jump, special ability (cooldown ring), optional
 weapon swap. Large tap targets. Keyboard (WASD/arrows, Space, J) for PC testing.
 Game controller (Xbox layout, Bluetooth or USB, PC and tablet; added 2026-12-09): left stick/D-pad
-move, RIGHT STICK aims and fires (8 directions incl. straight up), RT fires straight ahead,
+move, RIGHT STICK aims and fires (full 360 degree analogue aim since 2026-12-10, clicks onto the 8 directions within Player.AIM_SNAP), RT fires straight ahead,
 A jump, X punch, B special, LB/RB primary/secondary gun, Y swap, START pause (main.PAD_MAP).
 Menus: D-pad/stick moves a yellow highlight, A presses, B goes back.
 Touch: FIRE is also the right-hand aim stick (drag from its middle). PC keyboard: WASD move,
@@ -54,8 +54,10 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 - Everything in the shop that is not a mech or weapon is free (skins, colours, trails, emotes).
 - Weapons are never bought: they come from loot boxes (earned in play, free) and drops from
   defeated foes. Duplicate weapons convert to iron.
-- Pickup weapons found in a stage (spread blaster, rockets) are temporary; weapons from loot boxes are
-  permanent collection items.
+- No weapons lie in the street or drop from robots and props any more (user, 2026-12-10): the
+  Spread Blaster (Common) and the Rocket Launcher (Rare, id "rocket") are loot-box guns like the rest.
+  The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
+  (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
 **Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 1 Mythical):**
 
@@ -90,7 +92,7 @@ About 6 on screen at once. Easy early on with generous drops, tougher later.
 that hurt enemies and the player. Broken objects drop items.
 
 **Items:** gold coins, iron scraps, repair kit (health), energy cell (refills special),
-temporary weapons, loot boxes, titanium (rare).
+loot boxes, titanium (rare).
 
 **2-player co-op (DONE 2026-12-09, couch co-op on one screen):** the 1 PLAYER / 2 PLAYERS button
 on the stage select (Profile.data.players, saved). In 2-player mode HANGAR becomes the TEAM HANGAR
@@ -409,6 +411,17 @@ prices/levels in mechs.gd.
    hurt meanwhile (player.beaming()). Live flames over the sprite: player._draw_creature_fire. The Rift Opens story
    ends with Bolt introducing it. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s
    tools/test_dreadferno.gd`. Not playtested: health 220, reach and beam damage are guesses.
+   WEAPONS AND AIMING PASS (user asked 2026-12-10): street weapons removed (see Economy); full 360 degree aim
+   (player._physics_process, AIM_SNAP); Dreadferno's head turns to its breath: 5 breath poses in the sheet
+   (sprite_defs BREATH_PITCH, make_sprites _dread_head pitch), player.breath_pose() / mouth_offset(); the Dread Beam
+   stays level. Heat: COOL_RATE 55 (was 40), an overheated gun cools OVERHEAT_COOL x faster (about 1.5 s, was 2.5 s);
+   every gun's heat retuned so it fires about 2.5x as long before overheating. Guns drawn bigger by rarity
+   (player.GUN_SCALE x size; Mythical 1.55 plus a pink aura, sparkles, embers and street light,
+   _draw_mythic_aura) and mounted lower and further back on the shoulder (GUN_MOUNTS pivot, LOOK_BARREL per gun
+   picture, LOOK_LIFT for the biggest). Melee aim assist: a swing picks the nearest robot ahead within
+   MELEE_ASSIST_LANE lanes (player._pick_melee_target), steps across to its lane while winding up (MELEE_SLIDE) and
+   tilts a melee weapon towards it (melee_tilt). tools/shot_guns.gd saves a gun gallery screenshot. Check with
+   `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_weapon_pass.gd`. Not playtested.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
