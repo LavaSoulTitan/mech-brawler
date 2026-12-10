@@ -15,6 +15,7 @@ extends RefCounted
 const Cfg = preload("res://scripts/config.gd")
 
 const INK := Color(0.06, 0.05, 0.1)
+const FrostArt = preload("res://scripts/frost_art.gd")
 
 
 static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Color:
@@ -27,6 +28,9 @@ static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Colo
 # ================================================================= far layer
 
 static func draw_far(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
+	if biome == "frost":
+		FrostArt.far(ci, theme)   # (Frostbite Harbour has its own file)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	var back := _c(theme, "far", 0, "7aa86a")
@@ -107,6 +111,9 @@ static func _hills(ci: CanvasItem, rng: RandomNumberGenerator, top: float, amp: 
 # ================================================================= near layer
 
 static func draw_near(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
+	if biome == "frost":
+		FrostArt.near(ci, theme)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 47
 	match biome:
@@ -117,7 +124,7 @@ static func draw_near(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
 
 
 static func _full_w() -> float:
-	return Cfg.STAGE_WIDTH + 600.0
+	return Cfg.stage_width + 600.0
 
 
 # ---------------------------------------------------------------- suburbs
@@ -127,7 +134,7 @@ static func _near_suburbs(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dic
 	var grass := _c(theme, "grass", 0, "5fae48")
 	# houses with pitched roofs, set back behind their front lawns
 	var x := -100.0
-	while x < Cfg.STAGE_WIDTH + 200.0:
+	while x < Cfg.stage_width + 200.0:
 		var w := rng.randf_range(260.0, 360.0)
 		var h := rng.randf_range(120.0, 170.0)
 		var wall := _c(theme, "buildings", rng.randi(), "e8d8b0")
@@ -163,10 +170,10 @@ static func _near_suburbs(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dic
 	# front lawns and hedges, then the pavement and the road
 	ci.draw_rect(Rect2(-300.0, ground - 40.0, _full_w(), 60.0), grass)
 	for i in 500:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground - 38.0, ground + 16.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground - 38.0, ground + 16.0))
 		ci.draw_rect(Rect2(p, Vector2(2.0, 4.0)), grass.darkened(0.15) if rng.randf() < 0.5 else grass.lightened(0.12))
 	var hx := 0.0
-	while hx < Cfg.STAGE_WIDTH + 200.0:
+	while hx < Cfg.stage_width + 200.0:
 		var hw := rng.randf_range(80.0, 160.0)
 		ci.draw_rect(Rect2(hx, ground - 30.0, hw, 30.0), grass.darkened(0.3))
 		for k in int(hw / 14.0):
@@ -175,7 +182,7 @@ static func _near_suburbs(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dic
 	_pavement_and_road(ci, rng, theme, ground + 20.0, true)
 	# a basketball hoop and some street signs
 	var sx := 600.0
-	while sx < Cfg.STAGE_WIDTH:
+	while sx < Cfg.stage_width:
 		Cfg.shaded_box(ci, Rect2(sx, ground - 160.0, 8.0, 180.0), Color("6e7682"))
 		if rng.randf() < 0.5:
 			Cfg.shaded_box(ci, Rect2(sx - 30.0, ground - 190.0, 68.0, 44.0), Color("f2f0e8"))
@@ -192,18 +199,18 @@ static func _pavement_and_road(ci: CanvasItem, rng: RandomNumberGenerator, theme
 	var road := _c(theme, "road", 0, "3f4148")
 	ci.draw_rect(Rect2(-300.0, top, _full_w(), 40.0), pave)
 	var px := -300.0
-	while px < Cfg.STAGE_WIDTH + 300.0:
+	while px < Cfg.stage_width + 300.0:
 		ci.draw_line(Vector2(px, top), Vector2(px - 12.0, top + 38.0), Color(0, 0, 0, 0.15), 2.0)
 		px += 80.0
 	ci.draw_rect(Rect2(-300.0, top + 38.0, _full_w(), 6.0), pave.lightened(0.2))
 	ci.draw_rect(Rect2(-300.0, top + 44.0, _full_w(), 8.0), pave.darkened(0.5))
 	ci.draw_rect(Rect2(-300.0, top + 52.0, _full_w(), 700.0), road)
 	for i in 700:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(top + 56.0, 760.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(top + 56.0, 760.0))
 		ci.draw_rect(Rect2(p, Vector2(3.0, 2.0)), road.lightened(0.08) if rng.randf() < 0.5 else road.darkened(0.15))
 	if markings:
 		var lx := -300.0
-		while lx < Cfg.STAGE_WIDTH + 300.0:
+		while lx < Cfg.stage_width + 300.0:
 			ci.draw_rect(Rect2(lx, 590.0, 80.0, 6.0), Color(1.0, 0.95, 0.6, 0.6))
 			lx += 160.0
 
@@ -218,12 +225,12 @@ static func _near_country(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dic
 	ci.draw_rect(Rect2(-300.0, ground - 120.0, _full_w(), 120.0), field)
 	for k in 8:
 		var y := ground - 116.0 + k * 15.0
-		ci.draw_line(Vector2(-300.0, y), Vector2(Cfg.STAGE_WIDTH + 300.0, y), field.darkened(0.12), 2.0)
+		ci.draw_line(Vector2(-300.0, y), Vector2(Cfg.stage_width + 300.0, y), field.darkened(0.12), 2.0)
 	for i in 900:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground - 120.0, ground - 4.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground - 120.0, ground - 4.0))
 		ci.draw_line(p, p + Vector2(0.0, -8.0), field.lightened(0.15) if rng.randf() < 0.5 else field.darkened(0.2), 2.0)
 	var x := 100.0
-	while x < Cfg.STAGE_WIDTH + 200.0:
+	while x < Cfg.stage_width + 200.0:
 		match rng.randi() % 3:
 			0:   # a red barn
 				var w := 180.0
@@ -253,13 +260,13 @@ static func _near_country(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dic
 	# a grass verge with a wooden fence, then the dirt farm track
 	ci.draw_rect(Rect2(-300.0, ground - 10.0, _full_w(), 70.0), grass)
 	var fx := -300.0
-	while fx < Cfg.STAGE_WIDTH + 300.0:
+	while fx < Cfg.stage_width + 300.0:
 		Cfg.shaded_box(ci, Rect2(fx, ground - 50.0, 10.0, 54.0), Color("8a5a2a"))
 		fx += 90.0
 	ci.draw_rect(Rect2(-300.0, ground - 40.0, _full_w(), 6.0), Color("9a6a3a"))
 	ci.draw_rect(Rect2(-300.0, ground - 20.0, _full_w(), 6.0), Color("9a6a3a"))
 	for i in 600:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground - 8.0, ground + 58.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground - 8.0, ground + 58.0))
 		ci.draw_line(p, p + Vector2(rng.randf_range(-2.0, 2.0), -6.0), grass.darkened(0.2) if rng.randf() < 0.5 else grass.lightened(0.15), 2.0)
 	_dirt_ground(ci, rng, theme, ground + 60.0, Color("8a6a48"))
 
@@ -272,7 +279,7 @@ static func _dirt_ground(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 	for y in [540.0, 610.0]:
 		ci.draw_rect(Rect2(-300.0, y, _full_w(), 10.0), dirt.darkened(0.12))
 	for i in 900:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(top + 8.0, 900.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(top + 8.0, 900.0))
 		var r := rng.randf()
 		if r < 0.6:
 			ci.draw_rect(Rect2(p, Vector2(3.0, 2.0)), dirt.lightened(0.1) if rng.randf() < 0.5 else dirt.darkened(0.15))
@@ -291,7 +298,7 @@ static func _near_desert(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 	var ruins: bool = theme.get("ruins", false)
 	# a wall of layered sandstone cliffs along the back, broken up by gaps
 	var x := -200.0
-	while x < Cfg.STAGE_WIDTH + 200.0:
+	while x < Cfg.stage_width + 200.0:
 		var w := rng.randf_range(220.0, 420.0)
 		var h := rng.randf_range(120.0, 260.0)
 		var col := _c(theme, "buildings", rng.randi(), rock.to_html(false))
@@ -318,7 +325,7 @@ static func _near_desert(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 		x += w + rng.randf_range(-30.0, 60.0)
 	# bleached bones and a faded old road sign
 	var bx := 450.0
-	while bx < Cfg.STAGE_WIDTH:
+	while bx < Cfg.stage_width:
 		Cfg.shaded_box(ci, Rect2(bx, ground - 110.0, 8.0, 120.0), Color("8a6a4a"))
 		Cfg.shaded_box(ci, Rect2(bx - 34.0, ground - 130.0, 76.0, 32.0), Color("d8c098"))
 		ci.draw_rect(Rect2(bx - 26.0, ground - 120.0, 50.0, 4.0), Color("6a4a2a"))
@@ -328,22 +335,22 @@ static func _near_desert(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 	var sand := _c(theme, "pavement", 0, "e0bc78")
 	ci.draw_rect(Rect2(-300.0, ground, _full_w(), 900.0), sand)
 	for i in 160:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground + 6.0, 900.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground + 6.0, 900.0))
 		ci.draw_arc(p, rng.randf_range(20.0, 40.0), PI * 1.15, PI * 1.85, 8, sand.darkened(0.12), 2.0)
 	var road := _c(theme, "road", 0, "d8b070")
 	ci.draw_rect(Rect2(-300.0, 520.0, _full_w(), 110.0), road)
 	ci.draw_rect(Rect2(-300.0, 520.0, _full_w(), 4.0), road.darkened(0.2))
 	ci.draw_rect(Rect2(-300.0, 626.0, _full_w(), 4.0), road.darkened(0.2))
 	var lx := -300.0
-	while lx < Cfg.STAGE_WIDTH + 300.0:
+	while lx < Cfg.stage_width + 300.0:
 		if rng.randf() < 0.7:
 			ci.draw_rect(Rect2(lx, 572.0, 60.0, 5.0), Color(1.0, 1.0, 0.9, 0.35))
 		lx += 140.0
 	for i in 60:   # sand drifting over the road
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(515.0, 630.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(515.0, 630.0))
 		ci.draw_colored_polygon(Cfg.ellipse_points(p, rng.randf_range(20.0, 60.0), 6.0, 12), sand)
 	for i in 500:
-		var p := Vector2(rng.randf_range(-300.0, Cfg.STAGE_WIDTH + 300.0), rng.randf_range(ground + 6.0, 900.0))
+		var p := Vector2(rng.randf_range(-300.0, Cfg.stage_width + 300.0), rng.randf_range(ground + 6.0, 900.0))
 		ci.draw_rect(Rect2(p, Vector2(2.0, 2.0)), sand.darkened(0.2) if rng.randf() < 0.6 else sand.lightened(0.15))
 
 
@@ -369,12 +376,12 @@ static func _near_jungle(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 	# temple ruins behind the trees (Lost Temple), or more jungle
 	if ruins:
 		var rx := 200.0
-		while rx < Cfg.STAGE_WIDTH + 200.0:
+		while rx < Cfg.stage_width + 200.0:
 			_temple_block(ci, rng, rx, ground, theme)
 			rx += rng.randf_range(520.0, 760.0)
 	# giant tree trunks with roots, hanging vines and big leaves
 	var x := -100.0
-	while x < Cfg.STAGE_WIDTH + 200.0:
+	while x < Cfg.stage_width + 200.0:
 		var w := rng.randf_range(40.0, 80.0)
 		var bark := Color("5a3a22").lerp(Color("3a2a1a"), rng.randf())
 		Cfg.shaded_box(ci, Rect2(x, -40.0, w, ground + 10.0 + 40.0), bark)
@@ -392,13 +399,13 @@ static func _near_jungle(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 		x += w + rng.randf_range(160.0, 320.0)
 	# the canopy across the top
 	var cx := -300.0
-	while cx < Cfg.STAGE_WIDTH + 300.0:
+	while cx < Cfg.stage_width + 300.0:
 		var r := rng.randf_range(50.0, 90.0)
 		ci.draw_circle(Vector2(cx, rng.randf_range(-40.0, 20.0)), r, leaf.darkened(rng.randf() * 0.25))
 		cx += r * 0.9
 	# ferns and bushes along the back of the path
 	var fx := -300.0
-	while fx < Cfg.STAGE_WIDTH + 300.0:
+	while fx < Cfg.stage_width + 300.0:
 		var col := leaf.lightened(rng.randf() * 0.15)
 		for k in 5:
 			var ang := -PI * 0.5 + (k - 2) * 0.45
@@ -410,7 +417,7 @@ static func _near_jungle(ci: CanvasItem, rng: RandomNumberGenerator, theme: Dict
 	ci.draw_rect(Rect2(-300.0, ground + 10.0, _full_w(), 40.0), _c(theme, "pavement", 0, "4a7a2a"))
 	_dirt_ground(ci, rng, theme, ground + 50.0, mud)
 	var px := 200.0
-	while px < Cfg.STAGE_WIDTH:
+	while px < Cfg.stage_width:
 		var p := Vector2(px, rng.randf_range(500.0, 680.0))
 		if rng.randf() < 0.5:
 			ci.draw_colored_polygon(Cfg.ellipse_points(p, 50.0, 10.0, 16), Color(0.3, 0.5, 0.45, 0.6))

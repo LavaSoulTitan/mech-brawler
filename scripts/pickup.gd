@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				landed = true
 	position.y = clampf(position.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
-	position.x = clampf(position.x, 20.0, Cfg.STAGE_WIDTH - 20.0)
+	position.x = clampf(position.x, 20.0, Cfg.stage_width - 20.0)
 
 	if landed:
 		for p in get_tree().get_nodes_in_group("players"):

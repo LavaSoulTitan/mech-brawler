@@ -51,6 +51,18 @@ const BOSSES := {
 	"scrapking": {"name": "THE SCRAP KING", "sheet": "boss_overlord", "tint": Color(1.25, 1.05, 0.55), "hp": 280,
 		"speed": 150.0, "damage": 24,
 		"attacks": ["charge", "missiles", "rain", "slam", "burrow", "summon", "punch", "missiles", "slam"]},
+	# ---- FROSTBITE HARBOUR (the Rift War): rift-frozen robots, iced over ("tint"), and
+	# the first kaiju (kaiju.gd). The mini-bosses use these too, with less health.
+	"frosthound": {"name": "FROST HOUND", "sheet": "boss_volt", "tint": Color(0.75, 0.95, 1.4), "hp": 200,
+		"speed": 150.0, "damage": 22, "attacks": ["charge", "missiles", "punch", "charge", "summon"]},
+	"icebreaker": {"name": "ICEBREAKER", "sheet": "boss_crusher", "tint": Color(0.8, 0.95, 1.35), "hp": 260,
+		"speed": 115.0, "damage": 23, "attacks": ["slam", "charge", "rain", "punch", "summon", "slam"]},
+	"frostwarden": {"name": "FROST WARDEN", "sheet": "boss_warden", "tint": Color(0.75, 0.9, 1.4), "hp": 230,
+		"speed": 135.0, "damage": 23, "attacks": ["rain", "charge", "missiles", "punch", "summon"]},
+	"glacierape": {"name": "GLACIER APE", "sheet": "boss_ape", "tint": Color(0.8, 0.95, 1.4), "hp": 280,
+		"speed": 150.0, "damage": 24, "attacks": ["slam", "charge", "punch", "rain", "summon", "slam"]},
+	"glacimaw": {"name": "GLACIMAW", "kaiju": true, "hp": 340, "speed": 95.0, "damage": 25,
+		"attacks": ["breath", "claw", "stomp", "tail", "summon", "breath", "claw"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }
@@ -90,7 +102,7 @@ var burrowed := false          # underground (burrow attack): can't be hit, only
 var mound_shake := false
 
 var arena_min := 40.0
-var arena_max := Cfg.STAGE_WIDTH - 40.0
+var arena_max := Cfg.stage_width - 40.0
 
 
 func _ready() -> void:

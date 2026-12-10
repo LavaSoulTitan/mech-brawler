@@ -512,8 +512,11 @@ func show_stages() -> void:
 	var start = Profile.current_stage if Profile.map_stage >= 0 else -1   # (NEXT STAGE moves current_stage on)
 	if start == Stages.SECRET and Profile.data.secret_open:
 		start = "secret"
-	elif start < 0 or start >= mini(unlocked, Stages.count()):
-		start = clampi(unlocked - 1, 0, Stages.count() - 1)
+	elif start < 0 or start >= unlocked or World.region_of(start) < 0:
+		start = 0
+		for i in World.route():   # the newest open stage on the route
+			if i < unlocked:
+				start = i
 	map_view.select(start, false)   # the map centres on it once it knows its size
 	_focus_pick()
 	_story_check()
@@ -531,9 +534,11 @@ func _map_picked(key) -> void:
 		var unlocked: bool = key < (Profile.data.hard_unlocked if hard else Profile.data.stages_unlocked)
 		can_play = unlocked
 		mask = Profile.stars_of(key, hard)
-		map_info.title.text = "STAGE %d: %s" % [key + 1, st.name] + ("   (HARD)" if hard else "")
+		map_info.title.text = "STAGE %d: %s" % [Stages.number(key), st.name] + ("   (HARD)" if hard else "")
+		var route: Array = World.route()
+		var before: int = route[maxi(0, route.find(key) - 1)]
 		map_info.line.text = ("CHALLENGE: " + Stages.challenge_text(key, coop)) if unlocked \
-			else "LOCKED: beat stage %d's boss to open it." % key
+			else "LOCKED: beat stage %d's boss to open it." % Stages.number(before)
 		map_info.story.text = reg.name + ".  " + reg.story
 	elif str(key) == "secret":
 		can_play = Profile.data.secret_open

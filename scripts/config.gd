@@ -1,7 +1,9 @@
 extends RefCounted
 ## Shared numbers for the prototype. Change these to tweak the stage.
 
-const STAGE_WIDTH := 4000.0     # total length of the street
+## Total length of the street: 4000 for most stages, longer for the long Rift War
+## stages (Stages.width). main.gd sets it before it builds a stage.
+static var stage_width := 4000.0
 const BASE_HEIGHT := 720.0      # design resolution is 1280 x 720
 const SIDEWALK_TOP := 400.0     # where the building walls meet the ground
 const LANE_TOP := 470.0         # furthest "into the screen" a mech can walk

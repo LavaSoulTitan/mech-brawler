@@ -306,6 +306,24 @@ prices/levels in mechs.gd.
    fight 1, a rift in fight 3) and the survival arena (SV_KINDS waves 9-14); the rest arrive with Frostbite
    Harbour. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_organic.gd`.
    Not playtested: health, speeds and timings are guesses.
+   STEP 4 DONE (2026-12-10): FROSTBITE HARBOUR, stages 13-15 on the map (Stages.STAGES indices 13, 14, 15:
+   FROSTBITE DOCKS, ICEBREAKER BAY, GLACIER RIFT). LONG stages ("long": true): Stages.width() 8000 (Cfg.stage_width
+   is now a static var that main.gd sets before building; main.layer_rect() sizes the baked layers, the widest stays
+   under the tablet's 8192 px texture limit), 6 fight zones at LONG_WAVE_X and a MINI-BOSS zone at MINI_X
+   (Stages.wave_plan inserts {"mini": id}; main._start_mini / _on_mini_died, MINI_HP of the boss's health, its own
+   loot, then "MINI-BOSS DOWN!  GO >>"); boss at Stages.boss_x(). main._make_boss builds every boss. New biome
+   "frost" (frost_art.gd: ice mountains, frozen sea, harbour cranes and ships, warehouses, snowy quay, icicles;
+   theme "snow" = rain.gd snow mode, "rift" = the rift on the ice), new props iceblock, snowman (lucky) and
+   container (secret stash). Bosses (boss.gd BOSSES, iced-over robot sheets via "tint"): FROST HOUND, ICEBREAKER,
+   FROST WARDEN, GLACIER APE, and the first KAIJU, GLACIMAW (kaiju.gd extends boss.gd, "kaiju": true, drawn in code
+   from the designer's drawings via story.gd's picture): ARMOUR (a third of the damage) except on the WEAK SPOT,
+   the glowing core in its belly that opens while it breathes and when it is worn out after breath / stomp;
+   attacks breath (ice beam along a lane), claw, stomp (quake + shell.gd "ice" icicles), tail (all lanes, jump),
+   summon; phase 2 below 2/3 health (roars, can summon), phase 3 = angry below 1/3. Unlocking skips the secret
+   stage (Profile.unlock_after, Stages.next_stage); old saves that beat stage 12 open stage 13 when loaded.
+   Stage numbers on screen: Stages.number() / label() (the secret stage has no number). Check with `godot
+   --headless --path . --fixed-fps 60 --quit-after 15000 -s tools/test_frostbite.gd`. Not playtested: the kaiju's
+   health, armour and attack timings, and how long the long stages feel, are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -356,6 +374,8 @@ prices/levels in mechs.gd.
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
+- kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
+  Frostbite Harbour backdrops (biome "frost").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
@@ -415,7 +435,7 @@ prices/levels in mechs.gd.
   neon reflections in the wet road and lamp light cones (stage_layer.gd); "rain": true (stage 4) adds
   rain.gd (one node, follows the camera). Skies are dithered between colour bands, city walls are
   brick courses (stage_layer._bricks).
-- config.gd: shared constants (stage width, lane limits, LANE_TOLERANCE), same_lane() (the
+- config.gd: shared constants (stage_width is a static var: 4000, or 8000 on a long stage; lane limits, LANE_TOLERANCE), same_lane() (the
   lane rule, use it for every hit check), sparks(), debris_room() and shaded_box() (the
   placeholder art style: fill, light top edge, dark bottom/right edge, outline).
 Conventions: position.x is distance along the street, position.y is the lane; jump height is a

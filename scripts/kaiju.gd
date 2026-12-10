@@ -1,0 +1,388 @@
+extends "res://scripts/boss.gd"
+## A KAIJU: a giant Riftborn boss (the Rift War), drawn in code, much bigger than the
+## robot bosses. It uses boss.gd's brain (attack list, wind-ups, the HUD bar, summons,
+## dying) with its own attacks, armour and phases.
+##
+## GLACIMAW, the first kaiju (Frostbite Harbour), is based on the designer's kaiju
+## drawings: a dark body, a row of glowing ice-blue spines down its back, big toothed
+## jaws, a clawed arm reaching forward and a long tail that curls up at the tip.
+##
+## ARMOUR: its hide shrugs off most damage (ARMOUR). Its WEAK SPOT is the glowing core
+## in its chest: the armour plates open while it breathes ice, and it is worn out for
+## a moment after its breath and its stomp (exposed_timer). Hits then do WEAK_MULT.
+## PHASES: below 2/3 health it roars and starts calling in Riftborn (summon); below
+## 1/3 it is angry (boss.gd): faster, and its breath sweeps wider.
+##
+## Attacks (all telegraphed):
+##   breath - lines up with your lane, its spines and mouth light up, then a beam of
+##            ice shoots along the lane (step out of the lane!)
+##   claw   - walks up and swipes its claws across your lane
+##   stomp  - rears up and crashes down: a quake hits everyone on the ground (jump!),
+##            and icicles fall onto blue rings
+##   tail   - swings its tail round: hits everyone near it on the ground, in any lane
+##            (jump over it!)
+##   summon - calls in Riftborn (the stage's "summon" kind)
+
+const ARMOUR := 0.35            # share of damage that gets through the hide
+const WEAK_MULT := 1.5          # damage on the weak spot
+const EXPOSED_AFTER := 2.2      # seconds it stays open after breath / stomp
+const BREATH_TIME := 1.3
+const BREATH_REACH := 780.0
+const BREATH_TICK := 0.35
+const SCALE := 1.15             # the drawing (story.gd's kaiju picture) blown up to stage size
+const ICE := Color("8ff0ff")
+const HIDE := Color("17141f")
+const INK := Color("05040a")
+
+var phase := 1
+var exposed_timer := 0.0
+var armour_carry := 0.0
+var breath_tick := 0.0
+var lunge := 0.0                # claw / tail swing (0 to 1)
+var rear := 0.0                 # rearing up for a stomp (0 to 1)
+
+# The kaiju, from the story picture (picture units, feet on y 322, facing left).
+const BODY := [Vector2(165, 96), Vector2(230, 70), Vector2(270, 54), Vector2(310, 60), Vector2(360, 88), Vector2(430, 120),
+	Vector2(520, 150), Vector2(600, 190), Vector2(690, 206), Vector2(736, 196), Vector2(700, 224), Vector2(600, 232), Vector2(560, 242),
+	Vector2(572, 272), Vector2(548, 300), Vector2(570, 318), Vector2(610, 322), Vector2(510, 322), Vector2(496, 296),
+	Vector2(486, 258), Vector2(445, 236), Vector2(436, 262), Vector2(452, 300), Vector2(476, 322), Vector2(396, 322),
+	Vector2(398, 296), Vector2(388, 242), Vector2(350, 190), Vector2(300, 152), Vector2(268, 144), Vector2(198, 132),
+	Vector2(184, 122), Vector2(256, 118), Vector2(240, 104), Vector2(172, 101)]
+const BACK := [Vector2(300, 62), Vector2(340, 80), Vector2(380, 100), Vector2(420, 117), Vector2(460, 131),
+	Vector2(500, 145), Vector2(540, 162), Vector2(580, 182), Vector2(620, 198), Vector2(660, 208), Vector2(700, 206)]
+const CURL := [Vector2(722, 206), Vector2(748, 186), Vector2(756, 152), Vector2(744, 122), Vector2(720, 112),
+	Vector2(704, 124), Vector2(712, 142)]
+const FEET := Vector2(500, 322)  # the point of the picture that stands on the ground
+const MOUTH := Vector2(176, 112)
+const CORE := Vector2(425, 190)   # the weak spot, in its belly
+
+
+func _ready() -> void:
+	super()
+	stats = {"size": 3.2}   # shots and punches: it is very wide
+	# it gets angry (phase 3) at a third of its health (a half on hard mode)
+	angry_at = 0.5 if angry_at > 0.5 else 0.34
+
+
+## Picture point -> stage units (facing left; _draw flips it to face right).
+static func _p(v: Vector2) -> Vector2:
+	return (v - FEET) * SCALE
+
+
+func _exposed() -> bool:
+	return exposed_timer > 0.0 or (attack == "breath" and (state == State.WINDUP or state == State.ACT))
+
+
+func _physics_process(delta: float) -> void:
+	exposed_timer = maxf(exposed_timer - delta, 0.0)
+	lunge = move_toward(lunge, 0.0, delta * 2.5)
+	if not (state == State.WINDUP and attack == "stomp"):
+		rear = move_toward(rear, 0.0, delta * 5.0)
+	super(delta)
+
+
+# ---------------------------------------------------------------- attacks
+
+func _move_for_attack(delta: float, target) -> void:
+	if target == null:
+		return
+	if attack == "punch":
+		attack = "claw"   # (boss.gd swaps an early summon for a punch: a kaiju claws)
+	var dx: float = target.position.x - position.x
+	match attack:
+		"breath":
+			if absf(dx) > 4.0:
+				facing = signf(dx)
+			var goal := Vector2(clampf(target.position.x - facing * 420.0, arena_min + 80.0, arena_max - 80.0), target.position.y)
+			_walk_to(goal, delta)
+			if Cfg.same_lane(target.position.y, position.y) or state_time > 1.6:
+				Audio.play("boss_charge", 0.6)
+				_set_state(State.WINDUP)
+		"claw":
+			if absf(dx) > 4.0:
+				facing = signf(dx)
+			var goal := Vector2(clampf(target.position.x - facing * 230.0, arena_min + 80.0, arena_max - 80.0), target.position.y)
+			_walk_to(goal, delta)
+			if (absf(dx) < 330.0 and Cfg.same_lane(target.position.y, position.y)) or state_time > 3.0:
+				_set_state(State.WINDUP)
+		"stomp":
+			if absf(dx) > 4.0:
+				facing = signf(dx)
+			_walk_to(Vector2(target.position.x - facing * 160.0, target.position.y), delta)
+			if absf(dx) < 280.0 or state_time > 1.6:
+				_set_state(State.WINDUP)
+		"tail":
+			_set_state(State.WINDUP)
+			Audio.play("boss_charge", 0.8)
+		_:
+			super(delta, target)
+
+
+func _windup(delta: float, target) -> void:
+	var wait: float = {"breath": 1.0, "claw": 0.6, "stomp": 0.9, "tail": 0.75}.get(attack, -1.0)
+	if wait < 0.0:
+		super(delta, target)
+		return
+	if angry:
+		wait *= 0.8
+	if attack == "stomp":
+		rear = clampf(state_time / wait, 0.0, 1.0)
+	if state_time >= wait:
+		breath_tick = 0.0
+		_set_state(State.ACT)
+		match attack:
+			"breath":
+				Audio.play("frost", 0.6)
+				Audio.play("lightning", 0.5, -6.0)
+			"claw":
+				Audio.play("boss_swing", 0.7)
+				lunge = 1.0
+			"stomp":
+				rear = 0.0
+				_quake()
+				_icefall()
+			"tail":
+				Audio.play("swing_big", 0.5)
+				lunge = 1.0
+
+
+func _act(delta: float, target) -> void:
+	match attack:
+		"breath":
+			breath_tick -= delta
+			if breath_tick <= 0.0:
+				breath_tick = BREATH_TICK
+				var tol := Cfg.LANE_TOLERANCE * (2.2 if angry else 1.3)
+				for p in get_tree().get_nodes_in_group("players"):
+					var dx: float = (p.position.x - position.x) * facing
+					if absf(p.position.y - position.y) <= tol and dx > 40.0 and dx < BREATH_REACH and p.height < 160.0:
+						p.take_hit(maxi(1, _dmg() - 6), facing)
+				var game = _game()
+				if game != null:
+					game.shake(3.0)
+			if state_time >= BREATH_TIME:
+				_tired()
+		"claw":
+			if state_time >= 0.08 and state_time - delta < 0.08:
+				for p in get_tree().get_nodes_in_group("players"):
+					var dx: float = (p.position.x - position.x) * facing
+					if absf(p.position.y - position.y) <= Cfg.LANE_TOLERANCE * 1.6 and dx > -30.0 and dx < 360.0 and p.height < 180.0:
+						p.take_hit(_dmg(), facing)
+				var game = _game()
+				if game != null:
+					game.shake(9.0)
+			if state_time >= 0.45:
+				_set_state(State.RECOVER)
+		"stomp":
+			if state_time >= 0.4:
+				_tired()
+		"tail":
+			if state_time >= 0.12 and state_time - delta < 0.12:
+				for p in get_tree().get_nodes_in_group("players"):
+					var dx: float = p.position.x - position.x
+					if absf(dx) < 460.0 and absf(p.position.y - position.y) < 170.0 and p.height < 60.0:
+						p.take_hit(_dmg() - 2, signf(dx + 0.01))
+				var game = _game()
+				if game != null:
+					game.shake(10.0)
+			if state_time >= 0.5:
+				_set_state(State.RECOVER)
+		_:
+			super(delta, target)
+
+
+## Worn out after a big attack: the chest plates hang open (the weak spot).
+func _tired() -> void:
+	exposed_timer = EXPOSED_AFTER
+	_set_state(State.RECOVER)
+	state_time = -1.2   # a longer rest than usual: the time to hit the core
+
+
+## Icicles shaken loose by the stomp fall onto every mech (and around), on blue rings.
+func _icefall() -> void:
+	var spots: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.can_be_targeted():
+			spots.append(p.position + Vector2(randf_range(-40.0, 40.0), 0.0))
+	for i in (4 if angry else 2):
+		spots.append(Vector2(randf_range(arena_min, arena_max), randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0)))
+	for s in spots:
+		var ice = Shell.new()
+		ice.kind = "ice"
+		ice.position = s
+		ice.player_damage = maxi(1, _dmg() - 8)
+		ice.enemy_damage = 0
+		ice.radius = 60.0
+		ice.fall_time = randf_range(1.0, 1.4)
+		get_parent().add_child(ice)
+
+
+# ---------------------------------------------------------------- getting hit
+
+func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bool:
+	var dx := (position.x - attacker_pos.x) * attacker_facing
+	return absf(position.y - attacker_pos.y) <= Cfg.LANE_TOLERANCE * 2.0 and dx > -160.0 and dx < reach + 170.0
+
+
+## Shots hit it anywhere up to its back.
+func hit_top() -> float:
+	return height + 300.0
+
+
+func take_hit(damage: int, dir: float, knockdown: bool) -> void:
+	_hurt(damage, dir)   # far too big to be pushed about
+	var game = _game()
+	if game != null:
+		game.impact(position + Vector2(-dir * 120.0, 0.0), 170.0, knockdown or hp <= 0)
+
+
+func _hurt(damage: int, dir: float) -> void:
+	if state == State.DEAD:
+		return
+	if _exposed():
+		damage = int(ceil(damage * WEAK_MULT))
+		Cfg.sparks(get_parent(), position, 190.0, dir, ICE, 3)
+	else:
+		armour_carry += damage * ARMOUR
+		damage = int(armour_carry)
+		armour_carry -= damage
+		if damage <= 0:
+			flash = 0.03
+			return
+	super(damage, dir)
+	var share := float(hp) / float(max_hp)
+	if phase == 1 and share < 0.67:
+		phase = 2
+		Audio.play("boss_angry", 0.7)
+		var game = _game()
+		if game != null:
+			game.show_message(display_name + " ROARS!")
+			game.shake(14.0)
+	if phase == 2 and angry:
+		phase = 3
+
+
+# ---------------------------------------------------------------- drawing
+
+func _draw() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, 0), 330.0, 34.0, 24), Color(0, 0, 0, 0.4))
+	var tint := Color(5.0, 5.0, 5.0) if flash > 0.0 else Color.WHITE
+	if chill_timer > 0.0 and flash <= 0.0:
+		tint = Color(0.7, 0.9, 1.3)
+	if burn_timer > 0.0 and flash <= 0.0:
+		tint = Color(1.5, 0.85, 0.55)
+	if state == State.WINDUP and attack != "breath" and int(state_time * 12.0) % 2 == 1:
+		tint = Color(1.6, 0.8, 0.8)
+	var shake_x := randf_range(-5.0, 5.0) if state == State.DEAD else 0.0
+	var bob := sin(walk_phase * 0.5) * 6.0 if moving else sin(t * 1.6) * 3.0
+	var tip := -0.12 * rear   # rears its head up before a stomp
+	if state == State.DEAD:
+		tip = 0.25 * clampf(state_time, 0.0, 1.0)
+	# facing left in the picture: flip when facing right
+	draw_set_transform(Vector2(shake_x, -height + bob), tip * -facing, Vector2(-facing, 1.0))
+	var glow := 0.6 + 0.4 * sin(t * 4.0)
+	var spine := ICE
+	if phase >= 3:
+		spine = Color("c8a0ff")   # angry: the rift's purple fire
+	var charge := 0.0
+	if attack == "breath" and state == State.WINDUP:
+		charge = clampf(state_time / 1.0, 0.0, 1.0)
+	elif attack == "breath" and state == State.ACT:
+		charge = 1.0
+	var bright := clampf(glow * (0.6 + 0.2 * phase) + charge, 0.0, 1.6)
+	# spines (glowing ice) down the back
+	for k in BACK.size():
+		var p := _p(BACK[k])
+		draw_circle(p + Vector2(0, -18), 26.0, Color(spine, 0.12 * bright))
+	for k in BACK.size():
+		var h := (46.0 - absf(k - 3.0) * 3.5) * SCALE
+		var p := _p(BACK[k])
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-16, 6), p + Vector2(11, -h), p + Vector2(16, 6)]), spine.darkened(0.3) * tint)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 4), p + Vector2(9, -h * 0.75), p + Vector2(9, 4)]),
+			spine.lerp(Color.WHITE, clampf(0.3 * bright, 0.0, 0.8)))
+	# tail curl: swings up for the tail attack
+	var curl := PackedVector2Array()
+	var swing := (lunge if attack == "tail" else 0.0) + (0.25 if attack == "tail" and state == State.WINDUP else 0.0)
+	for i in CURL.size():
+		var p := _p(CURL[i])
+		var root := _p(CURL[0])
+		curl.append(root + (p - root).rotated(-swing * 0.9) + Vector2(0, sin(t * 2.0 + i) * 3.0))
+	draw_polyline(curl, INK, 22.0)
+	draw_polyline(curl, HIDE * tint, 15.0)
+	# the body
+	var body := PackedVector2Array()
+	for v in BODY:
+		body.append(_p(v))
+	draw_colored_polygon(body, HIDE * tint)
+	var edge := body.duplicate()
+	edge.append(body[0])
+	draw_polyline(edge, INK, 4.0)
+	# the mouth: opens wide for the breath
+	var open := 10.0 * charge
+	var m := [_p(Vector2(172, 101)), _p(Vector2(240, 104)), _p(Vector2(256, 118)), _p(Vector2(184, 122))]
+	m[0] += Vector2(0, -open)
+	m[3] += Vector2(0, open)
+	draw_colored_polygon(PackedVector2Array(m), Color("5a0a18") if charge <= 0.0 else Color(ICE, 0.4 + 0.6 * charge))
+	for k in 6:   # teeth
+		var x := 182.0 + k * 12.0
+		var a := _p(Vector2(x, 102)) + Vector2(0, -open)
+		draw_colored_polygon(PackedVector2Array([a, a + Vector2(9, 0), a + Vector2(4.5, 13)]), Color("e8e8f0"))
+		var b := _p(Vector2(x + 4, 121)) + Vector2(0, open)
+		draw_colored_polygon(PackedVector2Array([b, b + Vector2(9, 0), b + Vector2(4.5, -12)]), Color("e8e8f0"))
+	var eye := _p(Vector2(252, 76))
+	draw_circle(eye, 14.0, Color(spine, 0.25 * bright))
+	draw_circle(eye, 6.0, Color(spine, clampf(bright, 0.3, 1.0)))
+	for v in [[Vector2(330, 120), Vector2(390, 160), Vector2(430, 220)], [Vector2(480, 170), Vector2(530, 210), Vector2(520, 260)],
+			[Vector2(600, 210), Vector2(660, 205), Vector2(705, 160)]]:   # glowing veins
+		var line := PackedVector2Array()
+		for q in v:
+			line.append(_p(q))
+		draw_polyline(line, Color(spine, 0.5 * bright), 3.0)
+	# the weak spot: armour plates over a glowing core, open when it is exposed
+	var core := _p(CORE)
+	var open_core := _exposed()
+	if open_core:
+		draw_circle(core, 34.0, Color(ICE, 0.25 + 0.15 * glow))
+		draw_circle(core, 20.0, Color(ICE, 0.9))
+		draw_circle(core, 9.0, Color.WHITE)
+	for k in 3:
+		var a := -0.9 + k * 0.9
+		var off := Vector2(cos(a), sin(a)) * (30.0 if open_core else 8.0)
+		var plate := Cfg.ellipse_points(core + off, 20.0, 14.0, 10)
+		draw_colored_polygon(plate, Color("2a2636") * tint)
+		var pe := plate.duplicate()
+		pe.append(plate[0])
+		draw_polyline(pe, INK, 2.0)
+	# the clawed arm, reaching forward (further for a swipe)
+	var reach := lunge if attack == "claw" else 0.0
+	var hand := _p(Vector2(262, 212)) + Vector2(-90.0 * reach, -30.0 * reach)
+	var arm := PackedVector2Array([_p(Vector2(340, 170)), _p(Vector2(300, 196)).lerp(hand, 0.3), hand])
+	draw_polyline(arm, INK, 24.0)
+	draw_polyline(arm, Color("221e2c") * tint, 17.0)
+	for k in 3:
+		var base := hand + Vector2(0, k * 7)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(4, -4), base + Vector2(-40, 9 + k * 10), base + Vector2(2, 9)]),
+			Color("c8d0e0").lerp(spine, 0.4 * glow))
+	# the ice breath: a beam from the mouth along its lane
+	var mouth := _p(MOUTH)
+	if attack == "breath" and state == State.WINDUP:
+		draw_circle(mouth + Vector2(-10, 0), 10.0 + 22.0 * charge, Color(ICE, 0.35 * charge))
+	if attack == "breath" and state == State.ACT:
+		var front := mouth + Vector2(-10, 0)
+		var far := Vector2(-BREATH_REACH, -60.0 + height - bob)   # (at a mech's chest height, far along the lane)
+		var wob := sin(t * 30.0) * 4.0
+		var w0 := 18.0 + wob
+		var w1 := 46.0 * (2.0 if angry else 1.0) + wob
+		var cone := PackedVector2Array([front + Vector2(0, -w0), far + Vector2(0, -w1), far + Vector2(0, w1 * 0.6), front + Vector2(0, w0)])
+		draw_colored_polygon(cone, Color(ICE, 0.35))
+		var core_beam := PackedVector2Array([front + Vector2(0, -w0 * 0.5), far + Vector2(0, -w1 * 0.4), far + Vector2(0, w1 * 0.2), front + Vector2(0, w0 * 0.5)])
+		draw_colored_polygon(core_beam, Color(0.9, 1.0, 1.0, 0.85))
+		for k in 6:   # sparkling ice in the beam
+			var f := fmod(t * 2.5 + k * 0.17, 1.0)
+			draw_circle(front.lerp(far, f) + Vector2(0, sin(k * 3.1 + t * 9.0) * w1 * 0.5 * f), 4.0, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if open_core and state != State.DEAD and int(t * 3.0) % 2 == 0:
+		var sx := -_p(CORE).x * facing   # (the core, flipped like the drawing)
+		draw_string(ThemeDB.fallback_font, Vector2(sx - 70.0, -height + _p(CORE).y - 50.0), "WEAK SPOT!",
+			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))

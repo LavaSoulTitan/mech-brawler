@@ -91,7 +91,7 @@ var dodge_dir := 0.0         # up/down while walking round a crate
 # Walls of the fight area, set by main.gd. Enemies start outside the screen
 # and walk in; once they are inside they stay inside.
 var arena_min := 40.0
-var arena_max := Cfg.STAGE_WIDTH - 40.0
+var arena_max := Cfg.stage_width - 40.0
 var entered := false
 
 

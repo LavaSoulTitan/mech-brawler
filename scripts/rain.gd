@@ -2,17 +2,21 @@ extends Node2D
 ## Rain for a stormy night stage: streaks falling past the camera and little
 ## splashes on the street. One node draws it all each frame (two batches), and it
 ## follows the camera, so it costs about the same however long the stage is.
+## snow = true (theme "snow", Frostbite Harbour): slow, drifting flakes instead.
 
 const DROPS := 160
 const SPLASHES := 24
 const AREA := Vector2(1500.0, 900.0)     # covers the view (taller tablets too)
 const FALL := Vector2(-160.0, 1500.0)    # wind from the right
+const SNOW_FALL := Vector2(-50.0, 120.0)
 const STREAK := 0.022                    # how long a streak looks (seconds of fall)
 
 var camera: Camera2D
+var snow := false
 var drops := PackedVector2Array()
 var splashes: Array = []                 # [position, age]
 var _lines := PackedVector2Array()
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -25,18 +29,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_t += delta
+	var fall := SNOW_FALL if snow else FALL
 	for i in DROPS:
-		var d := drops[i] + FALL * delta * randf_range(0.85, 1.15)
+		var d := drops[i] + fall * delta * (0.6 + 0.8 * float(i % 5) / 4.0 if snow else randf_range(0.85, 1.15))
+		if snow:
+			d.x += sin(_t * 1.3 + i) * 20.0 * delta   # flakes sway as they drift down
 		if d.y > AREA.y:
 			d = Vector2(randf() * AREA.x, d.y - AREA.y)
 		if d.x < 0.0:
 			d.x += AREA.x
 		drops[i] = d
-	for s in splashes:
-		s[1] += delta * 3.0
-		if s[1] >= 1.0:
-			s[0] = Vector2(randf_range(0.0, AREA.x), randf_range(420.0, 820.0))
-			s[1] = 0.0
+	if not snow:
+		for s in splashes:
+			s[1] += delta * 3.0
+			if s[1] >= 1.0:
+				s[0] = Vector2(randf_range(0.0, AREA.x), randf_range(420.0, 820.0))
+				s[1] = 0.0
 	queue_redraw()
 
 
@@ -44,6 +53,13 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var origin := Vector2(camera.get_screen_center_position().x - AREA.x * 0.5, -100.0)
+	if snow:
+		for i in DROPS:
+			var p := origin + drops[i]
+			_lines[i * 2] = p
+			_lines[i * 2 + 1] = p + Vector2(0.0, 2.0 + float(i % 3))
+		draw_multiline(_lines, Color(1.0, 1.0, 1.0, 0.85), 3.0)
+		return
 	for i in DROPS:
 		var p := origin + drops[i]
 		_lines[i * 2] = p

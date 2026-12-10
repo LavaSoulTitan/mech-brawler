@@ -138,7 +138,7 @@ var combo_timer := 0.0         # time left to continue the combo
 
 # Walls of the fight area. main.gd narrows these when the screen locks.
 var arena_min := 40.0
-var arena_max := Cfg.STAGE_WIDTH - 40.0
+var arena_max := Cfg.stage_width - 40.0
 
 
 ## Load a mech's stats and the guns chosen in the Hangar. Call before adding it to the scene.

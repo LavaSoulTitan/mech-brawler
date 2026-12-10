@@ -74,7 +74,7 @@ func _make_pins() -> void:
 				state = "cleared"
 			elif i < unlocked:
 				state = "open"
-			var b := _pin(i, str(i + 1), reg.pins[n], state)
+			var b := _pin(i, str(Stages.number(i)), reg.pins[n], state)
 			if state != "locked":
 				_stars(b, stars[i] if i < stars.size() else 0)
 	var s := _pin("secret", "S", World.SECRET_PIN, "secret" if data.secret_open else "soon")
