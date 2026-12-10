@@ -34,6 +34,13 @@ func set_health(value: int, maximum: int) -> void:
 	max_hp = maximum
 
 
+## Inferno's FIRE WAVE line: how many uses are left, or how far the recharge has got.
+static func inferno_text(p) -> String:
+	if p.inferno_charges > 0:
+		return "FIRE WAVE x%d" % p.inferno_charges
+	return "FIRE WAVE RECHARGING %d%%" % int(p.special_meter() * 100.0)
+
+
 func set_energy(value: int, maximum: int) -> void:
 	energy = value
 	max_energy = maximum
@@ -107,8 +114,13 @@ func _draw() -> void:
 	var ecol := Color("6fb6ff") if efrac < 1.0 else Color("6fb6ff").lerp(Color.WHITE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01))
 	draw_rect(Rect2(ebar.position, Vector2(ebar.size.x * efrac, ebar.size.y)), ecol)
 
-	# special: say when it is ready
-	if player != null and player.special_ready():
+	# special: say when it is ready (Inferno's FIRE WAVE shows its uses or its recharge)
+	if player != null and player.special == "inferno_burst":
+		var sp := Vector2(ebar.end.x + 12.0, ebar.end.y + 2.0)
+		var txt := inferno_text(player)
+		draw_string_outline(font, sp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
+		draw_string(font, sp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ff8a3a"))
+	elif player != null and player.special_ready():
 		var sp := Vector2(ebar.end.x + 12.0, ebar.end.y + 2.0)
 		if int(Time.get_ticks_msec() * 0.006) % 2 == 0:
 			draw_string_outline(font, sp, "SPECIAL READY!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
@@ -233,7 +245,9 @@ func _draw_p2(font: Font, outline: Color) -> void:
 		line = Weapons.GUNS[p2.current_gun()].name
 		if p2.holding_pickup():
 			line += "  x" + str(p2.gun_ammo)
-		if p2.special_ready():
+		if p2.special == "inferno_burst":
+			line = inferno_text(p2) + "   " + line
+		elif p2.special_ready():
 			line = "SPECIAL READY!   " + line
 	var lw := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	draw_string_outline(font, Vector2(right - lw, 106.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, outline)

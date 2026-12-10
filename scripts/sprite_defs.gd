@@ -28,6 +28,7 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

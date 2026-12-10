@@ -36,6 +36,8 @@ const KINDS := {
 	"inferno": {"speed": 700.0, "accel": -800.0, "damage": 2, "life": 0.45, "pierce": true},
 	# the Inferno Beam: fast lava pulses that join up into one solid beam and set robots on fire
 	"lava": {"speed": 2300.0, "damage": 2, "life": 0.26, "pierce": true, "burn": 2.5, "beam": 300.0},
+	# the Inferno Rack (Mythical): fast flaming missiles that hit very hard and set robots on fire
+	"firemissile": {"speed": 650.0, "accel": 2600.0, "damage": 5, "life": 0.8, "burn": 3.0},
 	# melee: the slash wave thrown by the Arc Saber's last hit
 	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
 	# the Inferno Blade's finisher: a crescent of flame that sets robots on fire
@@ -62,6 +64,7 @@ const IMPACT := {
 	"acid": ["9dff5a", 1, 1.2, 0.0, 0.6, "sizzle"],
 	"inferno": ["ffae3a", 0, 1.2, 0.0, 0.4, ""],
 	"lava": ["ff6a1a", 1, 2.2, 0.0, 0.5, "sizzle"],
+	"firemissile": ["ff7a1a", 2, 4.0, 0.0, 1.6, "sizzle"],
 	"slash": ["ff4a8a", 2, 5.0, 0.03, 1.8, "saber_hit"],
 	"fireslash": ["ff8a2a", 2, 6.0, 0.03, 1.8, "sizzle"],
 }
@@ -78,6 +81,7 @@ var speed := 0.0
 var age := 0.0
 var hit_ids: Array = []  # things a piercing shot has already hit
 var seed_ := 0.0
+var by = null            # the mech that fired it (for Inferno's damage boost and recharge)
 
 
 func _ready() -> void:
@@ -138,6 +142,8 @@ func _physics_process(delta: float) -> void:
 			return
 	if (kind == "rocket" or kind == "homing") and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(0.6, 0.6, 0.65), 1)   # smoke trail
+	if kind == "firemissile" and Engine.get_physics_frames() % 2 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
 	if kind == "lava" and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	queue_redraw()
@@ -203,7 +209,10 @@ func _hit_enemy(e) -> void:
 		_boom()
 		return
 	var fx: Array = IMPACT.get(kind, IMPACT.bolt)
-	e.take_shot(k.damage, dir, fx[4])
+	var damage: int = k.damage
+	if by != null and is_instance_valid(by):
+		damage = by.shot_damage(kind, damage)
+	e.take_shot(damage, dir, fx[4])
 	if k.get("chill", false) and e.has_method("chill"):
 		e.chill(2.0)
 	if k.has("burn") and e.has_method("burn"):
@@ -294,6 +303,25 @@ func _draw() -> void:
 			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
 		"lava":
 			_draw_lava(c, t)
+		"firemissile":
+			# from the player's design: a missile wrapped in fire, yellow-hot at the nose,
+			# red at the edges, with a roaring flame tail behind
+			var ms := age * 40.0 + seed_
+			var tail := c + Vector2(-dir * 22.0, 0.0)
+			for i in 3:
+				var fl := tail + Vector2(-dir * (10.0 + i * 12.0), sin(ms + i) * 3.0)
+				draw_circle(fl, 11.0 - i * 3.0 + randf() * 2.0, Color(1.0, 0.25 + i * 0.2, 0.05, 0.85 - i * 0.2))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-dir * 20.0, -9.0), c + Vector2(dir * 8.0, -9.0),
+				c + Vector2(dir * 22.0, 0.0), c + Vector2(dir * 8.0, 9.0), c + Vector2(-dir * 20.0, 9.0)]), Color("c81e0a"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-dir * 16.0, -6.0), c + Vector2(dir * 6.0, -6.0),
+				c + Vector2(dir * 17.0, 0.0), c + Vector2(dir * 6.0, 6.0), c + Vector2(-dir * 16.0, 6.0)]), Color("ff8a1a"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-dir * 6.0, -3.0), c + Vector2(dir * 5.0, -3.0),
+				c + Vector2(dir * 12.0, 0.0), c + Vector2(dir * 5.0, 3.0), c + Vector2(-dir * 6.0, 3.0)]), Color("ffe066"))
+			for i in 3:   # flames licking off the top
+				var fx := c + Vector2(dir * (-12.0 + i * 8.0), -8.0)
+				var h := 7.0 + 4.0 * sin(ms * 1.3 + i * 2.0)
+				draw_colored_polygon(PackedVector2Array([fx + Vector2(-3.0, 0.0), fx + Vector2(-dir * 3.0, -h), fx + Vector2(3.0, 0.0)]),
+					Color(1.0, 0.55, 0.1, 0.9))
 		"frost":
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
