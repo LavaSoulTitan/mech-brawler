@@ -212,7 +212,7 @@ func _think(delta: float) -> void:
 					side = -side
 					break
 	var range_: float = stats.range
-	var goal := Vector2(target.position.x + side * range_ * 0.8, target.position.y)
+	var goal := Vector2(target.position.x + side * float(stats.get("stand", range_ * 0.8)), target.position.y)   # ("stand": how far away it likes to be)
 	goal.x = clampf(goal.x, arena_min + 20.0, arena_max - 20.0)
 
 	var to_goal := goal - position

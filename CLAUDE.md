@@ -295,6 +295,17 @@ prices/levels in mechs.gd.
    below SWOOP_REACH, explosions only below 160. First seen in the LOST TEMPLE's waves and in the survival
    arena (SV_KINDS waves 5 and 8). Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000
    -s tools/test_flyers.gd`. Not playtested: swoop speed, heights and health are guesses.
+   STEP 3 DONE (2026-12-10): organic Riftborn on the ground (riftborn.gd, drawn in code): CRAWLER (small pack
+   critter, pounces and bites), SHELLBACK (armoured beetle: shots off its FRONT bounce off, punch it or shoot it
+   from behind; charges along its lane, then is dizzy), RIFTBRUTE (big brute with blue spines: slams up close,
+   throws a rock, shell.gd kind "rock", at a mech far away). ROOTED ones (Riftborn.is_rooted; main._spawn_enemy
+   puts them inside the locked screen; never moved or knocked down): TENDRILPOD (lashes up close, spits acid from
+   anywhere on screen), BROODEGG (hatches a crawler every HATCH_TIME while fewer than BROOD_MAX of its crawlers
+   live) and the mid-fight RIFT (lets RIFT_LOAD Riftborn through, one every RIFT_TIME, then closes by itself
+   with no loot; smash it first). Nothing hatches while BUSY enemies are about. In the LOST TEMPLE (crawlers in
+   fight 1, a rift in fight 3) and the survival arena (SV_KINDS waves 9-14); the rest arrive with Frostbite
+   Harbour. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_organic.gd`.
+   Not playtested: health, speeds and timings are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -344,7 +355,7 @@ prices/levels in mechs.gd.
   take_hit, revive, KO, heal, energy, launch(). floor_h = top of the solid prop under the mech (props' top_at()), so it
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
-- riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers now, organic kinds next.
+- riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.

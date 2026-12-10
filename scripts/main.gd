@@ -43,7 +43,8 @@ const SHOT_POOL_SIZE := 48
 
 ## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
 const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9,
-	"skitterwing": 7, "spitbloat": 10}
+	"skitterwing": 7, "spitbloat": 10, "crawler": 3, "shellback": 10, "riftbrute": 14, "tendrilpod": 8,
+	"broodegg": 8, "rift": 12}
 const CLEAR_XP := 50
 const BOSS_XP := 60
 const CLEAR_GOLD := 50
@@ -989,7 +990,10 @@ func boss_summon() -> void:
 	Audio.play("summon")
 
 
-func _spawn_enemy(kind: String) -> void:
+## Brings in one enemy (a robot, or a Riftborn creature) and returns it.
+## at: where to put it (Vector2.INF = just off-screen, walking in; creatures that
+## never move, like a Brood Egg or a small rift, are put inside the fight area).
+func _spawn_enemy(kind: String, at: Vector2 = Vector2.INF) -> Node2D:
 	var e = Riftborn.new() if Riftborn.is_rift(kind) else Enemy.new()
 	e.kind = kind
 	e.hp_mult = robot_hp * (COOP_HEALTH if _two_players() else 1.0)
@@ -1003,11 +1007,17 @@ func _spawn_enemy(kind: String) -> void:
 	if x < 20.0 or x > Cfg.STAGE_WIDTH - 20.0:
 		x = arena_right + 70.0 if x < 20.0 else arena_left - 70.0
 	e.position = Vector2(x, randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0))
+	if at == Vector2.INF and Riftborn.is_rooted(kind):
+		at = Vector2(randf_range(arena_left + 200.0, arena_right - 200.0), randf_range(Cfg.LANE_TOP + 20.0, Cfg.LANE_BOTTOM - 20.0))
+	if at != Vector2.INF:
+		e.position = at
+		e.entered = true
 	e.arena_min = arena_left + 40.0
 	e.arena_max = arena_right - 40.0
 	e.died.connect(_on_enemy_died)
 	world.add_child(e)
 	alive.append(e)
+	return e
 
 
 func _on_enemy_died(e) -> void:
@@ -1295,7 +1305,7 @@ const SV_BREAK := 3.0           # seconds between waves
 const SV_BOSS_EVERY := 5
 ## The robots that can turn up, and the first wave each one does.
 const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["skitterwing", 5], ["sniper", 6], ["mortar", 7],
-	["spitbloat", 8]]
+	["spitbloat", 8], ["crawler", 9], ["shellback", 10], ["tendrilpod", 11], ["riftbrute", 12], ["broodegg", 13], ["rift", 14]]
 ## Bosses in the order they come (it loops, getting tougher each time round).
 const SV_BOSSES := ["wrecker", "volt", "crusher", "mower", "harvester", "wrecker2", "stinger",
 	"volt2", "warden", "ape", "overlord", "idol", "scrapking"]

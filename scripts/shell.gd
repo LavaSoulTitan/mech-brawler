@@ -5,6 +5,7 @@ extends Node2D
 ##   coconut  - knocked out of a palm tree: bonks robots underneath (never mechs)
 ##   acid     - a Spitbloat's glob of acid (riftborn.gd): a green ring, a green splash,
 ##              hurts mechs (and robots) in the ring but breaks nothing
+##   rock     - a boulder thrown by a Riftbrute (riftborn.gd): a brown ring, a crash of stone
 ## position = the spot on the ground it lands on (x along the street, y = lane).
 
 const Cfg = preload("res://scripts/config.gd")
@@ -48,6 +49,12 @@ func _land() -> void:
 		Audio.play("sizzle", 0.9)
 		Cfg.sparks(get_parent(), position, 8.0, 1.0, Color("9dff5a"), 4)
 		Cfg.sparks(get_parent(), position, 8.0, -1.0, Color("c8ff5a"), 4)
+	elif kind == "rock":
+		Audio.play("stone_break", 0.8)
+		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("8a7a68"), 5)
+		Cfg.sparks(get_parent(), position, 10.0, -1.0, Color("5a5048"), 5)
+		if game != null:
+			game.shake(5.0)
 	else:
 		Audio.play("wood_hit", 1.4)
 		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("8a5a2a"), 4)
@@ -75,9 +82,9 @@ func _away(p: Vector2) -> float:
 func _draw() -> void:
 	var t := clampf(age / fall_time, 0.0, 1.0)
 	# the target on the ground: grows and blinks faster as it gets close
-	if kind == "shell" or kind == "acid":
+	if kind != "coconut":
 		var blink := int(age * (6.0 + t * 14.0)) % 2 == 0
-		var rc := Color(1.0, 0.3, 0.2) if kind == "shell" else Color(0.55, 1.0, 0.3)
+		var rc: Color = {"shell": Color(1.0, 0.3, 0.2), "acid": Color(0.55, 1.0, 0.3)}.get(kind, Color(0.85, 0.6, 0.3))
 		var ring := Cfg.ellipse_points(Vector2.ZERO, radius, radius * 0.26, 24)
 		draw_colored_polygon(ring, Color(rc, 0.16 + t * 0.2))
 		ring.append(ring[0])
@@ -99,6 +106,17 @@ func _draw() -> void:
 		draw_circle(p, 9.0, Color("9dff5a"))
 		draw_circle(p + Vector2(-3.0, -3.0), 3.0, Color("f0ffd0"))
 		draw_line(p + Vector2(0, -10), p + Vector2(0, -26), Color(0.6, 1.0, 0.35, 0.5), 4.0)
+	elif kind == "rock":
+		var spin := age * 7.0
+		var pts := PackedVector2Array()
+		for i in 7:
+			var a := spin + TAU * i / 7.0
+			pts.append(p + Vector2(cos(a), sin(a)) * (17.0 + (i % 3) * 3.0))
+		draw_colored_polygon(pts, Color("6a5e52"))
+		pts.append(pts[0])
+		draw_polyline(pts, Color("2a241e"), 2.5)
+		draw_circle(p + Vector2(-5.0, -5.0), 5.0, Color("9a8c7a"))
+		draw_circle(p + Vector2(5.0, 4.0), 2.5, Color(0.4, 0.8, 1.0, 0.8))   # a glowing rift crystal in it
 	else:
 		draw_circle(p, 10.0, Color("5a3a1a"))
 		draw_circle(p + Vector2(-3.0, -3.0), 4.0, Color("8a5a2a"))

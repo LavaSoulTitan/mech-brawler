@@ -98,8 +98,9 @@ const STAGES := [
 			"buildings": ["2f7a3a", "3f8a2a", "1f6a4a"], "road": "6a4a2a", "pavement": "4a7a2a", "day": true}},
 	{"name": "LOST TEMPLE", "biome": "jungle", "boss": "idol", "hp": 2.6, "dmg": 1.8, "summon": "mortar",
 		# the first Riftborn (riftborn.gd) slip out of the rift under the temple
-		"waves": [["heavy", "hopper", "sniper", "skitterwing", "grunt"], ["heavy", "heavy", "hopper", "sniper", "skitterwing", "spitbloat"],
-			["heavy", "heavy", "mortar", "mortar", "skitterwing", "skitterwing", "spitbloat", "grunt"]],
+		# (crawlers scurry out first, and in the last fight a rift tears open: smash it quick)
+		"waves": [["heavy", "hopper", "sniper", "skitterwing", "crawler", "crawler"], ["heavy", "heavy", "hopper", "sniper", "skitterwing", "spitbloat"],
+			["heavy", "heavy", "mortar", "mortar", "skitterwing", "skitterwing", "spitbloat", "rift"]],
 		"mix": {"log": 2, "palm": 2, "pot": 4, "explosive": 3, "statue": 2},
 		"specials": [["mushroom", 760.0, 560.0], ["palm", 1500.0, 640.0], ["mushroom", 2050.0, 520.0],
 			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
