@@ -16,6 +16,7 @@ var stage_name := ""
 var biome := "city"
 
 const BiomeArt = preload("res://scripts/biome_art.gd")
+const DepthArt = preload("res://scripts/depth_art.gd")
 
 
 func _c(key: String, i: int, fallback: String) -> Color:
@@ -26,6 +27,12 @@ func _c(key: String, i: int, fallback: String) -> Color:
 
 
 func _draw() -> void:
+	if kind == "mid":
+		DepthArt.draw_mid(self, biome, theme)
+		return
+	if kind == "front":
+		DepthArt.draw_front(self, biome, theme)
+		return
 	if biome != "city":
 		match kind:
 			"sky":
@@ -61,6 +68,11 @@ func _draw_sky() -> void:
 		var t := float(i) / float(bands - 1)
 		var col := top.lerp(mid, t * 2.0) if t < 0.5 else mid.lerp(horizon, (t - 0.5) * 2.0)
 		draw_rect(Rect2(-300.0, y0 + i * h, 2600.0, h + 1.0), col)
+		# a checkerboard dither into the next band, like an old console sky
+		if i < bands - 1:
+			var t2 := float(i + 1) / float(bands - 1)
+			var nxt := top.lerp(mid, t2 * 2.0) if t2 < 0.5 else mid.lerp(horizon, (t2 - 0.5) * 2.0)
+			_dither_rows(y0 + (i + 1) * h - 8.0, nxt)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -106,6 +118,17 @@ func _draw_sky() -> void:
 		var cw: float = c[1]
 		draw_rect(Rect2(cp, Vector2(cw, 10.0)), Color(1.0, 0.7, 0.6, 0.35))
 		draw_rect(Rect2(cp + Vector2(40.0, -8.0), Vector2(cw * 0.5, 8.0)), Color(1.0, 0.75, 0.65, 0.3))
+
+
+## Two rows of checkerboard (every other 2x2 dot) then a sparser row, in colour c.
+func _dither_rows(y: float, c: Color) -> void:
+	var x := -300.0
+	while x < 2300.0:
+		draw_rect(Rect2(x, y + 4.0, 2.0, 2.0), c)
+		draw_rect(Rect2(x + 2.0, y + 6.0, 2.0, 2.0), c)
+		if int(x) % 8 == 0:
+			draw_rect(Rect2(x, y, 2.0, 2.0), c)
+		x += 4.0
 
 
 # ---------------------------------------------------------------- far skyline
@@ -159,6 +182,8 @@ func _draw_near() -> void:
 	var pave := _c("pavement", 0, "8d8a96")
 	var neon := [Color("ff4fd8"), Color("4ff0ff"), Color("ffe14f"), Color("7dff6a")]
 	var outline := Color(0.06, 0.05, 0.1)
+	var is_night: bool = theme.get("night", false)
+	var signs: Array = []          # [centre x, width, colour] of each neon sign
 
 	# building fronts
 	var x := 0.0
@@ -167,11 +192,7 @@ func _draw_near() -> void:
 		var h := rng.randf_range(230.0, 330.0)
 		var col: Color = palette[rng.randi() % palette.size()]
 		draw_rect(Rect2(x, ground - h, w, h), col)
-		# brick texture: short dark dashes
-		for i in int(w * h / 1800.0):
-			var bx := x + rng.randf_range(4.0, w - 20.0)
-			var by := ground - h + rng.randf_range(20.0, h - 110.0)
-			draw_rect(Rect2(bx, by, 14.0, 3.0), col.darkened(0.12))
+		_bricks(Rect2(x, ground - h + 14.0, w - 10.0, h - 116.0), col, rng)
 		# side shading and roof ledge
 		draw_rect(Rect2(x + w - 10.0, ground - h, 10.0, h), col.darkened(0.25))
 		draw_rect(Rect2(x - 4.0, ground - h - 6.0, w + 8.0, 16.0), col.darkened(0.35))
@@ -196,9 +217,14 @@ func _draw_near() -> void:
 				var wy := ground - h + 40.0 + r * 70.0
 				var lit := rng.randf() < 0.45
 				draw_rect(Rect2(wx - 3.0, wy - 3.0, 42.0, 52.0), col.darkened(0.4))
+				draw_rect(Rect2(wx - 3.0, wy - 3.0, 42.0, 2.0), col.lightened(0.12))
 				draw_rect(Rect2(wx, wy, 36.0, 46.0), Color("ffd98a") if lit else Color("1e2238"))
 				if lit:
 					draw_rect(Rect2(wx, wy, 36.0, 10.0), Color("ffefb8"))
+					draw_rect(Rect2(wx, wy + 30.0, 36.0, 16.0), Color("e89a52"))
+					for dx in range(0, 36, 4):
+						draw_rect(Rect2(wx + dx, wy + 28.0, 2.0, 2.0), Color("e89a52"))
+						draw_rect(Rect2(wx + dx + 2.0, wy + 26.0, 2.0, 2.0), Color("e89a52"))
 					if rng.randf() < 0.4:
 						draw_rect(Rect2(wx, wy, 12.0, 46.0), Color("c45a5a"))
 				else:
@@ -238,7 +264,12 @@ func _draw_near() -> void:
 		var sign_col: Color = neon[rng.randi() % neon.size()]
 		var sign_w := rng.randf_range(80.0, 140.0)
 		var sign_x := x + rng.randf_range(20.0, w - sign_w - 20.0)
-		draw_rect(Rect2(sign_x - 6.0, ground - 142.0, sign_w + 12.0, 32.0), Color(sign_col.r, sign_col.g, sign_col.b, 0.18))
+		# soft neon halo (stronger at night), and remember the sign for its reflection
+		var layers := 6 if is_night else 4
+		for k in layers:
+			var g := 6.0 + k * 7.0
+			draw_rect(Rect2(sign_x - g, ground - 136.0 - g, sign_w + g * 2.0, 20.0 + g * 2.0), Color(sign_col.r, sign_col.g, sign_col.b, 0.09 if is_night else 0.06))
+		signs.append([sign_x + sign_w * 0.5, sign_w, sign_col])
 		draw_rect(Rect2(sign_x, ground - 136.0, sign_w, 20.0), Color("1a1426"))
 		draw_rect(Rect2(sign_x, ground - 136.0, sign_w, 20.0), sign_col, false, 3.0)
 		var dash := sign_x + 10.0
@@ -270,6 +301,8 @@ func _draw_near() -> void:
 		draw_rect(Rect2(lx, 560.0, 90.0, 6.0), Color(1.0, 1.0, 1.0, 0.5))
 		draw_rect(Rect2(lx + 40.0, 650.0, 90.0, 6.0), Color(1.0, 1.0, 1.0, 0.5))
 		lx += 170.0
+	if is_night:
+		_wet_reflections(signs, ground, rng)
 	var mx := 300.0
 	while mx < Cfg.STAGE_WIDTH:
 		var mp := Vector2(mx + rng.randf_range(-60.0, 60.0), rng.randf_range(500.0, 690.0))
@@ -295,6 +328,13 @@ func _draw_near() -> void:
 		draw_rect(Rect2(base.x - 4.0, base.y - 230.0, 46.0, 6.0), Color("2c2f36"))
 		draw_rect(Rect2(base.x + 26.0, base.y - 226.0, 22.0, 10.0), Color("454a54"))
 		draw_circle(Vector2(base.x + 37.0, base.y - 212.0), 22.0, Color(1.0, 0.85, 0.5, 0.25))
+		if is_night:
+			# a cone of light down to the street, and a brighter pool where it lands
+			var head := Vector2(base.x + 37.0, base.y - 212.0)
+			draw_colored_polygon(PackedVector2Array([head + Vector2(-10.0, 0.0), head + Vector2(10.0, 0.0), Vector2(head.x + 110.0, base.y + 90.0), Vector2(head.x - 110.0, base.y + 90.0)]), Color(1.0, 0.88, 0.6, 0.08))
+			draw_colored_polygon(Cfg.ellipse_points(Vector2(head.x, base.y + 70.0), 120.0, 30.0, 20), Color(1.0, 0.85, 0.55, 0.12))
+			for k in 4:
+				draw_circle(head, 30.0 + k * 16.0, Color(1.0, 0.85, 0.5, 0.06))
 		draw_rect(Rect2(base.x + 28.0, base.y - 216.0, 18.0, 5.0), Color("fff2c0"))
 		lamp_x += 620.0
 
@@ -309,3 +349,50 @@ func _draw_boss_sign() -> void:
 	draw_rect(Rect2(sx + 270.0, ground - 190.0, 10.0, 190.0), Color("2b2018"))
 	Cfg.shaded_box(self, Rect2(sx, ground - 230.0, 300.0, 70.0), Color("e0a63a"))
 	draw_string(ThemeDB.fallback_font, Vector2(sx + 14.0, ground - 184.0), "DANGER: BOSS!", HORIZONTAL_ALIGNMENT_LEFT, 272, 32, Color("2b2018"))
+
+
+## Brick wall texture: courses of bricks with mortar lines, every other course
+## shifted half a brick; a few bricks a shade lighter or darker, and light falling
+## from the top (the upper courses a touch brighter).
+func _bricks(r: Rect2, col: Color, rng: RandomNumberGenerator) -> void:
+	var mortar := col.darkened(0.22)
+	var course := 0
+	var y := r.position.y
+	while y < r.end.y - 2.0:
+		var fade := (y - r.position.y) / maxf(r.size.y, 1.0)
+		draw_rect(Rect2(r.position.x, y + 10.0, r.size.x, 2.0), mortar)
+		var bx := r.position.x - (12.0 if course % 2 == 1 else 0.0)
+		while bx < r.end.x:
+			if bx > r.position.x:
+				draw_rect(Rect2(bx, y, 2.0, 10.0), mortar)
+			var sx := maxf(bx + 2.0, r.position.x)
+			var bw := minf(bx + 22.0, r.end.x) - sx
+			var roll := rng.randf()
+			if bw <= 0.0:
+				pass
+			elif roll < 0.12:
+				draw_rect(Rect2(sx, y, bw, 10.0), col.lightened(0.07 - fade * 0.04))
+			elif roll < 0.22:
+				draw_rect(Rect2(sx, y, bw, 10.0), col.darkened(0.08))
+			else:
+				draw_rect(Rect2(sx, y, bw, 2.0), col.lightened(0.06))
+			bx += 24.0
+		y += 12.0
+		course += 1
+
+
+## Night: the wet road mirrors every neon sign as a wobbly smear of colour, broken
+## into ripples and fading out towards the camera; plus a sheen along the curb.
+func _wet_reflections(signs: Array, ground: float, rng: RandomNumberGenerator) -> void:
+	var top := ground + 74.0
+	for s in signs:
+		var cx: float = s[0]
+		var w: float = s[1] * 0.8
+		var c: Color = s[2]
+		var y := top
+		while y < 760.0:
+			var t := (y - top) / (760.0 - top)
+			var ww := w * (1.0 - t * 0.4) + rng.randf_range(-12.0, 12.0)
+			draw_rect(Rect2(cx - ww * 0.5 + rng.randf_range(-6.0, 6.0), y, ww, 2.0), Color(c.r, c.g, c.b, 0.28 * (1.0 - t)))
+			y += 6.0
+	draw_rect(Rect2(-300.0, top, Cfg.STAGE_WIDTH + 600.0, 2.0), Color(0.7, 0.8, 1.0, 0.15))

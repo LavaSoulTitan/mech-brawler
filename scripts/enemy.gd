@@ -387,14 +387,47 @@ func _explode() -> void:
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.drop_items(position, stats.drops)
-	for i in mini(14, Cfg.debris_room(get_tree())):
+		if game.has_method("light"):
+			game.light(position, 60.0 * size, 130.0 * size, Color(1.0, 0.7, 0.35, 0.9), 0.3)
+	Cfg.sparks(get_parent(), position, 60.0 * size, 1.0, Color("ffd34a"), 5)
+	Cfg.sparks(get_parent(), position, 60.0 * size, -1.0, Color("ffb347"), 5)
+	# It falls apart into its real parts: the sprite is cut into a 3 x 3 grid of
+	# chunks that fly off spinning, plus a shower of nuts, bolts and scrap.
+	var sheet: String = SHEET_FOR_KIND[kind]
+	var d_: Dictionary = Sprites.Defs.SHEETS[sheet]
+	var tex: Texture2D = load("res://art/" + sheet + ".png")
+	var fx0: int = Sprites.Defs.frame_index(sheet, "hurt", 0) * d_.w
+	var cw: float = d_.w / 3.0
+	var ch: float = d_.h / 3.0
+	var room := Cfg.debris_room(get_tree())
+	for gy in 3:
+		for gx in 3:
+			if room <= 0:
+				break
+			room -= 1
+			var d = Debris.new()
+			var src := Rect2(fx0 + gx * cw, gy * ch, cw, ch)
+			# where this chunk sits on the robot (feet at 0, 0; 1 sprite pixel = 2 units)
+			var local := Vector2((gx * cw + cw * 0.5 - d_.ox) * 2.0 * facing, (gy * ch + ch * 0.5 - d_.h) * 2.0)
+			d.position = position + local
+			d.ground_y = position.y + randf_range(-4.0, 8.0)
+			d.velocity = Vector2(local.x * 3.0 + randf_range(-220.0, 220.0), randf_range(-760.0, -320.0))
+			d.spin = randf_range(-9.0, 9.0)
+			d.tex = tex
+			d.src = src
+			d.flip = facing
+			d.color = Color.WHITE
+			d.life = 1.4
+			get_parent().add_child.call_deferred(d)
+	for i in mini(10, room):
 		var d = Debris.new()
 		d.position = position + Vector2(randf_range(-30.0, 30.0) * size, randf_range(-110.0, -10.0) * size)
 		d.ground_y = position.y + randf_range(-4.0, 8.0)
-		d.velocity = Vector2(randf_range(-300.0, 300.0), randf_range(-700.0, -200.0))
-		d.spin = randf_range(-12.0, 12.0)
-		d.size = Vector2(randf_range(8.0, 18.0), randf_range(6.0, 12.0))
-		d.color = colors.pick_random()
+		d.velocity = Vector2(randf_range(-320.0, 320.0), randf_range(-760.0, -220.0))
+		d.spin = randf_range(-14.0, 14.0)
+		d.size = Vector2(randf_range(8.0, 16.0), randf_range(6.0, 10.0))
+		d.bolt = i % 2 == 0
+		d.color = Color("b8bec8") if d.bolt else colors.pick_random()
 		get_parent().add_child.call_deferred(d)
 	died.emit(self)
 	queue_free()
@@ -453,7 +486,7 @@ func _draw() -> void:
 		_:
 			if moving:
 				anim = "walk"
-				frame = int(walk_phase / TAU * 4.0)
+				frame = int(walk_phase / TAU * Sprites.Defs.frame_count(SHEET_FOR_KIND[kind], "walk"))
 	# White flash when hit; the eye blinks while winding up (the warning!)
 	var tint := Color(5.0, 5.0, 5.0) if flash > 0.0 else Color.WHITE
 	if flash <= 0.0 and chill_timer > 0.0:

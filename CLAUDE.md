@@ -275,6 +275,12 @@ prices/levels in mechs.gd.
 - sprite_defs.gd: layout of each sprite sheet (frame size, feet position, animation order).
   sprites.gd: Sprites.draw(ci, sheet, anim, frame, tint) draws a frame, 1 sprite px = 2 units;
   a tint above white (Color(5,5,5)) is the white hit flash.
+- make_sprites.gd lighting (2026-12-09): after painting, every frame gets _form_shade (each flat
+  block of colour gets a stepped, dithered light-to-shadow ramp), _relight (lit top/left rims, panel
+  seams, cool shadows, warm highlights) and a selective outline. Walks are 8 frames for mechs, 6 for
+  robots and bosses; code reads the count with Defs.frame_count. Player squash/stretch (player.squash,
+  _body_scale), body recoil when firing, dust puffs on take-off and landing (_land_dust). Robots break
+  into 9 chunks of their own sprite plus nuts and bolts (enemy._explode, debris.gd tex/src/bolt).
 - art/*.png: sprite strips. Regenerate with
   `godot --headless --path . --quit-after 600 -s tools/make_sprites.gd` then
   `godot --headless --path . --import` (always pass --quit-after to -s scripts: a script
@@ -310,6 +316,18 @@ prices/levels in mechs.gd.
   and attack_pressed signals, exposes move_vector and fire_held (FIRE is a hold button).
 - stage_layer.gd: sky / far skyline / near street layers (parallax). biome_art.gd draws the far
   and near layers for the suburbs / country / desert / jungle stages.
+- depth_art.gd: two more parallax layers (2026-12-09, graphics upgrade): "mid" (main.MID_SCROLL 0.8,
+  closer buildings / tree lines / rock spires / jungle trunks) and "front" (main.FRONT_SCROLL 1.3, drawn
+  OVER the fight at z 30: power poles + wires, branches, vines, rocks and grass, kept to the top and
+  bottom edges). Both baked like the other layers (main.LAYER_RECTS).
+- glow.gd: the light layer (additive blend, z 60): main.light(ground_pos, lift, radius, colour, life)
+  for one-off flashes (muzzle, hits, explosions, robots breaking apart); it also lights shots, enemy
+  bolts, pickups and robot eyes every frame (Sprites.eye_point finds the red eye pixels in a sheet).
+  Static lights (neon halos, lamp cones) are painted into the baked near layer instead.
+- Neon Night (theme "night": true, stages 2, 4, 6): world.modulate = main.NIGHT_TINT, lights 1.5x,
+  neon reflections in the wet road and lamp light cones (stage_layer.gd); "rain": true (stage 4) adds
+  rain.gd (one node, follows the camera). Skies are dithered between colour bands, city walls are
+  brick courses (stage_layer._bricks).
 - config.gd: shared constants (stage width, lane limits, LANE_TOLERANCE), same_lane() (the
   lane rule, use it for every hit check), sparks(), debris_room() and shaded_box() (the
   placeholder art style: fill, light top edge, dark bottom/right edge, outline).

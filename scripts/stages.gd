@@ -8,6 +8,8 @@ extends RefCounted
 ## hp / dmg: how much tougher the robots are than on stage 1.
 ## boss: which boss waits at the end (see BOSSES in boss.gd).
 ## theme: colours for the sky, buildings and road (see stage_layer.gd).
+##   "night": true = a Neon Night stage: darker robots and mechs, stronger lights,
+##   neon reflected in the wet road, lamp light cones. "rain": true adds rain (rain.gd).
 ## biome: which backdrop and scenery is drawn: "city" (stages 1-6, the default),
 ##   "suburbs", "country", "desert" or "jungle" (stages 7-12, outside the city).
 ## mix: how often each prop kind turns up (stages 2-12).
@@ -28,7 +30,7 @@ const STAGES := [
 		"waves": [["grunt", "shooter", "grunt"], ["heavy", "grunt", "grunt", "shooter"], ["shooter", "shooter", "grunt", "heavy", "grunt"]],
 		"mix": {"crate": 5, "barrel": 4, "explosive": 2, "car": 1, "sign": 1, "vending": 1},
 		"theme": {"sky": ["060a1e", "15284f", "3f6d9a"], "sun": "e8f0ff", "far": ["1f2f4f", "142038"],
-			"buildings": ["3e4f63", "4f5c6e", "2f4a5a", "5a4f4a", "3a5a5a"], "road": "2b2f3a", "pavement": "6e7682", "moon": true}},
+			"buildings": ["3e4f63", "4f5c6e", "2f4a5a", "5a4f4a", "3a5a5a"], "road": "2b2f3a", "pavement": "6e7682", "moon": true, "night": true}},
 	{"name": "SCRAP FACTORY", "boss": "crusher", "hp": 1.3, "dmg": 1.2,
 		"waves": [["grunt", "grunt", "heavy"], ["shooter", "heavy", "grunt", "shooter"], ["heavy", "heavy", "grunt", "shooter", "grunt"]],
 		"mix": {"crate": 3, "barrel": 4, "explosive": 4, "car": 1, "sign": 1, "vending": 1},
@@ -38,7 +40,7 @@ const STAGES := [
 		"waves": [["grunt", "shooter", "shooter", "grunt"], ["heavy", "grunt", "shooter", "heavy"], ["grunt", "grunt", "shooter", "shooter", "heavy", "heavy"]],
 		"mix": {"crate": 3, "barrel": 3, "explosive": 2, "car": 2, "sign": 2, "vending": 2},
 		"theme": {"sky": ["0a1418", "1c3a40", "3f7070"], "sun": "c8fff0", "far": ["1a3036", "10222a"],
-			"buildings": ["2f4a4f", "3a3f55", "4a3a4f", "2f4f3f", "4f4f5a"], "road": "23282d", "pavement": "5e6a70", "moon": true}},
+			"buildings": ["2f4a4f", "3a3f55", "4a3a4f", "2f4f3f", "4f4f5a"], "road": "23282d", "pavement": "5e6a70", "moon": true, "night": true, "rain": true}},
 	{"name": "DESERT HIGHWAY", "boss": "volt2", "hp": 1.6, "dmg": 1.4,
 		"waves": [["heavy", "shooter", "grunt", "grunt"], ["shooter", "shooter", "heavy", "grunt", "grunt"], ["heavy", "heavy", "shooter", "shooter", "grunt", "grunt"]],
 		"mix": {"crate": 4, "barrel": 3, "explosive": 3, "car": 2, "sign": 2, "vending": 1},
@@ -48,7 +50,7 @@ const STAGES := [
 		"waves": [["heavy", "shooter", "shooter", "grunt", "grunt"], ["heavy", "heavy", "shooter", "grunt", "grunt", "shooter"], ["heavy", "heavy", "shooter", "shooter", "grunt", "grunt", "grunt"]],
 		"mix": {"crate": 3, "barrel": 3, "explosive": 4, "car": 1, "sign": 1, "vending": 2},
 		"theme": {"sky": ["1a0508", "4a0a14", "b02a2a"], "sun": "ff8a6a", "far": ["3a1018", "260a10"],
-			"buildings": ["4a2a30", "3a3040", "5a2a2a", "2f2f3a", "4a3a3a"], "road": "2a2428", "pavement": "6a5a60"}},
+			"buildings": ["4a2a30", "3a3040", "5a2a2a", "2f2f3a", "4a3a3a"], "road": "2a2428", "pavement": "6a5a60", "night": true}},
 
 	# ---- Beyond the city: the robots fall back to the suburbs, the farms, the desert
 	# and at last to an old temple deep in the jungle.

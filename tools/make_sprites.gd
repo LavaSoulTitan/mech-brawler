@@ -67,6 +67,9 @@ func _sheet(name: String, painter: Callable) -> void:
 			oy = d.h - 1
 			sc = 1.0
 			painter.call(a[0], i, a[1])
+			if name != "chest":
+				_form_shade()
+				_relight()
 			_outline()
 			strip.blit_rect(img, Rect2i(0, 0, d.w, d.h), Vector2i(n * d.w, 0))
 			n += 1
@@ -128,23 +131,131 @@ func _rivet(x: float, y: float, r: Array) -> void:
 	_px(x + 1, y + 1, r[0])
 
 
-## Dark outline around everything that has been painted.
+## Outline around everything that has been painted (16-bit style "selective"
+## outline): on the lit top and left sides the line is a deep shade of the colour
+## it wraps, on the shadow side it is the dark outline colour.
 func _outline() -> void:
 	var w := img.get_width()
 	var h := img.get_height()
+	var src: Image = img.duplicate()
 	var solid := []
 	solid.resize(w * h)
 	for y in h:
 		for x in w:
-			solid[y * w + x] = img.get_pixel(x, y).a > 0.5
+			solid[y * w + x] = src.get_pixel(x, y).a > 0.5
 	for y in h:
 		for x in w:
 			if solid[y * w + x]:
 				continue
-			var touch: bool = (x > 0 and solid[y * w + x - 1]) or (x < w - 1 and solid[y * w + x + 1]) \
-				or (y > 0 and solid[(y - 1) * w + x]) or (y < h - 1 and solid[(y + 1) * w + x])
-			if touch:
-				img.set_pixel(x, y, OUTLINE)
+			var below: bool = y < h - 1 and solid[(y + 1) * w + x]    # the part is under us: we're its top edge
+			var right: bool = x < w - 1 and solid[y * w + x + 1]      # the part is to our right: its left edge
+			var left: bool = x > 0 and solid[y * w + x - 1]
+			var above: bool = y > 0 and solid[(y - 1) * w + x]
+			if not (below or right or left or above):
+				continue
+			var c := OUTLINE
+			if (below or right) and not (left or above):
+				var n := src.get_pixel(x, y + 1) if below else src.get_pixel(x + 1, y)
+				c = Color.from_hsv(n.h, minf(n.s * 1.2 + 0.1, 1.0), n.v * 0.32).lerp(OUTLINE, 0.35)
+			img.set_pixel(x, y, c)
+
+
+## Form shading: every flat block of one colour gets a soft light-to-shadow ramp
+## (lighter at the top and left, darker at the bottom and right), stepped and
+## dithered so it still looks like hand-placed pixels, not a smooth gradient.
+func _form_shade() -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var src: Image = img.duplicate()
+	var vt := PackedFloat32Array()   # 0 at the top of the block, 1 at the bottom
+	var ht := PackedFloat32Array()   # 0 at the left of the block, 1 at the right
+	var vlen := PackedInt32Array()
+	var hlen := PackedInt32Array()
+	vt.resize(w * h)
+	ht.resize(w * h)
+	vlen.resize(w * h)
+	hlen.resize(w * h)
+	for x in w:
+		var y := 0
+		while y < h:
+			var c := src.get_pixel(x, y)
+			var e := y
+			while e + 1 < h and src.get_pixel(x, e + 1) == c:
+				e += 1
+			for k in range(y, e + 1):
+				vt[k * w + x] = float(k - y) / maxf(float(e - y), 1.0)
+				vlen[k * w + x] = e - y + 1
+			y = e + 1
+	for y in h:
+		var x := 0
+		while x < w:
+			var c := src.get_pixel(x, y)
+			var e := x
+			while e + 1 < w and src.get_pixel(e + 1, y) == c:
+				e += 1
+			for k in range(x, e + 1):
+				ht[y * w + k] = float(k - x) / maxf(float(e - x), 1.0)
+				hlen[y * w + k] = e - x + 1
+			x = e + 1
+	const BAYER := [0.0, 0.5, 0.75, 0.25]
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var c := src.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			var s := 0.0
+			if vlen[i] >= 6:
+				s += (0.45 - vt[i]) * 0.5
+			if hlen[i] >= 6:
+				s += (0.4 - ht[i]) * 0.22
+			# step it: 4 levels with an ordered dither between them
+			var steps := s / 0.07
+			var lo := floorf(steps)
+			var q := lo + (1.0 if steps - lo > BAYER[(y % 2) * 2 + (x % 2)] else 0.0)
+			var amt := q * 0.07
+			if amt > 0.0:
+				c = c.lerp(Color(1.0, 0.96, 0.82), amt * 0.8)
+			elif amt < 0.0:
+				c = c.lerp(Color(0.1, 0.08, 0.22), -amt)
+			img.set_pixel(x, y, c)
+
+
+## Light and colour pass over a painted frame, for a richer 16-bit look:
+## - every edge facing the light (top and left) gets a bright rim,
+## - edges facing away (bottom right) get a deeper shadow,
+## - shadows lean cool (blue / purple) and highlights lean warm (cream).
+func _relight() -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var src: Image = img.duplicate()
+	var cool := Color(0.16, 0.12, 0.34)
+	var warm := Color(1.0, 0.95, 0.78)
+	for y in h:
+		for x in w:
+			var c := src.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			var up_open := y == 0 or src.get_pixel(x, y - 1).a < 0.5
+			var left_open := x == 0 or src.get_pixel(x - 1, y).a < 0.5
+			var dr_open := x == w - 1 or y == h - 1 or src.get_pixel(x + 1, y + 1).a < 0.5
+			var lum := c.get_luminance()
+			# the top edge of a part sitting below a darker one (a panel seam) catches light too
+			var seam: bool = not up_open and src.get_pixel(x, y - 1).get_luminance() < lum - 0.12
+			if lum < 0.35:
+				c = c.lerp(cool, 0.3 * (1.0 - lum / 0.35))
+			elif lum > 0.7:
+				c = c.lerp(warm, 0.12 * (lum - 0.7) / 0.3)
+			if up_open:
+				c = c.lerp(warm, 0.38).lightened(0.12)
+			elif seam:
+				c = c.lerp(warm, 0.2).lightened(0.06)
+			elif left_open:
+				c = c.lerp(warm, 0.22)
+			elif dr_open:
+				c = c.lerp(cool, 0.4).darkened(0.2)
+			c.a = 1.0
+			img.set_pixel(x, y, c)
 
 
 # ---------------------------------------------------------------- the player's mechs

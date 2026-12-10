@@ -12,6 +12,42 @@ static func _texture(sheet: String) -> Texture2D:
 	return _textures[sheet]
 
 
+static var _eyes := {}
+
+
+## Where a character's glowing red eye is in its idle pose, in game units from the
+## feet (facing right), found by looking for the bright red pixels in the sheet.
+## null if it has none. Used by the light layer (glow.gd).
+static func eye_point(sheet: String):
+	if _eyes.has(sheet):
+		return _eyes[sheet]
+	_eyes[sheet] = null
+	if not Defs.SHEETS.has(sheet):
+		return null
+	var tex := _texture(sheet)
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var x0: int = Defs.frame_index(sheet, "idle", 0) * d.w
+	var sum := Vector2.ZERO
+	var n := 0
+	for y in int(d.h * 0.6):
+		for x in d.w:
+			var c := img.get_pixel(x0 + x, y)
+			if c.a > 0.5 and c.r > 0.85 and c.g < 0.45 and c.b < 0.45:
+				sum += Vector2(x, y)
+				n += 1
+	if n > 0 and n <= 40:
+		var p := sum / n
+		_eyes[sheet] = Vector2((p.x - d.ox) * 2.0, (p.y - d.h) * 2.0 + 2.0)
+	return _eyes[sheet]
+
+
 ## Draw one frame with the feet at (0, 0) of the current draw transform, facing
 ## right (flip the transform to face left). One sprite pixel = 2 game units.
 ## A tint brighter than white (like Color(4, 4, 4)) makes a white hit flash.
