@@ -65,7 +65,7 @@ func _check_tables() -> void:
 			kinds[p[0]] = true
 		if not (kinds.has("seavent") and kinds.has("anemone") and kinds.has("minisub") and kinds.has("coral")):
 			problems.append("%s is missing its sea-floor scenery: %s" % [st.name, kinds.keys()])
-	if Stages.number(22) != 22 or Stages.next_stage(21) != 22 or Stages.next_stage(24) != -1:
+	if Stages.number(22) != 22 or Stages.next_stage(21) != 22 or Stages.next_stage(24) != 25:
 		problems.append("the Abyssal Trench is not next on the route")
 	var d: Dictionary = profile.defaults()
 	if world.story_open("trench", d):

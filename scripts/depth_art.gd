@@ -17,6 +17,7 @@ const FrostArt = preload("res://scripts/frost_art.gd")
 const EmberArt = preload("res://scripts/ember_art.gd")
 const SkyArt = preload("res://scripts/sky_art.gd")
 const DeepArt = preload("res://scripts/deep_art.gd")
+const HollowArt = preload("res://scripts/hollow_art.gd")
 
 
 static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Color:
@@ -40,6 +41,9 @@ static func draw_mid(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
 		return
 	if biome == "deep":
 		DeepArt.mid(ci, theme)
+		return
+	if biome == "hollow":
+		HollowArt.mid(ci, theme)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 59
@@ -139,6 +143,9 @@ static func draw_front(ci: CanvasItem, biome: String, theme: Dictionary) -> void
 		return
 	if biome == "deep":
 		DeepArt.front(ci, theme)
+		return
+	if biome == "hollow":
+		HollowArt.front(ci, theme)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71

@@ -29,6 +29,8 @@ extends "res://scripts/boss.gd"
 ## breath and lightning strikes; it flies up before its eruption (LOOKS "wings").
 ## TIDEFANG, the fourth kaiju (the Abyssal Trench): a deep-sea hunter with a glowing lure,
 ## sonic breath and rocks crashing down from the trench walls (LOOKS "lure").
+## THE RIFT MOTHER, the final boss (the Hollow Deep): the biggest, with a crown of rift
+## crystals, extra eyes and wings; everything the other kaiju threw falls (LOOKS "crown").
 ## SCORCHBACK, the second kaiju (Ember Isles): the same body as Glacimaw (the designer's
 ## drawing), bigger, with molten spines that drip lava, fire breath, lava bombs (LOOKS).
 
@@ -66,6 +68,13 @@ const LOOKS := {
 	"tidefang": {"glow": Color("5affd0"), "angry": Color("ff4a6a"), "beam": Color(0.85, 1.0, 0.95), "hide": Color("0e1c26"),
 		"arm": Color("16262f"), "plate": Color("1e3038"), "sound": "sonic", "fall": "rock", "scale": 1.3, "lava": false,
 		"lure": true},
+	# THE RIFT MOTHER (the Hollow Deep, the final boss): the queen of the Riftborn. The biggest
+	# of them all, with a crown of rift crystals ("crown"), three more eyes ("eyes"), wings
+	# and purple rift breath; what falls is everything the other kaiju threw ("fall" is a list).
+	# Angry, she burns white-gold.
+	"riftmother": {"glow": Color("c86aff"), "angry": Color("ffe08a"), "beam": Color(1.0, 0.9, 1.0), "hide": Color("1c1024"),
+		"arm": Color("28182e"), "plate": Color("34203c"), "sound": "plasma", "fall": ["ice", "magma", "zap", "rock"],
+		"scale": 1.42, "lava": false, "wings": true, "crown": true, "eyes": true},
 }
 
 var look: Dictionary = LOOKS.glacimaw
@@ -258,7 +267,8 @@ func _icefall(extra: int) -> void:
 		spots.append(Vector2(randf_range(arena_min, arena_max), randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0)))
 	for s in spots:
 		var ice = Shell.new()
-		ice.kind = look.fall
+		var fall = look.fall
+		ice.kind = fall.pick_random() if fall is Array else fall
 		ice.position = s
 		ice.player_damage = maxi(1, _dmg() - 8)
 		ice.enemy_damage = 0
@@ -404,6 +414,19 @@ func _draw() -> void:
 		draw_circle(bulb, 26.0 * pulse, Color(spine, 0.18))
 		draw_circle(bulb, 11.0, Color(spine, 0.9))
 		draw_circle(bulb + Vector2(-3, -3), 4.0, Color.WHITE)
+	if look.get("crown", false):   # a crown of rift crystals on her head
+		for k in 5:
+			var base := _p(Vector2(236 + k * 14, 66 - absf(k - 2.0) * -2.0))
+			var h: float = (60.0 - absf(k - 2.0) * 14.0) * look.scale
+			var lean := Vector2(14.0 - k * 7.0, 0.0)
+			draw_circle(base + Vector2(0, -h * 0.5), 18.0, Color(spine, 0.15 * bright))
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-9, 4), base + lean + Vector2(0, -h), base + Vector2(9, 4)]), spine.darkened(0.25))
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-2, 2), base + lean + Vector2(0, -h), base + Vector2(7, 2)]),
+				spine.lerp(Color.WHITE, clampf(0.4 * bright, 0.0, 0.8)))
+	if look.get("eyes", false):   # three more eyes down the side of her head
+		for e in [Vector2(232, 82), Vector2(216, 90), Vector2(244, 92)]:
+			draw_circle(_p(e), 9.0, Color(spine, 0.2 * bright))
+			draw_circle(_p(e), 4.0, Color(spine, clampf(bright, 0.3, 1.0)))
 	var eye := _p(Vector2(252, 76))
 	draw_circle(eye, 14.0, Color(spine, 0.25 * bright))
 	draw_circle(eye, 6.0, Color(spine, clampf(bright, 0.3, 1.0)))

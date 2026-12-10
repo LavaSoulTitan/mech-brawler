@@ -286,6 +286,48 @@ const STAGES := [
 			["seavent", 6400.0, 640.0]],
 		"theme": {"sky": ["02040c", "120a2a", "2a1a4a"], "sun": "d0b0ff", "far": ["1a1e3e", "0c0e22"],
 			"buildings": ["22344a", "283c52", "1c2c3e"], "road": "344456", "pavement": "485a6a", "bubbles": true, "rift": true}},
+	# THE HOLLOW DEEP (the finale): through the great rift into the invaders' own world.
+	# Glowing spores drift ("spores"), rift vents throw mechs up, glow-caps bounce them.
+	# THE RIFT MOTHER waits at the heart of it all, under her great eye ("rift").
+	{"name": "THE RIFT GATE", "biome": "hollow", "long": true, "boss": "hivecrusher", "mini": "voidhound",
+		"hp": 4.4, "dmg": 2.65, "summon": "crawler",
+		"waves": [["crawler", "crawler", "skitterwing", "riftbrute", "shooter"],
+			["rift", "shellback", "spitbloat", "heavy", "crawler"],
+			["broodegg", "riftbrute", "skitterwing", "skitterwing", "sniper"],
+			["rift", "tendrilpod", "shellback", "spitbloat", "hopper"],
+			["riftbrute", "riftbrute", "mortar", "crawler", "crawler", "skitterwing"],
+			["rift", "rift", "broodegg", "shellback", "spitbloat"]],
+		"mix": {"crate": 1, "explosive": 3, "crystal": 5, "pod": 2, "glowcap": 1},
+		"specials": [["riftvent", 1350.0, 600.0], ["glowcap", 2250.0, 560.0], ["cocoon", 4150.0, 478.0],
+			["riftvent", 6150.0, 640.0]],
+		"theme": {"sky": ["08020e", "1e0a2e", "3a1a52"], "sun": "e0b0ff", "far": ["3a2050", "221232"],
+			"buildings": ["3a2448", "42284e", "30203c"], "road": "2e2238", "pavement": "40304e", "spores": true}},
+	{"name": "CRYSTAL HIVE", "biome": "hollow", "long": true, "boss": "hollowape", "mini": "voidwarden",
+		"hp": 4.55, "dmg": 2.7, "summon": "skitterwing",
+		"waves": [["broodegg", "crawler", "crawler", "spitbloat", "heavy"],
+			["riftbrute", "tendrilpod", "tendrilpod", "skitterwing", "shooter"],
+			["rift", "shellback", "shellback", "spitbloat", "crawler"],
+			["broodegg", "broodegg", "riftbrute", "sniper", "skitterwing"],
+			["rift", "riftbrute", "mortar", "hopper", "spitbloat", "crawler"],
+			["rift", "riftbrute", "riftbrute", "shellback", "tendrilpod", "skitterwing"]],
+		"mix": {"crate": 1, "explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
+		"specials": [["glowcap", 1500.0, 540.0], ["riftvent", 3900.0, 640.0], ["riftvent", 5300.0, 560.0],
+			["cocoon", 6050.0, 478.0]],
+		"theme": {"sky": ["06020c", "1a0828", "34164a"], "sun": "c0ffd0", "far": ["341c48", "1e102c"],
+			"buildings": ["362244", "3e264a", "2c1e38"], "road": "2a2034", "pavement": "3c2c48", "spores": true}},
+	{"name": "HEART OF THE HOLLOW", "biome": "hollow", "long": true, "boss": "riftmother", "mini": "hollowape",
+		"hp": 4.7, "dmg": 2.8, "summon": "crawler",
+		"waves": [["rift", "crawler", "crawler", "skitterwing", "riftbrute", "spitbloat"],
+			["broodegg", "shellback", "shellback", "tendrilpod", "heavy"],
+			["rift", "rift", "riftbrute", "skitterwing", "sniper"],
+			["broodegg", "riftbrute", "riftbrute", "spitbloat", "mortar"],
+			["rift", "tendrilpod", "tendrilpod", "shellback", "crawler", "skitterwing"],
+			["rift", "rift", "broodegg", "riftbrute", "riftbrute", "spitbloat"]],
+		"mix": {"explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
+		"specials": [["cocoon", 1900.0, 478.0], ["riftvent", 3000.0, 620.0], ["glowcap", 4600.0, 560.0],
+			["riftvent", 6400.0, 640.0]],
+		"theme": {"sky": ["040008", "200828", "4a1a5a"], "sun": "ffe08a", "far": ["40205a", "261236"],
+			"buildings": ["3e2650", "462a56", "342040"], "road": "30243c", "pavement": "443452", "spores": true, "rift": true}},
 ]
 
 ## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
@@ -501,6 +543,7 @@ const CHALLENGES := [
 	["props", 20], ["secret"], ["health", 40],   # Ember Isles
 	["secret"], ["health", 40], ["props", 20],   # Stormreach Skyport
 	["props", 20], ["secret"], ["health", 40],   # the Abyssal Trench
+	["health", 40], ["props", 20], ["secret"],   # the Hollow Deep
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 

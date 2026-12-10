@@ -23,6 +23,7 @@ extends Node2D
 ## lavavent (a fire geyser, "lava": burns robots), basalt, tiki (lucky), hut (secret) in Ember Isles.
 ## windvent (an air geyser), tesla (zaps robots near it), cargo, windsock (lucky), lifeboat (secret) in Stormreach.
 ## seavent (a bubble geyser), anemone (stings robots), coral, clam (lucky), minisub (secret) in the Abyssal Trench.
+## riftvent (a rift-light geyser), glowcap (bouncy), crystal, pod (lucky), cocoon (secret) in the Hollow Deep.
 ## Solid props can be jumped on and stood on (see top_at).
 ## Like characters: position.x = along the street, position.y = lane.
 ## Only attacks from the same lane can hit it.
@@ -208,6 +209,22 @@ const KINDS := {
 	"minisub": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 100.0, "solid": true, "secret": true,
 		"colors": [Color("e0b030"), Color("8a6a20"), Color("8fd8ff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
+
+	# ---- the Hollow Deep (the Rift War finale). A rift vent is a geyser of rift light
+	# ("riftgas"); a glow-cap is a bouncy alien mushroom (like the jungle's).
+	"riftvent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1350.0,
+		"riftgas": true, "colors": [Color("2a1a34")], "drops": []},
+	"glowcap": {"hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1700.0,
+		"colors": [Color("7aff9a")], "drops": []},
+	"crystal": {"hp": 3, "half_w": 28.0, "half_d": 14.0, "height": 90.0, "solid": true,
+		"colors": [Color("b05ae0"), Color("6a2a9a"), Color("f0d0ff")],
+		"drops": [["gold", 1.0, 2, 3], ["iron", 0.4, 1, 1], ["titanium", 0.12, 1, 1]]},
+	"pod": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 50.0, "solid": false, "lucky": true,
+		"colors": [Color("4a2a5a"), Color("7aff9a"), Color("f0fff4")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.25, 1, 1]]},
+	"cocoon": {"hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+		"colors": [Color("5a3a6a"), Color("3a2246"), Color("c86aff")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 3]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -223,7 +240,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"iceblock": "stone", "snowman": "wood", "container": "metal",
 	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood",
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
-	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal"}
+	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
+	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -348,7 +366,10 @@ func _update_geyser(delta: float) -> void:
 	var before := clock
 	clock = fmod(clock + delta, GEYSER_CYCLE)
 	if before < GEYSER_ERUPT and clock >= GEYSER_ERUPT:
-		Audio.play("inferno" if stats.has("lava") else ("dash" if stats.has("wind") else "water"), 0.7 if not stats.has("bubble") else 0.5)
+		if stats.has("riftgas"):
+			Audio.play("plasma", 0.6)
+		else:
+			Audio.play("inferno" if stats.has("lava") else ("dash" if stats.has("wind") else "water"), 0.7 if not stats.has("bubble") else 0.5)
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
 			game.shake(3.0)
@@ -547,7 +568,11 @@ func _draw() -> void:
 		"bbq": _draw_bbq()
 		"trampoline": _draw_trampoline()
 		"sprinkler": _draw_sprinkler()
-		"shed", "barn", "shrine", "totem", "container", "hut", "lifeboat", "minisub": _draw_secret()
+		"shed", "barn", "shrine", "totem", "container", "hut", "lifeboat", "minisub", "cocoon": _draw_secret()
+		"riftvent": _draw_riftvent()
+		"glowcap": _draw_glowcap()
+		"crystal": _draw_crystal()
+		"pod": _draw_pod()
 		"seavent": _draw_seavent()
 		"anemone": _draw_anemone()
 		"coral": _draw_coral()
@@ -858,6 +883,15 @@ func _draw_secret() -> void:
 			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
 			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"cocoon":   # a huge alien cocoon stuck to the ground, glowing inside
+			var shell := Cfg.ellipse_points(Vector2(0, -h * 0.5), w * 0.8, h * 0.52, 20)
+			draw_colored_polygon(shell, c[0])
+			var se := shell.duplicate()
+			se.append(shell[0])
+			draw_polyline(se, INK, 3.0)
+			for i in 5:
+				draw_line(Vector2(-w * 0.7, -h * 0.2 - i * 18.0), Vector2(w * 0.7, -h * 0.3 - i * 16.0), c[1], 3.0)
+			draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -h * 0.5), 14.0, 30.0, 12), Color(c[2], 0.6))
 		"minisub":   # a little yellow research submarine resting on the walkway
 			var body := Cfg.ellipse_points(Vector2(0, -h * 0.45), w, h * 0.42, 20)
 			draw_colored_polygon(body, c[0])
@@ -1315,4 +1349,63 @@ func _draw_clam() -> void:
 	draw_colored_polygon(lid, c[0])
 	for k in 4:
 		draw_line(Vector2(0, -12.0 - open), Vector2(-18.0 + k * 12.0, -24.0 - open), c[1], 2.0)
+	queue_redraw()
+
+
+## A rift vent: a crack in the ground leaking purple light. Rumbles (sparks), then a
+## pillar of rift light bursts up and throws a mech high (and knocks robots down).
+func _draw_riftvent() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("2a1a34"))
+	var t := Time.get_ticks_msec() * 0.001
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 18.0, 4.0, 12), Color(0.78, 0.42, 1.0, 0.6 + 0.3 * sin(t * 4.0)))
+	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
+		for i in 6:
+			draw_circle(Vector2(randf_range(-20.0, 20.0), randf_range(-36.0, -4.0)), 2.5, Color("e0a8ff"))
+	elif clock >= GEYSER_ERUPT:
+		var left := (GEYSER_CYCLE - clock) / (GEYSER_CYCLE - GEYSER_ERUPT)
+		var top := -300.0 * clampf(left * 2.0, 0.3, 1.0)
+		draw_rect(Rect2(-20.0, top, 40.0, -top), Color(0.78, 0.42, 1.0, 0.35))
+		draw_rect(Rect2(-8.0, top, 16.0, -top), Color(1.0, 0.9, 1.0, 0.85))
+		for i in 6:
+			var ph := fmod(t * 2.0 + i * 0.166, 1.0)
+			draw_circle(Vector2(sin(i * 2.0) * 16.0, top * ph), 4.0, Color(0.5, 1.0, 0.6, 0.8 - ph * 0.5))
+	queue_redraw()
+
+
+## A glow-cap: a fat alien mushroom with a glowing green cap: bounce on it!
+func _draw_glowcap() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	draw_rect(Rect2(-12.0, -30.0, 24.0, 30.0), Color("d8c8e8"))
+	var cap := PackedVector2Array()
+	for k in 13:
+		var a := PI + k * PI / 12.0
+		cap.append(Vector2(cos(a) * 42.0, -28.0 + sin(a) * 26.0))
+	draw_colored_polygon(cap, Color("2a8a4a"))
+	var glow := 0.6 + 0.4 * sin(t * 3.0)
+	for k in 5:
+		draw_circle(Vector2(-28.0 + k * 14.0, -40.0 - absf(k - 2.0) * -3.0), 5.0, Color(0.48, 1.0, 0.6, glow))
+	queue_redraw()
+
+
+## A rift crystal: a cluster of glowing purple shards, solid enough to stand on.
+func _draw_crystal() -> void:
+	var c: Array = stats.colors
+	for k in 3:
+		var x := -16.0 + k * 16.0
+		var h := 90.0 - absf(k - 1.0) * 30.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 12, 0), Vector2(x - 9, -h * 0.75), Vector2(x, -h),
+			Vector2(x + 9, -h * 0.75), Vector2(x + 12, 0)]), c[0] if k != 1 else c[1])
+		draw_line(Vector2(x - 2, -h * 0.7), Vector2(x, -h), c[2], 2.0)
+	draw_rect(Rect2(-28.0, -8.0, 56.0, 8.0), Color("2a1a34"))
+
+
+## An egg pod pulsing with green light: lucky to knock over.
+func _draw_pod() -> void:
+	var c: Array = stats.colors
+	var t := Time.get_ticks_msec() * 0.001
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -24), 18.0, 26.0, 14), c[0])
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -24), 10.0, 16.0, 12), Color(c[1], 0.6 + 0.3 * sin(t * 3.0)))
+	draw_circle(Vector2(-4, -32), 3.0, c[2])
+	if int(t * 2.0) % 4 == 0:
+		draw_circle(Vector2(10.0, -52.0), 2.0, Color("fff0a0"))   # a lucky twinkle
 	queue_redraw()

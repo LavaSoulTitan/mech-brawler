@@ -357,6 +357,18 @@ prices/levels in mechs.gd.
    (kaiju.gd LOOKS "tidefang": a glowing lure on a stalk over its jaws ("lure"), sonic breath, stomp and eruption bring
    down shell.gd "rock"s). Story scene "trench" (Act 3 begins) shows once Eye of the Storm (index 21) is cleared. Check
    with `godot --headless --path . --fixed-fps 60 --quit-after 16000 -s tools/test_trench.gd`. Not playtested.
+   STEP 8 DONE (2026-12-10): THE HOLLOW DEEP, the finale, stages 25-27 on the map (Stages.STAGES indices 25, 26, 27:
+   THE RIFT GATE, CRYSTAL HIVE, HEART OF THE HOLLOW), long stages. New biome "hollow" (hollow_art.gd: a purple void with
+   stars, floating rock islands, a rift-moon (theme "rift": the Rift Mother's great eye); crystal clusters and twisted hive
+   towers; a living hive wall with glowing veins and egg pods, a dark rock floor with glowing cracks and crystal shards;
+   tendrils at the top, spore plants at the bottom); theme "spores" = rain.gd ash mode in purple and green. New props:
+   riftvent (a geyser of rift light, "riftgas"), glowcap (a bouncy mushroom), crystal (solid, breakable), pod (lucky),
+   cocoon (secret stash). Bosses (purple rift tints): VOID HOUND, HIVE CRUSHER, VOID WARDEN, HOLLOW APE, and the final
+   boss THE RIFT MOTHER (kaiju.gd LOOKS "riftmother": biggest, a crown of rift crystals ("crown"), three more eyes
+   ("eyes"), wings, purple breath; "fall" is a list, so ice, magma, lightning and rocks all fall). Story scenes "hollow"
+   (once The Abyss, index 24, is cleared) and "ending" (once the Rift Mother, index 27, is beaten; story.gd art "hollow"
+   and "victory"). Check with `godot --headless --path . --fixed-fps 60 --quit-after 16000 -s tools/test_hollow.gd`.
+   Not playtested. The Rift War's 15 new stages are all built.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -408,7 +420,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
-  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep").
+  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep"); hollow_art.gd: the Hollow Deep (biome "hollow").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.

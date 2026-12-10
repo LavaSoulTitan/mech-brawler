@@ -9,6 +9,8 @@ extends Node2D
 ## lights up the whole screen, with a crack of thunder.
 ## bubbles = true (theme "bubbles", the Abyssal Trench): bubbles rising instead (with snow
 ## = true for the slow drifting movement).
+## spores = true (theme "spores", the Hollow Deep): with ash = true, glowing purple spores
+## and green sparks drifting instead of grey ash.
 
 const DROPS := 160
 const SPLASHES := 24
@@ -22,6 +24,7 @@ var snow := false
 var ash := false
 var storm := false
 var bubbles := false
+var spores := false
 const BUBBLE_RISE := Vector2(10.0, -110.0)
 var flash := 0.0
 var flash_wait := 3.0
@@ -98,8 +101,8 @@ func _draw() -> void:
 		for i in range(0, DROPS, 6):
 			_embers.append(_lines[i * 2])
 			_embers.append(_lines[i * 2 + 1] + Vector2(1.0, 0.0))
-		draw_multiline(_lines, Color(0.55, 0.52, 0.5, 0.7), 3.0)
-		draw_multiline(_embers, Color(1.0, 0.6, 0.2, 0.95), 3.0)
+		draw_multiline(_lines, Color(0.78, 0.45, 1.0, 0.7) if spores else Color(0.55, 0.52, 0.5, 0.7), 3.0)
+		draw_multiline(_embers, Color(0.5, 1.0, 0.6, 0.95) if spores else Color(1.0, 0.6, 0.2, 0.95), 3.0)
 		return
 	for i in DROPS:
 		var p := origin + drops[i]

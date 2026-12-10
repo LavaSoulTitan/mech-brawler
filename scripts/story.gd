@@ -137,6 +137,8 @@ class Art extends Control:
 			"rift": _rift(SIZE * 0.5, 120.0)
 			"kaiju": _kaiju()
 			"world": _world()
+			"hollow": _hollow()
+			"victory": _victory()
 
 	func _sky(top: Color, bottom: Color) -> void:
 		var bands := 8
@@ -305,6 +307,47 @@ class Art extends Control:
 			draw_colored_polygon(PackedVector2Array([base + Vector2(4, -4), base + Vector2(-34, 8 + k * 9), base + Vector2(2, 8)]), Color("c8d0e0").lerp(spine, 0.4 * pulse))
 		draw_set_transform(Vector2.ZERO)
 		_skyline(330.0, Color("0c0a12"), 5, true)   # tiny city in front for size
+
+	## Through the great rift: the invaders' own world, purple, with floating rocks,
+	## giant crystals and, far off, a huge glowing eye.
+	func _hollow() -> void:
+		_sky(Color("0a0414"), Color("3a1a5a"))
+		var t := _t()
+		var eye := Vector2(560, 110)
+		draw_circle(eye, 90.0, Color("c86aff", 0.18 + 0.06 * sin(t * 2.0)))
+		draw_colored_polygon(PackedVector2Array([eye + Vector2(-80, 0), eye + Vector2(0, -36), eye + Vector2(80, 0), eye + Vector2(0, 36)]), Color("e0b0ff"))
+		draw_circle(eye + Vector2(sin(t) * 14.0, 0), 22.0, Color("1a0828"))
+		draw_circle(eye + Vector2(sin(t) * 14.0, 0), 7.0, Color("ffe08a"))
+		for k in 4:   # floating rocks
+			var c := Vector2(90 + k * 120, 80 + (k % 2) * 60 + sin(t * 1.2 + k) * 6.0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-40, 0), c + Vector2(40, 0), c + Vector2(10, 34), c + Vector2(-14, 26)]), Color("221232"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(0, -26), c + Vector2(6, 0)]), Color("c86aff"))
+		draw_rect(Rect2(0, 250, SIZE.x, 50), Color("221232"))
+		for k in 9:   # crystals on the ground
+			var b := Vector2(30 + k * 88, 256)
+			var h := 40.0 + (k * 37) % 50
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-12, 0), b + Vector2(0, -h), b + Vector2(12, 0)]), Color("7aff9a") if k % 3 == 0 else Color("b05ae0"))
+
+	## The end: the rift shrinks shut over a city at sunrise, fireworks, the mech waving.
+	func _victory() -> void:
+		_sky(Color("2a3a7a"), Color("ffb070"))
+		var t := _t()
+		draw_circle(Vector2(380, 200), 90.0, Color("ffe8a0", 0.35))
+		draw_circle(Vector2(380, 200), 64.0, Color("ffe8a0"))
+		_rift(Vector2(560, 90), maxf(70.0 - t * 18.0, 0.0))
+		for k in 6:   # fireworks
+			var age := fmod(t * 0.7 + k * 0.37, 1.6)
+			var c := Vector2(80 + k * 120, 60 + (k * 53) % 70)
+			var col: Color = [Color("ffd34a"), Color("5be3ff"), Color("ff6ad0"), Color("7aff9a")][k % 4]
+			if age < 1.0:
+				for s in 10:
+					var a := s * TAU / 10.0
+					draw_circle(c + Vector2(cos(a), sin(a)) * age * 50.0, 3.0, Color(col, 1.0 - age))
+		_skyline(250.0, Color("2a2440"), 9, true)
+		draw_rect(Rect2(0, 250, SIZE.x, 50), Color("34343f"))
+		draw_set_transform(Vector2(170, 290), 0.0, Vector2(1.8, 1.8))
+		Sprites.draw(self, "rustback", "idle", int(t * 4.0))
+		draw_set_transform(Vector2.ZERO)
 
 	func _world() -> void:
 		draw_rect(Rect2(Vector2.ZERO, SIZE), Color("0e2442"))
