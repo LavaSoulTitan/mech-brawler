@@ -542,6 +542,7 @@ func _build_world() -> void:
 		rain.camera = camera
 		rain.snow = stage_def.theme.get("snow", false) or stage_def.theme.get("ash", false)
 		rain.ash = stage_def.theme.get("ash", false)
+		rain.storm = stage_def.theme.get("storm", false)
 		stage.add_child(rain)
 
 

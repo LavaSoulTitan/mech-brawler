@@ -5,6 +5,8 @@ extends Node2D
 ## snow = true (theme "snow", Frostbite Harbour): slow, drifting flakes instead.
 ## ash = true as well (theme "ash", Ember Isles): grey volcanic ash drifting down, with
 ## a few glowing orange embers among it.
+## storm = true (theme "storm", Stormreach Skyport): now and then a flash of lightning
+## lights up the whole screen, with a crack of thunder.
 
 const DROPS := 160
 const SPLASHES := 24
@@ -16,6 +18,9 @@ const STREAK := 0.022                    # how long a streak looks (seconds of f
 var camera: Camera2D
 var snow := false
 var ash := false
+var storm := false
+var flash := 0.0
+var flash_wait := 3.0
 var _embers := PackedVector2Array()
 var drops := PackedVector2Array()
 var splashes: Array = []                 # [position, age]
@@ -34,6 +39,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if storm:
+		flash = maxf(flash - delta, 0.0)
+		flash_wait -= delta
+		if flash_wait <= 0.0:
+			flash_wait = randf_range(5.0, 10.0)
+			flash = 0.22
+			Audio.play("lightning", randf_range(0.5, 0.7), -8.0)
 	var fall := SNOW_FALL if snow else FALL
 	for i in DROPS:
 		var d := drops[i] + fall * delta * (0.6 + 0.8 * float(i % 5) / 4.0 if snow else randf_range(0.85, 1.15))
@@ -57,6 +69,9 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var origin := Vector2(camera.get_screen_center_position().x - AREA.x * 0.5, -100.0)
+	if flash > 0.0:   # lightning: the whole sky flashes (twice, quickly)
+		var a := 0.35 if (flash > 0.15 or flash < 0.07) else 0.1
+		draw_rect(Rect2(origin, AREA), Color(0.9, 0.95, 1.0, a))
 	if snow:
 		for i in DROPS:
 			var p := origin + drops[i]

@@ -21,6 +21,7 @@ extends Node2D
 ## tough (can't be broken), bees, coconuts, prickly, geyser, roll, lucky.
 ## Rift War props: iceblock, snowman (lucky), container (secret) in Frostbite Harbour;
 ## lavavent (a fire geyser, "lava": burns robots), basalt, tiki (lucky), hut (secret) in Ember Isles.
+## windvent (an air geyser), tesla (zaps robots near it), cargo, windsock (lucky), lifeboat (secret) in Stormreach.
 ## Solid props can be jumped on and stood on (see top_at).
 ## Like characters: position.x = along the street, position.y = lane.
 ## Only attacks from the same lane can hit it.
@@ -173,6 +174,22 @@ const KINDS := {
 	"hut": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("8a6a4a"), Color("5a4028"), Color("d8b060")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
+
+	# ---- Stormreach Skyport (the Rift War). A wind vent is a geyser of air ("wind");
+	# a tesla coil zaps every robot near it, in any lane, every TESLA_TIME seconds.
+	"windvent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1400.0,
+		"wind": true, "colors": [Color("3a4250")], "drops": []},
+	"tesla": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 110.0, "solid": true, "tough": true, "tesla": true,
+		"colors": [Color("4a5262"), Color("b87a3a"), Color("8fd8ff")], "drops": []},
+	"cargo": {"hp": 3, "half_w": 36.0, "half_d": 16.0, "height": 62.0, "solid": true,
+		"colors": [Color("5a6a8a"), Color("3a4660"), Color("f0c040")],
+		"drops": [["gold", 0.9, 2, 3], ["iron", 0.5, 1, 2], ["energy", 0.2, 1, 1]]},
+	"windsock": {"hp": 1, "half_w": 18.0, "half_d": 8.0, "height": 100.0, "solid": false, "lucky": true,
+		"colors": [Color("8a8e98"), Color("ff6a2a"), Color("f4f4f4")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
+	"lifeboat": {"hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 110.0, "solid": true, "secret": true,
+		"colors": [Color("e8e0d0"), Color("b84a3a"), Color("5a6270")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -186,7 +203,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"tumbleweed": "wood", "shrine": "stone",
 	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone",
 	"iceblock": "stone", "snowman": "wood", "container": "metal",
-	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood"}
+	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood",
+	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -255,6 +273,8 @@ func _process(delta: float) -> void:
 		_update_roll(delta)
 	elif stats.has("prickly"):
 		_update_prickles(delta)
+	elif stats.has("tesla"):
+		_update_tesla(delta)
 
 
 ## The broken hydrant's water jet: knocks robots down and launches mechs upward.
@@ -271,6 +291,31 @@ func _update_spray(delta: float, launch_speed: float) -> void:
 			e.take_hit(1, 1.0 if e.position.x >= position.x else -1.0, true)
 
 
+## A tesla coil: charges up, then every TESLA_TIME seconds zaps every robot within
+## TESLA_RANGE (any lane: lightning jumps). Never the mechs.
+const TESLA_TIME := 2.6
+const TESLA_RANGE := 170.0
+var zapped: Array = []      # tesla coil: where its last bolts went (for the picture)
+var zap_show := 0.0
+
+
+func _update_tesla(delta: float) -> void:
+	tick -= delta
+	zap_show = maxf(zap_show - delta, 0.0)
+	queue_redraw()
+	if tick > 0.0:
+		return
+	tick = TESLA_TIME
+	zapped.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(position) < TESLA_RANGE and e.can_be_hit():
+			e.take_hit(2, 1.0 if e.position.x >= position.x else -1.0, true)
+			zapped.append(e.position - position + Vector2(0.0, -40.0 - e.height))
+	if not zapped.is_empty():
+		zap_show = 0.25
+		Audio.play("zap", 1.1)
+
+
 ## A lava vent's fire jet also sets robots alight (mechs are just thrown up, unhurt).
 func _burn_robots() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -284,7 +329,7 @@ func _update_geyser(delta: float) -> void:
 	var before := clock
 	clock = fmod(clock + delta, GEYSER_CYCLE)
 	if before < GEYSER_ERUPT and clock >= GEYSER_ERUPT:
-		Audio.play("inferno" if stats.has("lava") else "water", 0.7)
+		Audio.play("inferno" if stats.has("lava") else ("dash" if stats.has("wind") else "water"), 0.7)
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
 			game.shake(3.0)
@@ -483,7 +528,11 @@ func _draw() -> void:
 		"bbq": _draw_bbq()
 		"trampoline": _draw_trampoline()
 		"sprinkler": _draw_sprinkler()
-		"shed", "barn", "shrine", "totem", "container", "hut": _draw_secret()
+		"shed", "barn", "shrine", "totem", "container", "hut", "lifeboat": _draw_secret()
+		"windvent": _draw_windvent()
+		"tesla": _draw_tesla()
+		"cargo": _draw_cargo()
+		"windsock": _draw_windsock()
 		"lavavent": _draw_lavavent()
 		"basalt": _draw_basalt()
 		"tiki": _draw_tiki()
@@ -786,6 +835,15 @@ func _draw_secret() -> void:
 			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
 			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"lifeboat":   # a lifeboat hanging on its davits, a hatch in its side
+			draw_rect(Rect2(-w + 6.0, -h, 8.0, h), c[2])
+			draw_rect(Rect2(w - 14.0, -h, 8.0, h), c[2])
+			draw_rect(Rect2(-w + 6.0, -h, w * 2.0 - 12.0, 8.0), c[2])
+			var hull := PackedVector2Array([Vector2(-w, -h + 30), Vector2(w, -h + 30), Vector2(w - 24, -24), Vector2(-w + 24, -24)])
+			draw_colored_polygon(hull, c[0])
+			draw_rect(Rect2(-w + 4.0, -h + 30.0, w * 2.0 - 8.0, 10.0), c[1])
+			for i in 4:
+				draw_circle(Vector2(-w + 30.0 + i * 30.0, -h + 56.0), 6.0, c[2])
 		"hut":   # a fisherman's hut on short stilts with a palm-leaf roof
 			_box(Rect2(-w + 6.0, -h + 34.0, w * 2.0 - 12.0, h - 44.0), c[0])
 			for i in 9:
@@ -1081,4 +1139,81 @@ func _draw_tiki() -> void:
 	draw_rect(Rect2(-18.0, -26.0, 36.0, 5.0), c[1])
 	if int(Time.get_ticks_msec() * 0.002) % 4 == 0:
 		draw_circle(Vector2(10.0, -88.0), 2.0, c[2])   # a lucky twinkle
+	queue_redraw()
+
+
+## A wind vent in the deck: a round grille. Rumbles (a spinning fan, puffs), then a gust
+## of air blasts straight up and throws a mech high (and knocks robots down).
+func _draw_windvent() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("2a3038"))
+	var t := Time.get_ticks_msec() * 0.001
+	var spin := t * (20.0 if clock >= GEYSER_RUMBLE else 3.0)
+	for i in 4:
+		var a := spin + i * PI * 0.5
+		draw_line(Vector2.ZERO, Vector2(cos(a) * 22.0, sin(a) * 7.0), Color("8a94a4"), 3.0)
+	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 16, Color("5a6270"), 2.0)
+	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
+		for i in 3:
+			var ph := fmod(t * 2.5 + i * 0.33, 1.0)
+			draw_circle(Vector2(sin(i * 2.1) * 10.0, -6.0 - ph * 30.0), 5.0 + ph * 5.0, Color(1, 1, 1, 0.4 - ph * 0.35))
+	elif clock >= GEYSER_ERUPT:
+		var left := (GEYSER_CYCLE - clock) / (GEYSER_CYCLE - GEYSER_ERUPT)
+		var top := -300.0 * clampf(left * 2.0, 0.3, 1.0)
+		draw_rect(Rect2(-18.0, top, 36.0, -top), Color(0.85, 0.95, 1.0, 0.25))
+		for i in 7:   # streaks of rushing air
+			var ph := fmod(t * 3.0 + i * 0.143, 1.0)
+			var x := -14.0 + i * 4.7
+			draw_line(Vector2(x, -ph * -top), Vector2(x, -ph * -top - 40.0), Color(1, 1, 1, 0.7 - ph * 0.5), 2.0)
+	queue_redraw()
+
+
+## A tesla coil: a metal post with copper coils and a glowing ball that crackles; when it
+## fires, bolts jump to the robots it zapped.
+func _draw_tesla() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-22.0, -20.0, 44.0, 20.0), c[0])
+	draw_rect(Rect2(-8.0, -90.0, 16.0, 70.0), c[0].darkened(0.2))
+	for i in 5:
+		draw_rect(Rect2(-14.0, -84.0 + i * 13.0, 28.0, 6.0), c[1])
+	var charge := 1.0 - clampf(tick / TESLA_TIME, 0.0, 1.0)
+	var ball := Vector2(0.0, -102.0)
+	draw_circle(ball, 18.0 + 6.0 * charge, Color(c[2], 0.2 + 0.3 * charge))
+	draw_circle(ball, 12.0, c[2].lerp(Color.WHITE, charge * 0.6))
+	for i in 3:   # little crackles, more as it charges
+		if randf() < charge:
+			var a := randf() * TAU
+			draw_line(ball, ball + Vector2(cos(a), sin(a)) * randf_range(16.0, 30.0), Color.WHITE, 2.0)
+	if zap_show > 0.0:
+		for z in zapped:
+			var pts := PackedVector2Array([ball])
+			for k in range(1, 6):
+				pts.append(ball.lerp(z, k / 6.0) + Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0)))
+			pts.append(z)
+			draw_polyline(pts, Color(c[2], 0.5), 7.0)
+			draw_polyline(pts, Color.WHITE, 2.5)
+
+
+## A cargo crate for the airships: steel, with yellow corner bands and a stencil.
+func _draw_cargo() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-36.0, -62.0, 72.0, 62.0), c[0])
+	draw_rect(Rect2(-36.0, -62.0, 10.0, 62.0), c[2])
+	draw_rect(Rect2(26.0, -62.0, 10.0, 62.0), c[2])
+	draw_rect(Rect2(-18.0, -44.0, 36.0, 22.0), c[1])
+	draw_rect(Rect2(-12.0, -38.0, 8.0, 10.0), c[2])
+	draw_rect(Rect2(4.0, -38.0, 8.0, 10.0), c[2])
+
+
+## A windsock on a pole, flapping in the storm: lucky to knock over.
+func _draw_windsock() -> void:
+	var c: Array = stats.colors
+	draw_rect(Rect2(-3.0, -100.0, 6.0, 100.0), c[0])
+	var t := Time.get_ticks_msec() * 0.001
+	for i in 4:
+		var x := 4.0 + i * 14.0
+		var y := -96.0 + i * 3.0 + sin(t * 8.0 + i) * (2.0 + i)
+		var h := 18.0 - i * 2.5
+		draw_rect(Rect2(x, y, 14.0, h), c[1] if i % 2 == 0 else c[2])
+	if int(t * 2.0) % 4 == 0:
+		draw_circle(Vector2(-6.0, -104.0), 2.0, Color("fff0a0"))   # a lucky twinkle
 	queue_redraw()

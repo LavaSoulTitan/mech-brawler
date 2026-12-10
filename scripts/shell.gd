@@ -8,6 +8,8 @@ extends Node2D
 ##   rock     - a boulder thrown by a Riftbrute (riftborn.gd): a brown ring, a crash of stone
 ##   ice      - an icicle shaken loose by a kaiju's stomp (kaiju.gd): a blue ring
 ##   magma    - a glowing lava bomb thrown up by a fire kaiju's stomp: an orange ring
+##   zap      - a lightning strike called down by a storm kaiju: a yellow ring, a ball of
+##              charge sinking out of the clouds, then the bolt
 ## position = the spot on the ground it lands on (x along the street, y = lane).
 
 const Cfg = preload("res://scripts/config.gd")
@@ -61,6 +63,13 @@ func _land() -> void:
 		Cfg.sparks(get_parent(), position, 10.0, -1.0, Color("ff6a1a"), 5)
 		if game != null:
 			game.shake(4.0)
+	elif kind == "zap":
+		Audio.play("lightning", 1.2, -4.0)
+		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("fff6a0"), 5)
+		Cfg.sparks(get_parent(), position, 10.0, -1.0, Color("8fd8ff"), 5)
+		if game != null:
+			game.shake(4.0)
+			game.light(position, 40.0, 160.0, Color("fff6a0"), 0.25)
 	elif kind == "rock":
 		Audio.play("stone_break", 0.8)
 		Cfg.sparks(get_parent(), position, 10.0, 1.0, Color("8a7a68"), 5)
@@ -97,7 +106,7 @@ func _draw() -> void:
 	if kind != "coconut":
 		var blink := int(age * (6.0 + t * 14.0)) % 2 == 0
 		var rc: Color = {"shell": Color(1.0, 0.3, 0.2), "acid": Color(0.55, 1.0, 0.3), "ice": Color(0.55, 0.9, 1.0),
-			"magma": Color(1.0, 0.55, 0.1)}.get(kind, Color(0.85, 0.6, 0.3))
+			"magma": Color(1.0, 0.55, 0.1), "zap": Color(1.0, 0.95, 0.3)}.get(kind, Color(0.85, 0.6, 0.3))
 		var ring := Cfg.ellipse_points(Vector2.ZERO, radius, radius * 0.26, 24)
 		draw_colored_polygon(ring, Color(rc, 0.16 + t * 0.2))
 		ring.append(ring[0])
@@ -123,6 +132,19 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-9, -34), p + Vector2(9, -34), p + Vector2(0, 8)]), Color("bfe8f8"))
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-2, -32), p + Vector2(5, -32), p + Vector2(0, 2)]), Color(1, 1, 1, 0.8))
 		draw_polyline(PackedVector2Array([p + Vector2(-9, -34), p + Vector2(0, 8), p + Vector2(9, -34)]), Color("3a6a88"), 2.0)
+	elif kind == "zap":   # a crackling ball of charge sinking down, then the bolt hits
+		draw_circle(p, 13.0, Color(1.0, 0.95, 0.4, 0.35))
+		draw_circle(p, 7.0, Color("fffbe0"))
+		for i in 3:
+			var a := randf() * TAU
+			draw_line(p, p + Vector2(cos(a), sin(a)) * randf_range(10.0, 20.0), Color("fff6a0"), 2.0)
+		if t > 0.85:
+			var pts := PackedVector2Array([Vector2(0.0, -drop_from)])
+			for k in range(1, 7):
+				pts.append(Vector2(randf_range(-16.0, 16.0), -drop_from * (1.0 - k / 7.0)))
+			pts.append(Vector2.ZERO)
+			draw_polyline(pts, Color(1.0, 0.95, 0.5, 0.5), 9.0)
+			draw_polyline(pts, Color.WHITE, 3.0)
 	elif kind == "magma":   # a lava bomb with a smoky tail
 		draw_line(p + Vector2(0, -8), p + Vector2(0, -34), Color(0.3, 0.25, 0.25, 0.5), 8.0)
 		draw_circle(p, 14.0, Color("3a2a2a"))

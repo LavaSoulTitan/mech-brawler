@@ -201,6 +201,48 @@ const STAGES := [
 			["lavavent", 6400.0, 640.0]],
 		"theme": {"sky": ["0a0410", "3a0a2a", "a03a3a"], "sun": "ffb0a0", "far": ["3e2a36", "241a22"],
 			"buildings": ["30262a", "3a2c2e", "2a2024"], "road": "362e30", "pavement": "463a3c", "ash": true, "rift": true}},
+	# STORMREACH SKYPORT: an airship port in the clouds, in a thunderstorm ("rain", "storm":
+	# lightning flashes). Lots of flyers. Wind vents throw mechs high; tesla coils zap robots.
+	# STORMWING waits in the eye of the storm ("rift").
+	{"name": "SKYPORT DOCKS", "biome": "sky", "long": true, "boss": "thundercrusher", "mini": "galehound",
+		"hp": 3.5, "dmg": 2.25, "summon": "skitterwing",
+		"waves": [["skitterwing", "skitterwing", "grunt", "shooter", "crawler"],
+			["spitbloat", "heavy", "skitterwing", "sniper", "crawler"],
+			["shellback", "skitterwing", "skitterwing", "hopper", "spitbloat"],
+			["rift", "heavy", "shooter", "skitterwing", "crawler"],
+			["riftbrute", "spitbloat", "spitbloat", "sniper", "skitterwing"],
+			["broodegg", "riftbrute", "mortar", "skitterwing", "skitterwing", "spitbloat"]],
+		"mix": {"crate": 3, "barrel": 2, "explosive": 3, "cargo": 4, "windsock": 2},
+		"specials": [["windvent", 1350.0, 600.0], ["tesla", 2000.0, 520.0], ["lifeboat", 2450.0, 478.0],
+			["windvent", 4300.0, 540.0], ["tesla", 5700.0, 640.0], ["windvent", 6200.0, 620.0]],
+		"theme": {"sky": ["2a3048", "4a5470", "8a94b0"], "sun": "e0e8ff", "far": ["5a6480", "3a425a"],
+			"buildings": ["4a5466", "56607a", "3e4658"], "road": "5a6270", "pavement": "6e7686", "rain": true, "storm": true}},
+	{"name": "THE STORMFRONT", "biome": "sky", "long": true, "boss": "stormape", "mini": "skywarden",
+		"hp": 3.65, "dmg": 2.3, "summon": "spitbloat",
+		"waves": [["skitterwing", "skitterwing", "skitterwing", "hopper", "grunt"],
+			["tendrilpod", "spitbloat", "shooter", "skitterwing", "heavy"],
+			["riftbrute", "sniper", "spitbloat", "crawler", "crawler"],
+			["rift", "broodegg", "skitterwing", "shellback"],
+			["shellback", "mortar", "spitbloat", "spitbloat", "skitterwing"],
+			["riftbrute", "tendrilpod", "heavy", "skitterwing", "skitterwing", "spitbloat"]],
+		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "cargo": 5, "windsock": 1},
+		"specials": [["tesla", 1500.0, 600.0], ["windvent", 2300.0, 540.0], ["windvent", 3900.0, 640.0],
+			["lifeboat", 5350.0, 478.0], ["tesla", 6000.0, 540.0]],
+		"theme": {"sky": ["1a1e30", "343a54", "6a6e8a"], "sun": "d0d8ff", "far": ["4a5270", "2e344a"],
+			"buildings": ["3e4658", "4a5268", "343a4c"], "road": "4e5664", "pavement": "626a7a", "rain": true, "storm": true}},
+	{"name": "EYE OF THE STORM", "biome": "sky", "long": true, "boss": "stormwing", "mini": "thundercrusher",
+		"hp": 3.8, "dmg": 2.4, "summon": "skitterwing",
+		"waves": [["skitterwing", "skitterwing", "spitbloat", "crawler", "crawler", "shellback"],
+			["rift", "tendrilpod", "riftbrute", "skitterwing"],
+			["broodegg", "spitbloat", "spitbloat", "skitterwing", "sniper"],
+			["rift", "riftbrute", "shellback", "skitterwing", "mortar"],
+			["riftbrute", "riftbrute", "spitbloat", "skitterwing", "crawler"],
+			["rift", "broodegg", "tendrilpod", "riftbrute", "spitbloat", "skitterwing"]],
+		"mix": {"crate": 2, "barrel": 1, "explosive": 3, "cargo": 5},
+		"specials": [["lifeboat", 1900.0, 478.0], ["tesla", 2600.0, 560.0], ["windvent", 3000.0, 620.0],
+			["tesla", 4700.0, 620.0], ["windvent", 6400.0, 560.0]],
+		"theme": {"sky": ["0a0a18", "2a1a40", "5a4a80"], "sun": "e8d0ff", "far": ["3e3a60", "26243e"],
+			"buildings": ["363c50", "40465c", "2e3244"], "road": "464c5a", "pavement": "5a6070", "rain": true, "storm": true, "rift": true}},
 ]
 
 ## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
@@ -414,6 +456,7 @@ const CHALLENGES := [
 	["time", 420],   # the secret stage
 	["secret"], ["props", 20], ["health", 40],   # Frostbite Harbour
 	["props", 20], ["secret"], ["health", 40],   # Ember Isles
+	["secret"], ["health", 40], ["props", 20],   # Stormreach Skyport
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 

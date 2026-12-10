@@ -65,7 +65,7 @@ func _check_tables() -> void:
 			kinds[p[0]] = true
 		if not (kinds.has("lavavent") and kinds.has("hut") and kinds.has("basalt")):
 			problems.append("%s is missing its island scenery: %s" % [st.name, kinds.keys()])
-	if Stages.number(16) != 16 or Stages.next_stage(15) != 16 or Stages.next_stage(18) != -1:
+	if Stages.number(16) != 16 or Stages.next_stage(15) != 16 or Stages.next_stage(18) != 19:
 		problems.append("Ember Isles is not next on the route")
 	var d: Dictionary = profile.defaults()
 	if world.story_open("ember", d):
