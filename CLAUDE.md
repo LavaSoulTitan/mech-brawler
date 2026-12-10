@@ -57,7 +57,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 - Pickup weapons found in a stage (spread blaster, rockets) are temporary; weapons from loot boxes are
   permanent collection items.
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan):**
+**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 1 Mythical):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -71,6 +71,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
+| Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -195,6 +196,23 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    (player._draw_flame_blade: black grip and cross-guard, wavy golden blade with a grey edge, flames
    licking up round it). Every hit burns (MELEE "burn"), the finisher "fire_slash" throws a
    "fireslash" flame crescent that burns too.
+7d. DONE (2026-12-10, the designer's drawings): MYTHICAL, a new tier above Legendary and Titan (colour ff5cf0).
+   INFERNO (mechs.gd "inferno", sheet mech_inferno painted by make_sprites._inferno_frame from the designer's
+   side-view drawing: a hunched dark brown/black beast, a mane of fire over its back, thick legs, one stubby arm).
+   300 health, power 2.4, double jump, level 10, costs 30000 gold + 10000 iron + 1000 titanium; no code (MYTHIC_CODES).
+   Special FIRE WAVE ("inferno_burst", player._fire_wave, special_fx "firewave"): a ring of fire in every direction
+   (ellipse INFERNO_BURST_REACH, all lanes near it, flyers too), INFERNO_BURST_DAMAGE + burn. It uses no energy:
+   INFERNO_CHARGES (2) uses with a short INFERNO_GAP between, then it does NOT recharge with time, only with damage
+   dealt by Inferno weapons (Mechs.INFERNO_SHOTS: Beam "lava", Rack "firemissile", Cannon "inferno", the Blade's
+   hits and its "fireslash"): INFERNO_FUEL damage brings both uses back (player.add_inferno_fuel; shots know who
+   fired them, player_shot.by -> player.shot_damage). Full set = Inferno + Inferno Blade + Inferno Beam
+   (player.inferno_set): blazes with flame (player._draw_blaze, embers, light) and all its damage x INFERNO_SET_MULT (2).
+   HUD shows "FIRE WAVE x2" / "RECHARGING n%", the SPECIAL ring shows player.special_meter().
+   INFERNO RACK (weapons.gd "inferno_rack", the designer's drawing): Mythical gun, look "rack" (player._draw_rack_gun:
+   black launcher, fire box on top, flaming missile in open jaws), fires "firemissile" every 0.11 s (5 damage + burn).
+   Loot boxes: RARITY_WEIGHT Mythical 3 (about 1 box in 300), lucky boxes x8; duplicates give 200 iron; the chest
+   glow climbs to pink at the end for a Mythical. Check with `godot --headless --path . --fixed-fps 60
+   --quit-after 3000 -s tools/test_inferno.gd`. Not playtested: fuel amount, burst damage and loot odds are guesses.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;

@@ -65,6 +65,22 @@ class GunIcon extends Control:
 				if owned:
 					draw_arc(c + Vector2(-13, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
 					draw_arc(c + Vector2(-3, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
+			"rack":
+				# the player's design: black launcher, fire box on top, flaming missile in open jaws
+				var blk := Color("1c1a20") if owned else col
+				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(36, 20)), o)
+				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(32, 16)), blk)
+				draw_rect(Rect2(c + Vector2(-26, 9), Vector2(8, 10)), o)
+				draw_rect(Rect2(c + Vector2(0, -9), Vector2(28, 5)), o)
+				draw_rect(Rect2(c + Vector2(0, 6), Vector2(28, 5)), o)
+				draw_rect(Rect2(c + Vector2(0, -4), Vector2(22, 10)), Color("ff8a1a") if owned else col)
+				draw_rect(Rect2(c + Vector2(6, -2), Vector2(12, 5)), Color("ffe066") if owned else col)
+				draw_rect(Rect2(c + Vector2(-28, -18), Vector2(22, 10)), o)
+				draw_rect(Rect2(c + Vector2(-27, -17), Vector2(20, 8)), Color("c81e0a") if owned else col)
+				if owned:
+					for k in 4:
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-27 + k * 5, -17), c + Vector2(-25 + k * 5, -25 - (k % 2) * 3),
+							c + Vector2(-23 + k * 5, -17)]), Color("ffb030"))
 			"rocket", "tube":
 				draw_rect(Rect2(c + Vector2(-28, -12), Vector2(50, 6)), col.darkened(0.3))
 			"twin", "spread":
@@ -722,6 +738,11 @@ func show_hangar() -> void:
 		right.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
 	if m.get("revive", false):
 		right.add_child(Ui.label("Comes back to life once per stage", 16, Color("ffb347")))
+	if m.special == "inferno_burst":
+		var setl := Ui.label("With the INFERNO BLADE + INFERNO BEAM: blazes with flame, DOUBLE damage!", 16, Color("ff8a3a"))
+		setl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		setl.custom_minimum_size.x = 520
+		right.add_child(setl)
 	# buy or select
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -747,6 +768,8 @@ func show_hangar() -> void:
 			Color("ff8a7a") if Profile.data.level < m.level else Color("9dff5a")))
 		if m.tier == "Titan":
 			pv.add_child(Ui.label("Titans always need titanium.", 14, Color("5be3ff")))
+		elif m.tier == "Mythical":
+			pv.add_child(Ui.label("Mythical: the rarest mech of all!", 14, Color("ff5cf0")))
 		row.add_child(pv)
 
 
@@ -768,7 +791,8 @@ func _stat_bar(name: String, frac: float, text: String) -> Control:
 
 
 func _tier_color(tier: String) -> Color:
-	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a")}[tier]
+	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a"),
+		"Mythical": Color("ff5cf0")}.get(tier, Color.WHITE)
 
 
 func _pick_mech(id: String) -> void:

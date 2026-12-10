@@ -323,6 +323,8 @@ func redeem_code(text: String) -> String:
 		return "Type a code first!"
 	if code in Mechs.TITAN_CODES:
 		return "Titans can't be unlocked with a code. Build one with titanium!"
+	if code in Mechs.MYTHIC_CODES:
+		return "Mythical mechs can't be unlocked with a code. Save up and build it!"
 	if not Mechs.CODES.has(code):
 		return "Hmm, that code doesn't work. Try a mech's name!"
 	var id: String = Mechs.CODES[code]

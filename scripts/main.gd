@@ -691,10 +691,11 @@ func _build_ui() -> void:
 
 ## Called by the mech when it fires. Re-uses a sleeping shot from the pool.
 ## dir: 1 / -1, or an aim vector (x along the street, y up) for a shot aimed up or down.
-func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float) -> void:
+func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null) -> void:
 	for s in shots:
 		if not s.active:
 			s.fire(ground_pos, dir, kind, lift, drift)
+			s.by = by
 			return
 
 

@@ -177,9 +177,7 @@ func _draw() -> void:
 		draw_arc(c, r, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.6 if ready else 0.25), 3.0)
 		if b == "special" and player != null:
 			# the ring fills with energy; it glows when the special is ready
-			var frac := clampf(float(player.energy) / float(Mechs.SPECIAL_COST), 0.0, 1.0)
-			if player.special_cooldown > 0.0:
-				frac = minf(frac, 1.0 - player.special_cooldown / Mechs.SPECIAL_COOLDOWN)
+			var frac: float = player.special_meter()
 			draw_arc(c, r + 7.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, Color(0.55, 0.75, 1.0, 0.95), 7.0)
 			if ready:
 				draw_circle(c, r + 14.0 + 3.0 * sin(Time.get_ticks_msec() * 0.01), Color(0.55, 0.75, 1.0, 0.15))

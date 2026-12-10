@@ -9,7 +9,7 @@ extends RefCounted
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
 const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
-	"phoenix", "specter", "colossus", "leviathan"]
+	"phoenix", "specter", "colossus", "leviathan", "inferno"]
 
 const MECHS := {
 	"rustback": {"name": "RUSTBACK", "tier": "Common", "level": 1, "cost": [0, 0, 0],
@@ -42,7 +42,27 @@ const MECHS := {
 	"leviathan": {"name": "LEVIATHAN", "tier": "Titan", "level": 10, "cost": [1500, 60, 12],
 		"hp": 240, "speed": 1.0, "power": 1.8, "jump": 1.0, "size": 1.3,
 		"special": "shield_dome", "info": "Balanced Titan with a shield dome."},
+	# MYTHICAL (the tier above Legendary and Titan), designed by the player: a hunched fire beast
+	# with a mane of flame. With the Inferno Blade AND the Inferno Beam equipped it blazes with
+	# flame and does double damage (Player.inferno_set). Its special has its own charges.
+	"inferno": {"name": "INFERNO", "tier": "Mythical", "level": 10, "cost": [30000, 10000, 1000],
+		"hp": 300, "speed": 1.05, "power": 2.4, "jump": 1.1, "size": 1.2, "double_jump": true,
+		"special": "inferno_burst",
+		"info": "Mythical fire beast. With the Inferno Blade and Inferno Beam it blazes with flame for maximum damage."},
 }
+
+## Inferno's FIRE WAVE: INFERNO_CHARGES uses, then it needs INFERNO_FUEL damage dealt with
+## the Inferno weapons (Beam, Blade, Rack, Cannon) to fill back up. Time
+## does not recharge it, and it does not use energy. With the full Inferno set (blade + beam)
+## all of Inferno's damage is multiplied by INFERNO_SET_MULT.
+const INFERNO_CHARGES := 2
+const INFERNO_FUEL := 150
+const INFERNO_GAP := 0.8          # seconds between the two bursts
+const INFERNO_BURST_DAMAGE := 12
+const INFERNO_BURST_BURN := 4.0
+const INFERNO_BURST_REACH := Vector2(470.0, 210.0)
+const INFERNO_SET_MULT := 2
+const INFERNO_SHOTS := ["lava", "inferno", "fireslash", "firemissile"]
 
 ## Special abilities. They use ENERGY (the blue bar), then need a short rest.
 const SPECIAL_COST := 50
@@ -58,6 +78,7 @@ const SPECIALS := {
 	"cloak": "CLOAK: robots can't see you for 5 s, double damage",
 	"ground_pound": "GROUND POUND: a massive quake",
 	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
+	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
 }
 
 ## Codes: type a mech's name on the Codes screen to unlock it (once per player).
@@ -70,3 +91,5 @@ const CODES := {
 	"PHOENIX": "phoenix", "PHOENIXPRIME": "phoenix",
 }
 const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]
+## Mythical mechs can't be coded either.
+const MYTHIC_CODES := ["INFERNO"]
