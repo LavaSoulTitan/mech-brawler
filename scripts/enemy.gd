@@ -18,6 +18,9 @@ const Debris = preload("res://scripts/debris.gd")
 enum State { WALK, WINDUP, RECOVER, HURT, DOWN, DEAD, LEAP }
 
 const GRAVITY := 2400.0
+const SMALL_SIZE := 0.95     # enemies smaller than this are SMALL: easier to hit than they look
+const SMALL_GRACE := 1.6     # how much bigger a small one is to hit (lane and width)
+const FLYER_GRACE := 1.5     # the same for flyers (riftborn.gd)
 
 ## Tweak enemies here. hp is in punches (a full 3-hit combo does 4 damage).
 ## range = how close it needs to be to attack; windup = warning time before the hit.
@@ -336,10 +339,18 @@ func can_be_hit() -> bool:
 	return state != State.DOWN and state != State.DEAD
 
 
+## How much bigger than its picture this enemy is to hit (shots and fists): 1 = as drawn.
+## Small ones (and flyers, riftborn.gd) get more, so a child can actually hit them.
+func hit_grace() -> float:
+	return SMALL_GRACE if stats.size < SMALL_SIZE else 1.0
+
+
 ## Is this enemy in the same lane, and in front of the attacker's fist?
 func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bool:
 	var dx := (position.x - attacker_pos.x) * attacker_facing
-	return Cfg.same_lane(position.y, attacker_pos.y) and dx > -20.0 and dx < reach
+	var g := hit_grace()
+	return absf(position.y - attacker_pos.y) < Cfg.LANE_TOLERANCE * g \
+			and dx > -20.0 - 20.0 * (g - 1.0) and dx < reach + 40.0 * (g - 1.0)
 
 
 func take_hit(damage: int, dir: float, knockdown: bool) -> void:

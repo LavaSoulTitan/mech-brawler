@@ -483,6 +483,14 @@ prices/levels in mechs.gd.
   head (player_shot._top_of, or a robot's hit_top() for future flying robots); props catch level
   shots up to LEVEL_SHOT_TOP. Punches and specials face the way you walk (player._face_travel).
   The older "hand" mount (gun in the forearm, "shoot_*" poses, player.stance) is still there.
+  AIM ASSIST (user, 2026-12-10: flyers and tiny enemies were hard to hit): a mech's shots (player_shot.by set)
+  pick the enemy nearest the aim (ASSIST_CONE degrees in the side view, ASSIST_RANGE) and bend to its height
+  (ASSIST_TURN) and slide across to its lane (ASSIST_SLIDE, only within ASSIST_LANE x LANE_TOLERANCE); stronger
+  on a touch screen (player_shot.assist_strength). Grenades and shots without `by` (tests) get none.
+  BIGGER HIT BOXES: enemy.hit_grace() (SMALL_GRACE 1.6 for size < SMALL_SIZE, FLYER_GRACE 1.5 for flyers,
+  bosses 1.0) widens the lane and width a shot or a fist (enemy.in_reach) can hit; flyers' height band
+  (riftborn.hit_top / hit_bottom) is roomier too. Visuals unchanged. Check with `godot --headless --path .
+  --fixed-fps 60 --quit-after 1500 -s tools/test_aim_assist.gd`. Not playtested: strengths are guesses.
 - hud.gd: player health and energy bars, gold/iron/titanium counters, weapon/ammo/heat panel,
   banner messages.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).

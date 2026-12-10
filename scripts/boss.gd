@@ -480,6 +480,11 @@ func can_be_hit() -> bool:
 	return state != State.DEAD and state != State.INTRO and not burrowed
 
 
+## Bosses are big: hit exactly as drawn (enemy.hit_grace).
+func hit_grace() -> float:
+	return 1.0
+
+
 func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bool:
 	var dx := (position.x - attacker_pos.x) * attacker_facing
 	return absf(position.y - attacker_pos.y) <= Cfg.LANE_TOLERANCE * 1.4 and dx > -30.0 and dx < reach + 40.0

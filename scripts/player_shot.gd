@@ -13,6 +13,17 @@ const Cfg = preload("res://scripts/config.gd")
 const MAX_LIFT := 1100.0   # a shot aimed up is gone once it is this high
 const LEVEL_SHOT_TOP := 200.0   # props catch a level shot (fired from the shoulder) up to this high
 
+## AIM ASSIST (the player is a child, so it is generous). When a mech fires, the shot picks
+## the robot nearest to where it is aimed (within ASSIST_CONE degrees, seen from the side:
+## along the street and up) and bends towards it as it flies: up or down to the robot's
+## height, and a little across to its lane (only within ASSIST_LANE lanes, so the lane rule
+## still matters). Stronger on a touch screen, where aiming is hardest.
+const ASSIST_CONE := 30.0          # degrees either side of the aim (x1.35 on touch)
+const ASSIST_RANGE := 760.0        # how far ahead it looks for a target
+const ASSIST_LANE := 1.5           # x LANE_TOLERANCE: how far across it looks (x1.3 on touch)
+const ASSIST_TURN := 7.0           # how fast (radians a second) it turns up or down to the target
+const ASSIST_SLIDE := 240.0        # how fast (units a second) it slides across to the target's lane
+
 const KINDS := {
 	# energy
 	"bolt": {"speed": 900.0, "damage": 1, "life": 0.75},
@@ -88,6 +99,8 @@ var age := 0.0
 var hit_ids: Array = []  # things a piercing shot has already hit
 var seed_ := 0.0
 var by = null            # the mech that fired it (for Inferno's damage boost and recharge)
+var target = null        # the robot the aim assist is bending this shot towards
+var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
 
 
 func _ready() -> void:
@@ -112,6 +125,11 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	hit_ids.clear()
 	seed_ = randf() * 10.0
 	lift_speed = (520.0 + maxf(aim.y, 0.0) * 500.0) if k.get("lob", false) else 0.0   # aim up = throw higher
+	target = null
+	assist = 0.0
+	if by != null and not k.get("lob", false):   # only a mech's shots (not test shots or grenades)
+		assist = assist_strength()
+		_pick_target()
 	active = true
 	visible = true
 	set_physics_process(true)
@@ -139,6 +157,8 @@ func _physics_process(delta: float) -> void:
 			return
 	if k.get("home", false):
 		_steer(delta)
+	if target != null:
+		_assist(delta)
 	position.y += drift * delta
 	if k.get("lob", false):
 		lift_speed -= 1500.0 * delta
@@ -164,8 +184,9 @@ func _physics_process(delta: float) -> void:
 
 	var tol := Cfg.LANE_TOLERANCE * (2.1 if k.get("wide", false) else 1.0)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.can_be_hit() and absf(e.position.y - position.y) <= tol \
-				and absf(e.position.x - position.x) < 34.0 * e.stats.size and not (e in hit_ids):
+		var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
+		if e.can_be_hit() and absf(e.position.y - position.y) <= tol * grace \
+				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
 			if lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
 			if e.has_method("hit_bottom") and lift < e.hit_bottom():
@@ -228,8 +249,85 @@ func _hit_enemy(e) -> void:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
 	if k.get("pierce", false):
 		hit_ids.append(e)
+		if e == target:
+			target = null   # a piercing shot flies straight on past it
 	else:
 		_stop()
+
+
+## How strongly shots home in: most on a touch screen (thumbs on glass), a bit less with
+## a controller or keyboard and mouse.
+func assist_strength() -> float:
+	var pad = get_tree().root.get_node_or_null("Pad")
+	if pad != null and pad.using_pad:
+		return 0.8
+	if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+		return 1.0
+	return 0.8
+
+
+## The height a shot should aim for to hit this robot: as close to the shot as it can be
+## while still inside the robot's hittable band (a flyer's body, a robot below its head).
+func _want_height(e) -> float:
+	var lo := 0.0
+	if e.has_method("hit_bottom"):
+		lo = maxf(e.hit_bottom(), 0.0)
+	var hi: float = _top_of(e)
+	if hi - lo > 40.0:
+		lo += 18.0
+		hi -= 18.0
+	return clampf(lift, lo, maxf(lo, hi))
+
+
+## Aim assist: the robot closest to where the shot is aimed (angle first, then distance).
+func _pick_target() -> void:
+	var touch := assist >= 1.0
+	var cone := deg_to_rad(ASSIST_CONE * (1.35 if touch else 1.0))
+	var lane_win := Cfg.LANE_TOLERANCE * ASSIST_LANE * (1.3 if touch else 1.0)
+	var best = null
+	var best_score := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.can_be_hit():
+			continue
+		if absf(e.position.y - position.y) > lane_win * e.hit_grace():
+			continue
+		var v := Vector2(e.position.x - position.x, _want_height(e) - lift)
+		var dist := v.length()
+		if dist > ASSIST_RANGE:
+			continue
+		var ang := 0.0 if dist < 1.0 else absf(aim.angle_to(v))
+		if ang > cone:
+			continue
+		var score := rad_to_deg(ang) + dist / 40.0
+		if score < best_score:
+			best_score = score
+			best = e
+	target = best
+	if target != null:
+		# start off already pointing at it (the gun was a little off)
+		var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+		if v.length() > 1.0:
+			aim = v.normalized()
+			dir = 1.0 if aim.x >= 0.0 else -1.0
+
+
+## Bend the shot towards its target while it flies (the target may be moving).
+func _assist(delta: float) -> void:
+	if not is_instance_valid(target) or not target.can_be_hit():
+		target = null
+		return
+	var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+	if v.dot(aim) < -10.0:
+		target = null   # flown past it
+		return
+	if v.length() > 1.0:
+		var turn := clampf(aim.angle_to(v), -ASSIST_TURN * assist * delta, ASSIST_TURN * assist * delta)
+		aim = aim.rotated(turn)
+		if absf(aim.x) > 0.05:
+			dir = signf(aim.x)
+	# slide across to its lane (a spread pellet keeps its fan, a homing missile steers itself)
+	if drift == 0.0 and not k.get("home", false):
+		position.y = move_toward(position.y, target.position.y, ASSIST_SLIDE * assist * delta)
 
 
 func _boom() -> void:
