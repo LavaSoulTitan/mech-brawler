@@ -388,6 +388,11 @@ prices/levels in mechs.gd.
    (once The Abyss, index 24, is cleared) and "ending" (once the Rift Mother, index 27, is beaten; story.gd art "hollow"
    and "victory"). Check with `godot --headless --path . --fixed-fps 60 --quit-after 16000 -s tools/test_hollow.gd`.
    Not playtested. The Rift War's 15 new stages are all built.
+   HALFWAY CHECKPOINT (user asked 2026-12-10): beating a long stage's mini-boss sets Profile.checkpoint (session only,
+   not saved: stage, hard, next wave, x, run_time, props broken, secret found; main._end_wave). A knock-out after it
+   offers TRY FROM CHECKPOINT (main._go_stage(index, true) sets Profile.use_checkpoint) next to RESTART STAGE;
+   main._resume_checkpoint starts just past the mini-boss. Any other start forgets it. The no-knock-out star is
+   already lost then. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_checkpoint.gd`.
    FRIENDLY RIFTBORN (the designer's idea, 2026-12-10): some Riftborn side with the Titan Guard and can be played
    like a mech (1P and both sides of 2P). The first is DREADFERNO (mechs.gd "dreadferno", tier "Riftborn", the
    designer's drawing): a hunched two-legged kaiju with a mane of red/yellow fire down its back, a flame over its red

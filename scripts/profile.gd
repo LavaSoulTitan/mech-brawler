@@ -31,6 +31,11 @@ var in_session := false         # true once a slot was picked on the title scree
 var testing := false            # tests set this so they never touch any save file
 var autoplay := false           # speed test: the stage plays itself (see menu.gd --perf-test)
 var survival := false          # the game scene runs the SURVIVAL ARENA instead of a stage (not saved)
+## The halfway checkpoint of a long stage (main.gd): set when its mini-boss is beaten, so a
+## knock-out in the second half can TRY FROM CHECKPOINT. {} = none. use_checkpoint asks the
+## next stage start to resume from it. Neither is saved (a fresh start plays from the beginning).
+var checkpoint := {}
+var use_checkpoint := false
 var map_stage := -1             # the stage last started from the world map this session (not saved)
 
 

@@ -152,8 +152,32 @@ func _ready() -> void:
 	if survival:
 		_start_survival()
 		return
+	if _resume_checkpoint():
+		return
 	hud.show_banner("%s: %s%s" % [Stages.label(stage_index), stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
 	_announce_challenge()
+
+
+## TRY FROM CHECKPOINT after a knock-out: start just past the beaten mini-boss, with the
+## clock, things broken and the secret found so far. Any other start forgets the checkpoint.
+func _resume_checkpoint() -> bool:
+	var cp: Dictionary = Profile.checkpoint
+	var use := Profile.use_checkpoint
+	Profile.use_checkpoint = false
+	if not use or cp.is_empty() or cp.stage != stage_index or cp.hard != hard or survival:
+		Profile.checkpoint = {}
+		return false
+	wave_index = cp.wave
+	run_time = cp.time
+	props_broken = cp.props
+	secret_found = cp.secret
+	knocked_out = true   # (they were knocked out to get here)
+	for p in players:
+		p.position.x = cp.x - 90.0 * p.pid
+	camera.position = Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)
+	camera.reset_smoothing()
+	hud.show_banner("CHECKPOINT!  GO  >>", 2.5, true)
+	return true
 
 
 func _process(delta: float) -> void:
@@ -1097,10 +1121,13 @@ func _end_wave() -> void:
 	camera.limit_right = int(Cfg.stage_width)
 	lock_min = 40.0
 	lock_max = Cfg.stage_width - 40.0
+	if was_mini and not survival:   # the halfway checkpoint
+		Profile.checkpoint = {"stage": stage_index, "hard": hard, "wave": wave_index, "x": waves[wave_index - 1].x + 160.0,
+			"time": run_time, "props": props_broken, "secret": secret_found}
 	if wave_index >= waves.size():
 		hud.show_banner("BOSS AHEAD  >>", 2.5, true)
 	else:
-		hud.show_banner("MINI-BOSS DOWN!  GO  >>" if was_mini else "GO  >>", 2.5, true)
+		hud.show_banner("MINI-BOSS DOWN!  CHECKPOINT!  GO  >>" if was_mini else "GO  >>", 2.5, true)
 	Audio.play("go")
 
 
@@ -1257,8 +1284,12 @@ func _on_player_died(who) -> void:
 	await get_tree().create_timer(2.0).timeout
 	controls.visible = false
 	var first := "Both mechs are down! You keep everything you picked up." if players.size() > 1 else "You keep everything you picked up."
-	var panel = Ui.panel("KNOCKED OUT!", [first, "Try again, or visit the Hangar for a new mech."],
-		[["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+	var cp: Dictionary = Profile.checkpoint
+	var buttons := [["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]]
+	if not cp.is_empty() and cp.stage == stage_index and cp.hard == hard:
+		buttons = [["TRY FROM CHECKPOINT", _go_stage.bind(stage_index, true)], ["RESTART STAGE", _go_stage.bind(stage_index)],
+			["HANGAR", _go_menu]]
+	var panel = Ui.panel("KNOCKED OUT!", [first, "Try again, or visit the Hangar for a new mech."], buttons)
 	ui_layer.add_child(panel)
 
 
@@ -1323,7 +1354,8 @@ func _show_sound() -> void:
 var sound_panel = null
 
 
-func _go_stage(index: int) -> void:
+func _go_stage(index: int, from_checkpoint := false) -> void:
+	Profile.use_checkpoint = from_checkpoint
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Profile.save_game()
