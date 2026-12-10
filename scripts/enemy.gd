@@ -68,6 +68,8 @@ var hp := 1
 var max_hp := 1
 var hp_mult := 1.0           # set by main.gd: robots get tougher on later stages
 var dmg_mult := 1.0
+var speed_mult := 1.0        # hard mode: robots walk faster...
+var windup_mult := 1.0       # ...and warn for less time before a hit
 var chill_timer := 0.0       # frozen by a frost gun: moves at half speed
 var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health every BURN_TICK
 var burn_tick := 0.0
@@ -129,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		State.WALK:
 			_think(delta)
 		State.WINDUP:
-			if state_time >= stats.windup:
+			if state_time >= stats.windup * windup_mult:
 				_strike()
 		State.RECOVER:
 			if state_time >= 0.35:
@@ -223,7 +225,7 @@ func _think(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e != self and absf(e.position.x - position.x) < 55.0 and absf(e.position.y - position.y) < 30.0:
 			vel.y += 0.6 if position.y >= e.position.y else -0.6
-	var speed: float = stats.speed * (0.5 if chill_timer > 0.0 else 1.0)
+	var speed: float = stats.speed * speed_mult * (0.5 if chill_timer > 0.0 else 1.0)
 	vel *= speed * delta
 	if vel != Vector2.ZERO:
 		moving = true

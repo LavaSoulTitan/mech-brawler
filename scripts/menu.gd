@@ -307,7 +307,8 @@ func _slot_card(n: int) -> Control:
 		var mech_name: String = Mechs.MECHS[d.selected].name if Mechs.MECHS.has(d.selected) else "?"
 		for line in ["Level %d" % d.level, mech_name, "%d gold   %d iron   %d titanium" % [d.gold, d.iron, d.titanium],
 				"%d mechs   %d guns" % [d.owned.size(), d.weapons.size()],
-				"%d of %d stages cleared" % [d.stages_cleared.size(), Stages.count()]]:
+				("%d of %d HARD stages cleared" % [d.hard_cleared.size(), Stages.count()]) if d.stages_cleared.size() >= Stages.count()
+					else ("%d of %d stages cleared" % [d.stages_cleared.size(), Stages.count()])]:
 			var l := Ui.label(line, 18)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
@@ -439,6 +440,13 @@ func show_stages() -> void:
 	head.add_child(pb)
 	if two:
 		head.add_child(Ui.button("TEAM HANGAR", show_team_hangar, 18, 180.0))
+	# NORMAL / HARD MODE (hard mode opens once every stage is cleared)
+	var hard: bool = Profile.playing_hard()
+	if Profile.hard_open():
+		var hb := Ui.button("HARD MODE" if hard else "NORMAL", _toggle_hard, 22, 200.0)
+		if hard:
+			hb.modulate = HARD_COLOR
+		head.add_child(hb)
 	var grid := GridContainer.new()
 	grid.columns = 4   # 12 stages: three rows of four
 	grid.add_theme_constant_override("h_separation", 16)
@@ -446,8 +454,8 @@ func show_stages() -> void:
 	v.add_child(grid)
 	for i in Stages.count():
 		var st: Dictionary = Stages.STAGES[i]
-		var unlocked: bool = i < Profile.data.stages_unlocked
-		var cleared: bool = i in Profile.data.stages_cleared
+		var unlocked: bool = i < (Profile.data.hard_unlocked if hard else Profile.data.stages_unlocked)
+		var cleared: bool = i in (Profile.data.hard_cleared if hard else Profile.data.stages_cleared)
 		var text := "%d. %s" % [i + 1, st.name]
 		if not unlocked:
 			text = "%d. LOCKED" % (i + 1)
@@ -458,8 +466,24 @@ func show_stages() -> void:
 		var b := Ui.button(text, _play.bind(i), 20, 290.0)
 		b.custom_minimum_size.y = 84.0
 		b.disabled = not unlocked
+		if hard and unlocked:
+			b.modulate = HARD_COLOR
 		grid.add_child(b)
-	v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one.", 18))
+	if hard:
+		v.add_child(Ui.label("HARD MODE: tougher, faster robots, new fight mixes and better loot (lucky loot boxes!).", 18, HARD_COLOR))
+	elif Profile.hard_open():
+		v.add_child(Ui.label("* = cleared.  HARD MODE is open: tap NORMAL to switch.", 18))
+	else:
+		v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one. Beat all 12 for HARD MODE!", 18))
+
+
+## Hard mode buttons are tinted red.
+const HARD_COLOR := Color(1.0, 0.55, 0.5)
+
+
+func _toggle_hard() -> void:
+	Profile.set_hard(not Profile.playing_hard())
+	show_stages()
 
 
 ## The region each stage is in, shown under its name on the stage select.
@@ -1034,6 +1058,8 @@ func show_loot() -> void:
 	else:
 		v.add_child(Ui.label("You have %d! %s" % [n, "Press A on a chest to open it." if Pad.using_pad else "Tap a chest to open it."], 22))
 	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
+	if Profile.data.lucky_boxes > 0:
+		v.add_child(Ui.label("%d of them are LUCKY boxes from hard mode: better odds of a Rare or Legendary!" % Profile.data.lucky_boxes, 18, Color("ffb030")))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 16)
 	row.add_theme_constant_override("v_separation", 8)

@@ -9,6 +9,7 @@ extends Node
 
 const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
+const Stages = preload("res://scripts/stages.gd")
 const SLOTS := 3
 var old_save := "user://save.json"            # the single save from before slots existed
 var last_slot_file := "user://last_slot.txt"
@@ -55,6 +56,10 @@ func defaults() -> Dictionary:
 		# co-op: 1 or 2 players, and player 2's mech and guns ("" = same as player 1's)
 		"players": 1, "p2_selected": "", "p2_primary": "", "p2_secondary": "",
 		"p2_melee": "",   # player 2's melee weapon ("" = fists)
+		# hard mode (New Game+, opens once every stage is cleared): its own stage progress,
+		# whether the stage select is showing hard mode, and loot boxes with better odds
+		"hard": false, "hard_unlocked": 1, "hard_cleared": [],
+		"lucky_boxes": 0,
 	}
 
 
@@ -84,12 +89,16 @@ func read_slot(n: int) -> Dictionary:
 			if d.has(k):
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
-	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players"]:
+	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players",
+			"hard_unlocked", "lucky_boxes"]:
 		d[k] = int(d[k])
-	var cleared: Array = []
-	for s in d.stages_cleared:
-		cleared.append(int(s))
-	d.stages_cleared = cleared
+	for k in ["stages_cleared", "hard_cleared"]:
+		var cleared: Array = []
+		for s in d[k]:
+			cleared.append(int(s))
+		d[k] = cleared
+	d.hard = bool(d.hard)
+	d.lucky_boxes = mini(d.lucky_boxes, d.loot_boxes)
 	return d
 
 
@@ -317,10 +326,15 @@ func open_loot_box() -> Dictionary:
 	if data.loot_boxes <= 0:
 		return {}
 	data.loot_boxes -= 1
-	var id := Weapons.roll_loot()
+	# lucky boxes (from hard mode) are opened first and have better odds
+	var luck := 1.0
+	if data.lucky_boxes > 0:
+		data.lucky_boxes -= 1
+		luck = Weapons.LUCKY
+	var id := Weapons.roll_loot(luck)
 	var melee := Weapons.is_melee(id)
 	var owned: Array = data.melee_owned if melee else data.weapons   # melee weapons have their own list
-	var result := {"weapon": id, "new": true, "iron": 0, "melee": melee}
+	var result := {"weapon": id, "new": true, "iron": 0, "melee": melee, "lucky": luck > 1.0}
 	if id in owned:
 		result.new = false
 		result.iron = Weapons.DUPLICATE_IRON[Weapons.item(id).rarity]
@@ -356,6 +370,28 @@ func stage_cleared(index: int) -> void:
 	if not (index in data.stages_cleared):
 		data.stages_cleared.append(index)
 	data.stages_unlocked = maxi(data.stages_unlocked, mini(index + 2, 99))
+	save_game()
+
+
+## Hard mode opens once every normal stage has been cleared.
+func hard_open() -> bool:
+	return data.stages_cleared.size() >= Stages.count()
+
+
+## Is the next stage played on hard? (Hard mode chosen on the stage select, and open.)
+func playing_hard() -> bool:
+	return bool(data.get("hard", false)) and hard_open()
+
+
+func set_hard(on: bool) -> void:
+	data.hard = on and hard_open()
+	save_game()
+
+
+func hard_stage_cleared(index: int) -> void:
+	if not (index in data.hard_cleared):
+		data.hard_cleared.append(index)
+	data.hard_unlocked = maxi(data.hard_unlocked, mini(index + 2, 99))
 	save_game()
 
 

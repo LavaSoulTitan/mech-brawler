@@ -59,6 +59,7 @@ var hp := 1
 var max_hp := 1
 var hp_mult := 1.0
 var dmg_mult := 1.0
+var angry_at := 0.5          # gets angry below this share of its health (0.75 on hard mode)
 var display_name := ""
 
 var state := State.INTRO
@@ -461,7 +462,7 @@ func _hurt(damage: int, dir: float) -> void:
 	hp -= damage
 	flash = 0.08
 	Cfg.sparks(get_parent(), position, 160.0 + height, dir, Color("fff2a8"), 3)
-	if not angry and hp <= max_hp / 2:
+	if not angry and hp <= max_hp * angry_at:
 		angry = true
 		Audio.play("boss_angry")
 		var game = _game()

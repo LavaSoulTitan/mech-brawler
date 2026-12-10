@@ -179,3 +179,61 @@ static func weapons_for(index: int) -> Array:
 		return STAGE1_WEAPONS
 	var kinds := ["spread", "rocket"]   # (the steel pipe pickup was removed: the user found it annoying)
 	return [[kinds[index % 2], 1720.0, 640.0], [kinds[(index + 1) % 2], 2980.0, 560.0]]
+
+
+# ---------------------------------------------------------------- hard mode (New Game+)
+## Beat all 12 stages and HARD MODE opens on the stage select: the same stages again
+## with tougher, faster robots, remixed fight zones and better loot. It has its own
+## progress (Profile.data.hard_unlocked / hard_cleared), so the normal stages stay as they were.
+##
+## Robot health = stage hp * HARD_HP_MULT + HARD_HP_ADD (stage 1 is 2.3x, stage 12 is 4.7x),
+## and the same shape for damage. Robots move faster and wind up quicker.
+const HARD_HP_MULT := 1.5
+const HARD_HP_ADD := 0.8
+const HARD_DMG_MULT := 1.25
+const HARD_DMG_ADD := 0.25
+const HARD_SPEED := 1.15        # robots walk 15% faster
+const HARD_WINDUP := 0.8        # and give 20% less warning before a hit
+const HARD_BOSS_HP := 1.75      # bosses (their health doesn't scale with the stage)
+const HARD_BOSS_ANGRY := 0.75   # bosses get angry at 3/4 health instead of 1/2
+## Extra robots in each fight zone, picked from the stage's own robots and from the
+## tougher kinds below (the later a stage, the more of the tough ones it can get).
+const HARD_EXTRA := [1, 1, 2]
+const HARD_POOL := ["shooter", "heavy", "hopper", "sniper", "mortar"]
+## Better loot: more gold and iron from everything, titanium twice as likely,
+## a bigger clear bonus, and each hard clear gives lucky loot boxes (better odds).
+const HARD_LOOT := 1.5          # gold and iron amounts
+const HARD_TITANIUM := 2.0      # titanium drop chances
+const HARD_XP := 1.5
+const HARD_CLEAR_BOXES := 2     # lucky loot boxes for each hard clear
+const HARD_FINAL_TITANIUM := 15 # extra titanium for beating the last stage on hard
+
+
+static func hard_hp(index: int) -> float:
+	return STAGES[index].hp * HARD_HP_MULT + HARD_HP_ADD
+
+
+static func hard_dmg(index: int) -> float:
+	return STAGES[index].dmg * HARD_DMG_MULT + HARD_DMG_ADD
+
+
+## The stage's fight zones, remixed for hard mode: extra robots and a new order.
+## Seeded, so a hard stage is the same each time you play it.
+static func hard_waves(index: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5000 + index * 131
+	# stages 1-3 only borrow the city's robots; later ones can get all of them
+	var pool: Array = HARD_POOL.slice(0, 2 + mini(index / 2, HARD_POOL.size() - 2))
+	var out: Array = []
+	for w in STAGES[index].waves.size():
+		var wave: Array = STAGES[index].waves[w].duplicate()
+		for i in HARD_EXTRA[w]:
+			wave.append(pool[rng.randi() % pool.size()])
+		# shuffle (seeded): robots turn up in a different order than on normal
+		for i in range(wave.size() - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var tmp = wave[i]
+			wave[i] = wave[j]
+			wave[j] = tmp
+		out.append(wave)
+	return out
