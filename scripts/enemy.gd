@@ -32,12 +32,12 @@ const KINDS := {
 	"shooter": {"hp": 3, "speed": 125.0, "damage": 6, "range": 430.0, "windup": 0.6,
 		"cooldown": [1.8, 2.8], "size": 0.95, "hurt_time": 0.32, "knock": 170.0,
 		"body": Color("4a6fa8"), "trim": Color("9fd0ff"),
-		"drops": [["gold", 1.0, 2, 4], ["energy", 0.3, 1, 1], ["titanium", 0.02, 1, 1], ["spread", 0.25, 1, 1]]},
+		"drops": [["gold", 1.0, 2, 4], ["energy", 0.3, 1, 1], ["titanium", 0.02, 1, 1]]},
 	"heavy": {"hp": 10, "speed": 85.0, "damage": 15, "range": 110.0, "windup": 0.75,
 		"cooldown": [1.4, 2.4], "size": 1.3, "hurt_time": 0.18, "knock": 60.0,
 		"body": Color("8a4a8f"), "trim": Color("ff9de2"),
 		"drops": [["gold", 1.0, 5, 7], ["iron", 0.6, 1, 2], ["repair", 0.3, 1, 1], ["titanium", 0.05, 1, 1],
-			["rocket", 0.4, 1, 1], ["lootbox", 0.05, 1, 1]]},
+			["lootbox", 0.05, 1, 1]]},
 	# ---- met beyond the city (stages 7-12)
 	# Hopper: crouches (the warning), then leaps at you and lands with a thump. Step
 	# out of its lane, or jump, while it is in the air.
@@ -49,13 +49,13 @@ const KINDS := {
 	"sniper": {"hp": 3, "speed": 115.0, "damage": 10, "range": 620.0, "windup": 1.0,
 		"cooldown": [2.2, 3.2], "size": 0.95, "hurt_time": 0.32, "knock": 170.0,
 		"body": Color("c8a868"), "trim": Color("ff5a4a"),
-		"drops": [["gold", 1.0, 3, 4], ["energy", 0.3, 1, 1], ["titanium", 0.03, 1, 1], ["spread", 0.2, 1, 1]]},
+		"drops": [["gold", 1.0, 3, 4], ["energy", 0.3, 1, 1], ["titanium", 0.03, 1, 1]]},
 	# Mortar: lobs bombs from any lane. A red ring shows where each one lands.
 	"mortar": {"hp": 6, "speed": 95.0, "damage": 12, "range": 520.0, "windup": 0.7,
 		"cooldown": [2.6, 3.6], "size": 1.15, "hurt_time": 0.24, "knock": 110.0,
 		"body": Color("5a7a4a"), "trim": Color("ffcf3a"),
 		"drops": [["gold", 1.0, 3, 5], ["iron", 0.5, 1, 2], ["repair", 0.2, 1, 1], ["titanium", 0.04, 1, 1],
-			["rocket", 0.3, 1, 1], ["lootbox", 0.03, 1, 1]]},
+			["lootbox", 0.03, 1, 1]]},
 }
 ## drops: [item kind, chance 0-1, min amount, max amount]. Generous early on.
 

@@ -1031,7 +1031,7 @@ const FLAME_CORE := Color("fff2a8")
 
 func _dread_frame(anim: String, i: int, count: int) -> void:
 	var p := {"b": 0, "lean": 0, "near_dx": 0, "near_lift": 0, "far_dx": 0, "far_lift": 0, "tuck": 0,
-		"near": "rest", "nr": 0, "far": "rest", "fr": 0, "jaw": 0.0, "sway": 0.0, "flick": i, "hot": 0}
+		"near": "rest", "nr": 0, "far": "rest", "fr": 0, "jaw": 0.0, "sway": 0.0, "flick": i, "hot": 0, "pitch": 0.0}
 	match anim:
 		"idle":
 			p.b = [0, 0, 1, 1][i]
@@ -1073,11 +1073,13 @@ func _dread_frame(anim: String, i: int, count: int) -> void:
 			p.near = "flinch"
 			p.far = "flinch"
 			p.jaw = 0.35
-		"breath":
+		_ when anim.begins_with("breath"):
+			# the breath poses: the head turned to where the fire goes (Defs.BREATH_PITCH)
 			p.jaw = [0.45, 0.6][i]
 			p.near = "guard"
 			p.lean = 3
 			p.sway = [1.0, -1.0][i]
+			p.pitch = deg_to_rad(Defs.BREATH_PITCH[anim])
 	_paint_dread(p)
 
 
@@ -1113,9 +1115,11 @@ func _paint_dread(p: Dictionary) -> void:
 	_ellipse(Vector2(4 + lean * 0.5, -70 + b), 34, 21, -0.32, hide)
 	_ellipse(Vector2(10 + lean * 0.5, -60 + b), 22, 9, -0.25, DREAD_BELLY)
 	# neck and head
-	var hd := Vector2(44 + lean * 1.5, -98 + b - absf(lean) * 0.5)
+	var pitch: float = p.pitch
+	# the neck stretches up a little when it looks up, and dips when it looks down
+	var hd := Vector2(44 + lean * 1.5 - maxf(pitch, 0.0) * 5.0, -98 + b - absf(lean) * 0.5 - pitch * 6.0)
 	_limb(Vector2(22 + lean, -82 + b), hd + Vector2(0, 2), 12, 9, hide)
-	_dread_head(hd, p.jaw)
+	_dread_head(hd, p.jaw, pitch)
 
 	# near leg and arm
 	_dread_leg(-4 + p.near_dx, p.near_lift, p.tuck, b, hide, true)
@@ -1134,7 +1138,7 @@ func _paint_dread(p: Dictionary) -> void:
 	# a few smaller flames running onto the top of the tail
 	for k in 3:
 		_flame(Vector2(-36 - k * 9, -58 + b + k * 2), Vector2(-8 + k, -10 + k * 2), 6.0)
-	_flame(hd + Vector2(13, -10), Vector2(-2 + (fl % 2), -15), 7.0)
+	_flame(hd + Vector2(13, -10).rotated(-pitch), Vector2(-2 + (fl % 2), -15), 7.0)
 	# glowing cracks in the hide
 	for c in [[Vector2(-14, -72), Vector2(-4, -66), Vector2(2, -69)], [Vector2(6, -80), Vector2(14, -76)],
 			[Vector2(-20, -62), Vector2(-12, -58)]]:
@@ -1145,38 +1149,47 @@ func _paint_dread(p: Dictionary) -> void:
 	_claw_fire(p.far, p.fr, Vector2(18 + lean, -76 + b), p.hot, fl + 1)
 	# fire in the open mouth
 	if p.jaw > 0.4:
-		_fdisc(hd + Vector2(24, 3), 3.0, FLAME_YELLOW)
-		_fdisc(hd + Vector2(26, 3), 1.6, FLAME_CORE)
+		_fdisc(hd + Vector2(24, 3).rotated(-pitch), 3.0, FLAME_YELLOW)
+		_fdisc(hd + Vector2(26, 3).rotated(-pitch), 1.6, FLAME_CORE)
 
 
 ## The head: a long skull with a heavy brow, a row of teeth, a red eye and a jaw that
-## swings open (ang in radians) for the fire breath.
-func _dread_head(hd: Vector2, ang: float) -> void:
+## swings open (ang in radians) for the fire breath. pitch (radians, up is positive)
+## turns the whole head about the neck, so the breath poses look where the fire goes.
+func _dread_head(hd: Vector2, ang: float, pitch: float = 0.0) -> void:
 	var hide: Color = DREAD_HIDE[2]
+	var at := func(v: Vector2) -> Vector2: return hd + v.rotated(-pitch)
 	# lower jaw first, swung down from its hinge
-	var hinge := hd + Vector2(1, 1)
 	var jaw := [Vector2(0, 0), Vector2(27, 0), Vector2(26, 4), Vector2(8, 8), Vector2(-3, 5)]
 	var pts := []
 	for v in jaw:
-		pts.append(hinge + (v as Vector2).rotated(ang))
+		pts.append(at.call(Vector2(1, 1) + (v as Vector2).rotated(ang)))
 	_poly(pts, DREAD_HIDE[1])
 	for k in 6:
-		var tp: Vector2 = hinge + Vector2(7 + k * 3.5, 0).rotated(ang)
-		_px(tp.x, tp.y - 1, DREAD_TOOTH)
-		_px(tp.x, tp.y - 2, DREAD_TOOTH)
+		for dy in [1, 2]:
+			var tp: Vector2 = at.call(Vector2(1, 1) + Vector2(7 + k * 3.5, 0).rotated(ang) + Vector2(0, -dy))
+			_px(tp.x, tp.y, DREAD_TOOTH)
 	# skull and snout
-	_poly([hd + Vector2(-6, -6), hd + Vector2(6, -12), hd + Vector2(20, -11), hd + Vector2(30, -6),
-		hd + Vector2(32, -1), hd + Vector2(30, 1), hd + Vector2(0, 2), hd + Vector2(-7, -1)], hide)
-	_poly([hd + Vector2(4, -11), hd + Vector2(18, -13), hd + Vector2(22, -9), hd + Vector2(8, -8)], DREAD_HIDE[3])  # brow ridge
+	var skull := []
+	for v in [Vector2(-6, -6), Vector2(6, -12), Vector2(20, -11), Vector2(30, -6), Vector2(32, -1), Vector2(30, 1),
+			Vector2(0, 2), Vector2(-7, -1)]:
+		skull.append(at.call(v))
+	_poly(skull, hide)
+	var brow := []
+	for v in [Vector2(4, -11), Vector2(18, -13), Vector2(22, -9), Vector2(8, -8)]:
+		brow.append(at.call(v))
+	_poly(brow, DREAD_HIDE[3])  # brow ridge
 	for k in 7:
 		var x := 6.0 + k * 3.6
-		_px(hd.x + x, hd.y + 2, DREAD_TOOTH)
-		_px(hd.x + x, hd.y + 3, DREAD_TOOTH)
-		_px(hd.x + x + 1, hd.y + 2, DREAD_TOOTH)
-	_px(hd.x + 28, hd.y - 4, DREAD_HIDE[0])     # nostril
+		for v in [Vector2(x, 2), Vector2(x, 3), Vector2(x + 1, 2)]:
+			var tp: Vector2 = at.call(v)
+			_px(tp.x, tp.y, DREAD_TOOTH)
+	var nose: Vector2 = at.call(Vector2(28, -4))
+	_px(nose.x, nose.y, DREAD_HIDE[0])     # nostril
 	# the red eye (glows in the game: Sprites.eye_point finds its red pixels)
-	_disc(hd.x + 14, hd.y - 6, 2.2, Color("ff2a1a"))
-	_px(hd.x + 15, hd.y - 6, Color("2a0404"))
+	var eye: Vector2 = at.call(Vector2(14, -6))
+	_disc(eye.x, eye.y, 2.2, Color("ff2a1a"))
+	_px(eye.x + 1, eye.y, Color("2a0404"))
 
 
 ## A long arm: shoulder, elbow, a wrist far out in front, and three hooked claws.

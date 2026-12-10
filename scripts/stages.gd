@@ -395,9 +395,6 @@ const STAGE1_PROPS := [
 	["explosive", 3020.0, 625.0], ["crate", 3160.0, 520.0], ["barrel", 3260.0, 600.0],
 	["crate", 3560.0, 655.0], ["explosive", 3850.0, 500.0],
 ]
-## Pickup weapons lying in the street on stage 1: [kind, x, lane y].
-const STAGE1_WEAPONS := [["spread", 1720.0, 640.0], ["rocket", 2980.0, 560.0]]
-
 ## Props that stand against the back of the street (their lane y is fixed).
 const BACK_ROW := {"sign": 482.0, "vending": 478.0, "mailbox": 484.0, "fence": 476.0,
 	"woodfence": 476.0, "scarecrow": 484.0, "statue": 478.0}
@@ -455,16 +452,6 @@ static func _near_special(specials: Array, x: float, y: float) -> bool:
 		if absf(sp[1] - x) < 140.0 and absf(sp[2] - y) < 80.0:
 			return true
 	return false
-
-
-static func weapons_for(index: int) -> Array:
-	if index == 0:
-		return STAGE1_WEAPONS
-	var kinds := ["spread", "rocket"]   # (the steel pipe pickup was removed: the user found it annoying)
-	var out := [[kinds[index % 2], 1720.0, 640.0], [kinds[(index + 1) % 2], 2980.0, 560.0]]
-	if is_long(index):   # the second half of a long stage gets two more
-		out.append_array([[kinds[(index + 1) % 2], 5200.0, 600.0], [kinds[index % 2], 6900.0, 540.0]])
-	return out
 
 
 # ---------------------------------------------------------------- hard mode (New Game+)

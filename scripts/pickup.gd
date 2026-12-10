@@ -18,6 +18,7 @@ var landed := false
 var life := LIFETIME
 
 const WEAPONS := ["pipe", "spread", "rocket", "lootbox"]   # these stay around longer
+const STREET_WEAPONS := ["pipe", "spread", "rocket"]   # only mechs pick these up
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _physics_process(delta: float) -> void:
 		for p in get_tree().get_nodes_in_group("players"):
 			if not p.can_be_targeted():
 				continue
+			if kind in STREET_WEAPONS and not p.takes_weapons():
+				continue   # Dreadferno leaves weapons where they lie
 			var d: Vector2 = p.position - position
 			if absf(d.x) < 34.0 and absf(d.y) < 26.0 and p.height < 60.0:
 				_collect(p)

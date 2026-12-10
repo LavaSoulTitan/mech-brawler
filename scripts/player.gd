@@ -48,18 +48,34 @@ const BEAM_CHARGE := 0.5
 const BEAM_TIME := 1.6
 const BEAM_RATE := 0.05
 
-const COOL_RATE := 40.0      # heat lost per second (every gun cools, even when put away)
+## Heat lost per second (every gun cools, even when put away), and how much faster an
+## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
+## values were tuned with these so a gun fires about 2.5x as long before overheating.
+const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions clicks onto it
+const COOL_RATE := 55.0
+const OVERHEAT_COOL := 1.2
 const PIPE_HITS := 20         # a pipe breaks after this many hits
 const PIPE_REACH := 55.0      # extra reach with the pipe
+const STREET_AMMO := {"spread": 30, "rocket": 6}   # a street gun's ammo (no street guns are placed now)
 # Where a gun is carried (sizes for a size-1 mech; x forward, y up from the feet).
-#   "shoulder": the gun sits on a mount on the shoulder, turns to the aim direction, and the
-#               arms stay free for punching. pivot = where it turns, barrel = pivot to muzzle.
+#   "shoulder": the gun sits on a mount on top of the shoulder, turns to the aim direction, and
+#               the arms stay free for punching. pivot = where it turns (moved back over the
+#               shoulder on 2026-12-10, it used to perch in front of the head). The gun sits
+#               across the pivot: LOOK_BARREL = pivot to muzzle for each gun picture.
 #   "hand":     the older look: the forearm opens into the gun (gun poses "shoot_*"), always
 #               level. muzzle = where shots come out.
 const GUN_MOUNTS := {
-	"shoulder": {"pivot": Vector2(26.0, 140.0), "barrel": 44.0, "arm_pose": false},
+	"shoulder": {"pivot": Vector2(-8.0, 124.0), "barrel": 40.0, "arm_pose": false},
 	"hand": {"muzzle": Vector2(96.0, 108.0), "arm_pose": true},
 }
+## How far the muzzle is in front of the shoulder pivot for each gun picture (before
+## scaling), so the middle of every gun sits over the shoulder.
+const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
+	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0}
+## The biggest guns sit this much higher on the shoulder.
+const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0}
+## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
+const GUN_SCALE := {"Starter": 1.12, "Common": 1.18, "Rare": 1.28, "Legendary": 1.38, "Mythical": 1.55}
 
 # ---- which mech, and its stats (set from mechs.gd in setup())
 var mech_id := "rustback"
@@ -104,6 +120,8 @@ var recoil := 0.0              # the whole body rocks back a little when a gun f
 var squash := 0.0             # + squashed flat on landing, - stretched tall on take-off
 var twin_side := 0             # twin guns flash from alternate barrels
 var multi_hit_at := -1.0       # Buzz Cleaver: when the second bite of a swing lands
+var melee_target = null        # melee aim assist: the robot this swing is going for
+var melee_tilt := 0.0          # how far a melee weapon tilts towards it (radians, + = down)
 # Attack mode: firing raises the gun and it stays out (idle, walking, jumping) until you
 # punch; punching puts it away until you fire again.
 var stance := "gun"            # "gun" or "melee"
@@ -209,11 +227,57 @@ func holding_pickup() -> bool:
 ## A shoulder gun's muzzle moves as the gun turns to aim.
 func muzzle_offset() -> Vector2:
 	if creature:
-		return MOUTH + aim_local() * 14.0     # the kaiju breathes fire from its jaws
+		return mouth_offset() + aim_local() * 10.0     # the kaiju breathes fire from its jaws
 	var m: Dictionary = GUN_MOUNTS[gun_mount]
 	if m.has("pivot"):
-		return (m.pivot + aim_local() * m.barrel) * size
+		var id := current_gun()
+		return gun_pivot(id) + aim_local() * gun_barrel(id) * gun_scale(id)
 	return m.muzzle * size
+
+
+## Dreadferno's breath pose: the one whose head angle (Defs.BREATH_PITCH) is nearest
+## the aim, so its head turns to where the fire goes.
+func breath_pose() -> String:
+	var al := aim_local()
+	var deg := rad_to_deg(atan2(al.y, maxf(al.x, 0.0)))
+	var best := "breath"
+	for pose in Sprites.Defs.BREATH_PITCH:
+		if absf(Sprites.Defs.BREATH_PITCH[pose] - deg) < absf(Sprites.Defs.BREATH_PITCH[best] - deg):
+			best = pose
+	return best
+
+
+## Where Dreadferno's open jaws are in a breath pose (from the feet, x forward, y up).
+## Matches the head painted by make_sprites._paint_dread (sprite pixels x 2).
+func mouth_offset(pose: String = "") -> Vector2:
+	if pose == "":
+		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
+	var p := deg_to_rad(Sprites.Defs.BREATH_PITCH[pose])
+	var hd := Vector2(48.5 - maxf(p, 0.0) * 5.0, -99.5 - p * 6.0)
+	var r := Vector2(26.0, 3.0).rotated(-p)
+	return Vector2(hd.x + r.x, -(hd.y + r.y)) * 2.0
+
+
+## The picture a gun is drawn with on the shoulder (the arm blaster borrows the rifle's).
+func gun_look(id: String) -> String:
+	var look: String = Weapons.GUNS[id].look
+	return "rifle" if look == "built_in" else look
+
+
+## How big a gun is drawn: rarer guns are bigger (GUN_SCALE), and so are bigger mechs.
+func gun_scale(id: String) -> float:
+	return GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2) * size
+
+
+## Where the gun turns (x forward, y up from the feet). The biggest guns ride higher, so
+## they sit up on the shoulder rather than over the face.
+func gun_pivot(id: String) -> Vector2:
+	return (GUN_MOUNTS[gun_mount].pivot + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+
+
+## Pivot to muzzle for this gun, before gun_scale.
+func gun_barrel(id: String) -> float:
+	return LOOK_BARREL.get(gun_look(id), GUN_MOUNTS[gun_mount].get("barrel", 30.0))
 
 
 ## The aim as seen by the mech: x = forward (negative = behind it), y = up.
@@ -300,9 +364,13 @@ func _physics_process(delta: float) -> void:
 			aim_in = mouse_aim
 		aiming = aim_in.length() > 0.3
 		if aiming:
-			# 8 directions, like an arcade run-and-gun: easy to hit things dead ahead, and
-			# straight up or diagonally up for anything above (screen down -> aim up is +y)
-			var ang := snappedf(atan2(-aim_in.y, aim_in.x), PI / 4.0)
+			# Full 360 degree aim from an analogue stick, the touch aim stick or the mouse
+			# (screen down -> aim up is +y). Within AIM_SNAP of one of the 8 arcade directions
+			# it clicks onto it, so dead ahead and straight up are easy to hold.
+			var ang := atan2(-aim_in.y, aim_in.x)
+			var snap := snappedf(ang, PI / 4.0)
+			if absf(angle_difference(ang, snap)) < deg_to_rad(AIM_SNAP):
+				ang = snap
 			aim_dir = Vector2(cos(ang), sin(ang))
 			if absf(aim_dir.x) < 0.01:
 				aim_dir.x = 0.0
@@ -394,6 +462,14 @@ func _process(delta: float) -> void:
 				game.light(position, 120.0 * size + height, 150.0 * size, Color(1.0, 0.45, 0.1, 0.8), 0.2)
 			Cfg.sparks(get_parent(), position + Vector2(randf_range(-40.0, 30.0) * size, 0.0),
 				height + randf_range(110.0, 180.0) * size, -facing, Color(1.0, randf_range(0.3, 0.8), 0.05), 1)
+	# a Mythical gun on the shoulder glows pink on the street around the mech
+	elif not dead and not creature and Weapons.GUNS[current_gun()].rarity == "Mythical":
+		inferno_glow -= delta
+		if inferno_glow <= 0.0:
+			inferno_glow = 0.15
+			var game = get_tree().get_first_node_in_group("game")
+			if game != null and game.has_method("light"):
+				game.light(position, 140.0 * size + height, 110.0 * size, Color(1.0, 0.4, 0.9, 0.55), 0.22)
 	queue_redraw()
 
 
@@ -424,7 +500,7 @@ func _update_gun(delta: float) -> void:
 	var changed := false
 	for id in heat:
 		if heat[id] > 0.0:
-			heat[id] = maxf(heat[id] - COOL_RATE * delta, 0.0)
+			heat[id] = maxf(heat[id] - COOL_RATE * (OVERHEAT_COOL if is_overheated(id) else 1.0) * delta, 0.0)
 			if heat[id] <= 0.0:
 				overheated[id] = false
 			changed = true
@@ -550,17 +626,28 @@ func try_swap() -> void:
 
 
 ## Picked up a weapon: a pipe (melee) or a gun (used until its ammo runs out).
+## Nothing in the stages places or drops these any more (2026-12-10: the Spread Blaster
+## and Rockets are loot-box guns now); kept so the street-gun code still works if a
+## weapon pickup ever comes back. A Riftborn kaiju never picks weapons up.
 func give_weapon(kind: String) -> void:
+	if not takes_weapons():
+		return
 	if kind == "pipe":
 		pipe_hits = PIPE_HITS
 		stance = "melee"      # hold up the new pipe
 	else:
 		pickup_gun = kind
 		pickup_away = false
-		gun_ammo = Weapons.GUNS[kind].ammo
+		gun_ammo = STREET_AMMO.get(kind, 20)
 		stance = "gun"        # show off the new gun
 	weapon_changed.emit()
 
+
+
+## Can this one pick up weapons lying in the street? Not a creature like Dreadferno:
+## it fights with its claws and fire breath only.
+func takes_weapons() -> bool:
+	return not creature
 
 # ---------------------------------------------------------------- punching
 
@@ -596,6 +683,76 @@ func _start_attack(step: int) -> void:
 	else:
 		Audio.play(w.swing, (1.0 + step * 0.08) * (0.92 if step == COMBO.size() - 1 else 1.0))
 	multi_hit_at = -1.0
+	_pick_melee_target()
+
+
+# ---------------------------------------------------------------- melee aim assist
+## When a swing starts, the nearest robot in front (in reach, a lane or so either side)
+## becomes its target: the mech steps across into its lane while the swing winds up, and
+## a melee weapon tilts in towards it (up at a flyer, down at a crawler). Like the shot
+## aim assist (player_shot.gd), stronger on a touch screen.
+const MELEE_ASSIST_LANE := 1.6     # x LANE_TOLERANCE: how far across it looks for a target
+const MELEE_ASSIST_REACH := 1.35   # x the swing's reach: how far ahead it looks
+const MELEE_SLIDE := 600.0         # how fast (units a second) the mech steps across to its lane
+const MELEE_TILT_MAX := 0.75       # the most a weapon tilts (radians) up or down
+
+
+func _pick_melee_target() -> void:
+	melee_target = null
+	var move := combo_move(combo_step)
+	var w := melee_weapon()
+	var reach: float = move.reach * (claw_reach if creature else 1.0) + w.get("reach", 0.0) * size
+	var best_score := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.can_be_hit():
+			continue
+		var grace: float = e.hit_grace() if e.has_method("hit_grace") else 1.0
+		var lane := absf(e.position.y - position.y)
+		if lane > Cfg.LANE_TOLERANCE * MELEE_ASSIST_LANE * grace:
+			continue
+		# in front and in reach, as if it were in our lane (flyers too high stay out of reach)
+		if not e.in_reach(Vector2(position.x, e.position.y), facing, reach * MELEE_ASSIST_REACH):
+			continue
+		var score := absf(e.position.x - position.x) + lane * 2.0
+		if score < best_score:
+			best_score = score
+			melee_target = e
+
+
+## Step across into the target's lane while the swing winds up, and work out the tilt.
+func _melee_assist(delta: float) -> void:
+	if melee_target == null or not is_instance_valid(melee_target) or not melee_target.can_be_hit():
+		melee_target = null
+		melee_tilt = move_toward(melee_tilt, 0.0, 4.0 * delta)
+		return
+	var strength := _assist_strength()
+	if not attack_hit_done:
+		var y := move_toward(position.y, melee_target.position.y, MELEE_SLIDE * strength * delta)
+		if not _blocked_at(Vector2(position.x, y)):
+			position.y = clampf(y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
+	# where the target's body is, in the mech's own drawing space (x forward, y down)
+	var e = melee_target
+	var eh: float = e.height if "height" in e else 0.0
+	var mid := eh + 60.0
+	if e.has_method("hit_top"):
+		var lo: float = maxf(e.hit_bottom(), 0.0) if e.has_method("hit_bottom") else 0.0
+		mid = (lo + e.hit_top()) * 0.5
+	var v := Vector2((e.position.x - position.x) * facing, (e.position.y - position.y) - mid + height)
+	var from := Vector2(30.0, -128.0) * size     # the weapon's swing pivot (_draw_melee_weapon)
+	var want := 0.0
+	if v.x - from.x > 10.0:
+		want = clampf(atan2(v.y - from.y, v.x - from.x), -MELEE_TILT_MAX, MELEE_TILT_MAX) * strength
+	melee_tilt = move_toward(melee_tilt, want, 14.0 * delta)
+
+
+## How strong aim assist is: most on a touch screen, a bit less with a controller or keyboard.
+func _assist_strength() -> float:
+	var pad = get_tree().root.get_node_or_null("Pad")
+	if pad != null and pad.using_pad:
+		return 0.8
+	if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+		return 1.0
+	return 0.8
 
 
 ## The melee weapon in use: the equipped one (a pipe picked up in the street takes
@@ -621,6 +778,7 @@ func combo_move(step: int) -> Dictionary:
 
 func _update_attack(delta: float) -> void:
 	attack_timer += delta
+	_melee_assist(delta)
 	var move := combo_move(combo_step)
 	if not attack_hit_done and attack_timer >= move.hit_at:
 		attack_hit_done = true
@@ -1277,15 +1435,23 @@ func _draw() -> void:
 	if creature:
 		# Dreadferno: jaws open while breathing fire or roaring out the Dread Beam
 		if not dead and hurt_timer <= 0.0 and (breath_show > 0.0 or beam_charge > 0.0) and not attacking:
-			anim = "breath"
+			# the head turns to where the fire goes (the Dread Beam always roars straight ahead)
+			anim = "breath" if beam_charge > 0.0 or beam_timer > 0.0 else breath_pose()
 			frame = int(Time.get_ticks_msec() * 0.02)
 		Sprites.draw(self, sheet, anim, frame)
 		_draw_creature_fire(anim)
 	else:
+		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
+		# in front); the older hand gun is drawn over the arm
+		var gun_behind := false
+		if gun_behind:
+			_draw_gun(anim)
 		Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
 			_draw_blaze()
-		_draw_held_weapon(anim, frame)
+		if not gun_behind:
+			_draw_gun(anim)
+		_draw_hand_weapon(anim, frame)
 
 	# Shield bubble for Iron Wall / Shield Dome
 	if shield_timer > 0.0:
@@ -1310,8 +1476,9 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(0.0, 4.0)]), tag_color)
 
 
-## Guns are drawn on top of the sprite's arm, so any mech can hold any gun.
-func _draw_held_weapon(anim: String, frame: int) -> void:
+## Guns are drawn over the sprite (any mech can hold any gun): on the shoulder mount,
+## behind the head, turned to the aim; or the older hand gun over the arm.
+func _draw_gun(anim: String) -> void:
 	var outline := Color(0.08, 0.06, 0.12)
 	if gun_shown(anim):
 		var id := current_gun()
@@ -1325,8 +1492,8 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 		var turned := false
 		if mount.has("pivot"):
 			# shoulder mount: a short post on the shoulder, then the gun turned to the aim
-			var pv := Vector2(mount.pivot.x, -mount.pivot.y) * size
-			var shoulder_top := -126.0 * size
+			var pv := gun_pivot(id) * Vector2(1.0, -1.0)
+			var shoulder_top := -112.0 * size   # the post goes down into the shoulder
 			draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
 			draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
 			draw_circle(pv, 10.0, outline)
@@ -1334,12 +1501,15 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			var al := aim_local()
 			var flip := 1.0 if al.x >= -0.01 else -1.0      # aiming behind: turn the gun round, not upside down
 			var body := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
-			draw_set_transform_matrix(body * Transform2D(-atan2(al.y, absf(al.x)) * flip, Vector2(flip, 1.0), 0.0, pv))
+			# bigger for rarer guns and bigger mechs (gun_scale): drawn in the gun's own space
+			var gs := gun_scale(id)
+			draw_set_transform_matrix(body * Transform2D(-atan2(al.y, absf(al.x)) * flip, Vector2(flip * gs, gs), 0.0, pv))
 			turned = true
-			m = Vector2(mount.barrel * size - gun_kick, 0.0)   # the kick slides the gun back along its barrel
+			look = gun_look(id)
+			m = Vector2(gun_barrel(id) - gun_kick / gs, 0.0)   # the kick slides the gun back along its barrel
 			flash_at = m + Vector2(6.0, 0.0)
-			if look == "built_in":
-				look = "rifle"       # the arm blaster has no separate picture of its own
+			if g.rarity == "Mythical":
+				_draw_mythic_aura(m)
 		match look:
 			"spread":
 				draw_rect(Rect2(m + Vector2(-48.0, -14.0), Vector2(40.0, 26.0)), outline)
@@ -1395,6 +1565,11 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			_draw_flash(flash_at, m)
 		if turned:
 			draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
+
+
+## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
+func _draw_hand_weapon(anim: String, frame: int) -> void:
+	var outline := Color(0.08, 0.06, 0.12)
 	if not melee_weapon().is_empty() and not dead and not anim.begins_with("shoot"):
 		_draw_melee_weapon(anim, frame)
 	elif pipe_hits > 0 and not anim.begins_with("shoot"):
@@ -1552,8 +1727,9 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 		var ab: Array = arcs.get(anim, [0.5, -0.2])
 		var q := clampf(attack_timer / maxf(move.hit_at * 1.5, 0.01), 0.0, 1.0)
 		var e := 1.0 - pow(1.0 - q, 3.0)
-		swing_from = ab[0]
-		swing_now = lerpf(ab[0], ab[1], e)
+		# aim assist: the whole swing tilts in towards the robot it is going for
+		swing_from = ab[0] + melee_tilt
+		swing_now = lerpf(ab[0], ab[1], e) + melee_tilt
 		d = Vector2(cos(swing_now), sin(swing_now))
 		if look == "lance":
 			thrust = sin(clampf(attack_timer / move.time, 0.0, 1.0) * PI) * 55.0 * size
@@ -1747,6 +1923,32 @@ func _draw_rack_gun(m: Vector2, outline: Color) -> void:
 			Color(1.0, 0.3, 0.08, 0.95) if k % 2 == 0 else Color(1.0, 0.8, 0.25, 0.95))
 
 
+## A Mythical gun is something special: a pulsing pink and fire-coloured aura round it,
+## sparkles circling it and embers rising off it (drawn in the gun's space, under the gun;
+## _process also makes it light up the street).
+func _draw_mythic_aura(m: Vector2) -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var pulse := 0.5 + 0.5 * sin(ms * 5.0)
+	var c := m + Vector2(-46.0, -6.0)          # about the middle of the gun
+	var pink := Color("ff5cf0")
+	var fire := Color("ff8a1a")
+	for k in 4:   # soft glow, largest and faintest first
+		var r := 60.0 - k * 12.0 + pulse * 5.0
+		var col := pink.lerp(fire, k / 3.0)
+		draw_colored_polygon(Cfg.ellipse_points(c, r, r * 0.55), Color(col.r, col.g, col.b, 0.05 + k * 0.025))
+	for k in 6:   # sparkles circling the gun
+		var a := ms * 2.4 + k * TAU / 6.0
+		var p := c + Vector2(cos(a) * 62.0, sin(a) * 28.0)
+		var s := 3.0 + 2.0 * sin(ms * 9.0 + k)
+		var sc := Color(1.0, 0.85, 1.0, 0.9) if k % 2 == 0 else Color(1.0, 0.8, 0.3, 0.9)
+		draw_line(p - Vector2(s * 1.6, 0.0), p + Vector2(s * 1.6, 0.0), sc, 2.0)
+		draw_line(p - Vector2(0.0, s * 1.6), p + Vector2(0.0, s * 1.6), sc, 2.0)
+	for k in 5:   # embers drifting up off it
+		var t := fmod(ms * 0.9 + k * 0.21, 1.0)
+		var p := c + Vector2(-50.0 + k * 22.0 + sin(ms * 3.0 + k) * 6.0, -10.0 - t * 50.0)
+		draw_circle(p, 3.0 * (1.0 - t) + 1.0, Color(1.0, 0.6 + 0.3 * (1.0 - t), 0.2, 1.0 - t))
+
+
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
@@ -1866,7 +2068,8 @@ func _draw_creature_fire(anim: String) -> void:
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 4.0), tip, base + Vector2(w, 4.0)]), col)
 		if hot:
 			draw_circle(base, 10.0, Color(1.0, 0.75, 0.3, 0.35))
-	if anim == "breath" or beam_timer > 0.0:
-		var m := Vector2(MOUTH.x - 6.0, -MOUTH.y + 6.0)
+	if anim.begins_with("breath") or beam_timer > 0.0:
+		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose())
+		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
