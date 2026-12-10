@@ -102,6 +102,11 @@ var spawn_timer := 0.0
 var spawn_side := 1.0
 var arena_left := 0.0
 var arena_right := 0.0
+## Hard mode (New Game+, see the end of stages.gd): tougher, faster robots, remixed
+## fight zones and better loot. Chosen on the stage select once every stage is cleared.
+var hard := false
+var robot_hp := 1.0     # the stage's robot health and damage (higher on hard)
+var robot_dmg := 1.0
 
 
 func _ready() -> void:
@@ -111,8 +116,12 @@ func _ready() -> void:
 	add_to_group("game")
 	stage_index = clampi(Profile.current_stage, 0, Stages.count() - 1)
 	stage_def = Stages.STAGES[stage_index]
+	hard = Profile.playing_hard()
+	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
+	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
+	var wave_list: Array = Stages.hard_waves(stage_index) if hard else stage_def.waves
 	for i in Stages.WAVE_X.size():
-		waves.append({"x": Stages.WAVE_X[i], "enemies": stage_def.waves[i]})
+		waves.append({"x": Stages.WAVE_X[i], "enemies": wave_list[i]})
 	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay
 	_setup_input_actions()
 	_build_stage_view()
@@ -123,7 +132,7 @@ func _ready() -> void:
 	if coop and p2_has_pad:
 		_join_p2()
 	Input.joy_connection_changed.connect(_on_joy_changed)
-	hud.show_banner("STAGE %d: %s" % [stage_index + 1, stage_def.name], 2.5)
+	hud.show_banner("STAGE %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
 	Profile.saved.connect(hud.show_saved)
 	Audio.duck(false)
 	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
@@ -719,9 +728,14 @@ func shot_impact(ground_pos: Vector2, lift: float, dir: float, color: Color, siz
 ## Roll a drop table ([kind, chance, min, max] rows) and scatter the items.
 func drop_items(ground_pos: Vector2, table: Array) -> void:
 	for row in table:
-		if randf() > row[1]:
+		var chance: float = row[1]
+		if hard and row[0] == "titanium":
+			chance *= Stages.HARD_TITANIUM
+		if randf() > chance:
 			continue
 		var count := randi_range(row[2], row[3])
+		if hard and row[0] in ["gold", "iron"]:
+			count = int(round(count * Stages.HARD_LOOT))
 		for i in count:
 			var item = Pickup.new()
 			item.kind = row[0]
@@ -870,8 +884,10 @@ func _start_boss() -> void:
 	_lock_arena(Cfg.STAGE_WIDTH)   # the last screen of the street
 	boss = Boss.new()
 	boss.boss_id = stage_def.boss
-	boss.hp_mult = COOP_HEALTH if _two_players() else 1.0
-	boss.dmg_mult = stage_def.dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	boss.hp_mult = (COOP_HEALTH if _two_players() else 1.0) * (Stages.HARD_BOSS_HP if hard else 1.0)
+	boss.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	if hard:
+		boss.angry_at = Stages.HARD_BOSS_ANGRY
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
 	boss.arena_min = arena_left + 60.0
 	boss.arena_max = arena_right - 60.0
@@ -896,8 +912,11 @@ func boss_summon() -> void:
 func _spawn_enemy(kind: String) -> void:
 	var e = Enemy.new()
 	e.kind = kind
-	e.hp_mult = stage_def.hp * (COOP_HEALTH if _two_players() else 1.0)
-	e.dmg_mult = stage_def.dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	e.hp_mult = robot_hp * (COOP_HEALTH if _two_players() else 1.0)
+	e.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	if hard:
+		e.speed_mult = Stages.HARD_SPEED
+		e.windup_mult = Stages.HARD_WINDUP
 	# Alternate sides, starting just off-screen so they walk in.
 	spawn_side = -spawn_side
 	var x := arena_right + 70.0 if spawn_side > 0.0 else arena_left - 70.0
@@ -913,7 +932,7 @@ func _spawn_enemy(kind: String) -> void:
 
 func _on_enemy_died(e) -> void:
 	alive.erase(e)
-	run.xp += XP_FOR.get(e.kind, 5)
+	run.xp += int(XP_FOR.get(e.kind, 5) * (Stages.HARD_XP if hard else 1.0))
 	for p in _alive_players():
 		p.add_energy(6)
 
@@ -938,10 +957,12 @@ func _on_boss_died(b) -> void:
 	hud.boss = null
 	finished = true
 	Profile.save_game()   # autosave: boss beaten (the rewards are saved again on the clear screen)
-	run.xp += BOSS_XP * (stage_index + 1)
+	run.xp += int(BOSS_XP * (stage_index + 1) * (Stages.HARD_XP if hard else 1.0))
 	# the boss's treasure
 	var drops: Array = [["gold", 1.0, 12 + stage_index * 4, 16 + stage_index * 4], ["iron", 1.0, 3, 5],
 		["titanium", 1.0, 2 + int(stage_index * 0.5), 3 + int(stage_index * 0.5)], ["lootbox", 1.0, 1, 1]]
+	if hard:   # hard mode bosses carry twice the titanium
+		drops.append(drops[2])
 	drop_items(b.position, drops)
 	# any robots still around power down
 	for e in alive.duplicate():
@@ -994,33 +1015,54 @@ func _collect_leftovers() -> void:
 
 func _show_stage_clear() -> void:
 	controls.visible = false
-	var gold_bonus := CLEAR_GOLD * (stage_index + 1)
+	var gold_bonus := CLEAR_GOLD * (stage_index + 1) * (2 if hard else 1)
+	var boxes := Stages.HARD_CLEAR_BOXES if hard else 1
 	Profile.add("gold", gold_bonus)
-	Profile.add("loot_boxes", 1)
-	run.xp += CLEAR_XP
+	Profile.add("loot_boxes", boxes)
+	if hard:
+		Profile.add("lucky_boxes", boxes)
+	run.xp += int(CLEAR_XP * (Stages.HARD_XP if hard else 1.0))
 	var level_before: int = Profile.data.level
 	var levels := Profile.add_xp(run.xp)
-	var first_clear: bool = not (stage_index in Profile.data.stages_cleared)
-	Profile.stage_cleared(stage_index)
+	var was_open: bool = Profile.hard_open()
+	var cleared_list: Array = Profile.data.hard_cleared if hard else Profile.data.stages_cleared
+	var first_clear: bool = not (stage_index in cleared_list)
+	var last_stage: bool = stage_index + 1 >= Stages.count()
+	var final_bonus := 0
+	if hard:
+		if first_clear and last_stage:
+			final_bonus = Stages.HARD_FINAL_TITANIUM
+			Profile.add("titanium", final_bonus)
+		Profile.hard_stage_cleared(stage_index)
+	else:
+		Profile.stage_cleared(stage_index)
 	Profile.save_game()
 	var lines := [
 		"Gold collected:  %d   (+%d stage bonus)" % [run.gold, gold_bonus],
 		"Iron: %d     Titanium: %d" % [run.iron, run.titanium],
-		"Loot boxes: %d   (+1 for clearing the stage)" % run.loot_boxes,
+		("Loot boxes: %d   (+%d LUCKY boxes for a hard clear)" % [run.loot_boxes, boxes]) if hard
+			else ("Loot boxes: %d   (+1 for clearing the stage)" % run.loot_boxes),
 		"XP: +%d" % run.xp,
 	]
 	if levels > 0:
 		lines.append("LEVEL UP!  Level %d -> %d" % [level_before, Profile.data.level])
-	if first_clear and stage_index + 1 < Stages.count():
-		lines.append("NEW STAGE UNLOCKED: " + Stages.STAGES[stage_index + 1].name)
+	if first_clear and not last_stage:
+		lines.append(("NEW HARD STAGE UNLOCKED: " if hard else "NEW STAGE UNLOCKED: ") + Stages.STAGES[stage_index + 1].name)
 	var buttons := []
-	if stage_index + 1 < Stages.count():
+	if not last_stage:
 		buttons.append(["NEXT STAGE", _go_stage.bind(stage_index + 1)])
+	elif hard:
+		lines.append("YOU BEAT HARD MODE! YOU ARE A TRUE MECH CHAMPION!")
+		if final_bonus > 0:
+			lines.append("Champion's prize: +%d TITANIUM" % final_bonus)
 	else:
 		lines.append("YOU BEAT EVERY STAGE! THE CITY IS SAVED!")
+		if Profile.hard_open():
+			lines.append("HARD MODE UNLOCKED! Pick it on the stage select." if not was_open
+				else "Try HARD MODE on the stage select!")
 	buttons.append(["PLAY AGAIN", _go_stage.bind(stage_index)])
 	buttons.append(["HANGAR", _go_menu])
-	var panel = Ui.panel("STAGE %d CLEAR!" % (stage_index + 1), lines, buttons)
+	var panel = Ui.panel("STAGE %d CLEAR!%s" % [stage_index + 1, "  (HARD)" if hard else ""], lines, buttons)
 	ui_layer.add_child(panel)
 	if levels > 0:
 		Audio.play("level_up")
@@ -1094,7 +1136,7 @@ func toggle_pause() -> void:
 	get_tree().paused = true
 	controls.visible = false
 	Audio.duck(true)
-	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s" % [stage_index + 1, stage_def.name]],
+	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD MODE)" if hard else ""]],
 		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(pause_panel)
 

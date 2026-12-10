@@ -230,6 +230,21 @@ prices/levels in mechs.gd.
    loot to be picked up (2.5-6 s), sweeps up the rest, then sets player.auto_exit so the mech
    walks off screen right (controls hidden, 7 s cap) before the clear panel shows.
 
+10. DONE (2026-12-10, user approved "make the game longer": hard mode, then star ratings and
+   challenges, then an endless survival arena, each its own PR). HARD MODE (New Game+): opens
+   once all 12 stages are cleared (Profile.hard_open); the NORMAL / HARD MODE button on the stage
+   select (data.hard, saved) switches the whole grid to hard progress (data.hard_unlocked /
+   hard_cleared, separate from the normal ones). On hard (main.hard, tuning at the end of
+   stages.gd): robot health stage.hp * 1.5 + 0.8 and damage stage.dmg * 1.25 + 0.25 (hard_hp /
+   hard_dmg), robots 15% faster with 20% shorter wind-ups (enemy.speed_mult / windup_mult),
+   bosses 1.75x health and angry at 3/4 health (boss.angry_at), remixed fight zones
+   (Stages.hard_waves: seeded extra robots from HARD_POOL, shuffled). Better loot: gold/iron
+   x1.5, titanium chance x2, boss titanium x2, XP x1.5, double clear gold, 2 LUCKY loot boxes per
+   hard clear (data.lucky_boxes, opened first, Weapons.roll_loot(LUCKY) doubles Rare and
+   quadruples Legendary odds), +15 titanium the first time hard stage 12 is beaten. Co-op
+   multipliers stack on top. Check with `godot --headless --path . --fixed-fps 60
+   --quit-after 3000 -s tools/test_hard_mode.gd`. Not playtested yet.
+
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
   must match make_audio.gd), Audio.play_music(track) / stop_music() / duck(on) for music.

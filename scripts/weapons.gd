@@ -205,17 +205,33 @@ const RARITY_COLOR := {"Starter": Color("c0c4cc"), "Pickup": Color("ffe066"), "C
 
 
 ## Pick a random loot-box weapon, gun or melee (rarer ones come up less often).
-static func roll_loot() -> String:
+## luck > 1 (a lucky box from hard mode) makes Rare and Legendary items more likely.
+static func roll_loot(luck: float = 1.0) -> String:
 	var pool: Array = LOOT + MELEE_LOOT
 	var total := 0.0
 	for id in pool:
-		total += RARITY_WEIGHT[item(id).rarity]
+		total += _loot_weight(id, luck)
 	var r := randf() * total
 	for id in pool:
-		r -= RARITY_WEIGHT[item(id).rarity]
+		r -= _loot_weight(id, luck)
 		if r <= 0.0:
 			return id
 	return LOOT[0]
+
+
+## A lucky loot box (from hard mode) makes Rare items this many times more likely,
+## and Legendary ones twice that.
+const LUCKY := 2.0
+
+
+static func _loot_weight(id: String, luck: float) -> float:
+	var rarity: String = item(id).rarity
+	var w: float = RARITY_WEIGHT[rarity]
+	if rarity == "Rare":
+		w *= luck
+	elif rarity == "Legendary":
+		w *= luck * luck
+	return w
 
 
 ## Collection order for menus: the blaster, then loot guns.
