@@ -19,6 +19,8 @@ extends Node2D
 ##            statue, totem (secret)
 ## Behaviour comes from flags in KINDS: explode, spray, alarm, secret, bounce,
 ## tough (can't be broken), bees, coconuts, prickly, geyser, roll, lucky.
+## Rift War props: iceblock, snowman (lucky), container (secret) in Frostbite Harbour;
+## lavavent (a fire geyser, "lava": burns robots), basalt, tiki (lucky), hut (secret) in Ember Isles.
 ## Solid props can be jumped on and stood on (see top_at).
 ## Like characters: position.x = along the street, position.y = lane.
 ## Only attacks from the same lane can hit it.
@@ -157,6 +159,20 @@ const KINDS := {
 	"container": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("b84a3a"), Color("8a3428"), Color("eef6fc")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
+
+	# ---- Ember Isles (the Rift War). A lava vent is a geyser of fire: it rumbles, then
+	# blasts a jet that launches a mech high (no harm) and sets robots on fire ("lava").
+	"lavavent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1250.0,
+		"lava": true, "colors": [Color("3a2a2a")], "drops": []},
+	"basalt": {"hp": 3, "half_w": 30.0, "half_d": 16.0, "height": 80.0, "solid": true,
+		"colors": [Color("4a4044"), Color("2e2628"), Color("ff7a1a")],
+		"drops": [["gold", 0.8, 1, 3], ["iron", 0.4, 1, 1], ["titanium", 0.06, 1, 1]]},
+	"tiki": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 80.0, "solid": false, "lucky": true,
+		"colors": [Color("9a6a3a"), Color("6a4422"), Color("ffd23a")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
+	"hut": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+		"colors": [Color("8a6a4a"), Color("5a4028"), Color("d8b060")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -169,7 +185,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"rock": "stone", "cactus": "wood", "skull": "stone", "oildrum": "metal", "pot": "stone", "geyser": "stone",
 	"tumbleweed": "wood", "shrine": "stone",
 	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone",
-	"iceblock": "stone", "snowman": "wood", "container": "metal"}
+	"iceblock": "stone", "snowman": "wood", "container": "metal",
+	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -254,17 +271,26 @@ func _update_spray(delta: float, launch_speed: float) -> void:
 			e.take_hit(1, 1.0 if e.position.x >= position.x else -1.0, true)
 
 
+## A lava vent's fire jet also sets robots alight (mechs are just thrown up, unhurt).
+func _burn_robots() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf(e.position.x - position.x) < SPRAY_HALF_W + 10.0 and Cfg.same_lane(e.position.y, position.y) and e.can_be_hit():
+			e.burn(3.0)
+
+
 ## A desert geyser: rests, rumbles (steam puffs: a warning), then blasts a jet of
 ## steam that throws mechs high into the air and knocks robots over.
 func _update_geyser(delta: float) -> void:
 	var before := clock
 	clock = fmod(clock + delta, GEYSER_CYCLE)
 	if before < GEYSER_ERUPT and clock >= GEYSER_ERUPT:
-		Audio.play("water", 0.7)
+		Audio.play("inferno" if stats.has("lava") else "water", 0.7)
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
 			game.shake(3.0)
 	if clock >= GEYSER_ERUPT:
+		if stats.has("lava") and spray_tick - delta <= 0.0:
+			_burn_robots()
 		_update_spray(delta, stats.geyser)
 	queue_redraw()
 
@@ -457,7 +483,10 @@ func _draw() -> void:
 		"bbq": _draw_bbq()
 		"trampoline": _draw_trampoline()
 		"sprinkler": _draw_sprinkler()
-		"shed", "barn", "shrine", "totem", "container": _draw_secret()
+		"shed", "barn", "shrine", "totem", "container", "hut": _draw_secret()
+		"lavavent": _draw_lavavent()
+		"basalt": _draw_basalt()
+		"tiki": _draw_tiki()
 		"iceblock": _draw_iceblock()
 		"snowman": _draw_snowman()
 		"haybale": _draw_haybale()
@@ -757,6 +786,13 @@ func _draw_secret() -> void:
 			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
 			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"hut":   # a fisherman's hut on short stilts with a palm-leaf roof
+			_box(Rect2(-w + 6.0, -h + 34.0, w * 2.0 - 12.0, h - 44.0), c[0])
+			for i in 9:
+				draw_line(Vector2(-w + 14.0 + i * 15.0, -h + 38.0), Vector2(-w + 14.0 + i * 15.0, -14.0), c[1], 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-w - 12, -h + 38), Vector2(w + 12, -h + 38), Vector2(0, -h - 10)]), c[2])
+			draw_rect(Rect2(-w + 10.0, -10.0, 8.0, 10.0), c[1])
+			draw_rect(Rect2(w - 18.0, -10.0, 8.0, 10.0), c[1])
 		"container":   # a shipping container with snow on its roof, doors at the front
 			_box(Rect2(-w, -h, w * 2.0, h), c[0])
 			for i in 10:
@@ -996,4 +1032,53 @@ func _draw_snowman() -> void:
 	draw_rect(Rect2(-14.0, -46.0, 28.0, 5.0), Color("3a7ab8"))   # scarf
 	if int(Time.get_ticks_msec() * 0.002) % 4 == 0:
 		draw_circle(Vector2(8.0, -78.0), 2.0, Color("fff0a0"))   # a lucky twinkle
+	queue_redraw()
+
+
+## A lava vent: a crusty black ring with a glowing middle. Rumbles (sparks and smoke:
+## a warning), then a jet of fire bursts up (like the desert geyser, but hot).
+func _draw_lavavent() -> void:
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("2a2224"))
+	var t := Time.get_ticks_msec() * 0.001
+	var glow := 0.6 + 0.4 * sin(t * 3.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 16.0, 5.0, 12), Color(1.0, 0.45 * glow + 0.2, 0.1))
+	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
+		for i in 4:
+			var ph := fmod(t * 2.0 + i * 0.25, 1.0)
+			draw_circle(Vector2(sin(i * 1.7) * 10.0, -8.0 - ph * 40.0), 6.0 + ph * 6.0, Color(0.25, 0.2, 0.2, 0.6 - ph * 0.5))
+		for i in 6:
+			draw_circle(Vector2(randf_range(-20.0, 20.0), randf_range(-30.0, -4.0)), 2.5, Color("ffb03a"))
+	elif clock >= GEYSER_ERUPT:
+		var left := (GEYSER_CYCLE - clock) / (GEYSER_CYCLE - GEYSER_ERUPT)
+		var top := -280.0 * clampf(left * 2.0, 0.3, 1.0)
+		draw_rect(Rect2(-18.0, top, 36.0, -top), Color(1.0, 0.35, 0.1, 0.6))
+		draw_rect(Rect2(-9.0, top, 18.0, -top), Color(1.0, 0.85, 0.3, 0.9))
+		for i in 8:
+			var ph := fmod(t * 1.5 + i * 0.125, 1.0)
+			var side := -1.0 if i % 2 == 0 else 1.0
+			draw_circle(Vector2(side * (12.0 + ph * 36.0), top + ph * 60.0), 12.0 - ph * 6.0, Color(1.0, 0.5 + ph * 0.3, 0.1, 0.75 - ph * 0.5))
+
+
+## A chunky basalt column: dark stone with flat faces and a hot glowing crack.
+func _draw_basalt() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-30.0, -80.0, 60.0, 80.0), c[0])
+	draw_rect(Rect2(10.0, -80.0, 20.0, 80.0), c[1])
+	draw_rect(Rect2(-30.0, -80.0, 60.0, 8.0), c[0].lightened(0.2))
+	draw_polyline(PackedVector2Array([Vector2(-16, -70), Vector2(-8, -48), Vector2(-14, -30), Vector2(-4, -8)]), c[2], 3.0)
+
+
+## A carved wooden tiki statue with a big grin: lucky to knock over.
+func _draw_tiki() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-18.0, -80.0, 36.0, 80.0), c[0])
+	draw_rect(Rect2(-22.0, -84.0, 44.0, 10.0), c[1])
+	draw_rect(Rect2(-12.0, -66.0, 9.0, 9.0), INK)
+	draw_rect(Rect2(3.0, -66.0, 9.0, 9.0), INK)
+	draw_rect(Rect2(-12.0, -48.0, 24.0, 10.0), INK)
+	for i in 4:
+		draw_rect(Rect2(-10.0 + i * 6.0, -48.0, 3.0, 4.0), Color.WHITE)   # teeth
+	draw_rect(Rect2(-18.0, -26.0, 36.0, 5.0), c[1])
+	if int(Time.get_ticks_msec() * 0.002) % 4 == 0:
+		draw_circle(Vector2(10.0, -88.0), 2.0, c[2])   # a lucky twinkle
 	queue_redraw()

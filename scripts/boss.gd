@@ -63,6 +63,18 @@ const BOSSES := {
 		"speed": 150.0, "damage": 24, "attacks": ["slam", "charge", "punch", "rain", "summon", "slam"]},
 	"glacimaw": {"name": "GLACIMAW", "kaiju": true, "hp": 340, "speed": 95.0, "damage": 25,
 		"attacks": ["breath", "claw", "stomp", "tail", "summon", "breath", "claw"]},
+	# ---- EMBER ISLES: rift-heated robots glowing like hot metal, and the second kaiju,
+	# SCORCHBACK (kaiju.gd LOOKS), with a lava eruption on top of Glacimaw's attacks.
+	"cinderhound": {"name": "CINDER HOUND", "sheet": "boss_volt", "tint": Color(1.45, 0.8, 0.55), "hp": 220,
+		"speed": 155.0, "damage": 23, "attacks": ["charge", "missiles", "punch", "charge", "summon"]},
+	"slagcrusher": {"name": "SLAG CRUSHER", "sheet": "boss_crusher", "tint": Color(1.4, 0.75, 0.5), "hp": 280,
+		"speed": 115.0, "damage": 24, "attacks": ["slam", "rain", "charge", "punch", "summon", "slam"]},
+	"magmawarden": {"name": "MAGMA WARDEN", "sheet": "boss_warden", "tint": Color(1.45, 0.7, 0.5), "hp": 250,
+		"speed": 135.0, "damage": 24, "attacks": ["rain", "burrow", "charge", "missiles", "summon"]},
+	"emberape": {"name": "EMBER APE", "sheet": "boss_ape", "tint": Color(1.4, 0.8, 0.55), "hp": 300,
+		"speed": 150.0, "damage": 25, "attacks": ["slam", "charge", "rain", "punch", "summon", "burrow"]},
+	"scorchback": {"name": "SCORCHBACK", "kaiju": true, "hp": 380, "speed": 90.0, "damage": 26,
+		"attacks": ["breath", "erupt", "claw", "stomp", "tail", "summon", "breath", "claw", "erupt"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }

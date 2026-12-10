@@ -537,10 +537,11 @@ func _build_world() -> void:
 	stage.add_child(glow)
 	if night:
 		world.modulate = NIGHT_TINT
-	if stage_def.theme.get("rain", false) or stage_def.theme.get("snow", false):
+	if stage_def.theme.get("rain", false) or stage_def.theme.get("snow", false) or stage_def.theme.get("ash", false):
 		var rain = Rain.new()
 		rain.camera = camera
-		rain.snow = stage_def.theme.get("snow", false)
+		rain.snow = stage_def.theme.get("snow", false) or stage_def.theme.get("ash", false)
+		rain.ash = stage_def.theme.get("ash", false)
 		stage.add_child(rain)
 
 

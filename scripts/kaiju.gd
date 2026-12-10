@@ -22,6 +22,11 @@ extends "res://scripts/boss.gd"
 ##   tail   - swings its tail round: hits everyone near it on the ground, in any lane
 ##            (jump over it!)
 ##   summon - calls in Riftborn (the stage's "summon" kind)
+##   erupt  - (SCORCHBACK) its back glows and bursts: lava bombs rain down all over the
+##            arena onto orange rings (and onto every mech); worn out afterwards
+##
+## SCORCHBACK, the second kaiju (Ember Isles): the same body as Glacimaw (the designer's
+## drawing), bigger, with molten spines that drip lava, fire breath, lava bombs (LOOKS).
 
 const ARMOUR := 0.35            # share of damage that gets through the hide
 const WEAK_MULT := 1.5          # damage on the weak spot
@@ -33,6 +38,21 @@ const SCALE := 1.15             # the drawing (story.gd's kaiju picture) blown u
 const ICE := Color("8ff0ff")
 const HIDE := Color("17141f")
 const INK := Color("05040a")
+
+## How each kaiju looks and what its attacks are made of (boss id -> look).
+## glow: spines, eyes, veins, weak spot and breath; angry: the glow in phase 3;
+## beam: the hot middle of the breath; fall: what its stomp brings down (shell.gd kind);
+## lava: lava drips off its back. Same body (the designer's drawing), different beast.
+const LOOKS := {
+	"glacimaw": {"glow": ICE, "angry": Color("c8a0ff"), "beam": Color(0.9, 1.0, 1.0), "hide": HIDE,
+		"arm": Color("221e2c"), "plate": Color("2a2636"), "sound": "frost", "fall": "ice", "scale": SCALE, "lava": false},
+	# SCORCHBACK (Ember Isles): bigger and craggier, a back of molten spines, fire breath
+	# and lava bombs. Angry, its fire burns white-hot yellow.
+	"scorchback": {"glow": Color("ff8a2a"), "angry": Color("fff07a"), "beam": Color(1.0, 0.95, 0.6), "hide": Color("241614"),
+		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true},
+}
+
+var look: Dictionary = LOOKS.glacimaw
 
 var phase := 1
 var exposed_timer := 0.0
@@ -59,14 +79,15 @@ const CORE := Vector2(425, 190)   # the weak spot, in its belly
 
 func _ready() -> void:
 	super()
+	look = LOOKS.get(boss_id, LOOKS.glacimaw)
 	stats = {"size": 3.2}   # shots and punches: it is very wide
 	# it gets angry (phase 3) at a third of its health (a half on hard mode)
 	angry_at = 0.5 if angry_at > 0.5 else 0.34
 
 
 ## Picture point -> stage units (facing left; _draw flips it to face right).
-static func _p(v: Vector2) -> Vector2:
-	return (v - FEET) * SCALE
+func _p(v: Vector2) -> Vector2:
+	return (v - FEET) * look.scale
 
 
 func _exposed() -> bool:
@@ -114,12 +135,15 @@ func _move_for_attack(delta: float, target) -> void:
 		"tail":
 			_set_state(State.WINDUP)
 			Audio.play("boss_charge", 0.8)
+		"erupt":
+			_set_state(State.WINDUP)
+			Audio.play("warning", 0.8)
 		_:
 			super(delta, target)
 
 
 func _windup(delta: float, target) -> void:
-	var wait: float = {"breath": 1.0, "claw": 0.6, "stomp": 0.9, "tail": 0.75}.get(attack, -1.0)
+	var wait: float = {"breath": 1.0, "claw": 0.6, "stomp": 0.9, "tail": 0.75, "erupt": 1.2}.get(attack, -1.0)
 	if wait < 0.0:
 		super(delta, target)
 		return
@@ -132,7 +156,7 @@ func _windup(delta: float, target) -> void:
 		_set_state(State.ACT)
 		match attack:
 			"breath":
-				Audio.play("frost", 0.6)
+				Audio.play(look.sound, 0.6)
 				Audio.play("lightning", 0.5, -6.0)
 			"claw":
 				Audio.play("boss_swing", 0.7)
@@ -140,10 +164,16 @@ func _windup(delta: float, target) -> void:
 			"stomp":
 				rear = 0.0
 				_quake()
-				_icefall()
+				_icefall(2)
 			"tail":
 				Audio.play("swing_big", 0.5)
 				lunge = 1.0
+			"erupt":
+				Audio.play("explosion", 0.6)
+				var game = _game()
+				if game != null:
+					game.shake(12.0)
+				_icefall(6 if angry else 4)
 
 
 func _act(delta: float, target) -> void:
@@ -173,7 +203,7 @@ func _act(delta: float, target) -> void:
 					game.shake(9.0)
 			if state_time >= 0.45:
 				_set_state(State.RECOVER)
-		"stomp":
+		"stomp", "erupt":
 			if state_time >= 0.4:
 				_tired()
 		"tail":
@@ -198,17 +228,18 @@ func _tired() -> void:
 	state_time = -1.2   # a longer rest than usual: the time to hit the core
 
 
-## Icicles shaken loose by the stomp fall onto every mech (and around), on blue rings.
-func _icefall() -> void:
+## Icicles (or lava bombs: look.fall) shaken loose by a stomp or an eruption fall onto
+## every mech and onto `extra` random spots (twice as many when angry), on rings.
+func _icefall(extra: int) -> void:
 	var spots: Array = []
 	for p in get_tree().get_nodes_in_group("players"):
 		if p.can_be_targeted():
 			spots.append(p.position + Vector2(randf_range(-40.0, 40.0), 0.0))
-	for i in (4 if angry else 2):
+	for i in (extra * 2 if angry else extra):
 		spots.append(Vector2(randf_range(arena_min, arena_max), randf_range(Cfg.LANE_TOP + 10.0, Cfg.LANE_BOTTOM - 10.0)))
 	for s in spots:
 		var ice = Shell.new()
-		ice.kind = "ice"
+		ice.kind = look.fall
 		ice.position = s
 		ice.player_damage = maxi(1, _dmg() - 8)
 		ice.enemy_damage = 0
@@ -241,7 +272,7 @@ func _hurt(damage: int, dir: float) -> void:
 		return
 	if _exposed():
 		damage = int(ceil(damage * WEAK_MULT))
-		Cfg.sparks(get_parent(), position, 190.0, dir, ICE, 3)
+		Cfg.sparks(get_parent(), position, 190.0, dir, look.glow, 3)
 	else:
 		armour_carry += damage * ARMOUR
 		damage = int(armour_carry)
@@ -282,25 +313,37 @@ func _draw() -> void:
 	# facing left in the picture: flip when facing right
 	draw_set_transform(Vector2(shake_x, -height + bob), tip * -facing, Vector2(-facing, 1.0))
 	var glow := 0.6 + 0.4 * sin(t * 4.0)
-	var spine := ICE
+	var spine: Color = look.glow
 	if phase >= 3:
-		spine = Color("c8a0ff")   # angry: the rift's purple fire
+		spine = look.angry   # angry: its glow changes colour
 	var charge := 0.0
 	if attack == "breath" and state == State.WINDUP:
 		charge = clampf(state_time / 1.0, 0.0, 1.0)
 	elif attack == "breath" and state == State.ACT:
 		charge = 1.0
+	elif attack == "erupt" and state == State.WINDUP:
+		charge = clampf(state_time / 1.2, 0.0, 1.0)   # its back builds up to bursting
 	var bright := clampf(glow * (0.6 + 0.2 * phase) + charge, 0.0, 1.6)
 	# spines (glowing ice) down the back
 	for k in BACK.size():
 		var p := _p(BACK[k])
 		draw_circle(p + Vector2(0, -18), 26.0, Color(spine, 0.12 * bright))
 	for k in BACK.size():
-		var h := (46.0 - absf(k - 3.0) * 3.5) * SCALE
+		var h: float = (46.0 - absf(k - 3.0) * 3.5) * look.scale
 		var p := _p(BACK[k])
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-16, 6), p + Vector2(11, -h), p + Vector2(16, 6)]), spine.darkened(0.3) * tint)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 4), p + Vector2(9, -h * 0.75), p + Vector2(9, 4)]),
 			spine.lerp(Color.WHITE, clampf(0.3 * bright, 0.0, 0.8)))
+	if look.lava:   # lava oozing off its back in glowing drips
+		for k in range(1, BACK.size(), 2):
+			var f := fmod(t * 0.8 + k * 0.37, 1.0)
+			var p := _p(BACK[k]) + Vector2(4.0, 10.0 + f * 46.0)
+			draw_circle(p, 6.0 - f * 3.0, Color(spine, 1.0 - f))
+		for v in [[Vector2(300, 100), Vector2(330, 130), Vector2(320, 150)], [Vector2(560, 200), Vector2(600, 215), Vector2(640, 214)]]:
+			var crack := PackedVector2Array()
+			for q in v:
+				crack.append(_p(q))
+			draw_polyline(crack, Color(look.angry if phase >= 3 else Color("ffd23a"), 0.7 * bright), 3.0)
 	# tail curl: swings up for the tail attack
 	var curl := PackedVector2Array()
 	var swing := (lunge if attack == "tail" else 0.0) + (0.25 if attack == "tail" and state == State.WINDUP else 0.0)
@@ -309,12 +352,12 @@ func _draw() -> void:
 		var root := _p(CURL[0])
 		curl.append(root + (p - root).rotated(-swing * 0.9) + Vector2(0, sin(t * 2.0 + i) * 3.0))
 	draw_polyline(curl, INK, 22.0)
-	draw_polyline(curl, HIDE * tint, 15.0)
+	draw_polyline(curl, look.hide * tint, 15.0)
 	# the body
 	var body := PackedVector2Array()
 	for v in BODY:
 		body.append(_p(v))
-	draw_colored_polygon(body, HIDE * tint)
+	draw_colored_polygon(body, look.hide * tint)
 	var edge := body.duplicate()
 	edge.append(body[0])
 	draw_polyline(edge, INK, 4.0)
@@ -323,7 +366,7 @@ func _draw() -> void:
 	var m := [_p(Vector2(172, 101)), _p(Vector2(240, 104)), _p(Vector2(256, 118)), _p(Vector2(184, 122))]
 	m[0] += Vector2(0, -open)
 	m[3] += Vector2(0, open)
-	draw_colored_polygon(PackedVector2Array(m), Color("5a0a18") if charge <= 0.0 else Color(ICE, 0.4 + 0.6 * charge))
+	draw_colored_polygon(PackedVector2Array(m), Color("5a0a18") if charge <= 0.0 else Color(look.glow, 0.4 + 0.6 * charge))
 	for k in 6:   # teeth
 		var x := 182.0 + k * 12.0
 		var a := _p(Vector2(x, 102)) + Vector2(0, -open)
@@ -343,14 +386,14 @@ func _draw() -> void:
 	var core := _p(CORE)
 	var open_core := _exposed()
 	if open_core:
-		draw_circle(core, 34.0, Color(ICE, 0.25 + 0.15 * glow))
-		draw_circle(core, 20.0, Color(ICE, 0.9))
+		draw_circle(core, 34.0, Color(look.glow, 0.25 + 0.15 * glow))
+		draw_circle(core, 20.0, Color(look.glow, 0.9))
 		draw_circle(core, 9.0, Color.WHITE)
 	for k in 3:
 		var a := -0.9 + k * 0.9
 		var off := Vector2(cos(a), sin(a)) * (30.0 if open_core else 8.0)
 		var plate := Cfg.ellipse_points(core + off, 20.0, 14.0, 10)
-		draw_colored_polygon(plate, Color("2a2636") * tint)
+		draw_colored_polygon(plate, look.plate * tint)
 		var pe := plate.duplicate()
 		pe.append(plate[0])
 		draw_polyline(pe, INK, 2.0)
@@ -359,7 +402,7 @@ func _draw() -> void:
 	var hand := _p(Vector2(262, 212)) + Vector2(-90.0 * reach, -30.0 * reach)
 	var arm := PackedVector2Array([_p(Vector2(340, 170)), _p(Vector2(300, 196)).lerp(hand, 0.3), hand])
 	draw_polyline(arm, INK, 24.0)
-	draw_polyline(arm, Color("221e2c") * tint, 17.0)
+	draw_polyline(arm, look.arm * tint, 17.0)
 	for k in 3:
 		var base := hand + Vector2(0, k * 7)
 		draw_colored_polygon(PackedVector2Array([base + Vector2(4, -4), base + Vector2(-40, 9 + k * 10), base + Vector2(2, 9)]),
@@ -367,7 +410,7 @@ func _draw() -> void:
 	# the ice breath: a beam from the mouth along its lane
 	var mouth := _p(MOUTH)
 	if attack == "breath" and state == State.WINDUP:
-		draw_circle(mouth + Vector2(-10, 0), 10.0 + 22.0 * charge, Color(ICE, 0.35 * charge))
+		draw_circle(mouth + Vector2(-10, 0), 10.0 + 22.0 * charge, Color(look.glow, 0.35 * charge))
 	if attack == "breath" and state == State.ACT:
 		var front := mouth + Vector2(-10, 0)
 		var far := Vector2(-BREATH_REACH, -60.0 + height - bob)   # (at a mech's chest height, far along the lane)
@@ -375,9 +418,9 @@ func _draw() -> void:
 		var w0 := 18.0 + wob
 		var w1 := 46.0 * (2.0 if angry else 1.0) + wob
 		var cone := PackedVector2Array([front + Vector2(0, -w0), far + Vector2(0, -w1), far + Vector2(0, w1 * 0.6), front + Vector2(0, w0)])
-		draw_colored_polygon(cone, Color(ICE, 0.35))
+		draw_colored_polygon(cone, Color(look.glow, 0.35))
 		var core_beam := PackedVector2Array([front + Vector2(0, -w0 * 0.5), far + Vector2(0, -w1 * 0.4), far + Vector2(0, w1 * 0.2), front + Vector2(0, w0 * 0.5)])
-		draw_colored_polygon(core_beam, Color(0.9, 1.0, 1.0, 0.85))
+		draw_colored_polygon(core_beam, Color(look.beam, 0.85))
 		for k in 6:   # sparkling ice in the beam
 			var f := fmod(t * 2.5 + k * 0.17, 1.0)
 			draw_circle(front.lerp(far, f) + Vector2(0, sin(k * 3.1 + t * 9.0) * w1 * 0.5 * f), 4.0, Color.WHITE)

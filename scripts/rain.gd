@@ -3,6 +3,8 @@ extends Node2D
 ## splashes on the street. One node draws it all each frame (two batches), and it
 ## follows the camera, so it costs about the same however long the stage is.
 ## snow = true (theme "snow", Frostbite Harbour): slow, drifting flakes instead.
+## ash = true as well (theme "ash", Ember Isles): grey volcanic ash drifting down, with
+## a few glowing orange embers among it.
 
 const DROPS := 160
 const SPLASHES := 24
@@ -13,6 +15,8 @@ const STREAK := 0.022                    # how long a streak looks (seconds of f
 
 var camera: Camera2D
 var snow := false
+var ash := false
+var _embers := PackedVector2Array()
 var drops := PackedVector2Array()
 var splashes: Array = []                 # [position, age]
 var _lines := PackedVector2Array()
@@ -58,7 +62,16 @@ func _draw() -> void:
 			var p := origin + drops[i]
 			_lines[i * 2] = p
 			_lines[i * 2 + 1] = p + Vector2(0.0, 2.0 + float(i % 3))
-		draw_multiline(_lines, Color(1.0, 1.0, 1.0, 0.85), 3.0)
+		if not ash:
+			draw_multiline(_lines, Color(1.0, 1.0, 1.0, 0.85), 3.0)
+			return
+		# ash: most flakes grey, every 6th a glowing ember
+		_embers.resize(0)
+		for i in range(0, DROPS, 6):
+			_embers.append(_lines[i * 2])
+			_embers.append(_lines[i * 2 + 1] + Vector2(1.0, 0.0))
+		draw_multiline(_lines, Color(0.55, 0.52, 0.5, 0.7), 3.0)
+		draw_multiline(_embers, Color(1.0, 0.6, 0.2, 0.95), 3.0)
 		return
 	for i in DROPS:
 		var p := origin + drops[i]
