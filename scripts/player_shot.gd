@@ -42,6 +42,10 @@ const KINDS := {
 	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
 	# the Inferno Blade's finisher: a crescent of flame that sets robots on fire
 	"fireslash": {"speed": 950.0, "accel": -1400.0, "damage": 4, "life": 0.4, "pierce": true, "burn": 3.0},
+	# Dreadferno: its fire breath (like the Inferno Beam, a little shorter), and its special,
+	# the DREAD BEAM: a huge beam of fire that reaches across the screen and the lanes next to it
+	"dreadfire": {"speed": 2000.0, "damage": 2, "life": 0.28, "pierce": true, "burn": 3.0, "beam": 280.0},
+	"dreadbeam": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
 }
 
 ## What a hit looks and feels like, for each kind of shot:
@@ -67,6 +71,8 @@ const IMPACT := {
 	"firemissile": ["ff7a1a", 2, 4.0, 0.0, 1.6, "sizzle"],
 	"slash": ["ff4a8a", 2, 5.0, 0.03, 1.8, "saber_hit"],
 	"fireslash": ["ff8a2a", 2, 6.0, 0.03, 1.8, "sizzle"],
+	"dreadfire": ["ff7a2a", 1, 1.6, 0.0, 0.5, ""],
+	"dreadbeam": ["fff0a0", 2, 4.0, 0.0, 1.6, "sizzle"],
 }
 
 var active := false
@@ -142,10 +148,10 @@ func _physics_process(delta: float) -> void:
 			return
 	if (kind == "rocket" or kind == "homing") and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(0.6, 0.6, 0.65), 1)   # smoke trail
+	if (kind == "lava" or kind == "dreadfire" or kind == "dreadbeam") and Engine.get_physics_frames() % 3 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	if kind == "firemissile" and Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
-	if kind == "lava" and Engine.get_physics_frames() % 3 == 0:
-		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	queue_redraw()
 
 	if position.y < Cfg.LANE_TOP - 10.0 or position.y > Cfg.LANE_BOTTOM + 10.0:
@@ -301,7 +307,7 @@ func _draw() -> void:
 			var r: float = (8.0 + t * 22.0) * big
 			draw_circle(c + Vector2(0.0, -t * 14.0), r, Color(1.0, 0.35 + 0.3 * (1.0 - t), 0.1, 0.75 * (1.0 - t * 0.6)))
 			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
-		"lava":
+		"lava", "dreadfire":
 			_draw_lava(c, t)
 		"firemissile":
 			# from the player's design: a missile wrapped in fire, yellow-hot at the nose,
@@ -326,6 +332,8 @@ func _draw() -> void:
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
+		"dreadbeam":
+			_draw_dreadbeam(c, t)
 		"fireslash":
 			_draw_fireslash(c, t)
 		"slash":
@@ -423,3 +431,26 @@ func _draw_fireslash(c: Vector2, t: float) -> void:
 		var h := 16.0 + 10.0 * sin(age * 30.0 + i * 1.7)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-5.0, 0.0), p + Vector2(dir * 4.0, -h), p + Vector2(5.0, 0.0)]),
 			Color(1.0, 0.35 + 0.1 * (i % 2), 0.08, 0.8 * a))
+
+
+## Dreadferno's DREAD BEAM: a thick, straight beam of fire, a dark red glow round an
+## orange river, a yellow core and a white-hot centre, with flame licks off its edges.
+## The pulses overlap into one beam that keeps roaring while the special lasts.
+func _draw_dreadbeam(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var end := c - Vector2(dir * back, 0.0)
+	var a := 1.0 - t * 0.3
+	var wob := sin(seed_ * 3.0 + age * 50.0)
+	for layer in 4:
+		var hw: float = [34.0, 25.0, 15.0, 6.0][layer] * (1.0 + wob * 0.06)
+		var col: Color = [Color(0.7, 0.06, 0.04, 0.45 * a), Color(1.0, 0.4, 0.08, 0.8 * a),
+			Color(1.0, 0.85, 0.3, 0.95 * a), Color(1.0, 1.0, 0.9, a)][layer]
+		draw_rect(Rect2(Vector2(minf(end.x, c.x), c.y - hw), Vector2(absf(c.x - end.x), hw * 2.0)), col)
+		draw_circle(c, hw, col)
+	for i in 4:
+		var f := fmod(seed_ * (i + 1) * 0.29 + age * 3.0, 1.0)
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var p := end.lerp(c, f) + Vector2(0.0, side * 30.0)
+		var h := 10.0 + 8.0 * sin(age * 40.0 + i)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-8.0, 0.0), p + Vector2(-dir * 10.0, side * h), p + Vector2(8.0, 0.0)]),
+			Color(1.0, 0.45, 0.1, 0.8 * a))

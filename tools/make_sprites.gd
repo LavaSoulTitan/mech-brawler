@@ -32,6 +32,7 @@ var img: Image
 var ox := 0
 var oy := 0
 var sc := 1.0      # drawing scale (the Bruiser is drawn bigger)
+var post := {}     # Vector2i -> Color: painted after shading and outline (fire stays bright)
 
 
 func _initialize() -> void:
@@ -49,6 +50,7 @@ func _initialize() -> void:
 	_sheet("mortar", _mortar_frame)
 	_sheet("mech_inferno", _inferno_frame)
 	_sheet("chest", _chest_frame)
+	_sheet("mech_dreadferno", _dread_frame)
 	print("Sprites painted into ", OUT)
 	quit()
 
@@ -72,6 +74,10 @@ func _sheet(name: String, painter: Callable) -> void:
 				_form_shade()
 				_relight()
 			_outline()
+			for k in post:      # unshaded, unoutlined pixels on top (Dreadferno's fire)
+				if k.x >= 0 and k.y >= 0 and k.x < d.w and k.y < d.h:
+					img.set_pixelv(k, post[k])
+			post.clear()
 			strip.blit_rect(img, Rect2i(0, 0, d.w, d.h), Vector2i(n * d.w, 0))
 			n += 1
 	strip.save_png(ProjectSettings.globalize_path(OUT + name + ".png"))
@@ -1001,3 +1007,333 @@ func _chest_lid(y: float, h: float, strip: Color, lit: bool) -> void:
 		_rect(-20, y + 3, 40, 1, strip)
 		_block(-6, y - 2, 12, 3, GOLD)          # carry handle
 		_px(0, y + 4, VISOR[4] if lit else VISOR[3])
+
+
+# ---------------------------------------------------------------- DREADFERNO
+# The first friendly Riftborn, a kaiju drawn by the designer: a hunched, two-legged
+# beast with a long neck and big toothed jaws, a red eye with a flame over it, a mane
+# of red and yellow fire down its back, very long arms that end in flaming claws,
+# flaming toes and a long tail that curls up at the tip. Painted from shapes (discs,
+# limbs, polygons), then shaded like the mechs; the fire is painted last into `post`,
+# so it stays bright and has no outline, like the scribbled fire on the drawing.
+
+const DREAD_HIDE := [Color("120c0e"), Color("2a1c1c"), Color("46302c"), Color("624640"), Color("886252")]
+const DREAD_FAR := Color("2e1e1e")
+const DREAD_BELLY := Color("5a403a")
+const DREAD_CLAW := Color("cbb894")
+const DREAD_TOOTH := Color("f2ecdc")
+const FLAME_RED := Color("c01e18")
+const FLAME_DEEP := Color("7e0e0c")
+const FLAME_ORANGE := Color("f2601a")
+const FLAME_YELLOW := Color("ffc83a")
+const FLAME_CORE := Color("fff2a8")
+
+
+func _dread_frame(anim: String, i: int, count: int) -> void:
+	var p := {"b": 0, "lean": 0, "near_dx": 0, "near_lift": 0, "far_dx": 0, "far_lift": 0, "tuck": 0,
+		"near": "rest", "nr": 0, "far": "rest", "fr": 0, "jaw": 0.0, "sway": 0.0, "flick": i, "hot": 0}
+	match anim:
+		"idle":
+			p.b = [0, 0, 1, 1][i]
+			p.sway = [0.0, 1.0, 2.0, 1.0][i]
+		"walk":
+			var ph := TAU * float(i) / float(count)
+			p.near_dx = int(round(sin(ph) * 10.0))
+			p.far_dx = -p.near_dx
+			p.near_lift = maxi(0, int(round(cos(ph) * 5.0)))
+			p.far_lift = maxi(0, int(round(-cos(ph) * 5.0)))
+			p.b = -int(round(absf(sin(ph)) * 2.0))
+			p.sway = sin(ph) * 3.0
+		"jump":
+			p.tuck = 8 if i == 0 else 4
+			p.near_lift = p.tuck
+			p.far_lift = p.tuck + 2
+			p.near_dx = 4
+			p.far_dx = -3
+			p.sway = -3.0
+		"jab":
+			p.near = "slash"
+			p.nr = [4, 52, 26][i]
+			p.hot = 1 if i > 0 else 0
+		"jab2":
+			p.far = "slash"
+			p.fr = [6, 54, 26][i]
+			p.near = "guard"
+			p.hot = 1 if i > 0 else 0
+		"upper":
+			p.near = "rake"
+			p.far = "rake"
+			p.nr = [2, 50, 34][i]
+			p.fr = [0, 40, 30][i]
+			p.jaw = [0.0, 0.3, 0.15][i]
+			p.hot = 1 if i > 0 else 0
+		"hurt":
+			p.lean = -4
+			p.b = 2
+			p.near = "flinch"
+			p.far = "flinch"
+			p.jaw = 0.35
+		"breath":
+			p.jaw = [0.45, 0.6][i]
+			p.near = "guard"
+			p.lean = 3
+			p.sway = [1.0, -1.0][i]
+	_paint_dread(p)
+
+
+func _paint_dread(p: Dictionary) -> void:
+	var b: float = p.b
+	var lean: float = p.lean
+	var hide: Color = DREAD_HIDE[2]
+	# the tail first (behind everything): sweeps back and down, then rises and curls up
+	var sw: float = p.sway
+	var t0 := Vector2(-26, -60 + b)
+	var t1 := Vector2(-62, -36 + b)
+	var t2 := Vector2(-104, -44 + b + sw)
+	var t3 := Vector2(-100, -78 + b + sw * 1.5)
+	var last := t0
+	for k in 41:
+		var t := k / 40.0
+		var q := t0 * pow(1 - t, 3) + t1 * 3 * pow(1 - t, 2) * t + t2 * 3 * (1 - t) * t * t + t3 * pow(t, 3)
+		_disc(q.x, q.y, lerpf(14.0, 5.0, t), hide)
+		last = q
+	var cc := last + Vector2(9, -5)
+	var a0 := atan2(last.y - cc.y, last.x - cc.x)
+	for k in 25:
+		var t := k / 24.0
+		var r := lerpf(10.0, 3.0, t)
+		var a := a0 + t * PI * 1.5
+		_disc(cc.x + cos(a) * r, cc.y + sin(a) * r, lerpf(5.0, 2.0, t), hide)
+
+	# the far arm and leg (darker, behind the body)
+	_dread_arm(p.far, p.fr, Vector2(18 + lean, -76 + b), DREAD_FAR, false)
+	_dread_leg(-14 + p.far_dx, p.far_lift, p.tuck, b, DREAD_FAR, false)
+
+	# the body: a big hunched barrel, the front raised, a paler belly
+	_ellipse(Vector2(4 + lean * 0.5, -70 + b), 34, 21, -0.32, hide)
+	_ellipse(Vector2(10 + lean * 0.5, -60 + b), 22, 9, -0.25, DREAD_BELLY)
+	# neck and head
+	var hd := Vector2(44 + lean * 1.5, -98 + b - absf(lean) * 0.5)
+	_limb(Vector2(22 + lean, -82 + b), hd + Vector2(0, 2), 12, 9, hide)
+	_dread_head(hd, p.jaw)
+
+	# near leg and arm
+	_dread_leg(-4 + p.near_dx, p.near_lift, p.tuck, b, hide, true)
+	_dread_arm(p.near, p.nr, Vector2(26 + lean, -74 + b), hide, true)
+
+	# FIRE (painted last, bright): the mane down the back, the flame over the eye
+	var s0 := Vector2(-30 + lean * 0.5, -64 + b)
+	var s1 := Vector2(-8 + lean, -100 + b)
+	var s2 := Vector2(30 + lean, -92 + b)
+	var fl: int = p.flick
+	for k in 11:
+		var t := k / 10.0
+		var base := s0 * (1 - t) * (1 - t) + s1 * 2 * (1 - t) * t + s2 * t * t
+		var h := 14.0 + 16.0 * sin(PI * minf(t * 1.15, 1.0)) + 3.0 * sin(fl * 1.7 + k * 2.3)
+		_flame(base + Vector2(0, 3), Vector2(-0.6 * h, -h), 10.0)
+	# a few smaller flames running onto the top of the tail
+	for k in 3:
+		_flame(Vector2(-36 - k * 9, -58 + b + k * 2), Vector2(-8 + k, -10 + k * 2), 6.0)
+	_flame(hd + Vector2(13, -10), Vector2(-2 + (fl % 2), -15), 7.0)
+	# glowing cracks in the hide
+	for c in [[Vector2(-14, -72), Vector2(-4, -66), Vector2(2, -69)], [Vector2(6, -80), Vector2(14, -76)],
+			[Vector2(-20, -62), Vector2(-12, -58)]]:
+		for k in c.size() - 1:
+			_fline(c[k] + Vector2(lean * 0.5, b), c[k + 1] + Vector2(lean * 0.5, b), FLAME_ORANGE)
+	# flaming claws and toes
+	_claw_fire(p.near, p.nr, Vector2(26 + lean, -74 + b), p.hot, fl)
+	_claw_fire(p.far, p.fr, Vector2(18 + lean, -76 + b), p.hot, fl + 1)
+	# fire in the open mouth
+	if p.jaw > 0.4:
+		_fdisc(hd + Vector2(24, 3), 3.0, FLAME_YELLOW)
+		_fdisc(hd + Vector2(26, 3), 1.6, FLAME_CORE)
+
+
+## The head: a long skull with a heavy brow, a row of teeth, a red eye and a jaw that
+## swings open (ang in radians) for the fire breath.
+func _dread_head(hd: Vector2, ang: float) -> void:
+	var hide: Color = DREAD_HIDE[2]
+	# lower jaw first, swung down from its hinge
+	var hinge := hd + Vector2(1, 1)
+	var jaw := [Vector2(0, 0), Vector2(27, 0), Vector2(26, 4), Vector2(8, 8), Vector2(-3, 5)]
+	var pts := []
+	for v in jaw:
+		pts.append(hinge + (v as Vector2).rotated(ang))
+	_poly(pts, DREAD_HIDE[1])
+	for k in 6:
+		var tp: Vector2 = hinge + Vector2(7 + k * 3.5, 0).rotated(ang)
+		_px(tp.x, tp.y - 1, DREAD_TOOTH)
+		_px(tp.x, tp.y - 2, DREAD_TOOTH)
+	# skull and snout
+	_poly([hd + Vector2(-6, -6), hd + Vector2(6, -12), hd + Vector2(20, -11), hd + Vector2(30, -6),
+		hd + Vector2(32, -1), hd + Vector2(30, 1), hd + Vector2(0, 2), hd + Vector2(-7, -1)], hide)
+	_poly([hd + Vector2(4, -11), hd + Vector2(18, -13), hd + Vector2(22, -9), hd + Vector2(8, -8)], DREAD_HIDE[3])  # brow ridge
+	for k in 7:
+		var x := 6.0 + k * 3.6
+		_px(hd.x + x, hd.y + 2, DREAD_TOOTH)
+		_px(hd.x + x, hd.y + 3, DREAD_TOOTH)
+		_px(hd.x + x + 1, hd.y + 2, DREAD_TOOTH)
+	_px(hd.x + 28, hd.y - 4, DREAD_HIDE[0])     # nostril
+	# the red eye (glows in the game: Sprites.eye_point finds its red pixels)
+	_disc(hd.x + 14, hd.y - 6, 2.2, Color("ff2a1a"))
+	_px(hd.x + 15, hd.y - 6, Color("2a0404"))
+
+
+## A long arm: shoulder, elbow, a wrist far out in front, and three hooked claws.
+## mode: rest (claws hanging), slash (swiped forward by r), rake (swept up and
+## forward by r), guard (pulled in), flinch (thrown up).
+func _dread_arm(mode: String, r: float, sh: Vector2, col: Color, near: bool) -> void:
+	var w := _wrist(mode, r, sh)
+	var el := _elbow(mode, r, sh, w)
+	_disc(sh.x, sh.y, 8.0, col)
+	_limb(sh, el, 7.0, 6.0, col)
+	_limb(el, w, 6.0, 4.5, col)
+	_disc(w.x, w.y, 5.0, col)
+	var claw := DREAD_CLAW if near else DREAD_CLAW.darkened(0.35)
+	for k in 3:
+		var dirs := _claw_dirs(mode)
+		var d: Vector2 = dirs[k]
+		var root := w + Vector2(2, k * 1.5 - 1).rotated(d.angle() - PI * 0.5) * 0.6
+		_limb(root, root + d * 12.0, 2.2, 1.0, claw)
+
+
+func _wrist(mode: String, r: float, sh: Vector2) -> Vector2:
+	match mode:
+		"slash":
+			return Vector2(sh.x + 18 + r, sh.y + 6 - r * 0.08)
+		"rake":
+			return Vector2(sh.x + 16 + r * 0.8, sh.y + 10 - r * 0.55)
+		"guard":
+			return Vector2(sh.x + 22, sh.y + 2)
+		"flinch":
+			return Vector2(sh.x + 10, sh.y - 16)
+	return Vector2(sh.x + 44, sh.y + 22)
+
+
+func _elbow(mode: String, r: float, sh: Vector2, w: Vector2) -> Vector2:
+	match mode:
+		"slash", "rake":
+			return sh.lerp(w, 0.45) + Vector2(0, 6 - r * 0.05)
+		"guard":
+			return sh + Vector2(10, 14)
+		"flinch":
+			return sh + Vector2(10, 2)
+	return sh + Vector2(18, 14)
+
+
+## Which way the three claws point (length 1).
+func _claw_dirs(mode: String) -> Array:
+	match mode:
+		"slash":
+			return [Vector2(1, -0.25).normalized(), Vector2(1, 0.1).normalized(), Vector2(0.9, 0.45).normalized()]
+		"rake":
+			return [Vector2(0.55, -1).normalized(), Vector2(0.85, -0.7).normalized(), Vector2(1, -0.3).normalized()]
+		"guard":
+			return [Vector2(0.6, -0.8).normalized(), Vector2(0.9, -0.3).normalized(), Vector2(1, 0.2).normalized()]
+		"flinch":
+			return [Vector2(-0.2, -1).normalized(), Vector2(0.2, -1).normalized(), Vector2(0.6, -0.8).normalized()]
+	return [Vector2(0.35, 1).normalized(), Vector2(0.15, 1).normalized(), Vector2(-0.1, 1).normalized()]
+
+
+## Flames round the claws (bigger and hotter while striking).
+func _claw_fire(mode: String, r: float, sh: Vector2, hot: int, fl: int) -> void:
+	var w := _wrist(mode, r, sh)
+	var dirs := _claw_dirs(mode)
+	var size := 1.6 if hot > 0 and (mode == "slash" or mode == "rake") else 1.0
+	for k in 3:
+		var tip: Vector2 = w + (dirs[k] as Vector2) * 10.0
+		_flame(tip, Vector2(-2 + (fl + k) % 3, -9 - (fl + k * 2) % 4) * size, 5.0 * size)
+
+
+## A leg like a big bird's: thick thigh, knee forward, shin back, then a long foot with
+## three clawed toes in flames.
+func _dread_leg(x: float, lift: float, tuck: int, b: float, col: Color, near: bool) -> void:
+	var hip := Vector2(x, -56 + b)
+	var knee := Vector2(x + 13 + tuck * 0.6, -32 - lift * 0.6 - tuck)
+	var ankle := Vector2(x + 2 - tuck * 0.4, -9 - lift - tuck * 0.5)
+	var toe := ankle + Vector2(15, 8)
+	_disc(hip.x + 1, hip.y + 2, 14.0, col)
+	_limb(hip, knee, 12.0, 7.0, col)
+	_limb(knee, ankle, 6.0, 4.0, col)
+	_limb(ankle, toe, 4.0, 2.5, col)
+	var claw := DREAD_CLAW if near else DREAD_CLAW.darkened(0.35)
+	for k in 3:
+		var tp := toe + Vector2(-k * 5, 0)
+		_limb(tp + Vector2(0, -1), tp + Vector2(4, 0), 1.6, 0.8, claw)
+	# flaming toes (fire painted on top later would hide the outline, so mark them now)
+	for k in 3:
+		_flame(toe + Vector2(-k * 5 - 2, -1), Vector2(-3, -7 - (k % 2) * 2), 4.0)
+
+
+# ---- shape tools for Dreadferno
+
+func _limb(a: Vector2, b: Vector2, ra: float, rb: float, c: Color) -> void:
+	var n := maxi(int(a.distance_to(b)), 1)
+	for k in n + 1:
+		var t := float(k) / n
+		var q := a.lerp(b, t)
+		_disc(q.x, q.y, lerpf(ra, rb, t), c)
+
+
+func _ellipse(c: Vector2, rx: float, ry: float, ang: float, col: Color) -> void:
+	var pts := []
+	for k in 32:
+		var a := TAU * k / 32.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry).rotated(ang))
+	_poly(pts, col)
+
+
+func _poly(pts: Array, c: Color) -> void:
+	var poly := PackedVector2Array(pts)
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for v in poly:
+		r = r.expand(v)
+	for y in range(int(floor(r.position.y)), int(ceil(r.end.y)) + 1):
+		for x in range(int(floor(r.position.x)), int(ceil(r.end.x)) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x, y), poly):
+				_px(x, y, c)
+
+
+## Fire pixels (painted after the shading and the outline).
+func _fpx(x: float, y: float, c: Color) -> void:
+	post[Vector2i(ox + int(round(x)), oy + int(round(y)))] = c
+
+
+func _fdisc(c: Vector2, r: float, col: Color) -> void:
+	for y in range(int(-r), int(r) + 1):
+		for x in range(int(-r), int(r) + 1):
+			if x * x + y * y <= r * r + 0.5:
+				_fpx(c.x + x, c.y + y, col)
+
+
+func _fline(a: Vector2, b: Vector2, col: Color) -> void:
+	var n := maxi(int(a.distance_to(b)), 1)
+	for k in n + 1:
+		var q := a.lerp(b, float(k) / n)
+		_fpx(q.x, q.y, col)
+
+
+func _fpoly(pts: Array, c: Color) -> void:
+	var poly := PackedVector2Array(pts)
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for v in poly:
+		r = r.expand(v)
+	for y in range(int(floor(r.position.y)), int(ceil(r.end.y)) + 1):
+		for x in range(int(floor(r.position.x)), int(ceil(r.end.x)) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x, y), poly):
+				_fpx(x, y, c)
+
+
+## One tongue of flame from `base`, reaching out along `reach`, `w` wide at the root:
+## deep red outside, then orange, yellow and a pale core at the root, with darker red
+## streaks running up it like the scribbled fire on the drawing.
+func _flame(base: Vector2, reach: Vector2, w: float) -> void:
+	var side := Vector2(-reach.y, reach.x).normalized()
+	var layers := [[1.0, 1.0, FLAME_RED], [0.72, 0.68, FLAME_ORANGE], [0.45, 0.4, FLAME_YELLOW], [0.22, 0.18, FLAME_CORE]]
+	for L in layers:
+		var ww: float = w * 0.5 * L[0]
+		var tip: Vector2 = base + reach * L[1]
+		var mid: Vector2 = base + reach * L[1] * 0.45 + side * ww * 0.25
+		_fpoly([base - side * ww, mid - side * ww * 0.8, tip, mid + side * ww * 0.9, base + side * ww], L[2])
+	_fline(base + side * w * 0.2, base + reach * 0.8 + side * w * 0.1, FLAME_DEEP)
+	_fline(base - side * w * 0.25, base + reach * 0.6 - side * w * 0.2, FLAME_DEEP)

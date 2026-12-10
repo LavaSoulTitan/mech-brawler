@@ -11,6 +11,7 @@ const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const Stages = preload("res://scripts/stages.gd")
 const SLOTS := 3
+const RIFT_STAGE := 11   # the Lost Temple (world.gd TEMPLE_STAGE): clearing it finds the rift
 var old_save := "user://save.json"            # the single save from before slots existed
 var last_slot_file := "user://last_slot.txt"
 var save_prefix := "user://save_"             # tests point this at different files
@@ -223,11 +224,19 @@ func owns(id: String) -> bool:
 	return id in data.owned
 
 
+## Has the rift under the Lost Temple been found (stage 12 cleared)? Riftborn allies such as
+## Dreadferno only join after that.
+func rift_found() -> bool:
+	return RIFT_STAGE in data.stages_cleared
+
+
 ## Why a mech can't be bought yet ("" if it can).
 func buy_block_reason(id: String) -> String:
 	var m: Dictionary = Mechs.MECHS[id]
 	if owns(id):
 		return "Owned"
+	if m.get("rift", false) and not rift_found():
+		return "Find the rift first"
 	if data.level < m.level:
 		return "Needs level %d" % m.level
 	if not can_afford(m.cost):
@@ -323,6 +332,15 @@ func redeem_code(text: String) -> String:
 		return "Type a code first!"
 	if code in Mechs.TITAN_CODES:
 		return "Titans can't be unlocked with a code. Build one with titanium!"
+	if Mechs.RIFT_CODES.has(code):
+		if not rift_found():
+			return "That name means nothing yet... Find the rift under the Lost Temple first!"
+		var rid: String = Mechs.RIFT_CODES[code]
+		if owns(rid):
+			return "%s is already on your team!" % Mechs.MECHS[rid].name
+		data.owned.append(rid)
+		save_game()
+		return "%s JOINED YOUR TEAM!" % Mechs.MECHS[rid].name
 	if code in Mechs.MYTHIC_CODES:
 		return "Mythical mechs can't be unlocked with a code. Save up and build it!"
 	if not Mechs.CODES.has(code):

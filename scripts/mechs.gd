@@ -9,7 +9,7 @@ extends RefCounted
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
 const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
-	"phoenix", "specter", "colossus", "leviathan", "inferno"]
+	"phoenix", "specter", "colossus", "leviathan", "inferno", "dreadferno"]
 
 const MECHS := {
 	"rustback": {"name": "RUSTBACK", "tier": "Common", "level": 1, "cost": [0, 0, 0],
@@ -42,6 +42,16 @@ const MECHS := {
 	"leviathan": {"name": "LEVIATHAN", "tier": "Titan", "level": 10, "cost": [1500, 60, 12],
 		"hp": 240, "speed": 1.0, "power": 1.8, "jump": 1.0, "size": 1.3,
 		"special": "shield_dome", "info": "Balanced Titan with a shield dome."},
+	# DREADFERNO: the first friendly Riftborn, a kaiju drawn by the designer. Not a mech: it has no
+	# guns. Its long flaming claws reach about twice as far as a mech's fists and set robots on
+	# fire, FIRE is its flame breath, and its special is a huge fire beam. It only joins once
+	# the rift under the Lost Temple has been found ("rift": true, Profile.rift_found()).
+	# creature: drawn and played as a creature (player.gd). reach: claw reach x a mech's fists.
+	# view: how big it is drawn in the menus (it is long, so a bit smaller).
+	"dreadferno": {"name": "DREADFERNO", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
+		"hp": 220, "speed": 0.95, "power": 1.7, "jump": 0.95, "size": 1.35, "creature": true, "rift": true,
+		"reach": 2.0, "view": 0.6, "special": "dread_beam",
+		"info": "A Riftborn kaiju who fights for us! Long flaming claws, fire breath and a fiery spine."},
 	# MYTHICAL (the tier above Legendary and Titan), designed by the player: a hunched fire beast
 	# with a mane of flame. With the Inferno Blade AND the Inferno Beam equipped it blazes with
 	# flame and does double damage (Player.inferno_set). Its special has its own charges.
@@ -78,6 +88,7 @@ const SPECIALS := {
 	"cloak": "CLOAK: robots can't see you for 5 s, double damage",
 	"ground_pound": "GROUND POUND: a massive quake",
 	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
+	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
 	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
 }
 
@@ -91,5 +102,7 @@ const CODES := {
 	"PHOENIX": "phoenix", "PHOENIXPRIME": "phoenix",
 }
 const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]
+## Riftborn allies: their code only works once the rift has been found.
+const RIFT_CODES := {"DREADFERNO": "dreadferno"}
 ## Mythical mechs can't be coded either.
 const MYTHIC_CODES := ["INFERNO"]

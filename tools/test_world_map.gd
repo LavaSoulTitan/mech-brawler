@@ -93,7 +93,7 @@ func _process(_delta: float) -> bool:
 	elif frames == 36:
 		var story = _story()
 		print("story pages for an old finished save: ", story.pages.size() if story != null else 0)
-		if story == null or story.pages.size() != 8:
+		if story == null or story.pages.size() != 9:   # intro 4 + The Rift Opens 5 (the last page meets Dreadferno)
 			problems.append("an old finished save should see the intro and The Rift Opens")
 		if story != null:
 			for k in 6:
