@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_sheet("hopper", _hopper_frame)
 	_sheet("sniper", _sniper_frame)
 	_sheet("mortar", _mortar_frame)
+	_sheet("mech_inferno", _inferno_frame)
 	_sheet("chest", _chest_frame)
 	_sheet("mech_dreadferno", _dread_frame)
 	print("Sprites painted into ", OUT)
@@ -318,6 +319,11 @@ func _mech_frame(anim: String, i: int, count: int, look: Dictionary) -> void:
 
 
 func _rustback_frame(anim: String, i: int, count: int) -> void:
+	_paint_rustback(_mech_pose(anim, i, count))
+
+
+## The pose of a mech frame (shared by every mech sheet).
+func _mech_pose(anim: String, i: int, count: int) -> Dictionary:
 	var p := {"bob": 0, "bdx": 0, "blift": 0, "fdx": 0, "flift": 0,
 		"near": "rest", "nreach": 0, "far": "rest", "freach": 0, "hurt": false, "tuck": 0}
 	# Gun poses: the body and legs of idle / walk / jump with the arm blaster raised
@@ -355,7 +361,7 @@ func _rustback_frame(anim: String, i: int, count: int) -> void:
 		"hurt":
 			p.hurt = true
 			p.bob = 2
-	_paint_rustback(p)
+	return p
 
 
 func _paint_rustback(p: Dictionary) -> void:
@@ -489,6 +495,136 @@ func _fist(x: float, y: float, s: float) -> void:
 	_block(x, y, s, s, plate)
 	_rect(x + 2, y + s * 0.5, s - 4, 1, plate[1])
 	_rect(x + 2, y + s * 0.5 + 3, s - 4, 1, plate[1])
+
+
+# ---------------------------------------------------------------- Inferno (Mythical)
+# Drawn from the designer's own side-view picture: a huge hunched body like a
+# boulder, dark brown and black with brown sheen, a mane of fire (red outside,
+# orange, then yellow next to the body) running over its back and down behind it,
+# a glowing seam where the body meets the thick leg, and one stubby arm with a
+# square fist reaching forward from low on the front. Its body plan is its own,
+# but the fist and shoulder sit where the game hangs guns and melee weapons.
+
+const BEAST := [Color("0c0808"), Color("1a110e"), Color("2a1a14"), Color("45291b"), Color("6a4228")]
+const BEAST_DARK := [Color("070505"), Color("110b09"), Color("1e130e"), Color("321e14"), Color("4e301e")]
+const MANE := [Color("8a1208"), Color("d8280e"), Color("ff6a14"), Color("ffae2a"), Color("ffe680")]
+
+
+func _inferno_frame(anim: String, i: int, count: int) -> void:
+	sc = 1.2
+	var p := _mech_pose(anim, i, count)
+	var b: int = p.bob
+	var lean := -3 if p.hurt else 0
+	var flick := float(i) * 1.7 + float(anim.length()) * 0.9   # flames differ frame to frame
+
+	# far arm, only seen when it punches (jab2)
+	if p.far == "jab":
+		var r: int = p.freach
+		_block(14, -52 + b, 14 + r, 7, BEAST_DARK)
+		_block(26 + r, -56 + b, 11, 11, BEAST_DARK)
+
+	# the mane of fire behind the body: tongues sweeping up and back off the back and rump
+	_inferno_mane(lean, b, flick, false)
+
+	# legs: back leg darker, both thick and widening into heavy feet
+	_inferno_leg(-14 + p.bdx, p.blift, BEAST_DARK, p.tuck)
+
+	# the hunched body: a big round back with the front sloping down like a head
+	_inferno_oval(0 + lean, -64 + b, 31, 22, BEAST)
+	_inferno_oval(20 + lean, -54 + b, 16, 13, BEAST)
+	# brown sheen streaks like the scribbled shading in the drawing
+	for k in 4:
+		_rect(-18 + k * 9 + lean, -76 + b + absi(k - 1) * 3, 5, 10 - k, BEAST[3])
+	_rect(-4 + lean, -58 + b, 10, 4, BEAST[3])
+	_rect(16 + lean, -60 + b, 8, 3, BEAST[4])
+	_inferno_leg(-6 + p.fdx, p.flift, BEAST, p.tuck)   # the near leg's haunch bulges in front of the body
+	# the glowing seam where the body meets the hip, and a smouldering ember eye low on the front
+	for k in 18:
+		_px(-21 + k + lean, -47 + b + int(absf(k - 9.0) * 0.25), MANE[2 + int(k % 3 == 0)])
+	_rect(30 + lean, -57 + b, 3, 2, MANE[3])
+	_px(32 + lean, -57 + b, MANE[4])
+
+	# front flames: the yellow inner layer that hugs the top of the back
+	_inferno_mane(lean, b, flick, true)
+
+	# the stubby arm and square fist, reaching forward from low on the front
+	var r2: int = p.nreach
+	match p.near:
+		"jab":
+			_block(24, -53 + b, 10 + r2, 7, BEAST)
+			_inferno_fist(32 + r2, -57 + b)
+		"upper":
+			var rise := int(r2 * 0.7)
+			for k in 5:   # the arm swings up in a diagonal to the raised fist
+				_block(24 + (r2 + 4) * k / 5.0, -55 + b - rise * k / 5.0, 7, 8, BEAST)
+			_inferno_fist(28 + r2, -62 + b - rise)
+		"guard":
+			_block(24, -54 + b, 8, 7, BEAST)
+			_inferno_fist(30, -58 + b)
+		_:
+			if p.hurt:
+				_block(22, -60 + b, 7, 12, BEAST)
+				_inferno_fist(21, -69 + b)
+			else:
+				_block(24, -53 + b, 10, 7, BEAST)
+				_inferno_fist(32, -57 + b)
+
+
+func _inferno_oval(cx: float, cy: float, rx: float, ry: float, r: Array) -> void:
+	for y in range(int(-ry), int(ry) + 1):
+		var half := rx * sqrt(maxf(1.0 - (y * y) / (ry * ry), 0.0))
+		for x in range(int(-half), int(half) + 1):
+			var c: Color = r[2]
+			if y < -ry * 0.55:
+				c = r[3]
+			elif y > ry * 0.6 or x > half - 2:
+				c = r[1]
+			_rect(cx + x, cy + y, 1, 1, c)
+
+
+func _inferno_leg(x: float, lift: float, ramp: Array, tuck: int) -> void:
+	var t := tuck * 0.5
+	_inferno_oval(x + 7, -38 + t - lift, 14, 12, ramp)   # the big haunch that bulges out of the body
+	_block(x, -30 + t - lift, 17, 25 - t, ramp)          # thick shin
+	_rect(x + 3, -24 - lift, 4, 12, ramp[3])             # sheen
+	_rect(x + 13, -26 - lift, 3, 14, ramp[1])
+	_pod(x - 5, -7 - lift, 28, 7, ramp)                  # heavy foot, wider at the front
+
+
+func _inferno_fist(x: float, y: float) -> void:
+	_block(x, y, 10, 10, BEAST)
+	_rect(x + 1, y + 1, 8, 1, BEAST[4])
+	_rect(x + 2, y + 5, 6, 1, BEAST[0])
+
+
+## Flame tongues along the back. inner = the yellow layer close to the body (drawn
+## over it), otherwise the big red and orange outer flames (drawn behind it).
+func _inferno_mane(lean: int, b: int, flick: float, inner: bool) -> void:
+	var n := 13
+	for k in n:
+		# from the front of the top (a = 0.35 rad) round over the back to the rump (a = 3.5)
+		var a := lerpf(0.35, 3.55, float(k) / (n - 1))
+		var base := Vector2(lean + cos(a) * 29.0, -62 + b - sin(a) * 21.0)
+		var out := Vector2(cos(a), -sin(a))
+		var sweep := Vector2(-0.8, -0.55)                 # flames stream up and back
+		var dir := (out + sweep).normalized()
+		var wob := sin(flick + k * 2.1)
+		var length := (20.0 + 7.0 * wob) if not inner else (7.0 + 2.0 * wob)
+		if a > 2.9:
+			length *= 0.75                               # smaller down the rump
+		var layers: Array = [[MANE[0], 1.0, 7.0], [MANE[1], 0.8, 5.5], [MANE[2], 0.55, 3.5]]
+		if inner:
+			layers = [[MANE[3], 1.0, 3.5], [MANE[4], 0.5, 2.0]]
+		for L in layers:
+			var len2: float = length * L[1]
+			var w: float = L[2]
+			var steps := int(len2) + 1
+			for s in steps:
+				var f := float(s) / maxf(len2, 1.0)
+				var half := w * (1.0 - f)
+				var c2: Vector2 = base + dir * float(s) + Vector2(wob * f * 2.0, 0.0)
+				for o in range(int(-half), int(half) + 1):
+					_rect(c2.x + (-dir.y) * o, c2.y + dir.x * o, 1, 1, L[0])
 
 
 # ---------------------------------------------------------------- bosses

@@ -137,6 +137,9 @@ var special_cooldown := 0.0
 var shield_timer := 0.0        # Iron Wall / Shield Dome: nothing hurts the mech
 var cloak_timer := 0.0         # Cloak: robots can't see it, punches do double damage
 var dash_timer := 0.0          # Air Dash in progress
+var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
+var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
+var inferno_glow := 0.0        # timer for the full-set flame embers and light
 var dash_hits: Array = []
 
 var attacking := false
@@ -176,6 +179,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	special = m.special
 	can_double_jump = m.get("double_jump", false)
 	revives_left = 1 if m.get("revive", false) else 0
+	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
+	inferno_fuel = 0
 	slots = [primary if primary != "" else "blaster", secondary]
 	active_slot = 0
 	creature = m.get("creature", false)
@@ -379,6 +384,16 @@ func _process(delta: float) -> void:
 		modulate = Color(1.0, 1.0, 1.0, 0.35 if int(invuln_timer * 16.0) % 2 == 0 else 1.0)
 	else:
 		modulate = Color.WHITE
+	# Inferno with its full set glistens with flame: embers fly off and it lights the street
+	if inferno_set() and not dead:
+		inferno_glow -= delta
+		if inferno_glow <= 0.0:
+			inferno_glow = 0.12
+			var game = get_tree().get_first_node_in_group("game")
+			if game != null:
+				game.light(position, 120.0 * size + height, 150.0 * size, Color(1.0, 0.45, 0.1, 0.8), 0.2)
+			Cfg.sparks(get_parent(), position + Vector2(randf_range(-40.0, 30.0) * size, 0.0),
+				height + randf_range(110.0, 180.0) * size, -facing, Color(1.0, randf_range(0.3, 0.8), 0.05), 1)
 	queue_redraw()
 
 
@@ -436,11 +451,11 @@ func try_fire() -> void:
 	var jitter: float = g.get("jitter", 0.0)
 	var power_snd: Array = Weapons.SOUND_POWER.get(g.rarity, [0.0, 1.0])
 	Audio.play(Weapons.SOUNDS.get(id, "bolt"), power_snd[1], power_snd[0])
-	if g.rarity == "Legendary" or g.get("recoil", 0.0) >= 90.0:
+	if g.rarity in ["Legendary", "Mythical"] or g.get("recoil", 0.0) >= 90.0:
 		Audio.play("heavy_thump")
 	for s in g.shots:
 		var drift: float = s[1] + (randf_range(-jitter, jitter) if jitter > 0.0 else 0.0)
-		game.fire_player_shot(muzzle, shot_dir, s[0], lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift)
+		game.fire_player_shot(muzzle, shot_dir, s[0], lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self)
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
 	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)
@@ -633,7 +648,44 @@ func punch_damage(base: int) -> int:
 		d += int(melee_weapon().get("damage", 0))
 	if cloak_timer > 0.0:
 		d *= 2
+	return d * set_mult()
+
+
+# ---------------------------------------------------------------- the Inferno mech
+
+## Inferno with the Inferno Blade AND the Inferno Beam: it blazes with flame and
+## every hit, shot and fire wave does Mechs.INFERNO_SET_MULT times the damage.
+func inferno_set() -> bool:
+	return mech_id == "inferno" and melee == "inferno_blade" and "inferno_beam" in slots
+
+
+func set_mult() -> int:
+	return Mechs.INFERNO_SET_MULT if inferno_set() else 1
+
+
+## A shot of ours hit something for `base` damage: the full-set boost, and the
+## Inferno weapons' damage feeds the fire wave's recharge.
+func shot_damage(shot_kind: String, base: int) -> int:
+	var d := base * set_mult()
+	if shot_kind in Mechs.INFERNO_SHOTS:
+		add_inferno_fuel(d)
 	return d
+
+
+## Damage dealt with Inferno weapons refills the FIRE WAVE (not time). Once the
+## meter is full, both uses come back at once.
+func add_inferno_fuel(amount: int) -> void:
+	if special != "inferno_burst" or inferno_charges >= Mechs.INFERNO_CHARGES or dead:
+		return
+	inferno_fuel += amount
+	if inferno_fuel >= Mechs.INFERNO_FUEL:
+		inferno_fuel = 0
+		inferno_charges = Mechs.INFERNO_CHARGES
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null:
+			game.show_message(("%s: " % tag if tag != "" else "") + "FIRE WAVE RECHARGED!")
+		Audio.play("energy_up")
+	weapon_changed.emit()
 
 
 func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
@@ -660,6 +712,8 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 				e.burn(w.burn)   # the Inferno Blade sets robots on fire
 			if creature and e.has_method("burn"):
 				e.burn(CLAW_BURN)   # so do Dreadferno's flaming claws
+			if melee == "inferno_blade" and pipe_hits == 0:
+				add_inferno_fuel(damage)
 			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
 				e.knock_speed *= push
 			add_energy(4)
@@ -716,10 +770,10 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 	match w.get("finish", ""):
 		"slash":
 			# the Arc Saber throws a glowing crescent along the lane
-			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "slash", 100.0 * size, 0.0)
+			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "slash", 100.0 * size, 0.0, self)
 		"fire_slash":
 			# the Inferno Blade throws a crescent of flame that sets robots on fire
-			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "fireslash", 100.0 * size, 0.0)
+			game.fire_player_shot(position + Vector2(facing * 50.0 * size, 0.0), Vector2(facing, 0.0), "fireslash", 100.0 * size, 0.0, self)
 			if game.has_method("light"):
 				game.light(position + Vector2(facing * 60.0 * size, 0.0), 100.0 * size, 140.0, Color(1.0, 0.5, 0.15, 0.9), 0.3)
 		"piston":
@@ -777,7 +831,21 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 # ---------------------------------------------------------------- special ability
 
 func special_ready() -> bool:
+	if special == "inferno_burst":
+		return inferno_charges > 0 and special_cooldown <= 0.0 and not dead
 	return energy >= Mechs.SPECIAL_COST and special_cooldown <= 0.0 and not dead
+
+
+## How full the special ring is, 0 to 1 (energy, or Inferno's recharge meter).
+func special_meter() -> float:
+	if special == "inferno_burst":
+		if inferno_charges > 0:
+			return 1.0 - special_cooldown / Mechs.INFERNO_GAP
+		return clampf(float(inferno_fuel) / float(Mechs.INFERNO_FUEL), 0.0, 1.0)
+	var frac := clampf(float(energy) / float(Mechs.SPECIAL_COST), 0.0, 1.0)
+	if special_cooldown > 0.0:
+		frac = minf(frac, 1.0 - special_cooldown / Mechs.SPECIAL_COOLDOWN)
+	return frac
 
 
 func try_special() -> void:
@@ -787,9 +855,13 @@ func try_special() -> void:
 	if game == null:
 		return
 	_face_travel()
-	energy -= Mechs.SPECIAL_COST
-	energy_changed.emit(energy, MAX_ENERGY)
-	special_cooldown = Mechs.SPECIAL_COOLDOWN
+	if special == "inferno_burst":
+		inferno_charges -= 1          # no energy: it has its own uses (see add_inferno_fuel)
+		special_cooldown = Mechs.INFERNO_GAP
+	else:
+		energy -= Mechs.SPECIAL_COST
+		energy_changed.emit(energy, MAX_ENERGY)
+		special_cooldown = Mechs.SPECIAL_COOLDOWN
 	attacking = false
 	Audio.play(SPECIAL_SOUND.get(special, "shockwave"))
 	var enemies := get_tree().get_nodes_in_group("enemies")
@@ -863,12 +935,47 @@ func try_special() -> void:
 			beam_timer = 0.0
 			invuln_timer = maxf(invuln_timer, BEAM_CHARGE + BEAM_TIME + 0.3)
 			game.shake(6.0)
+		"inferno_burst":
+			_fire_wave(game, enemies)
 	weapon_changed.emit()
+
+
+## Inferno's FIRE WAVE: a ring of fire bursts out in every direction (every lane
+## near the mech, and up at flyers too) and sets everything it touches alight.
+func _fire_wave(game, enemies: Array) -> void:
+	var reach := Mechs.INFERNO_BURST_REACH
+	var dmg := Mechs.INFERNO_BURST_DAMAGE * set_mult()
+	for k in 3:
+		var fx = SpecialFx.new()
+		fx.kind = "firewave"
+		fx.color = [Color("ff3a10"), Color("ff8a1a"), Color("ffd34a")][k]
+		fx.reach = reach.x * (1.0 - k * 0.18)
+		fx.position = position
+		fx.age = -k * 0.06
+		get_parent().add_child(fx)
+	for e in enemies:
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.take_hit(dmg, signf(off.x + 0.01), true)
+			if e.has_method("burn"):
+				e.burn(Mechs.INFERNO_BURST_BURN)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+			c.hit(signf(c.position.x - position.x + 0.01), 4)
+	game.explode_fx(position)
+	game.light(position, 60.0, reach.x * 1.6, Color(1.0, 0.5, 0.15, 1.0), 0.6)
+	for i in 10:
+		var ang := TAU * i / 10.0
+		Cfg.sparks(get_parent(), position + Vector2(cos(ang) * 60.0, sin(ang) * 20.0), randf_range(20.0, 120.0),
+			signf(cos(ang) + 0.01), Color(1.0, randf_range(0.3, 0.85), 0.05), 2)
+	Audio.play("inferno")
+	game.shake(26.0)
+	game.hit_stop(0.1)
 
 
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
-	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang",
+	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion",
 	"dread_beam": "boss_angry"}
 
 
@@ -1081,6 +1188,30 @@ func _stomp(fall_speed: float) -> void:
 
 ## The sprite's flip and squash: wider and shorter just after landing, taller and
 ## thinner as it takes off (the feet stay planted).
+## Inferno with its full set "glistens with flame": big living flames roar up off its
+## mane over the painted ones, and the body has a hot glow (drawn in the body's frame).
+func _draw_blaze() -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var s := 2.0 * size    # sprite pixels (as painted for Inferno) to game units
+	draw_circle(Vector2(0.0, -64.0) * s, 36.0 * s, Color(1.0, 0.35, 0.05, 0.12 + 0.05 * sin(ms * 7.0)))
+	for k in 11:
+		var a := lerpf(0.35, 3.55, k / 10.0)
+		var base := Vector2(cos(a) * 29.0, -64.0 - sin(a) * 21.0) * s
+		var h := (22.0 + 10.0 * sin(ms * 11.0 + k * 1.9)) * s
+		var w := 6.0 * s
+		var tip := base + Vector2(-0.55 * h + sin(ms * 9.0 + k) * 4.0 * s, -h)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0.0), tip, base + Vector2(w, 0.0)]),
+			Color(1.0, 0.3, 0.05, 0.75))
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-w * 0.5, 0.0), base.lerp(tip, 0.6), base + Vector2(w * 0.5, 0.0)]),
+			Color(1.0, 0.85, 0.3, 0.85))
+	# sparkling glints on the body
+	for k in 3:
+		var g := Vector2(sin(ms * 1.3 + k * 2.4) * 22.0, -64.0 + cos(ms * 1.7 + k * 1.1) * 12.0) * s
+		var tw := (0.5 + 0.5 * sin(ms * 13.0 + k * 3.0)) * 5.0 * s
+		draw_line(g - Vector2(tw, 0.0), g + Vector2(tw, 0.0), Color(1.0, 0.9, 0.5, 0.9), 2.0)
+		draw_line(g - Vector2(0.0, tw), g + Vector2(0.0, tw), Color(1.0, 0.9, 0.5, 0.9), 2.0)
+
+
 func _body_scale() -> Vector2:
 	return Vector2(facing * (1.0 + squash * 0.7), 1.0 - squash)
 
@@ -1152,6 +1283,8 @@ func _draw() -> void:
 		_draw_creature_fire(anim)
 	else:
 		Sprites.draw(self, sheet, anim, frame)
+		if inferno_set() and not dead:
+			_draw_blaze()
 		_draw_held_weapon(anim, frame)
 
 	# Shield bubble for Iron Wall / Shield Dome
@@ -1247,6 +1380,9 @@ func _draw_held_weapon(anim: String, frame: int) -> void:
 			"fusion":
 				_draw_fusion_gun(m, col, outline)
 				flash_at = m + Vector2(38.0, 0.0)
+			"rack":
+				_draw_rack_gun(m, outline)
+				flash_at = m + Vector2(40.0, 0.0)
 			"dish":
 				draw_rect(Rect2(m + Vector2(-30.0, -8.0), Vector2(40.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-28.0, -6.0), Vector2(36.0, 10.0)), Color("6e7682"))
@@ -1564,6 +1700,53 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 ## The Inferno Beam, drawn from the player's own design: a chunky black gun body
 ## that narrows to the nozzle, a raised red reactor box on top with glowing orange
 ## coils (pulsing, hotter while firing), and a grey barrel sticking out of the back.
+## The Inferno Rack, drawn from the player's own design: a black launcher with a
+## grip under the back, a box of fire on top between two posts, and open jaws at the
+## front holding a flaming missile ready to go.
+func _draw_rack_gun(m: Vector2, outline: Color) -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
+	var black := Color("1c1a20")
+	var edge := Color("3a3640")
+	# grip under the back
+	draw_rect(Rect2(m + Vector2(-78.0, 8.0), Vector2(16.0, 26.0)), outline)
+	draw_rect(Rect2(m + Vector2(-76.0, 8.0), Vector2(12.0, 24.0)), black)
+	# the main body: rounded at the back, then the two jaws reaching forward
+	var body := PackedVector2Array([m + Vector2(-96.0, -8.0), m + Vector2(-86.0, -18.0), m + Vector2(-40.0, -18.0),
+		m + Vector2(-30.0, -10.0), m + Vector2(-30.0, 12.0), m + Vector2(-40.0, 16.0), m + Vector2(-90.0, 16.0), m + Vector2(-98.0, 6.0)])
+	var top_jaw := PackedVector2Array([m + Vector2(-34.0, -16.0), m + Vector2(2.0, -15.0), m + Vector2(4.0, -11.0), m + Vector2(-32.0, -8.0)])
+	var low_jaw := PackedVector2Array([m + Vector2(-34.0, 7.0), m + Vector2(4.0, 9.0), m + Vector2(2.0, 14.0), m + Vector2(-36.0, 15.0)])
+	for poly in [body, top_jaw, low_jaw]:
+		var rim := Geometry2D.offset_polygon(poly, 2.5)
+		if not rim.is_empty():
+			draw_colored_polygon(rim[0], outline)
+	# the flaming missile sitting in the jaws (it flickers, and flares when fired)
+	var tip := m + Vector2(-2.0 + hot * 6.0, 0.0)
+	draw_colored_polygon(PackedVector2Array([m + Vector2(-34.0, -7.0), tip + Vector2(-12.0, -7.0), tip, tip + Vector2(-12.0, 7.0),
+		m + Vector2(-34.0, 7.0)]), Color("c81e0a"))
+	draw_colored_polygon(PackedVector2Array([m + Vector2(-30.0, -4.0), tip + Vector2(-13.0, -4.0), tip + Vector2(-4.0, 0.0),
+		tip + Vector2(-13.0, 4.0), m + Vector2(-30.0, 4.0)]), Color("ff8a1a"))
+	draw_colored_polygon(PackedVector2Array([m + Vector2(-22.0, -2.0), tip + Vector2(-14.0, -2.0), tip + Vector2(-8.0, 0.0),
+		tip + Vector2(-14.0, 2.0), m + Vector2(-22.0, 2.0)]), Color("ffe066").lerp(Color.WHITE, hot))
+	draw_colored_polygon(body, black)
+	draw_colored_polygon(top_jaw, black)
+	draw_colored_polygon(low_jaw, black)
+	draw_line(m + Vector2(-86.0, -16.0), m + Vector2(-42.0, -16.0), edge, 2.0)
+	draw_line(m + Vector2(-32.0, -14.0), m + Vector2(0.0, -13.0), edge, 2.0)
+	# the box of fire on top, between two black posts
+	draw_rect(Rect2(m + Vector2(-80.0, -32.0), Vector2(40.0, 16.0)), outline)
+	draw_rect(Rect2(m + Vector2(-78.0, -30.0), Vector2(36.0, 13.0)), Color("8a1a12"))
+	draw_rect(Rect2(m + Vector2(-78.0, -24.0), Vector2(36.0, 6.0)), Color("ff6a1a").lerp(Color("ffd34a"), 0.5 + 0.5 * sin(ms * 9.0)))
+	for px in [-84.0, -42.0]:
+		draw_rect(Rect2(m + Vector2(px, -36.0), Vector2(6.0, 22.0)), outline)
+		draw_rect(Rect2(m + Vector2(px + 1.0, -35.0), Vector2(4.0, 20.0)), black)
+	for k in 5:   # flames leaping out of the top of the box
+		var fx := -77.0 + k * 7.0
+		var h := 10.0 + 7.0 * (0.5 + 0.5 * sin(ms * 18.0 + k * 1.9)) + hot * 8.0
+		draw_colored_polygon(PackedVector2Array([m + Vector2(fx, -30.0), m + Vector2(fx + 3.0, -30.0 - h), m + Vector2(fx + 6.0, -30.0)]),
+			Color(1.0, 0.3, 0.08, 0.95) if k % 2 == 0 else Color(1.0, 0.8, 0.25, 0.95))
+
+
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)

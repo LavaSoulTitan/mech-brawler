@@ -341,6 +341,8 @@ func redeem_code(text: String) -> String:
 		data.owned.append(rid)
 		save_game()
 		return "%s JOINED YOUR TEAM!" % Mechs.MECHS[rid].name
+	if code in Mechs.MYTHIC_CODES:
+		return "Mythical mechs can't be unlocked with a code. Save up and build it!"
 	if not Mechs.CODES.has(code):
 		return "Hmm, that code doesn't work. Try a mech's name!"
 	var id: String = Mechs.CODES[code]

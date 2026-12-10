@@ -89,6 +89,10 @@ const GUNS := {
 	"dread_breath": {"name": "FIRE BREATH", "type": "particle", "rate": 0.06, "heat": 4.0, "ammo": 0,
 		"shots": [["dreadfire", 0.0]], "rarity": "Starter", "look": "none", "color": "ff6a1a",
 		"info": "Dreadferno breathes a river of fire. Sets robots alight."},
+	# ---- Mythical: the rarest of all (designed by the player)
+	"inferno_rack": {"name": "INFERNO RACK", "type": "projectile", "rate": 0.11, "heat": 6.0, "recoil": 30.0,
+		"shots": [["firemissile", 0.0]], "rarity": "Mythical", "look": "rack", "color": "ff4a1a",
+		"info": "A black launcher that fires flaming missiles super fast. Very high damage, and sets robots on fire."},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -97,7 +101,7 @@ const SOUNDS := {
 	"machine_gun": "bullet", "shotgun": "shotgun", "flamethrower": "flame", "grenade": "grenade_fire",
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
-	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "dread_breath": "flame",
+	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "dread_breath": "flame",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -142,6 +146,8 @@ const FEEL := {
 	"inferno_beam": {"kick": 4.0, "shake": 2.6, "flash": "fusion", "size": 1.5, "time": 0.09, "col": "ff6a1a",
 		"smoke": 1, "extra": "sizzle"},
 	"dread_breath": {"kick": 0.0, "shake": 1.2, "flash": "flame", "size": 1.2, "time": 0.08, "col": "ff7a2a"},
+	"inferno_rack": {"kick": 10.0, "shake": 3.0, "flash": "backblast", "size": 1.2, "time": 0.08, "col": "ff8a2a",
+		"smoke": 1, "extra": "inferno"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
@@ -196,17 +202,17 @@ const MELEE_LOOT := ["shock_baton", "torque_wrench", "arc_saber", "buzz_cleaver"
 ## Stronger guns sound bigger: louder and deeper, and legendary guns add a bass thump.
 ## rarity -> [extra volume dB, pitch]
 const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1.0, 0.98],
-	"Rare": [2.5, 0.93], "Legendary": [4.0, 0.86]}
+	"Rare": [2.5, 0.93], "Legendary": [4.0, 0.86], "Mythical": [5.0, 0.8]}
 
 ## What can come out of a loot box, and how likely each rarity is.
 const LOOT := ["rapid", "twin", "machine_gun", "shotgun", "flamethrower", "grenade",
 	"scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
-	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam"]
-const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0}
+	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack"]
+const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0, "Mythical": 3.0}
 ## A weapon you already own turns into this much iron.
-const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60}
+const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60, "Mythical": 200}
 const RARITY_COLOR := {"Starter": Color("c0c4cc"), "Pickup": Color("ffe066"), "Common": Color("9dd6ff"),
-	"Rare": Color("b07cff"), "Legendary": Color("ffb030")}
+	"Rare": Color("b07cff"), "Legendary": Color("ffb030"), "Mythical": Color("ff5cf0")}
 
 
 ## Pick a random loot-box weapon, gun or melee (rarer ones come up less often).
@@ -225,7 +231,7 @@ static func roll_loot(luck: float = 1.0) -> String:
 
 
 ## A lucky loot box (from hard mode) makes Rare items this many times more likely,
-## and Legendary ones twice that.
+## Legendary ones twice that, and Mythical ones twice that again.
 const LUCKY := 2.0
 
 
@@ -236,6 +242,8 @@ static func _loot_weight(id: String, luck: float) -> float:
 		w *= luck
 	elif rarity == "Legendary":
 		w *= luck * luck
+	elif rarity == "Mythical":
+		w *= luck * luck * luck
 	return w
 
 

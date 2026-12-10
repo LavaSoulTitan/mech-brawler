@@ -26,8 +26,8 @@ const CHARGE := 2.0          # seconds of shaking before the burst
 const OPEN_TIME := 0.24      # the lid's 4 frames
 const RISE := 0.6            # the gun floating up out of the chest
 const MAX_SPARKS := 40
-const LADDER := ["Common", "Rare", "Legendary"]
-const REVEAL_SOUND := {"Common": "reveal_common", "Rare": "reveal_rare", "Legendary": "reveal_legendary"}
+const LADDER := ["Common", "Rare", "Legendary", "Mythical"]
+const REVEAL_SOUND := {"Common": "reveal_common", "Rare": "reveal_rare", "Legendary": "reveal_legendary", "Mythical": "reveal_legendary"}
 
 
 ## A loot box: the futuristic treasure chest from art/chest.png (made by
@@ -144,6 +144,8 @@ func _process(delta: float) -> void:
 				step = 1
 			if k > 0.8 and LADDER.find(rarity) >= 2:
 				step = 2
+			if k > 0.93 and LADDER.find(rarity) >= 3:
+				step = 3
 			chest.glow_color = Weapons.RARITY_COLOR[LADDER[step]]
 			if t >= CHARGE:
 				_burst()
@@ -204,7 +206,7 @@ func _draw() -> void:
 	if stage == "reveal" or stage == "done":
 		# light rays spinning behind the chest
 		var c := _chest_feet() + Vector2(0, -160)
-		var n := 14 if rarity == "Legendary" else 10
+		var n: int = {"Legendary": 14, "Mythical": 20}.get(rarity, 10)
 		var reach := maxf(size.x, size.y)
 		var ray := color
 		ray.a = 0.22
