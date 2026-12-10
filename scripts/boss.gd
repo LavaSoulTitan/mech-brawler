@@ -99,6 +99,18 @@ const BOSSES := {
 		"speed": 155.0, "damage": 27, "attacks": ["slam", "charge", "burrow", "punch", "summon", "rain"]},
 	"tidefang": {"name": "TIDEFANG", "kaiju": true, "hp": 460, "speed": 100.0, "damage": 28,
 		"attacks": ["breath", "claw", "erupt", "tail", "stomp", "summon", "breath", "erupt", "claw"]},
+	# ---- THE HOLLOW DEEP (the finale): robots taken over by the rift, glowing purple, and
+	# the final boss, THE RIFT MOTHER (kaiju.gd LOOKS "riftmother").
+	"voidhound": {"name": "VOID HOUND", "sheet": "boss_volt", "tint": Color(1.1, 0.7, 1.3), "hp": 290,
+		"speed": 165.0, "damage": 27, "attacks": ["charge", "missiles", "burrow", "rain", "charge", "summon"]},
+	"hivecrusher": {"name": "HIVE CRUSHER", "sheet": "boss_crusher", "tint": Color(1.15, 0.75, 1.25), "hp": 360,
+		"speed": 125.0, "damage": 28, "attacks": ["slam", "rain", "charge", "burrow", "summon", "slam", "missiles"]},
+	"voidwarden": {"name": "VOID WARDEN", "sheet": "boss_warden", "tint": Color(1.1, 0.75, 1.3), "hp": 330,
+		"speed": 145.0, "damage": 28, "attacks": ["rain", "burrow", "missiles", "charge", "summon", "slam"]},
+	"hollowape": {"name": "HOLLOW APE", "sheet": "boss_ape", "tint": Color(1.15, 0.7, 1.25), "hp": 380,
+		"speed": 160.0, "damage": 29, "attacks": ["slam", "charge", "burrow", "punch", "summon", "rain", "charge"]},
+	"riftmother": {"name": "THE RIFT MOTHER", "kaiju": true, "hp": 600, "speed": 95.0, "damage": 30,
+		"attacks": ["breath", "erupt", "claw", "summon", "tail", "stomp", "erupt", "breath", "summon", "claw"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }

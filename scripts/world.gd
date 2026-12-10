@@ -43,9 +43,9 @@ const REGIONS := [
 	{"name": "ABYSSAL TRENCH", "act": 3, "stages": [22, 23, 24], "land": "143a5a", "look": "trench",
 		"pins": [Vector2(1860, 330), Vector2(1950, 380), Vector2(2030, 300)], "label": Vector2(1830, 262),
 		"story": "The great rift is at the bottom of the ocean. Dive down and find what guards it..."},
-	{"name": "THE HOLLOW DEEP", "act": 3, "stages": [], "soon": 3, "land": "4a2a6a", "look": "hollow",
+	{"name": "THE HOLLOW DEEP", "act": 3, "stages": [25, 26, 27], "land": "4a2a6a", "look": "hollow",
 		"pins": [Vector2(2110, 200), Vector2(2190, 118), Vector2(2240, 250)], "label": Vector2(2080, 360),
-		"story": "COMING SOON: through the rift into the invaders' world, to face the Rift Mother."},
+		"story": "Through the great rift into the invaders' own world. The Rift Mother waits at its heart."},
 ]
 
 ## The secret stage (Stages.SECRET) is off the route, on a hill north of the city.
@@ -112,8 +112,21 @@ const STORY := {
 		{"art": "rift", "who": "bolt", "text": "All the rift signals point one way: DOWN. The great rift is at the bottom of the ocean!"},
 		{"art": "world", "who": "vega", "text": "Act 3 begins, pilot. Dive into the Abyssal Trench. The way into the Hollow Deep is down there."},
 	],
+	"hollow": [
+		{"art": "rift", "who": "bolt", "text": "Tidefang is beaten, and the great rift is wide open. I can see... another WORLD in there!"},
+		{"art": "hollow", "who": "vega", "text": "The Hollow Deep: the invaders' home. Every rift, every Riftborn, comes from the RIFT MOTHER at its heart."},
+		{"art": "vega", "who": "vega", "text": "Beat her, and every rift closes for good. This is it, pilot. The whole Titan Guard is behind you!"},
+	],
+	"ending": [
+		{"art": "hollow", "who": "vega", "text": "The Rift Mother is beaten! The Hollow Deep is going quiet..."},
+		{"art": "victory", "who": "bolt", "text": "The rifts are closing, all of them! And the robots' eyes are not red any more. They are FRIENDLY again!"},
+		{"art": "vega", "who": "vega", "text": "You did it, pilot. You saved the world. From today you are not a rookie: you are a TITAN GUARD HERO."},
+		{"art": "mech", "who": "bolt", "text": "THE END... for now! Keep collecting stars, try HARD MODE, and see how far you get in the SURVIVAL ARENA!"},
+	],
 }
-const STORY_ORDER := ["intro", "rift_opens", "ember", "storm", "trench"]
+const STORY_ORDER := ["intro", "rift_opens", "ember", "storm", "trench", "hollow", "ending"]
+const ABYSS_STAGE := 24   # beating Tidefang (The Abyss) opens the "hollow" scene
+const HEART_STAGE := 27   # beating the Rift Mother (Heart of the Hollow) opens the "ending"
 const EYE_STAGE := 21   # beating Stormwing (Eye of the Storm) opens the "trench" scene (Act 3)
 const CALDERA_STAGE := 18   # beating Scorchback (The Caldera) opens the "storm" scene
 const GLACIER_STAGE := 15   # beating Glacimaw (Glacier Rift) opens the "ember" scene
@@ -130,4 +143,8 @@ static func story_open(id: String, data: Dictionary) -> bool:
 			return CALDERA_STAGE in data.stages_cleared
 		"trench":
 			return EYE_STAGE in data.stages_cleared
+		"hollow":
+			return ABYSS_STAGE in data.stages_cleared
+		"ending":
+			return HEART_STAGE in data.stages_cleared
 	return true
