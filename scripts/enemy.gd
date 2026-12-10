@@ -76,6 +76,8 @@ var windup_mult := 1.0       # ...and warn for less time before a hit
 var chill_timer := 0.0       # frozen by a frost gun: moves at half speed
 var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health every BURN_TICK
 var burn_tick := 0.0
+var burn_void := false       # the fire is purple rift fire (Void Warper)
+var warp = null              # a rift warp (rift_warp.gd) carrying it off: it doesn't think meanwhile
 
 var state := State.WALK
 var state_time := 0.0
@@ -107,6 +109,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if warp != null:
+		return   # rift_warp.gd moves it
 	state_time += delta
 	flash = maxf(flash - delta, 0.0)
 	_burn(delta)
@@ -306,11 +310,13 @@ func burn(seconds: float) -> void:
 
 func _burn(delta: float) -> void:
 	if burn_timer <= 0.0:
+		burn_void = false
 		return
 	burn_timer -= delta
 	burn_tick -= delta
 	if Engine.get_physics_frames() % 5 == 0:
-		Cfg.sparks(get_parent(), position, randf_range(30.0, 130.0) * stats.size, 0.0, Color(1.0, randf_range(0.3, 0.7), 0.1), 1)
+		var fire := Color(randf_range(0.6, 1.0), 0.25, 1.0) if burn_void else Color(1.0, randf_range(0.3, 0.7), 0.1)
+		Cfg.sparks(get_parent(), position, randf_range(30.0, 130.0) * stats.size, 0.0, fire, 1)
 	if burn_tick <= 0.0 and can_be_hit():
 		burn_tick = Cfg.BURN_TICK
 		take_shot(1, 0.0, 0.0)
@@ -336,7 +342,7 @@ func _blocked_at(p: Vector2) -> bool:
 # ---------------------------------------------------------------- getting hit
 
 func can_be_hit() -> bool:
-	return state != State.DOWN and state != State.DEAD
+	return state != State.DOWN and state != State.DEAD and warp == null
 
 
 ## How much bigger than its picture this enemy is to hit (shots and fists): 1 = as drawn.
@@ -505,7 +511,7 @@ func _draw() -> void:
 	if flash <= 0.0 and chill_timer > 0.0:
 		tint = Color(0.6, 0.85, 1.4)
 	if flash <= 0.0 and burn_timer > 0.0:
-		tint = Color(1.5, 0.85, 0.55)   # glowing hot
+		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)   # glowing hot (purple: rift fire)
 	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
 		tint = Color(1.4, 0.8, 0.8)
 	Sprites.draw(self, SHEET_FOR_KIND[kind], anim, frame, tint)

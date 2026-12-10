@@ -120,6 +120,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if warp != null:
+		return   # rift_warp.gd moves it
 	if not flyer:
 		bob += delta * 2.4
 		flap += delta * (3.0 if kind == "rift" else 2.0)
@@ -559,7 +561,7 @@ func _draw() -> void:
 	if flash <= 0.0 and chill_timer > 0.0:
 		tint = Color(0.6, 0.85, 1.4)
 	if flash <= 0.0 and burn_timer > 0.0:
-		tint = Color(1.5, 0.85, 0.55)
+		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)
 	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
 		tint = Color(1.5, 1.5, 1.2)
 	var tip := 0.0

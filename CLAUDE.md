@@ -216,6 +216,18 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    Loot boxes: RARITY_WEIGHT Mythical 3 (about 1 box in 300), lucky boxes x8; duplicates give 200 iron; the chest
    glow climbs to pink at the end for a Mythical. Check with `godot --headless --path . --fixed-fps 60
    --quit-after 3000 -s tools/test_inferno.gd`. Not playtested: fuel amount, burst damage and loot odds are guesses.
+   VOID WARPER (weapons.gd "void_warper", the designer's drawing, 2026-12-10; placeholder name the designer may change): Mythical
+   gun made of Riftborn dark energy, look "void" (player._draw_void_gun: magenta barrel scribbled with purple, grip, a flared
+   mouth holding a swirling void orb, energy wisps; flash "void"). Fires "voidstream" every 0.1 s (player_shot._draw_void:
+   wavy pink and purple strands with grey crackles, phase from the distance to the gun so the pieces join up), 3 a hit, pierces.
+   Each hit has a "warp" chance (0.1) to RIFT WARP the robot (rift_warp.gd, a child node that drives the enemy while
+   enemy.warp is set; enemy / riftborn skip their own _physics_process and can_be_hit() is false): swallowed by a rift (SINK),
+   pops out WARP_HEIGHT up and hangs (HANG), crashes down in purple rift fire (a ring marks the landing spot), takes
+   CRASH_DAMAGE + CRASH_SHARE of its full health, is knocked down and burns with purple fire (enemy/boss burn_void); the crash
+   knocks over and scorches others within SPLASH_REACH in its lane. Flyers warp too. Bosses, kaiju and rooted Riftborn get a VOID
+   FLARE instead (FLARE_DAMAGE + purple burn). COOLDOWN (game time) before the same enemy can warp again. In loot boxes like the
+   other Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_void_warper.gd`.
+   Not playtested: warp chance, height, crash damage and cooldown are guesses.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
@@ -472,6 +484,7 @@ prices/levels in mechs.gd.
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
+- rift_warp.gd: the Void Warper's rift warp (lifts a robot into the sky, purple-fire crash) and the void flare on bosses.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
   Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep"); hollow_art.gd: the Hollow Deep (biome "hollow").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
