@@ -8,6 +8,7 @@ const StageLayer = preload("res://scripts/stage_layer.gd")
 const Player = preload("res://scripts/player.gd")
 const Prop = preload("res://scripts/prop.gd")
 const Enemy = preload("res://scripts/enemy.gd")
+const Riftborn = preload("res://scripts/riftborn.gd")
 const Boss = preload("res://scripts/boss.gd")
 const Bullet = preload("res://scripts/bullet.gd")
 const Pickup = preload("res://scripts/pickup.gd")
@@ -41,7 +42,8 @@ const BULLET_POOL_SIZE := 24
 const SHOT_POOL_SIZE := 48
 
 ## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
-const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9}
+const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9,
+	"skitterwing": 7, "spitbloat": 10}
 const CLEAR_XP := 50
 const BOSS_XP := 60
 const CLEAR_GOLD := 50
@@ -827,7 +829,7 @@ func explode(ground_pos: Vector2, hurts_player: bool = true) -> void:
 		if hurts_player and _in_blast(ground_pos, p.position) and p.height < 100.0:
 			p.take_hit(20, _away(ground_pos, p.position))
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if _in_blast(ground_pos, e.position) and e.can_be_hit():
+		if _in_blast(ground_pos, e.position) and e.can_be_hit() and e.height < 160.0:
 			e.take_hit(5, _away(ground_pos, e.position), true)
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if _in_blast(ground_pos, c.position):
@@ -988,7 +990,7 @@ func boss_summon() -> void:
 
 
 func _spawn_enemy(kind: String) -> void:
-	var e = Enemy.new()
+	var e = Riftborn.new() if Riftborn.is_rift(kind) else Enemy.new()
 	e.kind = kind
 	e.hp_mult = robot_hp * (COOP_HEALTH if _two_players() else 1.0)
 	e.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
@@ -1292,7 +1294,8 @@ const SV_ARENA_LEFT := 1150.0   # the screen of the street the arena is on
 const SV_BREAK := 3.0           # seconds between waves
 const SV_BOSS_EVERY := 5
 ## The robots that can turn up, and the first wave each one does.
-const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["sniper", 6], ["mortar", 7]]
+const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["skitterwing", 5], ["sniper", 6], ["mortar", 7],
+	["spitbloat", 8]]
 ## Bosses in the order they come (it loops, getting tougher each time round).
 const SV_BOSSES := ["wrecker", "volt", "crusher", "mower", "harvester", "wrecker2", "stinger",
 	"volt2", "warden", "ape", "overlord", "idol", "scrapking"]

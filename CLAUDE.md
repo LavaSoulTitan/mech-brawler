@@ -288,6 +288,13 @@ prices/levels in mechs.gd.
    of the city, Acts 2-3 drawn dark with "?" pins (COMING SOON). story.gd shows comic-style scenes once per
    save (data.story_seen): "intro" on the first map visit, "rift_opens" once stage 12 is cleared; STORY
    replays them. Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_world_map.gd`.
+   STEP 2 DONE (2026-12-10): flying Riftborn (riftborn.gd extends enemy.gd; main._spawn_enemy picks it for
+   Riftborn.RIFT_KINDS). SKITTERWING (bat-winged, screeches then swoops along its lane) and SPITBLOAT (floating
+   acid sac, drops shell.gd kind "acid" globs on a green ring). Drawn in code (DRAW_SCALE), burst into goo.
+   Flyers hover at `height`: shots hit only between hit_bottom() and hit_top() (player_shot.gd), fists only
+   below SWOOP_REACH, explosions only below 160. First seen in the LOST TEMPLE's waves and in the survival
+   arena (SV_KINDS waves 5 and 8). Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000
+   -s tools/test_flyers.gd`. Not playtested: swoop speed, heights and health are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -337,6 +344,7 @@ prices/levels in mechs.gd.
   take_hit, revive, KO, heal, energy, launch(). floor_h = top of the solid prop under the mech (props' top_at()), so it
   can land on and stand on props; shadow is drawn at floor_h.
   In group "players" (enemies target the nearest one, ready for co-op).
+- riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers now, organic kinds next.
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
