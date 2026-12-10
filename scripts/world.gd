@@ -37,9 +37,9 @@ const REGIONS := [
 	{"name": "EMBER ISLES", "act": 2, "stages": [16, 17, 18], "land": "6a3a30", "look": "volcano",
 		"pins": [Vector2(1300, 320), Vector2(1400, 375), Vector2(1490, 300)], "label": Vector2(1290, 252),
 		"story": "The rifts have woken the volcanoes. Something with a back full of fire is coming..."},
-	{"name": "STORMREACH SKYPORT", "act": 2, "stages": [], "soon": 3, "land": "b8c4dc", "look": "sky",
+	{"name": "STORMREACH SKYPORT", "act": 2, "stages": [19, 20, 21], "land": "b8c4dc", "look": "sky",
 		"pins": [Vector2(1590, 170), Vector2(1680, 110), Vector2(1770, 180)], "label": Vector2(1560, 56),
-		"story": "COMING SOON: flying Riftborn swarm the airship fleet in the storm."},
+		"story": "Flying Riftborn swarm the airship fleet in a giant storm. Something with wings is up there..."},
 	{"name": "ABYSSAL TRENCH", "act": 3, "stages": [], "soon": 3, "land": "143a5a", "look": "trench",
 		"pins": [Vector2(1860, 330), Vector2(1950, 380), Vector2(2030, 300)], "label": Vector2(1830, 262),
 		"story": "COMING SOON: the great rift at the bottom of the ocean."},
@@ -102,8 +102,14 @@ const STORY := {
 		{"art": "rift", "who": "bolt", "text": "Uh oh. My radar says a new rift just opened... inside a VOLCANO! It is getting toasty in here!"},
 		{"art": "world", "who": "vega", "text": "The Ember Isles. Watch out for lava, and for the beast the scientists call SCORCHBACK. Titan Guard, move out!"},
 	],
+	"storm": [
+		{"art": "kaiju", "who": "vega", "text": "Scorchback is down and the volcanoes are calming. You are getting good at this, pilot!"},
+		{"art": "bolt", "who": "bolt", "text": "Bad news: a huge storm is heading for the Stormreach Skyport. And something in it has WINGS!"},
+		{"art": "world", "who": "vega", "text": "Protect the airship fleet. Then find the rift in the eye of the storm, and shut it down!"},
+	],
 }
-const STORY_ORDER := ["intro", "rift_opens", "ember"]
+const STORY_ORDER := ["intro", "rift_opens", "ember", "storm"]
+const CALDERA_STAGE := 18   # beating Scorchback (The Caldera) opens the "storm" scene
 const GLACIER_STAGE := 15   # beating Glacimaw (Glacier Rift) opens the "ember" scene
 
 
@@ -114,4 +120,6 @@ static func story_open(id: String, data: Dictionary) -> bool:
 			return TEMPLE_STAGE in data.stages_cleared
 		"ember":
 			return GLACIER_STAGE in data.stages_cleared
+		"storm":
+			return CALDERA_STAGE in data.stages_cleared
 	return true

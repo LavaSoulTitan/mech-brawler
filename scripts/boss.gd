@@ -75,6 +75,18 @@ const BOSSES := {
 		"speed": 150.0, "damage": 25, "attacks": ["slam", "charge", "rain", "punch", "summon", "burrow"]},
 	"scorchback": {"name": "SCORCHBACK", "kaiju": true, "hp": 380, "speed": 90.0, "damage": 26,
 		"attacks": ["breath", "erupt", "claw", "stomp", "tail", "summon", "breath", "claw", "erupt"]},
+	# ---- STORMREACH SKYPORT: storm-charged robots crackling yellow, and the third kaiju,
+	# STORMWING (kaiju.gd LOOKS "stormwing"): storm wings, lightning breath and strikes.
+	"galehound": {"name": "GALE HOUND", "sheet": "boss_volt", "tint": Color(1.3, 1.25, 0.7), "hp": 240,
+		"speed": 160.0, "damage": 24, "attacks": ["charge", "missiles", "charge", "punch", "summon"]},
+	"thundercrusher": {"name": "THUNDER CRUSHER", "sheet": "boss_crusher", "tint": Color(1.25, 1.2, 0.75), "hp": 300,
+		"speed": 120.0, "damage": 25, "attacks": ["slam", "rain", "charge", "missiles", "summon", "slam"]},
+	"skywarden": {"name": "SKY WARDEN", "sheet": "boss_warden", "tint": Color(1.2, 1.2, 0.8), "hp": 270,
+		"speed": 140.0, "damage": 25, "attacks": ["missiles", "rain", "charge", "missiles", "summon"]},
+	"stormape": {"name": "STORM APE", "sheet": "boss_ape", "tint": Color(1.25, 1.2, 0.75), "hp": 320,
+		"speed": 155.0, "damage": 26, "attacks": ["slam", "charge", "rain", "punch", "summon", "slam"]},
+	"stormwing": {"name": "STORMWING", "kaiju": true, "hp": 420, "speed": 100.0, "damage": 27,
+		"attacks": ["breath", "erupt", "claw", "tail", "stomp", "summon", "erupt", "breath", "claw"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }

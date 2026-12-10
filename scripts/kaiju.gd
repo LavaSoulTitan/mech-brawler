@@ -25,6 +25,8 @@ extends "res://scripts/boss.gd"
 ##   erupt  - (SCORCHBACK) its back glows and bursts: lava bombs rain down all over the
 ##            arena onto orange rings (and onto every mech); worn out afterwards
 ##
+## STORMWING, the third kaiju (Stormreach Skyport): the same body with storm wings, lightning
+## breath and lightning strikes; it flies up before its eruption (LOOKS "wings").
 ## SCORCHBACK, the second kaiju (Ember Isles): the same body as Glacimaw (the designer's
 ## drawing), bigger, with molten spines that drip lava, fire breath, lava bombs (LOOKS).
 
@@ -50,6 +52,12 @@ const LOOKS := {
 	# and lava bombs. Angry, its fire burns white-hot yellow.
 	"scorchback": {"glow": Color("ff8a2a"), "angry": Color("fff07a"), "beam": Color(1.0, 0.95, 0.6), "hide": Color("241614"),
 		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true},
+	# STORMWING (Stormreach Skyport): huge storm wings on its back and crackling yellow
+	# spines. Lightning breath; its stomp and its eruption call down lightning strikes, and
+	# for the eruption it flaps up into the air first ("wings"). Angry, it crackles pink.
+	"stormwing": {"glow": Color("ffe94a"), "angry": Color("ff7af0"), "beam": Color(1.0, 1.0, 0.85), "hide": Color("1a1e2c"),
+		"arm": Color("242a3a"), "plate": Color("2e3446"), "sound": "lightning", "fall": "zap", "scale": 1.2, "lava": false,
+		"wings": true},
 }
 
 var look: Dictionary = LOOKS.glacimaw
@@ -60,6 +68,7 @@ var armour_carry := 0.0
 var breath_tick := 0.0
 var lunge := 0.0                # claw / tail swing (0 to 1)
 var rear := 0.0                 # rearing up for a stomp (0 to 1)
+var hover := 0.0                # a winged kaiju flying up before an eruption (drawing only)
 
 # The kaiju, from the story picture (picture units, feet on y 322, facing left).
 const BODY := [Vector2(165, 96), Vector2(230, 70), Vector2(270, 54), Vector2(310, 60), Vector2(360, 88), Vector2(430, 120),
@@ -99,6 +108,8 @@ func _physics_process(delta: float) -> void:
 	lunge = move_toward(lunge, 0.0, delta * 2.5)
 	if not (state == State.WINDUP and attack == "stomp"):
 		rear = move_toward(rear, 0.0, delta * 5.0)
+	var fly: bool = look.get("wings", false) and attack == "erupt" and state == State.WINDUP
+	hover = move_toward(hover, 150.0 if fly else 0.0, delta * (180.0 if fly else 600.0))
 	super(delta)
 
 
@@ -311,7 +322,7 @@ func _draw() -> void:
 	if state == State.DEAD:
 		tip = 0.25 * clampf(state_time, 0.0, 1.0)
 	# facing left in the picture: flip when facing right
-	draw_set_transform(Vector2(shake_x, -height + bob), tip * -facing, Vector2(-facing, 1.0))
+	draw_set_transform(Vector2(shake_x, -height - hover + bob), tip * -facing, Vector2(-facing, 1.0))
 	var glow := 0.6 + 0.4 * sin(t * 4.0)
 	var spine: Color = look.glow
 	if phase >= 3:
@@ -344,6 +355,8 @@ func _draw() -> void:
 			for q in v:
 				crack.append(_p(q))
 			draw_polyline(crack, Color(look.angry if phase >= 3 else Color("ffd23a"), 0.7 * bright), 3.0)
+	if look.get("wings", false):
+		_draw_wing(t, look.hide.darkened(0.3) * tint, spine, bright, 0.0)
 	# tail curl: swings up for the tail attack
 	var curl := PackedVector2Array()
 	var swing := (lunge if attack == "tail" else 0.0) + (0.25 if attack == "tail" and state == State.WINDUP else 0.0)
@@ -397,6 +410,8 @@ func _draw() -> void:
 		var pe := plate.duplicate()
 		pe.append(plate[0])
 		draw_polyline(pe, INK, 2.0)
+	if look.get("wings", false):
+		_draw_wing(t, look.hide.lightened(0.08) * tint, spine, bright, 0.6)
 	# the clawed arm, reaching forward (further for a swipe)
 	var reach := lunge if attack == "claw" else 0.0
 	var hand := _p(Vector2(262, 212)) + Vector2(-90.0 * reach, -30.0 * reach)
@@ -429,3 +444,28 @@ func _draw() -> void:
 		var sx := -_p(CORE).x * facing   # (the core, flipped like the drawing)
 		draw_string(ThemeDB.fallback_font, Vector2(sx - 70.0, -height + _p(CORE).y - 50.0), "WEAK SPOT!",
 			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))
+
+
+## A big storm wing on its back (picture units, flapping): bony fingers with skin
+## between them and glowing edges. `lag` puts the near wing a little behind the far one.
+func _draw_wing(t: float, skin: Color, edge: Color, bright: float, lag: float) -> void:
+	var beat := 4.0 if hover > 0.0 else 1.6
+	var flap := sin(t * beat + lag) * (0.45 if hover > 0.0 else 0.2)
+	var root := _p(Vector2(420, 120))
+	var tips: Array = []
+	for k in 4:
+		var a := -1.35 + k * 0.42 + flap * (1.0 - k * 0.15)
+		tips.append(root + Vector2(cos(a), sin(a)) * (230.0 - k * 22.0) * look.scale)
+	var skin_pts := PackedVector2Array([root])
+	for k in tips.size():
+		skin_pts.append(tips[k])
+		if k < tips.size() - 1:
+			skin_pts.append(root.lerp((tips[k] + tips[k + 1]) * 0.5, 0.68))
+	skin_pts.append(root + Vector2(70.0, 40.0) * look.scale)
+	draw_colored_polygon(skin_pts, skin)
+	for k in tips.size():
+		draw_line(root, tips[k], INK, 6.0)
+		draw_line(root, tips[k], Color(edge, 0.35 * bright), 2.0)
+	var e := skin_pts.duplicate()
+	e.append(skin_pts[0])
+	draw_polyline(e, Color(edge, 0.25 + 0.25 * bright), 2.0)

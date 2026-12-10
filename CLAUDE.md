@@ -335,6 +335,18 @@ prices/levels in mechs.gd.
    its back bursts and lava bombs rain on orange rings over the arena, then it is worn out = weak spot open). Story scene
    "ember" (world.gd) shows once Glacier Rift (index 15) is cleared. Check with `godot --headless --path . --fixed-fps 60
    --quit-after 16000 -s tools/test_ember.gd`. Not playtested: health, timings and difficulty are guesses.
+   STEP 6 DONE (2026-12-10): STORMREACH SKYPORT, stages 19-21 on the map (Stages.STAGES indices 19, 20, 21: SKYPORT
+   DOCKS, THE STORMFRONT, EYE OF THE STORM), long stages, lots of flyers. New biome "sky" (sky_art.gd: storm clouds with
+   lightning, far airships, moored airships and mooring towers, hangars and a back rail with signal lamps above rolling
+   cloud, a riveted metal landing deck with stripes, hatches and puddles; ropes and girders at the top, cloud puffs at
+   the bottom); theme "rain" plus "storm" = rain.gd lightning flashes with thunder, "rift" = the rift in the eye of the
+   storm. New props: windvent (an air geyser, "wind": launches mechs, knocks robots down), tesla (tough, solid: zaps every
+   robot within TESLA_RANGE every TESLA_TIME, any lane, prop._update_tesla), cargo (solid, breakable), windsock (lucky),
+   lifeboat (secret stash). Bosses (storm-charged tints): GALE HOUND, THUNDER CRUSHER, SKY WARDEN, STORM APE, and the
+   third kaiju STORMWING (kaiju.gd LOOKS "stormwing": storm wings (kaiju._draw_wing), lightning breath, stomp and
+   eruption call down shell.gd "zap" lightning strikes; it flies up (hover, drawing only) before its eruption).
+   Story scene "storm" shows once The Caldera (index 18) is cleared. Check with `godot --headless --path .
+   --fixed-fps 60 --quit-after 16000 -s tools/test_storm.gd`. Not playtested.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -386,7 +398,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
-  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember").
+  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.

@@ -66,7 +66,7 @@ func _check_tables() -> void:
 	if Stages.number(13) != 13 or Stages.number(11) != 12 or Stages.label(12) != "SECRET STAGE":
 		problems.append("stage numbers are wrong: %d %d %s" % [Stages.number(13), Stages.number(11), Stages.label(12)])
 	if profile.unlock_after(11, 12) != 14 or profile.unlock_after(12, 5) != 5 or profile.unlock_after(13, 14) != 15 \
-			or profile.unlock_after(15, 16) != 17 or profile.unlock_after(18, 19) != 19:
+			or profile.unlock_after(15, 16) != 17 or profile.unlock_after(18, 19) != 20 or profile.unlock_after(21, 22) != 22:
 		problems.append("unlocking after a stage is wrong")
 	# a save from before the Rift War (stage 12 cleared, 13 stages open) catches up
 	var old: Dictionary = profile.defaults()
