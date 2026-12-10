@@ -244,6 +244,20 @@ prices/levels in mechs.gd.
    quadruples Legendary odds), +15 titanium the first time hard stage 12 is beaten. Co-op
    multipliers stack on top. Check with `godot --headless --path . --fixed-fps 60
    --quit-after 3000 -s tools/test_hard_mode.gd`. Not playtested yet.
+11. DONE (2026-12-10, same request): STAR RATINGS AND CHALLENGES. Each stage gives 3 stars, kept
+   per stage for normal and hard separately (data.stars / hard_stars: one bitmask per stage, 1 = clear,
+   2 = no knock-outs (main.knocked_out, neither mech went down), 4 = the stage's challenge). A star
+   once earned is kept for ever. Challenges: Stages.CHALLENGES ("props" break n things, "time" beat it
+   under s seconds (x1.25 in co-op), "secret" find the stash, "health" finish with p% health);
+   main.challenge_done / prop_broken (prop._break_apart calls it) / run_time; announced after the
+   stage name, progress on the pause screen, "CHALLENGE DONE!" when met early. Star totals give
+   Stages.STAR_REWARDS once each (data.star_rewards; Profile.claim_star_rewards on the clear screen):
+   gold, lucky boxes, titanium, SPECTER ZERO at 20 and PHOENIX PRIME at 40 (gold if owned), the SECRET
+   STAGE at 25 (data.secret_open). Secret stage = STAGES[12] (Stages.SECRET), CHROME CITADEL: every
+   robot kind, boss "scrapking" THE SCRAP KING (golden Overlord sheet via BOSSES "tint", every attack).
+   Stages.count() is still 12 (main stages, hard mode unlock); Stages.total() is 13. Stars drawn by
+   star_row.gd (no star glyph in the font). Check with `godot --headless --path . --fixed-fps 60
+   --quit-after 6000 -s tools/test_stars.gd`. Not playtested: the time limits are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,

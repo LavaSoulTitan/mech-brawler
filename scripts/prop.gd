@@ -392,6 +392,8 @@ func _break_apart(dir: float) -> void:
 		parent.add_child.call_deferred(d)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
+		if game.has_method("prop_broken"):
+			game.prop_broken(self)   # counts towards the stage's challenge
 		if explodes:
 			game.explode(position)
 		else:

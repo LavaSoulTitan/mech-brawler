@@ -11,6 +11,7 @@ const Sprites = preload("res://scripts/sprites.gd")
 const StageLayer = preload("res://scripts/stage_layer.gd")
 const Main = preload("res://scripts/main.gd")
 const ChestOpening = preload("res://scripts/chest_opening.gd")
+const StarRow = preload("res://scripts/star_row.gd")
 
 
 ## A little window that shows a mech's sprite, animated.
@@ -306,7 +307,7 @@ func _slot_card(n: int) -> Control:
 		var d := Profile.read_slot(n)
 		var mech_name: String = Mechs.MECHS[d.selected].name if Mechs.MECHS.has(d.selected) else "?"
 		for line in ["Level %d" % d.level, mech_name, "%d gold   %d iron   %d titanium" % [d.gold, d.iron, d.titanium],
-				"%d mechs   %d guns" % [d.owned.size(), d.weapons.size()],
+				"%d mechs   %d guns   %d stars" % [d.owned.size(), d.weapons.size(), Profile.stars_in(d)],
 				("%d of %d HARD stages cleared" % [d.hard_cleared.size(), Stages.count()]) if d.stages_cleared.size() >= Stages.count()
 					else ("%d of %d stages cleared" % [d.stages_cleared.size(), Stages.count()])]:
 			var l := Ui.label(line, 18)
@@ -460,21 +461,51 @@ func show_stages() -> void:
 		if not unlocked:
 			text = "%d. LOCKED" % (i + 1)
 		else:
-			if cleared:
-				text += "  *"
 			text += "\n" + REGION_NAMES[Stages.biome(i)]
 		var b := Ui.button(text, _play.bind(i), 20, 290.0)
 		b.custom_minimum_size.y = 84.0
 		b.disabled = not unlocked
 		if hard and unlocked:
 			b.modulate = HARD_COLOR
+		if unlocked:
+			_add_stars(b, Profile.stars_of(i, hard))
 		grid.add_child(b)
+	# the bottom row: the secret stage (once enough stars are collected) and the star count
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 20)
+	v.add_child(bottom)
+	if Profile.data.secret_open:
+		var sb := Ui.button("SECRET: %s\nEVERY ROBOT + THE SCRAP KING" % Stages.STAGES[Stages.SECRET].name,
+			_play.bind(Stages.SECRET), 18, 400.0)
+		sb.custom_minimum_size.y = 76.0
+		sb.modulate = Color(1.0, 0.85, 0.45) if not hard else HARD_COLOR
+		_add_stars(sb, Profile.stars_of(Stages.SECRET, hard))
+		bottom.add_child(sb)
+	var info := VBoxContainer.new()
+	bottom.add_child(info)
+	var next: Array = Profile.next_star_reward()
+	var star_line := "STARS: %d" % Profile.total_stars()
+	if not next.is_empty():
+		star_line += "     Next reward at %d stars: %s" % [next[0], Stages.reward_text(next[1], Mechs.MECHS)]
+	info.add_child(Ui.label(star_line, 20, Color("ffd34a")))
+	info.add_child(Ui.label("Stars: clear the stage, no knock-outs, and the stage's challenge (see PAUSE).", 16, Color("c0c4cc")))
 	if hard:
-		v.add_child(Ui.label("HARD MODE: tougher, faster robots, new fight mixes and better loot (lucky loot boxes!).", 18, HARD_COLOR))
+		info.add_child(Ui.label("HARD MODE: tougher, faster robots, new fight mixes and better loot (lucky loot boxes!).", 16, HARD_COLOR))
 	elif Profile.hard_open():
-		v.add_child(Ui.label("* = cleared.  HARD MODE is open: tap NORMAL to switch.", 18))
+		info.add_child(Ui.label("HARD MODE is open: tap NORMAL to switch. Hard mode has its own stars.", 16))
 	else:
-		v.add_child(Ui.label("* = cleared.  Beat a stage's boss to unlock the next one. Beat all 12 for HARD MODE!", 18))
+		info.add_child(Ui.label("Beat a stage's boss to unlock the next one. Beat all 12 for HARD MODE!", 16))
+
+
+## Three little stars in the bottom right corner of a stage button.
+func _add_stars(b: Control, mask: int) -> void:
+	var row = StarRow.new().setup(mask, 9.0)
+	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	row.offset_left = -64.0
+	row.offset_top = -24.0
+	row.offset_right = -4.0
+	row.offset_bottom = -4.0
+	b.add_child(row)
 
 
 ## Hard mode buttons are tinted red.

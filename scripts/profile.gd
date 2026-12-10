@@ -60,6 +60,9 @@ func defaults() -> Dictionary:
 		# whether the stage select is showing hard mode, and loot boxes with better odds
 		"hard": false, "hard_unlocked": 1, "hard_cleared": [],
 		"lucky_boxes": 0,
+		# stars (see the end of stages.gd): one number per stage, bits 1, 2, 4 = stars 1, 2, 3;
+		# star_rewards = the star totals whose reward was given; secret_open = the secret stage
+		"stars": [], "hard_stars": [], "star_rewards": [], "secret_open": false,
 	}
 
 
@@ -92,12 +95,13 @@ func read_slot(n: int) -> Dictionary:
 	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players",
 			"hard_unlocked", "lucky_boxes"]:
 		d[k] = int(d[k])
-	for k in ["stages_cleared", "hard_cleared"]:
+	for k in ["stages_cleared", "hard_cleared", "stars", "hard_stars", "star_rewards"]:
 		var cleared: Array = []
 		for s in d[k]:
 			cleared.append(int(s))
 		d[k] = cleared
 	d.hard = bool(d.hard)
+	d.secret_open = bool(d.secret_open)
 	d.lucky_boxes = mini(d.lucky_boxes, d.loot_boxes)
 	return d
 
@@ -375,7 +379,10 @@ func stage_cleared(index: int) -> void:
 
 ## Hard mode opens once every normal stage has been cleared.
 func hard_open() -> bool:
-	return data.stages_cleared.size() >= Stages.count()
+	for i in Stages.count():
+		if not (i in data.stages_cleared):
+			return false
+	return true
 
 
 ## Is the next stage played on hard? (Hard mode chosen on the stage select, and open.)
@@ -427,3 +434,78 @@ func claim_daily() -> Dictionary:
 	data.daily_last = today()
 	save_game()
 	return {"day": streak, "reward": reward}
+
+
+# ---------------------------------------------------------------- stars
+
+## A stage's stars as a number: bit 1 = star 1, 2 = star 2, 4 = star 3.
+func stars_of(index: int, hard: bool) -> int:
+	var list: Array = data.hard_stars if hard else data.stars
+	return list[index] if index < list.size() else 0
+
+
+static func star_count(mask: int) -> int:
+	return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1)
+
+
+## Add the stars earned in a run (stars already earned are kept). Returns how many are new.
+func add_stars(index: int, hard: bool, mask: int) -> int:
+	var list: Array = data.hard_stars if hard else data.stars
+	while list.size() <= index:
+		list.append(0)
+	var before: int = list[index]
+	list[index] = before | mask
+	return star_count(list[index]) - star_count(before)
+
+
+func total_stars() -> int:
+	return stars_in(data)
+
+
+## Stars in any save's data (the title screen shows them for each slot).
+static func stars_in(d: Dictionary) -> int:
+	var n := 0
+	for list in [d.stars, d.hard_stars]:
+		for m in list:
+			n += star_count(int(m))
+	return n
+
+
+## The next star reward still to come: [stars needed, reward] or [] when all are won.
+func next_star_reward() -> Array:
+	for r in Stages.STAR_REWARDS:
+		if not (r[0] in data.star_rewards):
+			return r
+	return []
+
+
+## Give every star reward the star total has reached. Returns the rewards given
+## (each a [stars, reward] pair) so the clear screen can show them.
+func claim_star_rewards() -> Array:
+	var given: Array = []
+	var total := total_stars()
+	for r in Stages.STAR_REWARDS:
+		if total < r[0] or r[0] in data.star_rewards:
+			continue
+		data.star_rewards.append(r[0])
+		var reward: Dictionary = r[1].duplicate()
+		for k in r[1]:
+			match k:
+				"mech":
+					if owns(reward.mech):
+						reward.erase("mech")
+						reward["gold"] = int(reward.get("gold", 0)) + Stages.MECH_OWNED_GOLD
+						data.gold += Stages.MECH_OWNED_GOLD
+					else:
+						data.owned.append(reward.mech)
+				"secret":
+					data.secret_open = true
+				"lucky_boxes":
+					data.loot_boxes += r[1][k]
+					data.lucky_boxes += r[1][k]
+				_:
+					data[k] = int(data[k]) + int(r[1][k])
+		given.append([r[0], reward])
+	if not given.is_empty():
+		save_game()
+	return given
