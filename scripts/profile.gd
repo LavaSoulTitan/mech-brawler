@@ -29,6 +29,7 @@ var current_stage := 0          # which stage the game scene plays (not saved)
 var in_session := false         # true once a slot was picked on the title screen (not saved)
 var testing := false            # tests set this so they never touch any save file
 var autoplay := false           # speed test: the stage plays itself (see menu.gd --perf-test)
+var survival := false          # the game scene runs the SURVIVAL ARENA instead of a stage (not saved)
 
 
 func _ready() -> void:
@@ -63,6 +64,8 @@ func defaults() -> Dictionary:
 		# stars (see the end of stages.gd): one number per stage, bits 1, 2, 4 = stars 1, 2, 3;
 		# star_rewards = the star totals whose reward was given; secret_open = the secret stage
 		"stars": [], "hard_stars": [], "star_rewards": [], "secret_open": false,
+		# survival arena high scores, best first: {"score", "wave", "mech"} (1 player / 2 players)
+		"survival_1p": [], "survival_2p": [],
 	}
 
 
@@ -509,3 +512,30 @@ func claim_star_rewards() -> Array:
 	if not given.is_empty():
 		save_game()
 	return given
+
+
+# ---------------------------------------------------------------- survival arena
+
+const SURVIVAL_TABLE := 5   # high scores kept for each of 1 and 2 players
+
+
+## The high score table for 1 or 2 players (best first).
+func survival_scores(players: int) -> Array:
+	return data.survival_2p if players == 2 else data.survival_1p
+
+
+## Add a finished run. Returns its place in the table (0 = new best) or -1 if it didn't make it.
+func add_survival_score(players: int, score: int, wave: int, mech_name: String) -> int:
+	var table := survival_scores(players)
+	var place := table.size()
+	for i in table.size():
+		if score > int(table[i].score):
+			place = i
+			break
+	if place >= SURVIVAL_TABLE:
+		return -1
+	table.insert(place, {"score": score, "wave": wave, "mech": mech_name})
+	while table.size() > SURVIVAL_TABLE:
+		table.pop_back()
+	save_game()
+	return place

@@ -258,6 +258,16 @@ prices/levels in mechs.gd.
    Stages.count() is still 12 (main stages, hard mode unlock); Stages.total() is 13. Stars drawn by
    star_row.gd (no star glyph in the font). Check with `godot --headless --path . --fixed-fps 60
    --quit-after 6000 -s tools/test_stars.gd`. Not playtested: the time limits are guesses.
+12. DONE (2026-12-10, same request): SURVIVAL ARENA (home screen button, menu.show_survival pop-up
+   with the high scores, START and 1/2 PLAYERS). Profile.survival (session flag) makes main.tscn run
+   it instead of a stage, on a random unlocked street. One locked screen (main.SV_ARENA_LEFT), endless
+   waves (main.survival_wave: 2 + n robots, new kinds join by wave SV_KINDS, robots +15% health and +7%
+   damage per wave), a boss every 5th wave (SV_BOSSES in order, loops, health grows), supplies (repair
+   kit per mech, energy cell) and a downed partner back between waves. Score: robots XP x 10 x wave,
+   100 x wave per wave, 1000 per boss round; "WAVE n  SCORE s" under the HUD. Ends when every mech is
+   down: all XP kept, top 5 saved per save slot for 1 and 2 players (data.survival_1p / survival_2p,
+   Profile.add_survival_score). No stars or hard mode in the arena. Check with `godot --headless --path .
+   --fixed-fps 60 --quit-after 9000 -s tools/test_survival.gd`. Not playtested yet.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,

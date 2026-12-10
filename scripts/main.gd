@@ -123,12 +123,14 @@ func _ready() -> void:
 	add_to_group("game")
 	stage_index = clampi(Profile.current_stage, 0, Stages.total() - 1)
 	stage_def = Stages.STAGES[stage_index]
-	hard = Profile.playing_hard()
+	survival = Profile.survival
+	hard = Profile.playing_hard() and not survival
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
 	var wave_list: Array = Stages.hard_waves(stage_index) if hard else stage_def.waves
-	for i in Stages.WAVE_X.size():
-		waves.append({"x": Stages.WAVE_X[i], "enemies": wave_list[i]})
+	if not survival:
+		for i in Stages.WAVE_X.size():
+			waves.append({"x": Stages.WAVE_X[i], "enemies": wave_list[i]})
 	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay
 	_setup_input_actions()
 	_build_stage_view()
@@ -139,11 +141,14 @@ func _ready() -> void:
 	if coop and p2_has_pad:
 		_join_p2()
 	Input.joy_connection_changed.connect(_on_joy_changed)
-	hud.show_banner("STAGE %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
 	Profile.saved.connect(hud.show_saved)
 	Audio.duck(false)
 	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
 	Profile.save_game()   # autosave: stage start
+	if survival:
+		_start_survival()
+		return
+	hud.show_banner("STAGE %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
 	_announce_challenge()
 
 
@@ -886,7 +891,7 @@ func _challenge_progress() -> String:
 
 ## Cheer once when a challenge that can be finished early (props, secret) is done.
 func _check_challenge() -> void:
-	if challenge_shown or finished or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
+	if challenge_shown or finished or survival or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
 		return
 	if challenge_done():
 		challenge_shown = true
@@ -904,6 +909,9 @@ func _announce_challenge() -> void:
 # ---------------------------------------------------------------- waves and the boss
 
 func _update_waves(delta: float) -> void:
+	if survival:
+		_update_survival(delta)
+		return
 	if finished:
 		return
 	if in_wave:
@@ -1003,6 +1011,8 @@ func _spawn_enemy(kind: String) -> void:
 func _on_enemy_died(e) -> void:
 	alive.erase(e)
 	run.xp += int(XP_FOR.get(e.kind, 5) * (Stages.HARD_XP if hard else 1.0))
+	if survival:
+		_survival_score(XP_FOR.get(e.kind, 5) * 10 * sv_wave, e.position)
 	for p in _alive_players():
 		p.add_energy(6)
 
@@ -1166,6 +1176,9 @@ func _on_player_died(who) -> void:
 	hud.show_banner("KNOCKED OUT!", 0.0)
 	Audio.stop_music(0.3)
 	Audio.play("ko")
+	if survival:   # the end of a survival run: all the XP is kept
+		_survival_over()
+		return
 	Profile.add_xp(int(run.xp * 0.5))    # half the XP is kept even when knocked out
 	run.xp = 0
 	Profile.save_game()
@@ -1222,8 +1235,9 @@ func toggle_pause() -> void:
 	controls.visible = false
 	Audio.duck(true)
 	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD MODE)" if hard else ""],
-		"Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
-		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+		("SURVIVAL ARENA: wave %d, score %d" % [sv_wave, sv_score]) if survival
+			else "Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
+		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["START AGAIN" if survival else "RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(pause_panel)
 
 
@@ -1247,6 +1261,7 @@ func _go_stage(index: int) -> void:
 
 func _go_menu() -> void:
 	get_tree().paused = false
+	Profile.survival = false
 	Audio.duck(false)
 	Engine.time_scale = 1.0
 	Profile.save_game()
@@ -1256,3 +1271,200 @@ func _go_menu() -> void:
 ## Are two mechs in this stage? (Co-op is on and player 2 has joined.)
 func _two_players() -> bool:
 	return players.size() > 1
+
+
+# ---------------------------------------------------------------- survival arena
+## SURVIVAL ARENA (menu.show_survival): one locked screen of a stage, endless waves of
+## robots that get tougher each wave, a boss every SV_BOSS_EVERY waves, and a score.
+## It ends when every mech is down (in 2-player a mech still comes back after
+## RESPAWN_TIME while the partner holds on). The best scores go in a table in the save
+## (Profile.add_survival_score), one for 1 player and one for 2 players. Everything
+## picked up is kept, like a stage.
+
+var survival := false
+var sv_wave := 0             # the wave being fought (1, 2, 3...)
+var sv_score := 0
+var sv_break := 0.0          # countdown to the next wave
+var sv_label: Label          # "WAVE 3   SCORE 1250" under the HUD's resources
+var sv_bosses := 0           # bosses beaten this run
+
+const SV_ARENA_LEFT := 1150.0   # the screen of the street the arena is on
+const SV_BREAK := 3.0           # seconds between waves
+const SV_BOSS_EVERY := 5
+## The robots that can turn up, and the first wave each one does.
+const SV_KINDS := [["grunt", 1], ["shooter", 2], ["heavy", 3], ["hopper", 4], ["sniper", 6], ["mortar", 7]]
+## Bosses in the order they come (it loops, getting tougher each time round).
+const SV_BOSSES := ["wrecker", "volt", "crusher", "mower", "harvester", "wrecker2", "stinger",
+	"volt2", "warden", "ape", "overlord", "idol", "scrapking"]
+## Robots get this much tougher and harder-hitting with every wave.
+const SV_HP_STEP := 0.15
+const SV_DMG_STEP := 0.07
+
+
+func _start_survival() -> void:
+	_lock_arena(SV_ARENA_LEFT)
+	var mid := (arena_left + arena_right) * 0.5
+	for p in players:
+		p.position.x = mid - 120.0 + 90.0 * p.pid
+	camera.position = Vector2(mid, Cfg.BASE_HEIGHT * 0.5)
+	camera.reset_smoothing()
+	sv_label = Ui.label("", 26, Color("ffe066"))
+	sv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	sv_label.offset_left = -300.0
+	sv_label.offset_right = 300.0
+	sv_label.offset_top = 56.0
+	sv_label.offset_bottom = 90.0
+	ui_layer.add_child(sv_label)
+	sv_break = SV_BREAK
+	hud.show_banner("SURVIVAL ARENA", 2.5, true)
+	_update_sv_label()
+
+
+func _update_sv_label() -> void:
+	sv_label.text = "WAVE %d     SCORE %d" % [maxi(sv_wave, 1), sv_score]
+
+
+func _survival_score(points: int, where: Vector2) -> void:
+	sv_score += points
+	_update_sv_label()
+	if world != null:
+		var f = Floater.new()
+		f.text = "+%d" % points
+		f.color = Color("ffe066")
+		f.position = where + Vector2(0.0, -110.0)
+		world.add_child(f)
+
+
+func _update_survival(delta: float) -> void:
+	if lost:
+		return
+	if in_wave:
+		spawn_timer -= delta
+		if not to_spawn.is_empty() and spawn_timer <= 0.0 and alive.size() < (MAX_ON_SCREEN_COOP if _two_players() else MAX_ON_SCREEN):
+			_spawn_enemy(to_spawn.pop_front())
+			spawn_timer = COOP_SPAWN_GAP if _two_players() else 0.9
+		if to_spawn.is_empty() and alive.is_empty():
+			_survival_wave_done()
+		return
+	sv_break -= delta
+	if sv_break <= 0.0:
+		_survival_next_wave()
+
+
+## The robots in wave n: more of them, and more kinds, as the waves go on.
+static func survival_wave(n: int) -> Array:
+	var pool: Array = []
+	for k in SV_KINDS:
+		if n >= k[1]:
+			pool.append(k[0])
+	var out: Array = []
+	var count := mini(2 + n, 14)
+	if n % SV_BOSS_EVERY == 0:
+		count = mini(n / SV_BOSS_EVERY + 1, 6)   # a boss wave: the boss and a few helpers
+	for i in count:
+		# grunts stay common, the newest kinds a little rarer
+		out.append(pool[mini(randi() % pool.size(), randi() % pool.size())] if randf() < 0.4 else pool.pick_random())
+	return out
+
+
+func _survival_next_wave() -> void:
+	sv_wave += 1
+	robot_hp = 1.0 + SV_HP_STEP * (sv_wave - 1)
+	robot_dmg = 1.0 + SV_DMG_STEP * (sv_wave - 1)
+	to_spawn = survival_wave(sv_wave)
+	if _two_players():   # extra robots, like a stage's fight zones
+		var extra := ceili(to_spawn.size() * COOP_EXTRA_ENEMIES)
+		for i in extra:
+			to_spawn.append(to_spawn[i % to_spawn.size()])
+	in_wave = true
+	spawn_timer = 0.3
+	_update_sv_label()
+	if sv_wave % SV_BOSS_EVERY == 0:
+		_spawn_survival_boss()
+	else:
+		hud.show_banner("WAVE %d" % sv_wave, 1.5, sv_wave % SV_BOSS_EVERY == SV_BOSS_EVERY - 1)
+		Audio.play("fight")
+
+
+func _spawn_survival_boss() -> void:
+	var round_no := sv_wave / SV_BOSS_EVERY - 1
+	boss = Boss.new()
+	boss.boss_id = SV_BOSSES[round_no % SV_BOSSES.size()]
+	boss.hp_mult = (1.0 + 0.1 * (sv_wave - SV_BOSS_EVERY)) * (COOP_HEALTH if _two_players() else 1.0)
+	boss.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
+	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	boss.arena_min = arena_left + 60.0
+	boss.arena_max = arena_right - 60.0
+	boss.died.connect(_on_survival_boss_died)
+	world.add_child(boss)
+	alive.append(boss)
+	hud.boss = boss
+	hud.show_banner("WAVE %d  BOSS: %s" % [sv_wave, boss.display_name], 2.5, true)
+	Audio.play("warning")
+	Audio.play_music("boss")
+	shake(10.0)
+
+
+func _on_survival_boss_died(b) -> void:
+	alive.erase(b)
+	hud.boss = null
+	boss = null
+	sv_bosses += 1
+	run.xp += BOSS_XP * (sv_wave / SV_BOSS_EVERY)
+	_survival_score(1000 * (sv_wave / SV_BOSS_EVERY), b.position)
+	drop_items(b.position, [["gold", 1.0, 10 + sv_wave, 14 + sv_wave], ["iron", 1.0, 3, 5],
+		["titanium", 1.0, 1, 2 + sv_wave / 10], ["lootbox", 1.0, 1, 1]])
+	Audio.play("stage_clear")
+	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
+
+
+func _survival_wave_done() -> void:
+	in_wave = false
+	sv_break = SV_BREAK
+	_survival_score(100 * sv_wave, Vector2((arena_left + arena_right) * 0.5, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5))
+	hud.show_banner("WAVE %d CLEARED!" % sv_wave, 2.0)
+	Audio.play("go")
+	# supplies drop in for the next wave: a repair kit (one each in 2-player) and an energy cell
+	var mid := Vector2((arena_left + arena_right) * 0.5, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	drop_items(mid, [["repair", 1.0, players.size(), players.size()], ["energy", 0.6, 1, 1]])
+	# a knocked-out partner gets back up for the next wave
+	if not _all_down():
+		for p in players:
+			if p.dead:
+				_respawn(p)
+	Profile.save_game()   # autosave: after each wave
+
+
+## Every mech is down: the run is over. Keep the XP, put the score in the table.
+func _survival_over() -> void:
+	in_wave = false
+	to_spawn.clear()
+	var two := players.size() > 1 or coop
+	var mech_name: String = Mechs.MECHS[player.mech_id].name if Mechs.MECHS.has(player.mech_id) else ""
+	run.xp += 10 * sv_wave
+	var levels := Profile.add_xp(run.xp)
+	var wave_reached := maxi(sv_wave, 1)
+	var place := Profile.add_survival_score(2 if two else 1, sv_score, wave_reached, mech_name)
+	Profile.save_game()
+	await get_tree().create_timer(2.0).timeout
+	controls.visible = false
+	var lines := ["You reached WAVE %d and scored %d!" % [wave_reached, sv_score]]
+	if place == 0:
+		lines.append("NEW HIGH SCORE!")
+	elif place > 0:
+		lines.append("NEW: number %d on the high score table!" % (place + 1))
+	lines.append("You keep everything you picked up.   XP: +%d   Bosses beaten: %d" % [run.xp, sv_bosses])
+	if levels > 0:
+		lines.append("LEVEL UP!  Level %d" % Profile.data.level)
+	lines.append("HIGH SCORES (%s)" % ("2 PLAYERS" if two else "1 PLAYER"))
+	var table: Array = Profile.survival_scores(2 if two else 1)
+	for i in table.size():
+		var row: Dictionary = table[i]
+		lines.append("%s%d.  %d   wave %d   %s" % ["> " if i == place else "", i + 1, int(row.score), int(row.wave), row.mech])
+	run.xp = 0
+	var panel = Ui.panel("SURVIVAL OVER", lines,
+		[["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+	ui_layer.add_child(panel)
+	if place == 0:
+		Audio.play("level_up")
