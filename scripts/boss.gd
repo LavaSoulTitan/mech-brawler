@@ -47,6 +47,10 @@ const BOSSES := {
 		"attacks": ["slam", "charge", "punch", "rain", "slam", "summon"]},
 	"idol": {"name": "THE STONE IDOL", "sheet": "boss_idol", "hp": 240, "speed": 135.0, "damage": 23,
 		"attacks": ["rain", "burrow", "charge", "missiles", "slam", "summon", "rain", "punch"]},
+	# ---- the secret stage: a golden Overlord that knows every attack
+	"scrapking": {"name": "THE SCRAP KING", "sheet": "boss_overlord", "tint": Color(1.25, 1.05, 0.55), "hp": 280,
+		"speed": 150.0, "damage": 24,
+		"attacks": ["charge", "missiles", "rain", "slam", "burrow", "summon", "punch", "missiles", "slam"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }
@@ -558,4 +562,6 @@ func _draw() -> void:
 		tint = Color(1.6, 0.7, 0.7)
 	elif angry and flash <= 0.0 and int(Time.get_ticks_msec() * 0.004) % 4 == 0:
 		tint = Color(1.25, 0.9, 0.9)
+	if def.has("tint") and flash <= 0.0:
+		tint *= def.tint
 	Sprites.draw(self, def.sheet, anim, frame, tint)

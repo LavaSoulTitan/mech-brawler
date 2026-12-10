@@ -104,6 +104,17 @@ const STAGES := [
 			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
 		"theme": {"sky": ["0a1a24", "2a4a4a", "e89a5a"], "sun": "ffd890", "far": ["1f4a30", "143824"],
 			"buildings": ["6a7a5a", "5a6a50", "7a8a6a"], "road": "5a5a48", "pavement": "6a7058", "ruins": true}},
+
+	# ---- The SECRET stage (index 12, Stages.SECRET): opened by collecting stars (STAR_REWARDS).
+	# Every kind of robot, and a golden boss that knows every attack.
+	{"name": "CHROME CITADEL", "boss": "scrapking", "hp": 2.7, "dmg": 1.85, "summon": "heavy", "secret": true,
+		"waves": [["heavy", "sniper", "hopper", "mortar", "shooter", "grunt"],
+			["heavy", "heavy", "hopper", "hopper", "sniper", "mortar", "grunt"],
+			["heavy", "heavy", "mortar", "mortar", "sniper", "sniper", "hopper", "hopper", "shooter"]],
+		"mix": {"crate": 3, "barrel": 2, "explosive": 4, "vending": 3, "car": 2, "sign": 2},
+		"theme": {"sky": ["0a0418", "2a1050", "8a40c0"], "sun": "ffe8a0", "far": ["2a1a48", "1a1030"],
+			"buildings": ["5a4a7a", "4a5a8a", "6a5a6a", "3a3a5a", "7a6a4a"], "road": "26222e", "pavement": "6a6278",
+			"moon": true, "night": true}},
 ]
 
 ## Stage 1's hand-placed scenery: [kind, x, lane y]. Kinds are in prop.gd.
@@ -126,7 +137,13 @@ const BACK_ROW := {"sign": 482.0, "vending": 478.0, "mailbox": 484.0, "fence": 4
 	"woodfence": 476.0, "scarecrow": 484.0, "statue": 478.0}
 
 
+## The 12 main stages (the secret stage after them is not counted: it is opened by stars).
 static func count() -> int:
+	return SECRET
+
+
+## Every stage, the secret one included.
+static func total() -> int:
 	return STAGES.size()
 
 
@@ -237,3 +254,75 @@ static func hard_waves(index: int) -> Array:
 			wave[j] = tmp
 		out.append(wave)
 	return out
+
+
+# ---------------------------------------------------------------- stars and challenges
+## Each stage gives up to 3 stars (kept separately for normal and hard mode, and a star
+## once earned is kept for ever, so they can be collected over several runs):
+##   star 1: clear the stage
+##   star 2: clear it with no knock-outs (in 2-player: neither mech went down)
+##   star 3: the stage's own CHALLENGE below
+## Challenge kinds: ["props", n] break n things; ["time", s] beat the stage in under
+## s seconds (a quarter longer in 2-player: there are more robots); ["secret"] find the
+## secret stash; ["health", p] finish with at least p% health (the healthier mech in 2-player).
+const SECRET := 12              # index of the secret stage
+const CHALLENGES := [
+	["props", 12], ["time", 330], ["props", 15], ["secret"], ["health", 50], ["time", 360],
+	["secret"], ["props", 15], ["health", 50], ["secret"], ["time", 380], ["props", 15],
+	["time", 420],   # the secret stage
+]
+const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
+
+## Rewards for the total number of stars (normal + hard + secret stage, up to 78).
+## Each is given once. "mech" gives that mech (or MECH_OWNED_GOLD if it is already owned);
+## "secret" opens the secret stage; "lucky_boxes" are loot boxes with better odds.
+const STAR_REWARDS := [
+	[5, {"gold": 300}],
+	[10, {"lucky_boxes": 2}],
+	[15, {"titanium": 8}],
+	[20, {"mech": "specter"}],
+	[25, {"secret": true}],
+	[30, {"lucky_boxes": 3}],
+	[40, {"mech": "phoenix"}],
+	[50, {"titanium": 20}],
+	[60, {"lucky_boxes": 5}],
+	[78, {"gold": 5000, "titanium": 30}],
+]
+const MECH_OWNED_GOLD := 3000
+const COOP_TIME := 1.25
+
+
+## What the stage's 3rd star asks for, in words.
+static func challenge_text(index: int, coop: bool = false) -> String:
+	var c: Array = CHALLENGES[index]
+	match c[0]:
+		"props":
+			return "BREAK %d THINGS" % c[1]
+		"time":
+			var s := challenge_time(index, coop)
+			return "BEAT IT IN %d:%02d" % [s / 60, s % 60]
+		"secret":
+			return "FIND THE SECRET STASH"
+		"health":
+			return "FINISH WITH %d%% HEALTH" % c[1]
+	return ""
+
+
+static func challenge_time(index: int, coop: bool) -> int:
+	return int(CHALLENGES[index][1] * (COOP_TIME if coop else 1.0))
+
+
+## The words for a star reward.
+static func reward_text(r: Dictionary, mechs: Dictionary) -> String:
+	var parts: Array = []
+	for k in r:
+		match k:
+			"mech":
+				parts.append("the %s mech" % mechs[r.mech].name)
+			"secret":
+				parts.append("the SECRET STAGE")
+			"lucky_boxes":
+				parts.append("%d lucky loot boxes" % r[k])
+			_:
+				parts.append("%d %s" % [r[k], k])
+	return " + ".join(parts)

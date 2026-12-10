@@ -23,6 +23,7 @@ const Weapons = preload("res://scripts/weapons.gd")
 const Ui = preload("res://scripts/ui.gd")
 const Glow = preload("res://scripts/glow.gd")
 const Rain = preload("res://scripts/rain.gd")
+const StarRow = preload("res://scripts/star_row.gd")
 
 const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
@@ -107,6 +108,12 @@ var arena_right := 0.0
 var hard := false
 var robot_hp := 1.0     # the stage's robot health and damage (higher on hard)
 var robot_dmg := 1.0
+## For the stars (see the end of stages.gd): how the run is going.
+var run_time := 0.0          # seconds played (pauses and the end of stage don't count)
+var knocked_out := false     # a mech went down at some point
+var props_broken := 0
+var secret_found := false
+var challenge_shown := false  # the "CHALLENGE DONE!" banner was shown
 
 
 func _ready() -> void:
@@ -114,7 +121,7 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	add_to_group("game")
-	stage_index = clampi(Profile.current_stage, 0, Stages.count() - 1)
+	stage_index = clampi(Profile.current_stage, 0, Stages.total() - 1)
 	stage_def = Stages.STAGES[stage_index]
 	hard = Profile.playing_hard()
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
@@ -137,6 +144,7 @@ func _ready() -> void:
 	Audio.duck(false)
 	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
 	Profile.save_game()   # autosave: stage start
+	_announce_challenge()
 
 
 func _process(delta: float) -> void:
@@ -201,6 +209,8 @@ var _perf_t := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if not finished and not lost:
+		run_time += delta
 	_update_waves(delta)
 	# co-op: knocked-out mechs come back when their countdown runs out
 	for p in players:
@@ -831,6 +841,66 @@ func show_message(text: String) -> void:
 	hud.show_banner(text, 1.8)
 
 
+# ---------------------------------------------------------------- the stage's challenge (3rd star)
+
+## Called by a prop when it breaks (by anything: punches, shots, explosions).
+func prop_broken(prop) -> void:
+	props_broken += 1
+	if prop.stats.get("secret", false):
+		secret_found = true
+	_check_challenge()
+
+
+## Has the stage's challenge been met? ("time" and "health" are judged at the end.)
+func challenge_done() -> bool:
+	var c: Array = Stages.CHALLENGES[stage_index]
+	match c[0]:
+		"props":
+			return props_broken >= c[1]
+		"secret":
+			return secret_found
+		"time":
+			return run_time <= Stages.challenge_time(stage_index, _two_players())
+		"health":
+			var best := 0.0
+			for p in players:
+				if not p.dead:
+					best = maxf(best, float(p.hp) / p.max_hp)
+			return best * 100.0 >= c[1]
+	return false
+
+
+## "6 / 12", "2:41", ... for the pause screen.
+func _challenge_progress() -> String:
+	var c: Array = Stages.CHALLENGES[stage_index]
+	match c[0]:
+		"props":
+			return "(%d / %d)" % [mini(props_broken, c[1]), c[1]]
+		"secret":
+			return "(FOUND!)" if secret_found else "(not yet)"
+		"time":
+			var s := int(run_time)
+			return "(time so far %d:%02d)" % [s / 60, s % 60]
+	return ""
+
+
+## Cheer once when a challenge that can be finished early (props, secret) is done.
+func _check_challenge() -> void:
+	if challenge_shown or finished or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
+		return
+	if challenge_done():
+		challenge_shown = true
+		hud.show_banner("CHALLENGE DONE!  " + Stages.challenge_text(stage_index), 2.0, true)
+		Audio.play("level_up")
+
+
+## Tell the player the stage's challenge just after the stage name.
+func _announce_challenge() -> void:
+	await get_tree().create_timer(2.6).timeout
+	if is_instance_valid(hud) and not in_wave and not finished:
+		hud.show_banner("CHALLENGE: " + Stages.challenge_text(stage_index, coop), 2.2)
+
+
 # ---------------------------------------------------------------- waves and the boss
 
 func _update_waves(delta: float) -> void:
@@ -1036,21 +1106,33 @@ func _show_stage_clear() -> void:
 		Profile.hard_stage_cleared(stage_index)
 	else:
 		Profile.stage_cleared(stage_index)
+	# stars: 1 for the clear, 1 for no knock-outs, 1 for the stage's challenge
+	var earned := 1 | (0 if knocked_out else 2) | (4 if challenge_done() else 0)
+	var stars_before: int = Profile.stars_of(stage_index, hard)
+	Profile.add_stars(stage_index, hard, earned)
+	var star_gifts: Array = Profile.claim_star_rewards()
 	Profile.save_game()
 	var lines := [
-		"Gold collected:  %d   (+%d stage bonus)" % [run.gold, gold_bonus],
-		"Iron: %d     Titanium: %d" % [run.iron, run.titanium],
-		("Loot boxes: %d   (+%d LUCKY boxes for a hard clear)" % [run.loot_boxes, boxes]) if hard
-			else ("Loot boxes: %d   (+1 for clearing the stage)" % run.loot_boxes),
-		"XP: +%d" % run.xp,
+		"Gold: %d  (+%d bonus)    Iron: %d    Titanium: %d" % [run.gold, gold_bonus, run.iron, run.titanium],
+		(("Loot boxes: %d   (+%d LUCKY boxes for a hard clear)" % [run.loot_boxes, boxes]) if hard
+			else ("Loot boxes: %d   (+1 for clearing the stage)" % run.loot_boxes)) + "    XP: +%d" % run.xp,
 	]
+	lines.append("Stars: CLEAR %s   NO KNOCK-OUTS %s   %s %s" % ["YES", "YES" if earned & 2 else "no",
+		Stages.challenge_text(stage_index, _two_players()), "YES" if earned & 4 else "no"])
+	for g in star_gifts:
+		lines.append("NEW %d-STAR REWARD: %s!" % [g[0], Stages.reward_text(g[1], Mechs.MECHS)])
 	if levels > 0:
 		lines.append("LEVEL UP!  Level %d -> %d" % [level_before, Profile.data.level])
-	if first_clear and not last_stage:
+	if stage_index == Stages.SECRET:
+		lines.append("YOU CONQUERED THE CHROME CITADEL!")
+		last_stage = true
+	elif first_clear and not last_stage:
 		lines.append(("NEW HARD STAGE UNLOCKED: " if hard else "NEW STAGE UNLOCKED: ") + Stages.STAGES[stage_index + 1].name)
 	var buttons := []
 	if not last_stage:
 		buttons.append(["NEXT STAGE", _go_stage.bind(stage_index + 1)])
+	elif stage_index == Stages.SECRET:
+		pass
 	elif hard:
 		lines.append("YOU BEAT HARD MODE! YOU ARE A TRUE MECH CHAMPION!")
 		if final_bonus > 0:
@@ -1062,13 +1144,16 @@ func _show_stage_clear() -> void:
 				else "Try HARD MODE on the stage select!")
 	buttons.append(["PLAY AGAIN", _go_stage.bind(stage_index)])
 	buttons.append(["HANGAR", _go_menu])
-	var panel = Ui.panel("STAGE %d CLEAR!%s" % [stage_index + 1, "  (HARD)" if hard else ""], lines, buttons)
+	var title := "SECRET STAGE CLEAR!" if stage_index == Stages.SECRET else "STAGE %d CLEAR!" % (stage_index + 1)
+	var star_row = StarRow.new().setup(Profile.stars_of(stage_index, hard), 26.0, earned & ~stars_before)
+	var panel = Ui.panel(title + ("  (HARD)" if hard else ""), lines, buttons, [star_row])
 	ui_layer.add_child(panel)
-	if levels > 0:
+	if levels > 0 or not star_gifts.is_empty():
 		Audio.play("level_up")
 
 
 func _on_player_died(who) -> void:
+	knocked_out = true
 	if not _all_down():
 		# co-op: the partner fights on, and this mech is back in a few seconds
 		hud.show_banner("P%d DOWN!" % (who.pid + 1), 1.5)
@@ -1136,7 +1221,8 @@ func toggle_pause() -> void:
 	get_tree().paused = true
 	controls.visible = false
 	Audio.duck(true)
-	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD MODE)" if hard else ""]],
+	pause_panel = Ui.panel("PAUSED", ["Stage %d: %s%s" % [stage_index + 1, stage_def.name, "  (HARD MODE)" if hard else ""],
+		"Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
 		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(pause_panel)
 
