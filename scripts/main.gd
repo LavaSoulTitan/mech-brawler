@@ -694,8 +694,8 @@ func _build_ui() -> void:
 func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null) -> void:
 	for s in shots:
 		if not s.active:
+			s.by = by   # before fire(): a mech's shots get aim assist
 			s.fire(ground_pos, dir, kind, lift, drift)
-			s.by = by
 			return
 
 

@@ -478,15 +478,23 @@ func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bo
 	return height < SWOOP_REACH and super(attacker_pos, attacker_facing, reach)
 
 
-## A shot hits only between these heights (player_shot.gd).
+## A shot hits only between these heights (player_shot.gd). A flyer's band is roomier
+## than its picture (wings, tail), so shots that look like they hit, do.
 func hit_top() -> float:
 	if not flyer:
 		return height + 200.0 * stats.size   # like a robot: a level shot hits even a crawler
-	return height + 70.0 * stats.size
+	return height + 100.0 * stats.size
 
 
 func hit_bottom() -> float:
-	return height - 50.0 * stats.size
+	return height - 80.0 * stats.size
+
+
+## Flyers and small critters are bigger to hit than they look (enemy.hit_grace).
+func hit_grace() -> float:
+	if flyer:
+		return FLYER_GRACE
+	return super()
 
 
 ## A shellback's front is armour: shots from in front bounce off (not punches).
