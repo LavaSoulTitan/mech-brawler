@@ -405,7 +405,7 @@ func show_home() -> void:
 	var m: Dictionary = Profile.mech()
 	var view := MechView.new()
 	view.sheet = _sheet_for(Profile.data.selected)
-	view.zoom = 1.6
+	view.zoom = 1.6 * m.get("view", 1.0)
 	view.custom_minimum_size = Vector2(420, 330)
 	right.add_child(view)
 	var name_l := Ui.label(m.name, 32, Color("ffe066"))
@@ -414,6 +414,8 @@ func show_home() -> void:
 	var guns := "%s" % Weapons.GUNS[Profile.data.primary].name
 	if Profile.data.secondary != "":
 		guns += "  +  " + Weapons.GUNS[Profile.data.secondary].name
+	if m.get("creature", false):
+		guns = "FLAMING CLAWS  +  FIRE BREATH"
 	var g_l := Ui.label(guns, 18)
 	g_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(g_l)
@@ -674,7 +676,7 @@ func show_hangar() -> void:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		var view := MechView.new()
 		view.sheet = _sheet_for(id)
-		view.zoom = 0.55 / m.size
+		view.zoom = 0.55 / m.size * m.get("view", 1.0)
 		view.dim = not Profile.owns(id)
 		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -697,7 +699,7 @@ func show_hangar() -> void:
 	right.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(hangar_pick)
-	view2.zoom = 1.1
+	view2.zoom = 1.1 * m.get("view", 1.0)
 	view2.anim = "walk"
 	view2.dim = not Profile.owns(hangar_pick)
 	view2.custom_minimum_size = Vector2(230, 240)
@@ -705,7 +707,7 @@ func show_hangar() -> void:
 	var info := VBoxContainer.new()
 	top.add_child(info)
 	info.add_child(Ui.label(m.name, 30, Color("ffe066")))
-	info.add_child(Ui.label(m.tier.to_upper() + " MECH", 18, _tier_color(m.tier)))
+	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18, _tier_color(m.tier)))
 	var info_l := Ui.label(m.info, 16)
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	info_l.custom_minimum_size.x = 300
@@ -730,6 +732,18 @@ func show_hangar() -> void:
 		var sel := Ui.button("SELECTED" if Profile.data.selected == hangar_pick else "SELECT", _select_mech.bind(hangar_pick), 26)
 		sel.disabled = Profile.data.selected == hangar_pick
 		row.add_child(sel)
+	elif m.get("rift", false):
+		# a Riftborn ally: free, but only once the rift under the Lost Temple is found
+		var found: bool = Profile.rift_found()
+		var join := Ui.button("RECRUIT", _buy_mech.bind(hangar_pick), 26, 180.0)
+		join.disabled = not found
+		row.add_child(join)
+		var msg := "It has left the Hollow Deep to fight on our side. Free!" if found \
+			else "LOCKED: clear THE LOST TEMPLE and find the rift first."
+		var ml := Ui.label(msg, 16, Color("9dff5a") if found else Color("ff8a7a"))
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD
+		ml.custom_minimum_size.x = 320
+		row.add_child(ml)
 	else:
 		var c: Array = m.cost
 		var price := "%d GOLD" % c[0]
@@ -768,7 +782,8 @@ func _stat_bar(name: String, frac: float, text: String) -> Control:
 
 
 func _tier_color(tier: String) -> Color:
-	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a")}[tier]
+	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a"),
+		"Riftborn": Color("ff8a3a")}[tier]
 
 
 func _pick_mech(id: String) -> void:
@@ -786,7 +801,11 @@ func _buy_mech(id: String) -> void:
 	if Profile.buy_mech(id):
 		Audio.play("buy")
 		Profile.select_mech(id)
-		_popup("NEW MECH!", [Mechs.MECHS[id].name + " joined your hangar!"], [["GREAT!", func(): _close_popup(); show_hangar()]])
+		if Mechs.MECHS[id].get("creature", false):
+			_popup("NEW ALLY!", [Mechs.MECHS[id].name + " joined the Titan Guard!", "Its claws burn, and SPECIAL unleashes the DREAD BEAM."],
+				[["ROAR!", func(): _close_popup(); show_hangar()]])
+		else:
+			_popup("NEW MECH!", [Mechs.MECHS[id].name + " joined your hangar!"], [["GREAT!", func(): _close_popup(); show_hangar()]])
 	show_hangar()
 
 
@@ -870,7 +889,7 @@ func _team_side(pid: int) -> Control:
 	v.add_child(title)
 	var view := MechView.new()
 	view.sheet = _sheet_for(id)
-	view.zoom = 0.62 / m.size
+	view.zoom = 0.62 / m.size * m.get("view", 1.0)
 	view.anim = "walk"
 	view.custom_minimum_size = Vector2(0, 118)   # (smaller since the MELEE line came in)
 	v.add_child(view)
@@ -880,6 +899,14 @@ func _team_side(pid: int) -> Control:
 	v.add_child(info)
 	var guns: Array = Profile.guns_for(pid)
 	v.add_child(_team_line(pid, 0, "MECH", m.name, _tier_color(m.tier)))
+	if m.get("creature", false):
+		# a Riftborn kaiju has no guns or melee weapons: it fights with its own fire and claws
+		# (the guns chosen here are kept for when this player goes back to a mech)
+		var fire := _tier_color(m.tier)
+		v.add_child(_team_line(pid, 1, "GUN 1", "FIRE BREATH", fire))
+		v.add_child(_team_line(pid, 2, "GUN 2", "(none)", Color("c0c4cc")))
+		v.add_child(_team_line(pid, 3, "MELEE", "FLAMING CLAWS", fire))
+		return box
 	v.add_child(_team_line(pid, 1, "GUN 1", Weapons.GUNS[guns[0]].name, Weapons.RARITY_COLOR[Weapons.GUNS[guns[0]].rarity]))
 	var g2: String = Weapons.GUNS[guns[1]].name if guns[1] != "" else "(none)"
 	var c2: Color = Weapons.RARITY_COLOR[Weapons.GUNS[guns[1]].rarity] if guns[1] != "" else Color("c0c4cc")

@@ -14,6 +14,10 @@ const MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2",
 	["shoot_idle", 4], ["shoot_jump", 2]]
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
+## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
+## for the fire breath. Its frames are wide (long arms in front, a long tail behind), so the
+## strip keeps few frames to stay under the tablet's 8192 px texture limit.
+const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["breath", 2]]
 const BOSS_ANIMS := [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
 const SHEETS := {
@@ -28,6 +32,7 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	"mech_dreadferno": {"w": 236, "h": 136, "ox": 106, "anims": CREATURE_ANIMS},
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

@@ -85,6 +85,10 @@ const GUNS := {
 	"inferno_beam": {"name": "INFERNO BEAM", "type": "energy", "rate": 0.07, "heat": 4.5, "recoil": 25.0,
 		"shots": [["lava", 0.0]], "rarity": "Legendary", "look": "fusion", "color": "ff5a1a",
 		"info": "A fusion reactor that pours out a beam of white-hot lava. Huge damage and sets robots on fire."},
+	# ---- Dreadferno's own fire breath (never in a loot box: only the kaiju breathes it)
+	"dread_breath": {"name": "FIRE BREATH", "type": "particle", "rate": 0.06, "heat": 4.0, "ammo": 0,
+		"shots": [["dreadfire", 0.0]], "rarity": "Starter", "look": "none", "color": "ff6a1a",
+		"info": "Dreadferno breathes a river of fire. Sets robots alight."},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -93,7 +97,7 @@ const SOUNDS := {
 	"machine_gun": "bullet", "shotgun": "shotgun", "flamethrower": "flame", "grenade": "grenade_fire",
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
-	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno",
+	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "dread_breath": "flame",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -137,6 +141,7 @@ const FEEL := {
 	"inferno": {"kick": 2.5, "shake": 1.8, "flash": "flame", "size": 1.6, "time": 0.08, "col": "ffae3a"},
 	"inferno_beam": {"kick": 4.0, "shake": 2.6, "flash": "fusion", "size": 1.5, "time": 0.09, "col": "ff6a1a",
 		"smoke": 1, "extra": "sizzle"},
+	"dread_breath": {"kick": 0.0, "shake": 1.2, "flash": "flame", "size": 1.2, "time": 0.08, "col": "ff7a2a"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for

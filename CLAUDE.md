@@ -71,6 +71,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
+| Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -369,6 +370,22 @@ prices/levels in mechs.gd.
    (once The Abyss, index 24, is cleared) and "ending" (once the Rift Mother, index 27, is beaten; story.gd art "hollow"
    and "victory"). Check with `godot --headless --path . --fixed-fps 60 --quit-after 16000 -s tools/test_hollow.gd`.
    Not playtested. The Rift War's 15 new stages are all built.
+   FRIENDLY RIFTBORN (the designer's idea, 2026-12-10): some Riftborn side with the Titan Guard and can be played
+   like a mech (1P and both sides of 2P). The first is DREADFERNO (mechs.gd "dreadferno", tier "Riftborn", the
+   designer's drawing): a hunched two-legged kaiju with a mane of red/yellow fire down its back, a flame over its red
+   eye, toothed jaws, VERY long arms with flaming claws, flaming toes and a tail that curls up. Sheet mech_dreadferno
+   (make_sprites.gd _dread_frame / _paint_dread; CREATURE_ANIMS in sprite_defs.gd, no gun poses, "breath" = jaws
+   open; the fire is painted into `post` after shading so it stays bright and unoutlined, like the scribbled fire on
+   the drawing). Mechs flags: "creature" (player.creature: no guns or melee weapons), "reach" (claw reach x a mech's
+   fists, 2.0), "rift" (locked until Profile.rift_found(): THE LOST TEMPLE, index 11, cleared; then free with
+   RECRUIT in the Hangar, or the code DREADFERNO), "view" (smaller in the menus). Claws: the normal 3-hit combo at
+   twice the reach, power 1.7, every hit burns (Player.CLAW_BURN), the 3rd throws a "fireslash" (player._claw_feel).
+   FIRE = its fire breath, gun "dread_breath" (weapons.gd, never in loot boxes; shot "dreadfire" from player.MOUTH,
+   aims like a gun, overheats). SPECIAL "dread_beam": the spine lights up tail to head (BEAM_CHARGE), then the DREAD
+   BEAM roars for BEAM_TIME ("dreadbeam" shots: long, wide = the next lanes too, burns); it stands still and can't be
+   hurt meanwhile (player.beaming()). Live flames over the sprite: player._draw_creature_fire. The Rift Opens story
+   ends with Bolt introducing it. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s
+   tools/test_dreadferno.gd`. Not playtested: health 220, reach and beam damage are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,

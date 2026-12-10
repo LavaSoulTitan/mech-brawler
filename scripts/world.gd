@@ -96,6 +96,7 @@ const STORY := {
 		{"art": "rift", "who": "bolt", "text": "Whoa! That's no robot signal. It's a RIFT: a doorway to another world!"},
 		{"art": "kaiju", "who": "vega", "text": "Invaders from the Hollow Deep. They were controlling the robots all along, and now they are coming through themselves."},
 		{"art": "world", "who": "vega", "text": "Rifts are opening all over the world. Titan Guard, get ready: the Rift War has begun! (New regions are on their way.)"},
+		{"art": "kaiju", "who": "bolt", "text": "Wait! Not every Riftborn is bad. A fiery kaiju called DREADFERNO came through the rift to fight on OUR side. Find it in the HANGAR!"},
 	],
 	"ember": [
 		{"art": "kaiju", "who": "vega", "text": "Glacimaw is beaten, and Frostbite Harbour is safe! Great work, pilot."},
