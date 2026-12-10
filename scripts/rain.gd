@@ -7,6 +7,8 @@ extends Node2D
 ## a few glowing orange embers among it.
 ## storm = true (theme "storm", Stormreach Skyport): now and then a flash of lightning
 ## lights up the whole screen, with a crack of thunder.
+## bubbles = true (theme "bubbles", the Abyssal Trench): bubbles rising instead (with snow
+## = true for the slow drifting movement).
 
 const DROPS := 160
 const SPLASHES := 24
@@ -19,6 +21,8 @@ var camera: Camera2D
 var snow := false
 var ash := false
 var storm := false
+var bubbles := false
+const BUBBLE_RISE := Vector2(10.0, -110.0)
 var flash := 0.0
 var flash_wait := 3.0
 var _embers := PackedVector2Array()
@@ -46,13 +50,17 @@ func _process(delta: float) -> void:
 			flash_wait = randf_range(5.0, 10.0)
 			flash = 0.22
 			Audio.play("lightning", randf_range(0.5, 0.7), -8.0)
-	var fall := SNOW_FALL if snow else FALL
+	var fall := BUBBLE_RISE if bubbles else (SNOW_FALL if snow else FALL)
 	for i in DROPS:
 		var d := drops[i] + fall * delta * (0.6 + 0.8 * float(i % 5) / 4.0 if snow else randf_range(0.85, 1.15))
 		if snow:
 			d.x += sin(_t * 1.3 + i) * 20.0 * delta   # flakes sway as they drift down
 		if d.y > AREA.y:
 			d = Vector2(randf() * AREA.x, d.y - AREA.y)
+		elif d.y < 0.0:
+			d = Vector2(randf() * AREA.x, d.y + AREA.y)
+		if d.x > AREA.x:
+			d.x -= AREA.x
 		if d.x < 0.0:
 			d.x += AREA.x
 		drops[i] = d
@@ -77,6 +85,11 @@ func _draw() -> void:
 			var p := origin + drops[i]
 			_lines[i * 2] = p
 			_lines[i * 2 + 1] = p + Vector2(0.0, 2.0 + float(i % 3))
+		if bubbles:
+			for i in range(0, DROPS, 2):   # half of them as little rings, the rest as specks
+				draw_arc(_lines[i * 2], 2.0 + float(i % 3), 0.0, TAU, 6, Color(0.75, 0.95, 1.0, 0.5), 1.5)
+			draw_multiline(_lines, Color(0.8, 0.95, 1.0, 0.35), 2.0)
+			return
 		if not ash:
 			draw_multiline(_lines, Color(1.0, 1.0, 1.0, 0.85), 3.0)
 			return

@@ -22,6 +22,7 @@ extends Node2D
 ## Rift War props: iceblock, snowman (lucky), container (secret) in Frostbite Harbour;
 ## lavavent (a fire geyser, "lava": burns robots), basalt, tiki (lucky), hut (secret) in Ember Isles.
 ## windvent (an air geyser), tesla (zaps robots near it), cargo, windsock (lucky), lifeboat (secret) in Stormreach.
+## seavent (a bubble geyser), anemone (stings robots), coral, clam (lucky), minisub (secret) in the Abyssal Trench.
 ## Solid props can be jumped on and stood on (see top_at).
 ## Like characters: position.x = along the street, position.y = lane.
 ## Only attacks from the same lane can hit it.
@@ -190,6 +191,23 @@ const KINDS := {
 	"lifeboat": {"hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 110.0, "solid": true, "secret": true,
 		"colors": [Color("e8e0d0"), Color("b84a3a"), Color("5a6270")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
+
+	# ---- the Abyssal Trench (the Rift War, Act 3). A sea vent is a geyser of hot bubbles
+	# ("bubble"); a sea anemone stings robots that touch it ("prickly", like a cactus).
+	"seavent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1300.0,
+		"bubble": true, "colors": [Color("3a3430")], "drops": []},
+	"anemone": {"hp": 2, "half_w": 24.0, "half_d": 10.0, "height": 50.0, "solid": false, "prickly": true,
+		"colors": [Color("ff7ad8"), Color("b04a9a"), Color("ffe0f4")],
+		"drops": [["gold", 0.7, 1, 2], ["energy", 0.2, 1, 1]]},
+	"coral": {"hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 66.0, "solid": true,
+		"colors": [Color("e0704a"), Color("b0503a"), Color("ffd0a0")],
+		"drops": [["gold", 0.9, 1, 3], ["iron", 0.3, 1, 1], ["titanium", 0.06, 1, 1]]},
+	"clam": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 34.0, "solid": false, "lucky": true,
+		"colors": [Color("8a7ab0"), Color("5a4a80"), Color("fff6f0")],
+		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.25, 1, 1]]},
+	"minisub": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 100.0, "solid": true, "secret": true,
+		"colors": [Color("e0b030"), Color("8a6a20"), Color("8fd8ff")],
+		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -204,7 +222,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"log": "wood", "palm": "wood", "mushroom": "wood", "statue": "stone", "totem": "stone",
 	"iceblock": "stone", "snowman": "wood", "container": "metal",
 	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood",
-	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood"}
+	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
+	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -329,7 +348,7 @@ func _update_geyser(delta: float) -> void:
 	var before := clock
 	clock = fmod(clock + delta, GEYSER_CYCLE)
 	if before < GEYSER_ERUPT and clock >= GEYSER_ERUPT:
-		Audio.play("inferno" if stats.has("lava") else ("dash" if stats.has("wind") else "water"), 0.7)
+		Audio.play("inferno" if stats.has("lava") else ("dash" if stats.has("wind") else "water"), 0.7 if not stats.has("bubble") else 0.5)
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
 			game.shake(3.0)
@@ -528,7 +547,11 @@ func _draw() -> void:
 		"bbq": _draw_bbq()
 		"trampoline": _draw_trampoline()
 		"sprinkler": _draw_sprinkler()
-		"shed", "barn", "shrine", "totem", "container", "hut", "lifeboat": _draw_secret()
+		"shed", "barn", "shrine", "totem", "container", "hut", "lifeboat", "minisub": _draw_secret()
+		"seavent": _draw_seavent()
+		"anemone": _draw_anemone()
+		"coral": _draw_coral()
+		"clam": _draw_clam()
 		"windvent": _draw_windvent()
 		"tesla": _draw_tesla()
 		"cargo": _draw_cargo()
@@ -835,6 +858,17 @@ func _draw_secret() -> void:
 			_box(Rect2(-w + 10.0, -h, w * 2.0 - 20.0, h - 30.0), c[0])
 			_box(Rect2(-w - 4.0, -h - 10.0, w * 2.0 + 8.0, 16.0), c[2])
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -30), Vector2(22, -30), Vector2(22, -90), Vector2(0, -108), Vector2(-22, -90)]), Color("3a2a1a"))
+		"minisub":   # a little yellow research submarine resting on the walkway
+			var body := Cfg.ellipse_points(Vector2(0, -h * 0.45), w, h * 0.42, 20)
+			draw_colored_polygon(body, c[0])
+			var be := body.duplicate()
+			be.append(body[0])
+			draw_polyline(be, INK, 3.0)
+			draw_rect(Rect2(-24.0, -h - 4.0, 48.0, 22.0), c[1])
+			for i in 3:
+				draw_circle(Vector2(-40.0 + i * 40.0, -h * 0.5), 11.0, c[2])
+				draw_arc(Vector2(-40.0 + i * 40.0, -h * 0.5), 11.0, 0.0, TAU, 12, INK, 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(w - 6, -h * 0.5), Vector2(w + 16, -h * 0.75), Vector2(w + 16, -h * 0.25)]), c[1])
 		"lifeboat":   # a lifeboat hanging on its davits, a hatch in its side
 			draw_rect(Rect2(-w + 6.0, -h, 8.0, h), c[2])
 			draw_rect(Rect2(w - 14.0, -h, 8.0, h), c[2])
@@ -1216,4 +1250,69 @@ func _draw_windsock() -> void:
 		draw_rect(Rect2(x, y, 14.0, h), c[1] if i % 2 == 0 else c[2])
 	if int(t * 2.0) % 4 == 0:
 		draw_circle(Vector2(-6.0, -104.0), 2.0, Color("fff0a0"))   # a lucky twinkle
+	queue_redraw()
+
+
+## A sea vent: a chimney of dark rock. Rumbles (a few bubbles), then a column of hot
+## bubbles rushes up and throws a mech high (and knocks robots down).
+func _draw_seavent() -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(-28, 0), Vector2(-14, -20), Vector2(14, -20), Vector2(28, 0)]), Color("3a3430"))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -20), 14.0, 5.0, 12), Color("1a1412"))
+	var t := Time.get_ticks_msec() * 0.001
+	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
+		for i in 3:
+			var ph := fmod(t * 2.0 + i * 0.33, 1.0)
+			draw_arc(Vector2(sin(i * 2.3) * 8.0, -24.0 - ph * 40.0), 4.0 + ph * 3.0, 0.0, TAU, 8, Color(0.8, 0.95, 1.0, 0.8 - ph * 0.6), 2.0)
+	elif clock >= GEYSER_ERUPT:
+		var left := (GEYSER_CYCLE - clock) / (GEYSER_CYCLE - GEYSER_ERUPT)
+		var top := -300.0 * clampf(left * 2.0, 0.3, 1.0)
+		draw_rect(Rect2(-18.0, top, 36.0, -top - 20.0), Color(0.7, 0.9, 1.0, 0.2))
+		for i in 14:
+			var ph := fmod(t * 1.8 + i * 0.071, 1.0)
+			var p := Vector2(sin(i * 1.9 + t * 3.0) * 14.0, -20.0 + ph * (top + 20.0))
+			draw_arc(p, 3.0 + (i % 3) * 2.0, 0.0, TAU, 8, Color(0.85, 0.97, 1.0, 0.9 - ph * 0.5), 2.0)
+	queue_redraw()
+
+
+## A sea anemone: a squat body with swaying pink tentacles (they sting robots).
+func _draw_anemone() -> void:
+	var c: Array = stats.colors
+	var t := Time.get_ticks_msec() * 0.001
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -12), 22.0, 12.0, 14), c[1])
+	for i in 9:
+		var x := -20.0 + i * 5.0
+		var sway := sin(t * 2.0 + i * 0.7) * 6.0
+		var tip := Vector2(x + sway, -46.0 + absf(i - 4.0) * 3.0)
+		draw_line(Vector2(x, -18.0), tip, c[0], 4.0)
+		draw_circle(tip, 3.0, c[2])
+	queue_redraw()
+
+
+## A chunk of coral reef: knobbly branches, solid enough to stand on.
+func _draw_coral() -> void:
+	var c: Array = stats.colors
+	_box(Rect2(-34.0, -30.0, 68.0, 30.0), c[1])
+	for i in 5:
+		var x := -26.0 + i * 13.0
+		var h := 30.0 + float((i * 7) % 4) * 9.0
+		draw_line(Vector2(x, -28.0), Vector2(x + (i % 2) * 6.0 - 3.0, -28.0 - h), c[0], 9.0)
+		draw_circle(Vector2(x + (i % 2) * 6.0 - 3.0, -28.0 - h), 6.0, c[2])
+
+
+## A giant clam, slowly opening and closing, with a pearl inside: lucky to knock over.
+func _draw_clam() -> void:
+	var c: Array = stats.colors
+	var t := Time.get_ticks_msec() * 0.001
+	var open := 6.0 + sin(t * 1.5) * 6.0
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -8), 26.0, 10.0, 16), c[1])
+	if open > 3.0:
+		draw_circle(Vector2(0, -14.0), 5.0, c[2])
+		draw_circle(Vector2(-1.5, -15.5), 1.5, Color.WHITE)
+	var lid := PackedVector2Array()
+	for k in 9:
+		var a := PI + k * PI / 8.0
+		lid.append(Vector2(cos(a) * 26.0, -12.0 - open + sin(a) * 18.0))
+	draw_colored_polygon(lid, c[0])
+	for k in 4:
+		draw_line(Vector2(0, -12.0 - open), Vector2(-18.0 + k * 12.0, -24.0 - open), c[1], 2.0)
 	queue_redraw()

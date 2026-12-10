@@ -65,7 +65,7 @@ func _check_tables() -> void:
 			kinds[p[0]] = true
 		if not (kinds.has("windvent") and kinds.has("tesla") and kinds.has("lifeboat") and kinds.has("cargo")):
 			problems.append("%s is missing its skyport scenery: %s" % [st.name, kinds.keys()])
-	if Stages.number(19) != 19 or Stages.next_stage(18) != 19 or Stages.next_stage(21) != -1:
+	if Stages.number(19) != 19 or Stages.next_stage(18) != 19 or Stages.next_stage(21) != 22:
 		problems.append("Stormreach is not next on the route")
 	var d: Dictionary = profile.defaults()
 	if world.story_open("storm", d):

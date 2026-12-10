@@ -40,9 +40,9 @@ const REGIONS := [
 	{"name": "STORMREACH SKYPORT", "act": 2, "stages": [19, 20, 21], "land": "b8c4dc", "look": "sky",
 		"pins": [Vector2(1590, 170), Vector2(1680, 110), Vector2(1770, 180)], "label": Vector2(1560, 56),
 		"story": "Flying Riftborn swarm the airship fleet in a giant storm. Something with wings is up there..."},
-	{"name": "ABYSSAL TRENCH", "act": 3, "stages": [], "soon": 3, "land": "143a5a", "look": "trench",
+	{"name": "ABYSSAL TRENCH", "act": 3, "stages": [22, 23, 24], "land": "143a5a", "look": "trench",
 		"pins": [Vector2(1860, 330), Vector2(1950, 380), Vector2(2030, 300)], "label": Vector2(1830, 262),
-		"story": "COMING SOON: the great rift at the bottom of the ocean."},
+		"story": "The great rift is at the bottom of the ocean. Dive down and find what guards it..."},
 	{"name": "THE HOLLOW DEEP", "act": 3, "stages": [], "soon": 3, "land": "4a2a6a", "look": "hollow",
 		"pins": [Vector2(2110, 200), Vector2(2190, 118), Vector2(2240, 250)], "label": Vector2(2080, 360),
 		"story": "COMING SOON: through the rift into the invaders' world, to face the Rift Mother."},
@@ -107,8 +107,14 @@ const STORY := {
 		{"art": "bolt", "who": "bolt", "text": "Bad news: a huge storm is heading for the Stormreach Skyport. And something in it has WINGS!"},
 		{"art": "world", "who": "vega", "text": "Protect the airship fleet. Then find the rift in the eye of the storm, and shut it down!"},
 	],
+	"trench": [
+		{"art": "kaiju", "who": "vega", "text": "Stormwing is beaten! The skies are clear, and every rift on the surface is closing."},
+		{"art": "rift", "who": "bolt", "text": "All the rift signals point one way: DOWN. The great rift is at the bottom of the ocean!"},
+		{"art": "world", "who": "vega", "text": "Act 3 begins, pilot. Dive into the Abyssal Trench. The way into the Hollow Deep is down there."},
+	],
 }
-const STORY_ORDER := ["intro", "rift_opens", "ember", "storm"]
+const STORY_ORDER := ["intro", "rift_opens", "ember", "storm", "trench"]
+const EYE_STAGE := 21   # beating Stormwing (Eye of the Storm) opens the "trench" scene (Act 3)
 const CALDERA_STAGE := 18   # beating Scorchback (The Caldera) opens the "storm" scene
 const GLACIER_STAGE := 15   # beating Glacimaw (Glacier Rift) opens the "ember" scene
 
@@ -122,4 +128,6 @@ static func story_open(id: String, data: Dictionary) -> bool:
 			return GLACIER_STAGE in data.stages_cleared
 		"storm":
 			return CALDERA_STAGE in data.stages_cleared
+		"trench":
+			return EYE_STAGE in data.stages_cleared
 	return true
