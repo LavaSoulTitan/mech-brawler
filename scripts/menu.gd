@@ -385,6 +385,7 @@ func show_home() -> void:
 	var play := Ui.button("PLAY", show_stages, 40, 360.0)
 	play.custom_minimum_size.y = 90.0
 	col.add_child(play)
+	col.add_child(Ui.button("SURVIVAL ARENA", show_survival, 26, 360.0))
 	if Profile.data.players == 2:
 		col.add_child(Ui.button("TEAM HANGAR  (2 players)", show_team_hangar, 26, 360.0))
 	else:
@@ -528,6 +529,7 @@ func _toggle_players() -> void:
 
 func _play(index: int) -> void:
 	Profile.current_stage = index
+	Profile.survival = false
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://main.tscn")
 
@@ -1225,3 +1227,35 @@ func _close_popup() -> void:
 		popup.queue_free()
 	popup = null
 	_refresh_header()
+
+
+# ---------------------------------------------------------------- survival arena
+
+## The SURVIVAL ARENA pop-up: what it is, the high scores, 1 or 2 players, START.
+func show_survival() -> void:
+	var two: bool = Profile.data.players == 2
+	var lines := ["Endless waves of robots on one screen. They get tougher every wave,",
+		"and every %d waves a boss turns up. How long can you last?" % Main.SV_BOSS_EVERY, "",
+		"HIGH SCORES (%s)" % ("2 PLAYERS" if two else "1 PLAYER")]
+	var table: Array = Profile.survival_scores(2 if two else 1)
+	if table.is_empty():
+		lines.append("No scores yet. Be the first!")
+	for i in table.size():
+		var row: Dictionary = table[i]
+		lines.append("%d.  %d   wave %d   %s" % [i + 1, int(row.score), int(row.wave), row.mech])
+	_popup("SURVIVAL ARENA", lines, [["START", _start_survival],
+		["2 PLAYERS" if two else "1 PLAYER", _toggle_survival_players], ["< BACK", _close_popup]])
+
+
+func _toggle_survival_players() -> void:
+	Profile.set_players(1 if Profile.data.players == 2 else 2)
+	show_home()   # the home screen's Hangar button follows the 1 / 2 player choice
+	show_survival()
+
+
+## Start a run on a random street from the stages played so far (a different backdrop each time).
+func _start_survival() -> void:
+	Profile.survival = true
+	Profile.current_stage = randi() % clampi(Profile.data.stages_unlocked, 1, Stages.count())
+	Profile.save_game()
+	get_tree().change_scene_to_file("res://main.tscn")
