@@ -324,6 +324,17 @@ prices/levels in mechs.gd.
    Stage numbers on screen: Stages.number() / label() (the secret stage has no number). Check with `godot
    --headless --path . --fixed-fps 60 --quit-after 15000 -s tools/test_frostbite.gd`. Not playtested: the kaiju's
    health, armour and attack timings, and how long the long stages feel, are guesses.
+   STEP 5 DONE (2026-12-10): EMBER ISLES, stages 16-18 on the map (Stages.STAGES indices 16, 17, 18: ASHFALL SHORE,
+   MAGMA FALLS, THE CALDERA), long stages like Frostbite. New biome "ember" (ember_art.gd: smoking volcanoes over a dark
+   sea, basalt columns and lava falls, burnt palms, a research station, a black cliff with glowing cracks and lava pools,
+   a cooled-lava floor with glowing seams); theme "ash" = rain.gd ash mode (grey flakes plus orange embers), "rift" =
+   the rift in the biggest crater. New props: lavavent (a geyser of fire, "lava": launches a mech unhurt and burns robots,
+   prop._burn_robots), basalt (solid, breakable), tiki (lucky), hut (secret stash). Bosses (iron sheets glowing hot via
+   "tint"): CINDER HOUND, SLAG CRUSHER, MAGMA WARDEN, EMBER APE, and the second kaiju SCORCHBACK (kaiju.gd LOOKS: same body
+   as Glacimaw, bigger, molten spines dripping lava, fire breath, stomp drops shell.gd "magma" bombs; new attack "erupt":
+   its back bursts and lava bombs rain on orange rings over the arena, then it is worn out = weak spot open). Story scene
+   "ember" (world.gd) shows once Glacier Rift (index 15) is cleared. Check with `godot --headless --path . --fixed-fps 60
+   --quit-after 16000 -s tools/test_ember.gd`. Not playtested: health, timings and difficulty are guesses.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -375,7 +386,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
-  Frostbite Harbour backdrops (biome "frost").
+  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.

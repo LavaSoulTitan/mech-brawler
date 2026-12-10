@@ -16,6 +16,7 @@ const Cfg = preload("res://scripts/config.gd")
 
 const INK := Color(0.06, 0.05, 0.1)
 const FrostArt = preload("res://scripts/frost_art.gd")
+const EmberArt = preload("res://scripts/ember_art.gd")
 
 
 static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Color:
@@ -30,6 +31,9 @@ static func _c(theme: Dictionary, key: String, i: int, fallback: String) -> Colo
 static func draw_far(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
 	if biome == "frost":
 		FrostArt.far(ci, theme)   # (Frostbite Harbour has its own file)
+		return
+	if biome == "ember":
+		EmberArt.far(ci, theme)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
@@ -113,6 +117,9 @@ static func _hills(ci: CanvasItem, rng: RandomNumberGenerator, top: float, amp: 
 static func draw_near(ci: CanvasItem, biome: String, theme: Dictionary) -> void:
 	if biome == "frost":
 		FrostArt.near(ci, theme)
+		return
+	if biome == "ember":
+		EmberArt.near(ci, theme)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 47

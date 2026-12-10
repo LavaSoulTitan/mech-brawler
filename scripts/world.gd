@@ -34,9 +34,9 @@ const REGIONS := [
 	{"name": "FROSTBITE HARBOUR", "act": 2, "stages": [13, 14, 15], "land": "d8eef8", "look": "ice",
 		"pins": [Vector2(1150, 120), Vector2(1240, 70), Vector2(1330, 132)], "label": Vector2(1110, 200),
 		"story": "A rift has opened under the sea ice. Something HUGE is waking up..."},
-	{"name": "EMBER ISLES", "act": 2, "stages": [], "soon": 3, "land": "6a3a30", "look": "volcano",
+	{"name": "EMBER ISLES", "act": 2, "stages": [16, 17, 18], "land": "6a3a30", "look": "volcano",
 		"pins": [Vector2(1300, 320), Vector2(1400, 375), Vector2(1490, 300)], "label": Vector2(1290, 252),
-		"story": "COMING SOON: rifts under the volcanoes, and a lava-backed beast."},
+		"story": "The rifts have woken the volcanoes. Something with a back full of fire is coming..."},
 	{"name": "STORMREACH SKYPORT", "act": 2, "stages": [], "soon": 3, "land": "b8c4dc", "look": "sky",
 		"pins": [Vector2(1590, 170), Vector2(1680, 110), Vector2(1770, 180)], "label": Vector2(1560, 56),
 		"story": "COMING SOON: flying Riftborn swarm the airship fleet in the storm."},
@@ -97,8 +97,14 @@ const STORY := {
 		{"art": "kaiju", "who": "vega", "text": "Invaders from the Hollow Deep. They were controlling the robots all along, and now they are coming through themselves."},
 		{"art": "world", "who": "vega", "text": "Rifts are opening all over the world. Titan Guard, get ready: the Rift War has begun! (New regions are on their way.)"},
 	],
+	"ember": [
+		{"art": "kaiju", "who": "vega", "text": "Glacimaw is beaten, and Frostbite Harbour is safe! Great work, pilot."},
+		{"art": "rift", "who": "bolt", "text": "Uh oh. My radar says a new rift just opened... inside a VOLCANO! It is getting toasty in here!"},
+		{"art": "world", "who": "vega", "text": "The Ember Isles. Watch out for lava, and for the beast the scientists call SCORCHBACK. Titan Guard, move out!"},
+	],
 }
-const STORY_ORDER := ["intro", "rift_opens"]
+const STORY_ORDER := ["intro", "rift_opens", "ember"]
+const GLACIER_STAGE := 15   # beating Glacimaw (Glacier Rift) opens the "ember" scene
 
 
 ## Is a story scene unlocked for this save? (intro always; the rift after stage 12.)
@@ -106,4 +112,6 @@ static func story_open(id: String, data: Dictionary) -> bool:
 	match id:
 		"rift_opens":
 			return TEMPLE_STAGE in data.stages_cleared
+		"ember":
+			return GLACIER_STAGE in data.stages_cleared
 	return true

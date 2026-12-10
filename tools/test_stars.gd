@@ -51,7 +51,7 @@ func _profile_checks() -> void:
 	profile.testing = true
 	profile.data = profile.defaults()
 	print("STARS AND REWARDS")
-	_check(Stages.count() == 12 and Stages.total() == 16, "12 Act 1 stages, the secret one and 3 in Frostbite Harbour")
+	_check(Stages.count() == 12 and Stages.total() == 19, "12 Act 1 stages, the secret one and 6 in Act 2 so far")
 	_check(Stages.CHALLENGES.size() == Stages.total(), "every stage has a challenge")
 	for i in Stages.total():
 		if Stages.challenge_text(i) == "":

@@ -160,6 +160,47 @@ const STAGES := [
 		"specials": [["container", 1900.0, 478.0], ["hydrant", 4600.0, 600.0]],
 		"theme": {"sky": ["0a0a1a", "3a1a5a", "9a6ac0"], "sun": "e8d0ff", "far": ["5a5a7a", "3a3a56"],
 			"buildings": ["4a5a6a", "3a4a60", "5a5a70"], "road": "6a7484", "pavement": "8892a0", "snow": true, "rift": true}},
+	# EMBER ISLES: volcanic islands. Ash drifts down ("ash"), lava vents throw mechs up and
+	# set robots on fire, and the rift glows in the crater ("rift") where SCORCHBACK waits.
+	{"name": "ASHFALL SHORE", "biome": "ember", "long": true, "boss": "slagcrusher", "mini": "cinderhound",
+		"hp": 3.1, "dmg": 2.05, "summon": "crawler",
+		"waves": [["crawler", "crawler", "grunt", "shooter", "skitterwing"],
+			["shellback", "heavy", "crawler", "crawler", "sniper"],
+			["tendrilpod", "riftbrute", "grunt", "skitterwing", "crawler"],
+			["broodegg", "hopper", "shooter", "spitbloat", "crawler"],
+			["rift", "heavy", "shellback", "skitterwing", "crawler"],
+			["riftbrute", "mortar", "heavy", "spitbloat", "crawler", "crawler"]],
+		"mix": {"crate": 3, "barrel": 2, "explosive": 2, "basalt": 4, "tiki": 2, "oildrum": 2, "palm": 1},
+		"specials": [["lavavent", 1350.0, 600.0], ["hut", 2300.0, 478.0], ["lavavent", 4300.0, 540.0],
+			["lavavent", 6150.0, 640.0]],
+		"theme": {"sky": ["3a1a1a", "8a3a2a", "e8904a"], "sun": "ffc070", "far": ["5a3a36", "3a2626"],
+			"buildings": ["3e3232", "4a3a38", "362a2a"], "road": "423838", "pavement": "544646", "ash": true}},
+	{"name": "MAGMA FALLS", "biome": "ember", "long": true, "boss": "emberape", "mini": "magmawarden",
+		"hp": 3.25, "dmg": 2.1, "summon": "skitterwing",
+		"waves": [["skitterwing", "skitterwing", "crawler", "hopper", "grunt"],
+			["tendrilpod", "shellback", "shooter", "crawler", "spitbloat"],
+			["riftbrute", "sniper", "heavy", "crawler", "crawler"],
+			["rift", "broodegg", "grunt", "skitterwing"],
+			["shellback", "shellback", "mortar", "spitbloat", "crawler"],
+			["riftbrute", "tendrilpod", "heavy", "skitterwing", "spitbloat", "crawler"]],
+		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "basalt": 5, "tiki": 1, "oildrum": 2},
+		"specials": [["lavavent", 1500.0, 540.0], ["lavavent", 3900.0, 640.0], ["hut", 5350.0, 478.0],
+			["lavavent", 6000.0, 560.0]],
+		"theme": {"sky": ["1a0a0a", "5a1a14", "c0502a"], "sun": "ff9a50", "far": ["4a2e2a", "2e1e1c"],
+			"buildings": ["362a2a", "42302c", "2e2424"], "road": "3a3030", "pavement": "4a3c3c", "ash": true}},
+	{"name": "THE CALDERA", "biome": "ember", "long": true, "boss": "scorchback", "mini": "slagcrusher",
+		"hp": 3.4, "dmg": 2.2, "summon": "crawler",
+		"waves": [["crawler", "crawler", "crawler", "skitterwing", "shellback", "spitbloat"],
+			["rift", "tendrilpod", "riftbrute", "heavy"],
+			["broodegg", "shellback", "skitterwing", "skitterwing", "sniper"],
+			["rift", "riftbrute", "spitbloat", "crawler", "mortar"],
+			["riftbrute", "riftbrute", "shellback", "crawler", "crawler"],
+			["rift", "broodegg", "tendrilpod", "riftbrute", "spitbloat", "skitterwing"]],
+		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "basalt": 6, "oildrum": 1},
+		"specials": [["hut", 1900.0, 478.0], ["lavavent", 3000.0, 620.0], ["lavavent", 4600.0, 560.0],
+			["lavavent", 6400.0, 640.0]],
+		"theme": {"sky": ["0a0410", "3a0a2a", "a03a3a"], "sun": "ffb0a0", "far": ["3e2a36", "241a22"],
+			"buildings": ["30262a", "3a2c2e", "2a2024"], "road": "362e30", "pavement": "463a3c", "ash": true, "rift": true}},
 ]
 
 ## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
@@ -372,6 +413,7 @@ const CHALLENGES := [
 	["secret"], ["props", 15], ["health", 50], ["secret"], ["time", 380], ["props", 15],
 	["time", 420],   # the secret stage
 	["secret"], ["props", 20], ["health", 40],   # Frostbite Harbour
+	["props", 20], ["secret"], ["health", 40],   # Ember Isles
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 
