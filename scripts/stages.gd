@@ -243,6 +243,49 @@ const STAGES := [
 			["tesla", 4700.0, 620.0], ["windvent", 6400.0, 560.0]],
 		"theme": {"sky": ["0a0a18", "2a1a40", "5a4a80"], "sun": "e8d0ff", "far": ["3e3a60", "26243e"],
 			"buildings": ["363c50", "40465c", "2e3244"], "road": "464c5a", "pavement": "5a6070", "rain": true, "storm": true, "rift": true}},
+	# ---- THE RIFT WAR, Act 3: Into the Hollow Deep.
+	# THE ABYSSAL TRENCH: a deep-sea research station on the ocean floor, above the great
+	# rift. Bubbles rise ("bubbles"), sea vents throw mechs up, anemones sting robots.
+	# TIDEFANG waits where the great rift glows ("rift").
+	{"name": "SUNKEN STATION", "biome": "deep", "long": true, "boss": "pressurecrusher", "mini": "trenchhound",
+		"hp": 3.95, "dmg": 2.45, "summon": "crawler",
+		"waves": [["crawler", "crawler", "spitbloat", "grunt", "shooter"],
+			["shellback", "tendrilpod", "heavy", "crawler", "sniper"],
+			["riftbrute", "spitbloat", "skitterwing", "crawler", "crawler"],
+			["rift", "broodegg", "shooter", "spitbloat"],
+			["shellback", "shellback", "hopper", "tendrilpod", "crawler"],
+			["riftbrute", "riftbrute", "mortar", "spitbloat", "crawler", "crawler"]],
+		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "coral": 4, "anemone": 3, "clam": 2},
+		"specials": [["seavent", 1350.0, 600.0], ["minisub", 2350.0, 478.0], ["seavent", 4300.0, 540.0],
+			["seavent", 6150.0, 640.0]],
+		"theme": {"sky": ["02101e", "0a2a44", "1a4a6a"], "sun": "a0e8ff", "far": ["143450", "0a1e30"],
+			"buildings": ["2a4456", "30505e", "243a4a"], "road": "3e5260", "pavement": "536a78", "bubbles": true}},
+	{"name": "KELP CANYON", "biome": "deep", "long": true, "boss": "reefape", "mini": "abysswarden",
+		"hp": 4.1, "dmg": 2.5, "summon": "spitbloat",
+		"waves": [["spitbloat", "spitbloat", "crawler", "hopper", "grunt"],
+			["tendrilpod", "tendrilpod", "shellback", "shooter", "crawler"],
+			["riftbrute", "sniper", "heavy", "spitbloat", "crawler"],
+			["rift", "broodegg", "skitterwing", "shellback"],
+			["riftbrute", "mortar", "spitbloat", "tendrilpod", "crawler"],
+			["rift", "riftbrute", "heavy", "shellback", "spitbloat", "crawler"]],
+		"mix": {"crate": 2, "barrel": 1, "explosive": 3, "coral": 5, "anemone": 4, "clam": 1},
+		"specials": [["seavent", 1500.0, 540.0], ["seavent", 3900.0, 640.0], ["minisub", 5350.0, 478.0],
+			["seavent", 6000.0, 560.0]],
+		"theme": {"sky": ["010c16", "06223a", "12405a"], "sun": "90e0ff", "far": ["10304a", "081a2a"],
+			"buildings": ["243e50", "2a4858", "1e3444"], "road": "384c5a", "pavement": "4c6270", "bubbles": true}},
+	{"name": "THE ABYSS", "biome": "deep", "long": true, "boss": "tidefang", "mini": "pressurecrusher",
+		"hp": 4.25, "dmg": 2.6, "summon": "crawler",
+		"waves": [["crawler", "crawler", "crawler", "spitbloat", "shellback", "tendrilpod"],
+			["rift", "riftbrute", "spitbloat", "heavy"],
+			["broodegg", "shellback", "shellback", "skitterwing", "sniper"],
+			["rift", "rift", "riftbrute", "crawler"],
+			["riftbrute", "riftbrute", "tendrilpod", "spitbloat", "crawler"],
+			["rift", "broodegg", "tendrilpod", "riftbrute", "shellback", "spitbloat"]],
+		"mix": {"crate": 2, "explosive": 3, "coral": 5, "anemone": 3, "clam": 1},
+		"specials": [["minisub", 1900.0, 478.0], ["seavent", 3000.0, 620.0], ["seavent", 4600.0, 560.0],
+			["seavent", 6400.0, 640.0]],
+		"theme": {"sky": ["02040c", "120a2a", "2a1a4a"], "sun": "d0b0ff", "far": ["1a1e3e", "0c0e22"],
+			"buildings": ["22344a", "283c52", "1c2c3e"], "road": "344456", "pavement": "485a6a", "bubbles": true, "rift": true}},
 ]
 
 ## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
@@ -457,6 +500,7 @@ const CHALLENGES := [
 	["secret"], ["props", 20], ["health", 40],   # Frostbite Harbour
 	["props", 20], ["secret"], ["health", 40],   # Ember Isles
 	["secret"], ["health", 40], ["props", 20],   # Stormreach Skyport
+	["props", 20], ["secret"], ["health", 40],   # the Abyssal Trench
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 

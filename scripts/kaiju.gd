@@ -27,6 +27,8 @@ extends "res://scripts/boss.gd"
 ##
 ## STORMWING, the third kaiju (Stormreach Skyport): the same body with storm wings, lightning
 ## breath and lightning strikes; it flies up before its eruption (LOOKS "wings").
+## TIDEFANG, the fourth kaiju (the Abyssal Trench): a deep-sea hunter with a glowing lure,
+## sonic breath and rocks crashing down from the trench walls (LOOKS "lure").
 ## SCORCHBACK, the second kaiju (Ember Isles): the same body as Glacimaw (the designer's
 ## drawing), bigger, with molten spines that drip lava, fire breath, lava bombs (LOOKS).
 
@@ -58,6 +60,12 @@ const LOOKS := {
 	"stormwing": {"glow": Color("ffe94a"), "angry": Color("ff7af0"), "beam": Color(1.0, 1.0, 0.85), "hide": Color("1a1e2c"),
 		"arm": Color("242a3a"), "plate": Color("2e3446"), "sound": "lightning", "fall": "zap", "scale": 1.2, "lava": false,
 		"wings": true},
+	# TIDEFANG (the Abyssal Trench): a deep-sea hunter with a glowing lure dangling over its
+	# jaws ("lure") and sea-green glowing spines. Sonic breath; its stomp and eruption bring
+	# rocks crashing down from the trench walls. Angry, it glows red.
+	"tidefang": {"glow": Color("5affd0"), "angry": Color("ff4a6a"), "beam": Color(0.85, 1.0, 0.95), "hide": Color("0e1c26"),
+		"arm": Color("16262f"), "plate": Color("1e3038"), "sound": "sonic", "fall": "rock", "scale": 1.3, "lava": false,
+		"lure": true},
 }
 
 var look: Dictionary = LOOKS.glacimaw
@@ -386,6 +394,16 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([a, a + Vector2(9, 0), a + Vector2(4.5, 13)]), Color("e8e8f0"))
 		var b := _p(Vector2(x + 4, 121)) + Vector2(0, open)
 		draw_colored_polygon(PackedVector2Array([b, b + Vector2(9, 0), b + Vector2(4.5, -12)]), Color("e8e8f0"))
+	if look.get("lure", false):   # a glowing lure on a stalk, dangling over the jaws
+		var root := _p(Vector2(262, 62))
+		var bulb := _p(Vector2(150, 40)) + Vector2(sin(t * 1.7) * 10.0, cos(t * 2.3) * 6.0)
+		var stalk := PackedVector2Array([root, root.lerp(bulb, 0.5) + Vector2(0, -50.0), bulb])
+		draw_polyline(stalk, INK, 7.0)
+		draw_polyline(stalk, look.hide.lightened(0.15) * tint, 4.0)
+		var pulse := 0.7 + 0.3 * sin(t * 5.0)
+		draw_circle(bulb, 26.0 * pulse, Color(spine, 0.18))
+		draw_circle(bulb, 11.0, Color(spine, 0.9))
+		draw_circle(bulb + Vector2(-3, -3), 4.0, Color.WHITE)
 	var eye := _p(Vector2(252, 76))
 	draw_circle(eye, 14.0, Color(spine, 0.25 * bright))
 	draw_circle(eye, 6.0, Color(spine, clampf(bright, 0.3, 1.0)))

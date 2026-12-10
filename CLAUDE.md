@@ -347,6 +347,16 @@ prices/levels in mechs.gd.
    eruption call down shell.gd "zap" lightning strikes; it flies up (hover, drawing only) before its eruption).
    Story scene "storm" shows once The Caldera (index 18) is cleared. Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 16000 -s tools/test_storm.gd`. Not playtested.
+   STEP 7 DONE (2026-12-10): THE ABYSSAL TRENCH (Act 3), stages 22-24 on the map (Stages.STAGES indices 22, 23, 24:
+   SUNKEN STATION, KELP CANYON, THE ABYSS), long stages. New biome "deep" (deep_art.gd: dark water with light shafts,
+   trench walls, glowing jellyfish, the great rift glowing below; sunken ships, station domes, coral and kelp; the
+   station's back wall with portholes, pipes and warning lamps, a metal grille walkway with sand, shells and starfish;
+   kelp hanging at the top, coral at the bottom); theme "bubbles" = rain.gd rising bubbles. New props: seavent (a geyser
+   of bubbles, "bubble"), anemone (stings robots, "prickly"), coral (solid, breakable), clam (lucky), minisub (secret
+   stash). Bosses (sea-green tints): TRENCH HOUND, PRESSURE CRUSHER, ABYSS WARDEN, REEF APE, and the fourth kaiju TIDEFANG
+   (kaiju.gd LOOKS "tidefang": a glowing lure on a stalk over its jaws ("lure"), sonic breath, stomp and eruption bring
+   down shell.gd "rock"s). Story scene "trench" (Act 3 begins) shows once Eye of the Storm (index 21) is cleared. Check
+   with `godot --headless --path . --fixed-fps 60 --quit-after 16000 -s tools/test_trench.gd`. Not playtested.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -398,7 +408,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
-  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky").
+  Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.

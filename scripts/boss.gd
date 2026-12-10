@@ -87,6 +87,18 @@ const BOSSES := {
 		"speed": 155.0, "damage": 26, "attacks": ["slam", "charge", "rain", "punch", "summon", "slam"]},
 	"stormwing": {"name": "STORMWING", "kaiju": true, "hp": 420, "speed": 100.0, "damage": 27,
 		"attacks": ["breath", "erupt", "claw", "tail", "stomp", "summon", "erupt", "breath", "claw"]},
+	# ---- THE ABYSSAL TRENCH (Act 3): deep-sea robots glowing sea-green, and the fourth kaiju,
+	# TIDEFANG (kaiju.gd LOOKS "tidefang"): a glowing lure, sonic breath, falling rocks.
+	"trenchhound": {"name": "TRENCH HOUND", "sheet": "boss_volt", "tint": Color(0.6, 1.2, 1.1), "hp": 260,
+		"speed": 160.0, "damage": 25, "attacks": ["charge", "missiles", "burrow", "charge", "summon"]},
+	"pressurecrusher": {"name": "PRESSURE CRUSHER", "sheet": "boss_crusher", "tint": Color(0.65, 1.1, 1.15), "hp": 330,
+		"speed": 120.0, "damage": 26, "attacks": ["slam", "rain", "charge", "burrow", "summon", "slam"]},
+	"abysswarden": {"name": "ABYSS WARDEN", "sheet": "boss_warden", "tint": Color(0.6, 1.15, 1.15), "hp": 300,
+		"speed": 140.0, "damage": 26, "attacks": ["rain", "burrow", "missiles", "charge", "summon"]},
+	"reefape": {"name": "REEF APE", "sheet": "boss_ape", "tint": Color(0.65, 1.15, 1.1), "hp": 350,
+		"speed": 155.0, "damage": 27, "attacks": ["slam", "charge", "burrow", "punch", "summon", "rain"]},
+	"tidefang": {"name": "TIDEFANG", "kaiju": true, "hp": 460, "speed": 100.0, "damage": 28,
+		"attacks": ["breath", "claw", "erupt", "tail", "stomp", "summon", "breath", "erupt", "claw"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }
