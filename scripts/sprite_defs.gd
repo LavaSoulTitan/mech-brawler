@@ -16,11 +16,13 @@ const MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2",
 ## stays in these while its gun is out (Player.stance == "gun").
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
 ## for the fire breath (one pose per head angle). Its frames are wide (long arms in front, a long tail behind), so the
-## strip keeps few frames to stay under the tablet's 8192 px texture limit.
+## sheet is laid out in rows of 25 frames ("cols") to stay under the tablet's 8192 px texture limit.
 const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1],
-	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2]]
+	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
+	# the same five head angles while walking (the legs keep stepping while it breathes)
+	["breath_down_walk", 8], ["breath_walk", 8], ["breath_up1_walk", 8], ["breath_up2_walk", 8], ["breath_up3_walk", 8]]
 ## The breath poses turn the head to where the fire goes: degrees, up is positive
-## (player.gd picks the one nearest the aim). 34 frames x 236 px stays under 8192.
+## (player.gd picks the one nearest the aim).
 const BREATH_PITCH := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 const BOSS_ANIMS := [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
@@ -36,14 +38,14 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
+	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
 	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
 	# out of the jaws in the same place (player.mouth_offset)
-	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
-	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
+	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
+	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
@@ -99,3 +101,24 @@ static func total_frames(sheet: String) -> int:
 	for a in SHEETS[sheet].anims:
 		n += a[1]
 	return n
+
+
+## Where frame number idx sits in its sheet, in pixels (top-left corner). A sheet is one
+## strip, or several rows of "cols" frames when a single strip would pass the tablet's
+## 8192 px texture limit.
+static func frame_pos(sheet: String, idx: int) -> Vector2i:
+	var d: Dictionary = SHEETS[sheet]
+	var cols: int = d.get("cols", 0)
+	if cols <= 0:
+		return Vector2i(idx * d.w, 0)
+	return Vector2i((idx % cols) * d.w, (idx / cols) * d.h)
+
+
+## The size of a sheet's PNG in pixels.
+static func sheet_size(sheet: String) -> Vector2i:
+	var d: Dictionary = SHEETS[sheet]
+	var total := total_frames(sheet)
+	var cols: int = d.get("cols", 0)
+	if cols <= 0:
+		return Vector2i(total * d.w, d.h)
+	return Vector2i(mini(cols, total) * d.w, ceili(float(total) / cols) * d.h)
