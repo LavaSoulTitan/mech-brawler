@@ -402,6 +402,8 @@ func _enter_home() -> void:
 	show_home()
 	if not Profile.daily_waiting().is_empty():
 		_show_daily()
+	else:
+		_check_gift()
 
 
 # ---------------------------------------------------------------- home
@@ -1122,7 +1124,9 @@ func show_armoury() -> void:
 			tag = "[1] "
 		elif id == Profile.data.secondary:
 			tag = "[2] "
-		var n := Ui.label(tag + (g.name if owned else "???"), 10, Weapons.RARITY_COLOR[g.rarity] if owned else Color(0.5, 0.5, 0.55))
+		var for_sale := not owned and not Weapons.buy_cost(id).is_empty()   # Mythical guns show their name
+		var n := Ui.label(tag + (g.name if owned or for_sale else "???"), 10,
+			Weapons.RARITY_COLOR[g.rarity] if owned or for_sale else Color(0.5, 0.5, 0.55))
 		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		n.offset_top = -22.0
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1165,9 +1169,62 @@ func show_armoury() -> void:
 			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			right.add_child(rm)
+	elif not Weapons.buy_cost(armoury_pick).is_empty():
+		# Mythical guns are for sale too, so the player can save up for one
+		var c: Array = Weapons.buy_cost(armoury_pick)
+		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
+		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
+		var inf2 := Ui.label(g2.get("info", ""), 18)
+		inf2.autowrap_mode = TextServer.AUTOWRAP_WORD
+		inf2.custom_minimum_size.x = 360
+		right.add_child(inf2)
+		right.add_child(Ui.label("Find it in a loot box, or build it now:", 18))
+		right.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
+		var buy := Ui.button("BUY", _buy_gun.bind(armoury_pick), 24, 180.0)
+		buy.disabled = not Profile.can_afford(c)
+		buy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		right.add_child(buy)
+		if buy.disabled:
+			var need := []
+			for i in 3:
+				var have: int = Profile.data[["gold", "iron", "titanium"][i]]
+				if have < c[i]:
+					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
+			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 16, Color("c0c4cc")))
 	else:
 		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
 		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+
+
+func _buy_gun(id: String) -> void:
+	if Profile.buy_gun(id):
+		Audio.play("buy")
+		Profile.equip("primary", id)
+		show_armoury()
+		_popup("NEW MYTHICAL GUN!", [Weapons.GUNS[id].name + " is yours, and it is your PRIMARY gun now."],
+			[["AWESOME!", _close_popup]])
+
+
+## The one-time gift for saves from before the Mythical meter: pick a Mythical gun you
+## don't have yet. Shown on the home screen (after the daily reward, if there is one).
+func _check_gift() -> void:
+	var choices := Profile.gift_choices()
+	if choices.is_empty():
+		return
+	var buttons := []
+	for id in choices:
+		buttons.append([Weapons.GUNS[id].name, _claim_gift.bind(id)])
+	_popup("A GIFT FOR YOU!", ["Mythical guns are now easier to get.", "To say sorry for the wait, pick one to keep for ever:"], buttons)
+
+
+func _claim_gift(id: String) -> void:
+	Profile.claim_gift(id)
+	Audio.play("reward")
+	_close_popup()
+	show_home()
+	_popup("NEW MYTHICAL GUN!", [Weapons.GUNS[id].name + " is yours, and it is your PRIMARY gun now.",
+		"Every loot box fills the MYTHICAL METER, and you can buy Mythical guns in the ARMOURY."],
+		[["AWESOME!", _close_popup]])
 
 
 func _pick_gun(id: String) -> void:
@@ -1268,6 +1325,7 @@ func show_loot() -> void:
 	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
 	if Profile.data.lucky_boxes > 0:
 		v.add_child(Ui.label("%d of them are LUCKY boxes from hard mode: better odds of a Rare or Legendary!" % Profile.data.lucky_boxes, 18, Color("ffb030")))
+	v.add_child(_mythic_meter())
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 16)
 	row.add_theme_constant_override("v_separation", 8)
@@ -1298,6 +1356,40 @@ func show_loot() -> void:
 		more.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(more)
+
+
+## The MYTHICAL METER: a pink bar that fills with every box opened; when it is full the
+## box is a Mythical gun the player doesn't have yet (Weapons.PITY_BOXES, Profile.boxes_to_mythic).
+func _mythic_meter() -> Control:
+	var pink: Color = Weapons.RARITY_COLOR["Mythical"]
+	var left := Profile.boxes_to_mythic()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	if left == 0:
+		h.add_child(Ui.label("MYTHICAL METER: you have every Mythical gun. Amazing!", 20, pink))
+		return h
+	h.add_child(Ui.label("MYTHICAL METER", 20, pink))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(320, 26)
+	bar.max_value = Weapons.PITY_BOXES
+	bar.value = Weapons.PITY_BOXES - left
+	bar.show_percentage = false
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = pink
+	fill.set_corner_radius_all(6)
+	bar.add_theme_stylebox_override("fill", fill)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.15, 0.08, 0.18)
+	back.border_color = pink
+	back.set_border_width_all(2)
+	back.set_corner_radius_all(6)
+	bar.add_theme_stylebox_override("background", back)
+	h.add_child(bar)
+	var text := "THE NEXT BOX IS A NEW MYTHICAL GUN!" if left == 1 else "A new Mythical gun in %d boxes!" % left
+	h.add_child(Ui.label(text, 20, pink if left == 1 else Color.WHITE))
+	return h
 
 
 ## Open one box: the gun is picked and saved straight away, then the show plays.
@@ -1372,6 +1464,7 @@ func _claim_daily() -> void:
 	Audio.play("reward")
 	_close_popup()
 	show_home()
+	_check_gift()
 
 
 func _reward_text(r: Dictionary) -> String:

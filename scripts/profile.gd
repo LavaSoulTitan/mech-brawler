@@ -75,6 +75,11 @@ func defaults() -> Dictionary:
 		"survival_1p": [], "survival_2p": [],
 		# story scenes already shown in this save (world.gd STORY: "intro", "rift_opens")
 		"story_seen": [],
+		# the Mythical meter (Weapons.PITY_BOXES): loot boxes opened since the last new Mythical gun
+		"mythic_pity": 0,
+		# true once the one-time gift (pick a Mythical gun) was given or isn't needed; saves from
+		# before the gift have no such key, so they get it on their next visit to the home screen
+		"mythic_gift": false,
 	}
 
 
@@ -105,7 +110,7 @@ func read_slot(n: int) -> Dictionary:
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
 	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players",
-			"hard_unlocked", "lucky_boxes"]:
+			"hard_unlocked", "lucky_boxes", "mythic_pity"]:
 		d[k] = int(d[k])
 	for k in ["stages_cleared", "hard_cleared", "stars", "hard_stars", "star_rewards"]:
 		var cleared: Array = []
@@ -114,6 +119,7 @@ func read_slot(n: int) -> Dictionary:
 		d[k] = cleared
 	d.hard = bool(d.hard)
 	d.secret_open = bool(d.secret_open)
+	d.mythic_gift = bool(d.mythic_gift)
 	d.lucky_boxes = mini(d.lucky_boxes, d.loot_boxes)
 	# a save from before the Rift War: clearing stage 12 now also opens the next region
 	for c in d.stages_cleared:
@@ -140,6 +146,7 @@ func new_game_in(n: int) -> bool:
 		return false
 	slot = n
 	data = defaults()
+	data.mythic_gift = true   # the gift is for saves made before the Mythical meter existed
 	save_game()
 	_remember_slot()
 	return true
@@ -371,18 +378,81 @@ func open_loot_box() -> Dictionary:
 	if data.lucky_boxes > 0:
 		data.lucky_boxes -= 1
 		luck = Weapons.LUCKY
-	var id := Weapons.roll_loot(luck)
+	# the Mythical meter: the PITY_BOXES-th box is a Mythical gun the player doesn't have yet
+	var missing := missing_mythicals()
+	var pity := false
+	var id := ""
+	if not missing.is_empty():
+		data.mythic_pity += 1
+		if data.mythic_pity >= Weapons.PITY_BOXES:
+			id = missing.pick_random()
+			pity = true
+	if id == "":
+		id = Weapons.roll_loot(luck)
 	var melee := Weapons.is_melee(id)
 	var owned: Array = data.melee_owned if melee else data.weapons   # melee weapons have their own list
-	var result := {"weapon": id, "new": true, "iron": 0, "melee": melee, "lucky": luck > 1.0}
+	var result := {"weapon": id, "new": true, "iron": 0, "melee": melee, "lucky": luck > 1.0, "pity": pity}
 	if id in owned:
 		result.new = false
 		result.iron = Weapons.DUPLICATE_IRON[Weapons.item(id).rarity]
 		data.iron += result.iron
 	else:
 		owned.append(id)
+		if id in missing:
+			data.mythic_pity = 0
+	if missing_mythicals().is_empty():
+		data.mythic_pity = 0
 	save_game()
 	return result
+
+
+## Mythical loot-box guns the player doesn't have yet.
+func missing_mythicals() -> Array:
+	return Weapons.mythicals().filter(func(g): return not (g in data.weapons))
+
+
+## How many more loot boxes until a Mythical gun is certain (1 = the next one),
+## or 0 when every Mythical gun is already collected.
+func boxes_to_mythic() -> int:
+	if missing_mythicals().is_empty():
+		return 0
+	return maxi(1, Weapons.PITY_BOXES - int(data.mythic_pity))
+
+
+## Buy a gun in the Armoury (only Mythical ones are for sale, Weapons.BUY_COST).
+func buy_gun(id: String) -> bool:
+	var c := Weapons.buy_cost(id)
+	if c.is_empty() or id in data.weapons or not can_afford(c):
+		return false
+	data.gold -= c[0]
+	data.iron -= c[1]
+	data.titanium -= c[2]
+	data.weapons.append(id)
+	if missing_mythicals().is_empty():
+		data.mythic_pity = 0
+	save_game()
+	return true
+
+
+## The one-time gift: the Mythical guns the player may pick from (only ones not owned),
+## or [] if there is no gift waiting (already given, a new save, or all of them owned).
+func gift_choices() -> Array:
+	if data.mythic_gift:
+		return []
+	return missing_mythicals()
+
+
+## Give the gift (one Mythical gun the player doesn't have) and make it the primary gun.
+func claim_gift(id: String) -> void:
+	if data.mythic_gift:
+		return
+	data.mythic_gift = true
+	if id in missing_mythicals():
+		data.weapons.append(id)
+		equip("primary", id)
+	if missing_mythicals().is_empty():
+		data.mythic_pity = 0
+	save_game()
 
 
 ## Put a collection weapon in the primary or secondary slot (the other slot is
