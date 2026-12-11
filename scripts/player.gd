@@ -2164,17 +2164,14 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 ## The Inferno Beam, drawn from the player's own design: a chunky black gun body
 ## that narrows to the nozzle, a raised red reactor box on top with glowing orange
 ## coils (pulsing, hotter while firing), and a grey barrel sticking out of the back.
-## The Inferno Rack, drawn from the player's own design: a black launcher with a
-## grip under the back, a box of fire on top between two posts, and open jaws at the
-## front holding a flaming missile ready to go.
+## The Inferno Rack, drawn from the player's own design: a black launcher with a box
+## of fire on top between two posts, and open jaws at the front holding a flaming
+## missile ready to go. (No hand grip: guns sit on the shoulder mount.)
 func _draw_rack_gun(m: Vector2, outline: Color) -> void:
 	var ms := Time.get_ticks_msec() * 0.001
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
 	var black := Color("1c1a20")
 	var edge := Color("3a3640")
-	# grip under the back
-	draw_rect(Rect2(m + Vector2(-78.0, 8.0), Vector2(16.0, 26.0)), outline)
-	draw_rect(Rect2(m + Vector2(-76.0, 8.0), Vector2(12.0, 24.0)), black)
 	# the main body: rounded at the back, then the two jaws reaching forward
 	var body := PackedVector2Array([m + Vector2(-96.0, -8.0), m + Vector2(-86.0, -18.0), m + Vector2(-40.0, -18.0),
 		m + Vector2(-30.0, -10.0), m + Vector2(-30.0, 12.0), m + Vector2(-40.0, 16.0), m + Vector2(-90.0, 16.0), m + Vector2(-98.0, 6.0)])
@@ -2238,8 +2235,9 @@ func _draw_mythic_aura(m: Vector2) -> void:
 
 
 ## The Void Warper, drawn from the player's own design: a long magenta barrel scribbled
-## with purple dark energy, a grip under the back, a flared mouth holding a swirling
-## orb of nothing, and wisps of pink and purple energy streaming back along the gun.
+## with purple dark energy, a flared mouth holding a swirling orb of nothing, and wisps
+## of pink and purple energy streaming back along the gun. (No hand grip: guns sit on
+## the shoulder mount.)
 func _draw_void_gun(m: Vector2, outline: Color) -> void:
 	var ms := Time.get_ticks_msec() * 0.001
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
@@ -2247,16 +2245,11 @@ func _draw_void_gun(m: Vector2, outline: Color) -> void:
 	var purple := Color("8a2ae0")
 	# a faint grey haze round the whole gun (the pencil outline on the drawing)
 	draw_colored_polygon(Cfg.ellipse_points(m + Vector2(-48.0, 4.0), 66.0, 30.0), Color(0.75, 0.72, 0.8, 0.16))
-	# grip under the back
-	var grip := PackedVector2Array([m + Vector2(-86.0, 8.0), m + Vector2(-70.0, 8.0), m + Vector2(-66.0, 40.0), m + Vector2(-80.0, 42.0)])
 	var barrel := PackedVector2Array([m + Vector2(-100.0, -15.0), m + Vector2(-14.0, -10.0), m + Vector2(-4.0, -13.0),
 		m + Vector2(-4.0, 13.0), m + Vector2(-14.0, 9.0), m + Vector2(-100.0, 12.0)])
-	for poly in [grip, barrel]:
-		var rim := Geometry2D.offset_polygon(poly, 2.5)
-		if not rim.is_empty():
-			draw_colored_polygon(rim[0], outline)
-	draw_colored_polygon(grip, pink)
-	draw_line(m + Vector2(-80.0, 12.0), m + Vector2(-74.0, 38.0), purple, 3.0)
+	var rim := Geometry2D.offset_polygon(barrel, 2.5)
+	if not rim.is_empty():
+		draw_colored_polygon(rim[0], outline)
 	draw_colored_polygon(barrel, pink)
 	draw_line(m + Vector2(-98.0, -12.0), m + Vector2(-16.0, -8.0), Color(1.0, 0.6, 0.9), 2.0)
 	# purple scribbles of dark energy across the barrel (they shimmer)
@@ -2296,15 +2289,13 @@ func _draw_fang_gun(m: Vector2, outline: Color) -> void:
 	var ice := Color("9fe4ff")
 	# cold glow round the whole gun
 	draw_colored_polygon(Cfg.ellipse_points(m + Vector2(-40.0, 0.0), 70.0, 28.0), Color(0.6, 0.85, 1.0, 0.12 + hot * 0.15))
-	# grip and the steel cradle
-	var grip := PackedVector2Array([m + Vector2(-82.0, 8.0), m + Vector2(-68.0, 8.0), m + Vector2(-64.0, 38.0), m + Vector2(-78.0, 40.0)])
+	# the steel cradle (no hand grip: guns sit on the shoulder mount)
 	var cradle := PackedVector2Array([m + Vector2(-96.0, -13.0), m + Vector2(-30.0, -13.0), m + Vector2(-22.0, -6.0),
 		m + Vector2(-22.0, 9.0), m + Vector2(-30.0, 14.0), m + Vector2(-96.0, 12.0)])
-	for poly in [grip, cradle]:
+	for poly in [cradle]:
 		var rim := Geometry2D.offset_polygon(poly, 2.5)
 		if not rim.is_empty():
 			draw_colored_polygon(rim[0], outline)
-	draw_colored_polygon(grip, steel.darkened(0.3))
 	draw_colored_polygon(cradle, steel)
 	draw_line(m + Vector2(-94.0, -10.0), m + Vector2(-32.0, -10.0), Color("4e6a94"), 2.0)
 	for k in 3:   # glowing frost vents in the cradle

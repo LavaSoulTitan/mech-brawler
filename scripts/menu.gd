@@ -49,8 +49,6 @@ class GunIcon extends Control:
 		draw_rect(Rect2(c + Vector2(-26, -8), Vector2(46, 16)), o)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 12)), col)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 3)), col.lightened(0.35))
-		if g.look != "nuke":   # shoulder-mounted guns have no hand grip
-			draw_rect(Rect2(c + Vector2(-18, 4), Vector2(8, 12)), o)
 		match g.look:
 			"tank":
 				draw_rect(Rect2(c + Vector2(-30, -20), Vector2(14, 14)), col.darkened(0.2))
@@ -71,8 +69,6 @@ class GunIcon extends Control:
 				var pur := Color("8a2ae0") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(54, 18)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(50, 14)), col)
-				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
-				draw_rect(Rect2(c + Vector2(-25, 8), Vector2(6, 11)), col)
 				for k in 4:
 					draw_line(c + Vector2(-28 + k * 11, 5), c + Vector2(-22 + k * 11, -5), pur, 2.0)
 				draw_circle(c + Vector2(22, 0), 10, o)
@@ -102,7 +98,6 @@ class GunIcon extends Control:
 				var ice := Color("dff6ff") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(40, 18)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(36, 14)), Color("2a3a5a") if owned else col)
-				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -6), c + Vector2(30, 0), c + Vector2(-12, 6)]), o)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -4), c + Vector2(27, 0), c + Vector2(-10, 4)]), col)
 				draw_line(c + Vector2(-8, 0), c + Vector2(24, 0), ice, 1.5)
@@ -114,7 +109,6 @@ class GunIcon extends Control:
 				var blk := Color("1c1a20") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(36, 20)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(32, 16)), blk)
-				draw_rect(Rect2(c + Vector2(-26, 9), Vector2(8, 10)), o)
 				draw_rect(Rect2(c + Vector2(0, -9), Vector2(28, 5)), o)
 				draw_rect(Rect2(c + Vector2(0, 6), Vector2(28, 5)), o)
 				draw_rect(Rect2(c + Vector2(0, -4), Vector2(22, 10)), Color("ff8a1a") if owned else col)

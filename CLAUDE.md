@@ -229,7 +229,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    glow climbs to pink at the end for a Mythical. Check with `godot --headless --path . --fixed-fps 60
    --quit-after 3000 -s tools/test_inferno.gd`. Not playtested: fuel amount, burst damage and loot odds are guesses.
    VOID WARPER (weapons.gd "void_warper", the designer's drawing, 2026-12-10; placeholder name the designer may change): Mythical
-   gun made of Riftborn dark energy, look "void" (player._draw_void_gun: magenta barrel scribbled with purple, grip, a flared
+   gun made of Riftborn dark energy, look "void" (player._draw_void_gun: magenta barrel scribbled with purple, a flared
    mouth holding a swirling void orb, energy wisps; flash "void"). Fires "voidstream" every 0.1 s (player_shot._draw_void:
    wavy pink and purple strands with grey crackles, phase from the distance to the gun so the pieces join up), 3 a hit, pierces.
    Each hit has a "warp" chance (0.1) to RIFT WARP the robot (rift_warp.gd, a child node that drives the enemy while
@@ -295,6 +295,8 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    never hurts a mech; kaiju armour still applies. In loot boxes, the Mythical meter and the Armoury like the other
    Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_nuke_cannon.gd`.
    Not playtested: blast size and splash damage are guesses. Buyable ammo for it was suggested by the user (not built yet).
+   NO HAND GRIPS (user, 2026-12-11): the designer draws guns with hand grips, but guns are shoulder mounted, so gun
+   pictures (player._draw_*_gun and the menu icons in menu.gd) never get a grip. Melee weapons keep their handles.
 GRAPHICS UPGRADE 2 (user approved 2026-12-11: smoother animation, layered backgrounds, lighting; all generated in code).
    ANIMATION: mechs walk on 12 frames (walk and shoot_walk) and have 3 hit frames (jolt, rock back, settle: player.sprite_pose
    picks by hurt_timer); robots walk on 8 frames, 2 hit frames (enemy HURT by state_time), 3 fire frames (kick back, ease
