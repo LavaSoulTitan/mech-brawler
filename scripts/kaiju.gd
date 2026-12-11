@@ -331,7 +331,7 @@ func _draw() -> void:
 	if chill_timer > 0.0 and flash <= 0.0:
 		tint = Color(0.7, 0.9, 1.3)
 	if burn_timer > 0.0 and flash <= 0.0:
-		tint = Color(1.5, 0.85, 0.55)
+		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)
 	if state == State.WINDUP and attack != "breath" and int(state_time * 12.0) % 2 == 1:
 		tint = Color(1.6, 0.8, 0.8)
 	var shake_x := randf_range(-5.0, 5.0) if state == State.DEAD else 0.0

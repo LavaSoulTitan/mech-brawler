@@ -71,9 +71,9 @@ const GUN_MOUNTS := {
 ## How far the muzzle is in front of the shoulder pivot for each gun picture (before
 ## scaling), so the middle of every gun sits over the shoulder.
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
-	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0}
+	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0}
 ## The biggest guns sit this much higher on the shoulder.
-const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0}
+const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
 const GUN_SCALE := {"Starter": 1.12, "Common": 1.18, "Rare": 1.28, "Legendary": 1.38, "Mythical": 1.55}
 
@@ -1553,6 +1553,9 @@ func _draw_gun(anim: String) -> void:
 			"rack":
 				_draw_rack_gun(m, outline)
 				flash_at = m + Vector2(40.0, 0.0)
+			"void":
+				_draw_void_gun(m, outline)
+				flash_at = m + Vector2(16.0, 0.0)
 			"dish":
 				draw_rect(Rect2(m + Vector2(-30.0, -8.0), Vector2(40.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-28.0, -6.0), Vector2(36.0, 10.0)), Color("6e7682"))
@@ -1649,6 +1652,16 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 			for i in 4:
 				var ang := randf_range(-1.2, 1.2)
 				draw_circle(f + Vector2(cos(ang), sin(ang)) * randf_range(16.0, 30.0) * s, randf_range(2.0, 4.0) * s, Color(1.0, 0.7, 0.2, a))
+		"void":
+			# the void orb swells, a dark ring snaps open and pink crackles fly off it
+			draw_circle(f, 22.0 * s * (1.0 - t * 0.3), Color(0.6, 0.15, 0.9, a * 0.45))
+			draw_arc(f, (10.0 + 24.0 * t) * s, 0.0, TAU, 16, Color(col.r, col.g, col.b, a), 3.0)
+			draw_circle(f, 8.0 * s, Color(0.06, 0.0, 0.1, a))
+			for i in 4:
+				var ang := randf_range(-1.3, 1.3)
+				var p0 := f + Vector2(cos(ang), sin(ang)) * 10.0 * s
+				var p1 := f + Vector2(cos(ang), sin(ang)) * randf_range(22.0, 34.0) * s + Vector2(randf_range(-5, 5), randf_range(-5, 5))
+				draw_line(p0, p1, Color(1.0, 0.5, 0.95, a) if i % 2 == 0 else Color(0.75, 0.72, 0.8, a), 2.0)
 		"arc":
 			# lightning crackles out of the coil
 			for k in 3:
@@ -1947,6 +1960,55 @@ func _draw_mythic_aura(m: Vector2) -> void:
 		var t := fmod(ms * 0.9 + k * 0.21, 1.0)
 		var p := c + Vector2(-50.0 + k * 22.0 + sin(ms * 3.0 + k) * 6.0, -10.0 - t * 50.0)
 		draw_circle(p, 3.0 * (1.0 - t) + 1.0, Color(1.0, 0.6 + 0.3 * (1.0 - t), 0.2, 1.0 - t))
+
+
+## The Void Warper, drawn from the player's own design: a long magenta barrel scribbled
+## with purple dark energy, a grip under the back, a flared mouth holding a swirling
+## orb of nothing, and wisps of pink and purple energy streaming back along the gun.
+func _draw_void_gun(m: Vector2, outline: Color) -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
+	var pink := Color("ff3ec8")
+	var purple := Color("8a2ae0")
+	# a faint grey haze round the whole gun (the pencil outline on the drawing)
+	draw_colored_polygon(Cfg.ellipse_points(m + Vector2(-48.0, 4.0), 66.0, 30.0), Color(0.75, 0.72, 0.8, 0.16))
+	# grip under the back
+	var grip := PackedVector2Array([m + Vector2(-86.0, 8.0), m + Vector2(-70.0, 8.0), m + Vector2(-66.0, 40.0), m + Vector2(-80.0, 42.0)])
+	var barrel := PackedVector2Array([m + Vector2(-100.0, -15.0), m + Vector2(-14.0, -10.0), m + Vector2(-4.0, -13.0),
+		m + Vector2(-4.0, 13.0), m + Vector2(-14.0, 9.0), m + Vector2(-100.0, 12.0)])
+	for poly in [grip, barrel]:
+		var rim := Geometry2D.offset_polygon(poly, 2.5)
+		if not rim.is_empty():
+			draw_colored_polygon(rim[0], outline)
+	draw_colored_polygon(grip, pink)
+	draw_line(m + Vector2(-80.0, 12.0), m + Vector2(-74.0, 38.0), purple, 3.0)
+	draw_colored_polygon(barrel, pink)
+	draw_line(m + Vector2(-98.0, -12.0), m + Vector2(-16.0, -8.0), Color(1.0, 0.6, 0.9), 2.0)
+	# purple scribbles of dark energy across the barrel (they shimmer)
+	for i in 7:
+		var x0 := -94.0 + i * 12.0
+		var wob := sin(ms * 6.0 + i * 1.9) * 3.0
+		draw_line(m + Vector2(x0, 7.0), m + Vector2(x0 + 10.0, -9.0 + wob), purple, 2.5)
+		draw_line(m + Vector2(x0 + 10.0, -9.0 + wob), m + Vector2(x0 + 14.0, 6.0), Color(purple.r, purple.g, purple.b, 0.6), 2.0)
+	# the flared mouth and the void orb inside it
+	draw_circle(m + Vector2(2.0, 0.0), 16.0, outline)
+	draw_circle(m + Vector2(2.0, 0.0), 14.0, Color("ff7ad8"))
+	var orb := 10.0 + 1.5 * sin(ms * 9.0) + hot * 4.0
+	draw_circle(m + Vector2(4.0, 0.0), orb + 3.0, Color(0.6, 0.15, 0.9, 0.8))
+	draw_circle(m + Vector2(4.0, 0.0), orb, Color(0.06, 0.0, 0.1))
+	for i in 3:   # it swirls
+		var a := ms * 5.0 + TAU * i / 3.0
+		draw_arc(m + Vector2(4.0, 0.0), orb * 0.6, a, a + 1.6, 6, Color(0.7, 0.3, 1.0, 0.9), 2.0)
+	# wisps of energy streaming back over and under the gun
+	for side in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for j in 8:
+			var x := -6.0 - j * 14.0
+			pts.append(m + Vector2(x, side * (20.0 + j * 1.5) + sin(ms * 10.0 + j * 0.9 + side) * 4.0))
+		draw_polyline(pts, Color(1.0, 0.3, 0.85, 0.6 + hot * 0.4), 2.5)
+		for p in pts.size():
+			pts[p] += Vector2(0.0, side * 4.0)
+		draw_polyline(pts, Color(0.6, 0.25, 1.0, 0.5 + hot * 0.4), 2.0)
 
 
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:

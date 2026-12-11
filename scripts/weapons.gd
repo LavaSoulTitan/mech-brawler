@@ -94,6 +94,12 @@ const GUNS := {
 	"inferno_rack": {"name": "INFERNO RACK", "type": "projectile", "rate": 0.11, "heat": 7.0, "recoil": 30.0,
 		"shots": [["firemissile", 0.0]], "rarity": "Mythical", "look": "rack", "color": "ff4a1a",
 		"info": "A black launcher that fires flaming missiles super fast. Very high damage, and sets robots on fire."},
+	# the player's design: a gun made of Riftborn dark energy (a pink and purple barrel, a void orb at the
+	# muzzle). Its crackling streams can warp a robot high into the sky (rift_warp.gd): it crashes back down
+	# in purple rift fire and takes massive fall damage. Bosses get a void flare instead.
+	"void_warper": {"name": "VOID WARPER", "type": "energy", "rate": 0.1, "heat": 6.5, "recoil": 20.0,
+		"shots": [["voidstream", 0.0]], "rarity": "Mythical", "look": "void", "color": "ff4ae0",
+		"info": "Made of Riftborn dark energy. Its streams can warp a robot high into the sky, and it crashes down in purple rift fire!"},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -102,7 +108,7 @@ const SOUNDS := {
 	"machine_gun": "bullet", "shotgun": "shotgun", "flamethrower": "flame", "grenade": "grenade_fire",
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
-	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "dread_breath": "flame",
+	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "void_warper": "plasma", "dread_breath": "flame",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -149,6 +155,7 @@ const FEEL := {
 	"dread_breath": {"kick": 0.0, "shake": 1.2, "flash": "flame", "size": 1.2, "time": 0.08, "col": "ff7a2a"},
 	"inferno_rack": {"kick": 10.0, "shake": 3.0, "flash": "backblast", "size": 1.2, "time": 0.08, "col": "ff8a2a",
 		"smoke": 1, "extra": "inferno"},
+	"void_warper": {"kick": 6.0, "shake": 2.2, "flash": "void", "size": 1.4, "time": 0.09, "col": "ff4ae0", "extra": "sizzle"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
@@ -208,7 +215,7 @@ const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1
 ## What can come out of a loot box, and how likely each rarity is.
 const LOOT := ["rapid", "twin", "spread", "machine_gun", "shotgun", "flamethrower", "grenade",
 	"rocket", "scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
-	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack"]
+	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack", "void_warper"]
 const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0, "Mythical": 3.0}
 ## A weapon you already own turns into this much iron.
 const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60, "Mythical": 200}

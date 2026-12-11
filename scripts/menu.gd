@@ -65,6 +65,20 @@ class GunIcon extends Control:
 				if owned:
 					draw_arc(c + Vector2(-13, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
 					draw_arc(c + Vector2(-3, -7), 4, PI, TAU, 6, Color("ffb030"), 2.0)
+			"void":
+				# the player's design: magenta barrel with purple streaks, a void orb in the mouth
+				var pur := Color("8a2ae0") if owned else col
+				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(54, 18)), o)
+				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(50, 14)), col)
+				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
+				draw_rect(Rect2(c + Vector2(-25, 8), Vector2(6, 11)), col)
+				for k in 4:
+					draw_line(c + Vector2(-28 + k * 11, 5), c + Vector2(-22 + k * 11, -5), pur, 2.0)
+				draw_circle(c + Vector2(22, 0), 10, o)
+				draw_circle(c + Vector2(22, 0), 8, Color("ff7ad8") if owned else col)
+				draw_circle(c + Vector2(23, 0), 5, Color(0.06, 0.0, 0.1))
+				if owned:
+					draw_arc(c + Vector2(23, 0), 7, 0.0, TAU, 10, Color(0.7, 0.3, 1.0), 1.5)
 			"rack":
 				# the player's design: black launcher, fire box on top, flaming missile in open jaws
 				var blk := Color("1c1a20") if owned else col

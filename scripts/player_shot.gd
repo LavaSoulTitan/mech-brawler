@@ -57,6 +57,9 @@ const KINDS := {
 	# the DREAD BEAM: a huge beam of fire that reaches across the screen and the lanes next to it
 	"dreadfire": {"speed": 2000.0, "damage": 2, "life": 0.28, "pierce": true, "burn": 3.0, "beam": 280.0},
 	"dreadbeam": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
+	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
+	# (each hit) to warp the robot high into the sky (rift_warp.gd)
+	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.42, "pierce": true, "beam": 160.0, "warp": 0.1},
 }
 
 ## What a hit looks and feels like, for each kind of shot:
@@ -84,6 +87,7 @@ const IMPACT := {
 	"fireslash": ["ff8a2a", 2, 6.0, 0.03, 1.8, "sizzle"],
 	"dreadfire": ["ff7a2a", 1, 1.6, 0.0, 0.5, ""],
 	"dreadbeam": ["fff0a0", 2, 4.0, 0.0, 1.6, "sizzle"],
+	"voidstream": ["ff4ae0", 1, 2.0, 0.0, 0.6, ""],
 }
 
 var active := false
@@ -172,6 +176,8 @@ func _physics_process(delta: float) -> void:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	if kind == "firemissile" and Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
+	if kind == "voidstream" and Engine.get_physics_frames() % 3 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, [Color("ff4ae0"), Color("9a3aff"), Color("b0a8b8")].pick_random(), 1)   # crackles
 	queue_redraw()
 
 	if position.y < Cfg.LANE_TOP - 10.0 or position.y > Cfg.LANE_BOTTOM + 10.0:
@@ -244,6 +250,8 @@ func _hit_enemy(e) -> void:
 		e.chill(2.0)
 	if k.has("burn") and e.has_method("burn"):
 		e.burn(k.burn)
+	if k.has("warp") and randf() < k.warp:
+		load("res://scripts/rift_warp.gd").try_warp(e, dir)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
@@ -407,6 +415,8 @@ func _draw() -> void:
 			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
 		"lava", "dreadfire":
 			_draw_lava(c, t)
+		"voidstream":
+			_draw_void(c, t)
 		"firemissile":
 			# from the player's design: a missile wrapped in fire, yellow-hot at the nose,
 			# red at the edges, with a roaring flame tail behind
@@ -504,6 +514,40 @@ func _draw_lava(c: Vector2, t: float) -> void:
 		var w := lerpf(hw_tail, hw_head, f)
 		var p := end.lerp(c, f) + Vector2(0.0, (1.0 if i % 2 == 0 else -1.0) * (w + 6.0))
 		draw_circle(p, 3.0, Color(1.0, 0.75, 0.2, a))
+
+
+## The Void Warper's stream, from the player's drawing: wavy pink and purple strands of
+## dark energy twisting round each other, with grey crackles down the middle, spreading
+## wider the further they get from the gun. The waves are worked out from the distance to
+## the gun, so the pieces fired one after another join up into one long stream.
+func _draw_void(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var a := 1.0 - t * 0.5
+	var head_d := age * speed
+	var ms := Time.get_ticks_msec() * 0.001
+	var n := 9
+	var s0 := PackedVector2Array()
+	var s1 := PackedVector2Array()
+	var s2 := PackedVector2Array()
+	var glow := PackedVector2Array()
+	for j in n:
+		var g := float(j) / float(n - 1)
+		var d := head_d - back + g * back          # this point's distance from the gun
+		var amp := minf(6.0 + d * 0.045, 34.0)
+		var x := c.x - dir * (back - g * back)
+		var ph := d * 0.05 - ms * 14.0
+		s0.append(Vector2(x, sin(ph) * amp))
+		s1.append(Vector2(x, -sin(ph + 0.6) * amp))
+		s2.append(Vector2(x, sin(d * 0.21 + ms * 31.0) * amp * 0.3 + randf_range(-3.0, 3.0)))
+		glow.append(Vector2(x, 0.0))
+	var w_glow := minf(10.0 + head_d * 0.05, 40.0)
+	draw_polyline(glow, Color(0.6, 0.15, 0.9, 0.22 * a), w_glow * 2.0)
+	draw_polyline(s0, Color(1.0, 0.29, 0.88, 0.45 * a), 7.0)
+	draw_polyline(s1, Color(0.6, 0.23, 1.0, 0.45 * a), 7.0)
+	draw_polyline(s0, Color(1.0, 0.45, 0.92, a), 3.0)
+	draw_polyline(s1, Color(0.7, 0.35, 1.0, a), 3.0)
+	draw_polyline(s2, Color(0.72, 0.7, 0.76, 0.85 * a), 2.0)
+	draw_circle(c, 5.0, Color(1.0, 0.85, 1.0, a))
 
 
 ## The Inferno Blade's flame crescent: a curved wall of fire, yellow in the middle,
