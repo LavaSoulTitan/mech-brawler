@@ -280,6 +280,11 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    landing calls player._thunder_strike: DIVE_DAMAGE + knock-down in DIVE_REACH, lightning chains DIVE_CHAIN more).
    Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_frost_riftborn.gd`.
    Not playtested: all damage, freeze times, dash and dive numbers are guesses.
+   WALKING WHILE BREATHING (2026-12-11): the creature sheets also hold the five breath head angles with walking
+   legs ("breath_walk", "breath_up1_walk"...: 8 frames each, make_sprites._creature_pose), so the legs keep stepping
+   while a friendly Riftborn breathes on the move (player.sprite_pose picks the frame). The sheets are 74 frames, too
+   wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
+   `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;

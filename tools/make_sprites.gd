@@ -64,7 +64,8 @@ func _initialize() -> void:
 func _sheet(name: String, painter: Callable) -> void:
 	var d: Dictionary = Defs.SHEETS[name]
 	var total := Defs.total_frames(name)
-	var strip := Image.create(d.w * total, d.h, false, Image.FORMAT_RGBA8)
+	var size := Defs.sheet_size(name)
+	var strip := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	var n := 0
 	for a in d.anims:
 		for i in a[1]:
@@ -81,7 +82,7 @@ func _sheet(name: String, painter: Callable) -> void:
 				if k.x >= 0 and k.y >= 0 and k.x < d.w and k.y < d.h:
 					img.set_pixelv(k, post[k])
 			post.clear()
-			strip.blit_rect(img, Rect2i(0, 0, d.w, d.h), Vector2i(n * d.w, 0))
+			strip.blit_rect(img, Rect2i(0, 0, d.w, d.h), Defs.frame_pos(name, n))
 			n += 1
 	strip.save_png(ProjectSettings.globalize_path(OUT + name + ".png"))
 	print("  ", name, ": ", total, " frames")
@@ -1259,6 +1260,19 @@ func _creature_pose(anim: String, i: int, count: int) -> Dictionary:
 			p.near = "flinch"
 			p.far = "flinch"
 			p.jaw = 0.35
+		_ when anim.begins_with("breath") and anim.ends_with("_walk"):
+			# breathing on the move: the walk's legs and bob, with the breath pose's head and arm
+			var ph := TAU * float(i) / float(count)
+			p.near_dx = int(round(sin(ph) * 10.0))
+			p.far_dx = -p.near_dx
+			p.near_lift = maxi(0, int(round(cos(ph) * 5.0)))
+			p.far_lift = maxi(0, int(round(-cos(ph) * 5.0)))
+			p.b = -int(round(absf(sin(ph)) * 2.0))
+			p.sway = sin(ph) * 3.0
+			p.jaw = [0.45, 0.6][i % 2]
+			p.near = "guard"
+			p.lean = 3
+			p.pitch = deg_to_rad(Defs.BREATH_PITCH[anim.trim_suffix("_walk")])
 		_ when anim.begins_with("breath"):
 			# the breath poses: the head turned to where the fire goes (Defs.BREATH_PITCH)
 			p.jaw = [0.45, 0.6][i]

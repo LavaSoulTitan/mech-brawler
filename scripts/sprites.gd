@@ -33,12 +33,13 @@ static func eye_point(sheet: String):
 	if img.is_compressed():
 		img.decompress()
 	var d: Dictionary = Defs.SHEETS[sheet]
-	var x0: int = Defs.frame_index(sheet, "idle", 0) * d.w
+	var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, "idle", 0))
+	var x0: int = at.x
 	var sum := Vector2.ZERO
 	var n := 0
 	for y in int(d.h * 0.6):
 		for x in d.w:
-			var c := img.get_pixel(x0 + x, y)
+			var c := img.get_pixel(x0 + x, at.y + y)
 			if c.a > 0.5 and c.r > 0.85 and c.g < 0.45 and c.b < 0.45:
 				sum += Vector2(x, y)
 				n += 1
@@ -60,6 +61,6 @@ static func draw(ci: CanvasItem, sheet: String, anim: String, i: int, tint: Colo
 	var h: int = d.h
 	var ox: int = d.ox
 	var idx := Defs.frame_index(sheet, anim, i)
-	var src := Rect2(idx * w, 0, w, h)
+	var src := Rect2(Vector2(Defs.frame_pos(sheet, idx)), Vector2(w, h))
 	var dst := Rect2(-ox * 2.0, -h * 2.0 + 2.0, w * 2.0, h * 2.0)
 	ci.draw_texture_rect_region(tex, dst, src, tint)

@@ -1643,6 +1643,35 @@ func _draw() -> void:
 	var lying := 40.0 if dead else 0.0
 	draw_set_transform(Vector2(-facing * recoil, -height - lying), tip, _body_scale())
 
+	var pose := sprite_pose()
+	var anim: String = pose[0]
+	var frame: int = pose[1]
+	if creature:
+		Sprites.draw(self, sheet, anim, frame)
+		match claw_kind:
+			"freeze", "shock":
+				_draw_creature_aura(anim)
+			_:
+				_draw_creature_fire(anim)
+	else:
+		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
+		# in front); the older hand gun is drawn over the arm
+		var gun_behind := false
+		if gun_behind:
+			_draw_gun(anim)
+		Sprites.draw(self, sheet, anim, frame)
+		if inferno_set() and not dead:
+			_draw_blaze()
+		elif glacior_set() and not dead:
+			_draw_frost_set()
+		if not gun_behind:
+			_draw_gun(anim)
+		_draw_hand_weapon(anim, frame)
+	_draw_overlays()
+
+
+## Which sprite animation and frame to show now: [anim, frame].
+func sprite_pose() -> Array:
 	var anim := "idle"
 	var frame := int(Time.get_ticks_msec() * 0.004)           # idle: slow breathing
 	if dead or hurt_timer > 0.0:
@@ -1668,29 +1697,18 @@ func _draw() -> void:
 		# Dreadferno: jaws open while breathing fire or roaring out the Dread Beam
 		if not dead and hurt_timer <= 0.0 and (breath_show > 0.0 or beam_charge > 0.0) and not attacking:
 			# the head turns to where the fire goes (the Dread Beam always roars straight ahead)
-			anim = "breath" if beam_charge > 0.0 or beam_timer > 0.0 else breath_pose()
-			frame = int(Time.get_ticks_msec() * 0.02)
-		Sprites.draw(self, sheet, anim, frame)
-		match claw_kind:
-			"freeze", "shock":
-				_draw_creature_aura(anim)
-			_:
-				_draw_creature_fire(anim)
-	else:
-		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
-		# in front); the older hand gun is drawn over the arm
-		var gun_behind := false
-		if gun_behind:
-			_draw_gun(anim)
-		Sprites.draw(self, sheet, anim, frame)
-		if inferno_set() and not dead:
-			_draw_blaze()
-		elif glacior_set() and not dead:
-			_draw_frost_set()
-		if not gun_behind:
-			_draw_gun(anim)
-		_draw_hand_weapon(anim, frame)
+			var pose := "breath" if beam_charge > 0.0 or beam_timer > 0.0 else breath_pose()
+			if anim == "walk" and not beaming():
+				# breathing on the move: the head turns to the fire, the legs keep walking
+				anim = pose + "_walk"
+			else:
+				anim = pose
+				frame = int(Time.get_ticks_msec() * 0.02)
+	return [anim, frame]
 
+
+## The shield bubble and the co-op tag, drawn over the sprite.
+func _draw_overlays() -> void:
 	# Shield bubble for Iron Wall / Shield Dome
 	if shield_timer > 0.0:
 		draw_set_transform(Vector2(0.0, -height), 0.0, Vector2.ONE)
