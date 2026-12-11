@@ -419,7 +419,7 @@ func _physics_process(delta: float) -> void:
 				_land_dust(fall_speed)
 			if fall_speed > 600.0:
 				landed.emit(fall_speed)
-				Audio.play("land")
+				Audio.play("kaiju_step" if creature else "land", 0.9 if creature else 1.0)
 			if floor_h > 0.0:
 				_stomp(fall_speed)
 			if floor_h <= 0.0:
@@ -440,7 +440,10 @@ func _process(delta: float) -> void:
 		walk_phase += delta * 11.0
 		# a clank on each footstep; big heavy mechs stomp deeper and louder
 		if stride > 0.5 and floori(walk_phase / PI) != floori(before / PI):
-			Audio.play("step", 1.15 / size, (size - 1.0) * 14.0)
+			if creature:   # a Riftborn: soft, heavy, squishy footfalls
+				Audio.play("kaiju_step", 1.3 / size, -6.0)
+			else:
+				Audio.play("step", 1.15 / size, (size - 1.0) * 14.0)
 	# Blink while invulnerable, tint red just after a hit, see-through while cloaked.
 	if dead:
 		modulate = Color(0.7, 0.7, 0.7)
@@ -478,7 +481,7 @@ func try_jump() -> void:
 		return
 	if on_ground():
 		vert_speed = jump_speed
-		Audio.play("jump")
+		Audio.play("squish" if creature else "jump", 0.7 if creature else 1.0)
 		squash = -0.16
 		_land_dust(300.0)
 	elif air_jumps > 0:
@@ -865,6 +868,8 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	var hit_list: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.can_be_hit() and _melee_reaches(e, reach, wide):
+			if "last_weapon" in e:
+				e.last_weapon = melee if not w.is_empty() else ""
 			e.take_hit(damage, facing, move.knockdown)
 			if w.has("burn") and e.has_method("burn"):
 				e.burn(w.burn)   # the Inferno Blade sets robots on fire
@@ -906,6 +911,12 @@ func _wide_reaches(p: Vector2, reach: float) -> bool:
 	return dx > -20.0 and dx < reach and absf(p.y - position.y) < Cfg.LANE_TOLERANCE * 2.2
 
 
+## A melee weapon's finisher hit this robot (for its Legendary finish, kill_fx.gd).
+func _mark(e) -> void:
+	if "last_weapon" in e:
+		e.last_weapon = melee
+
+
 ## The extra weight of a melee weapon hit, and the 3rd hit's finishing move.
 func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, finisher: bool) -> void:
 	var game = get_tree().get_first_node_in_group("game")
@@ -941,7 +952,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 			Puff.burst(parent, tip, 100.0 * size, Vector2(facing, 0.0), Color(0.8, 0.8, 0.82, 0.55), 4, 12.0, 0.5)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e.can_be_hit() and not (e in hit_list) and e.in_reach(position, facing, reach + 90.0):
-					e.take_hit(punch_damage(2), facing, true)
+					_mark(e); e.take_hit(punch_damage(2), facing, true)
 		"quake":
 			# the Quake Hammer smashes the ground: everyone near falls over
 			_fx("ring", 300.0, col)
@@ -952,7 +963,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e.can_be_hit() and not (e in hit_list) and absf(e.position.x - position.x) < 300.0 \
 						and absf(e.position.y - position.y) < 110.0:
-					e.take_hit(punch_damage(2), signf(e.position.x - position.x + 0.01), true)
+					_mark(e); e.take_hit(punch_damage(2), signf(e.position.x - position.x + 0.01), true)
 			for c in get_tree().get_nodes_in_group("breakable"):
 				if absf(c.position.x - position.x) < 300.0 and absf(c.position.y - position.y) < 110.0:
 					c.hit(signf(c.position.x - position.x + 0.01), 2)
@@ -972,7 +983,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 					fx.from = src.position + Vector2(0.0, -90.0)
 					fx.to = e.position + Vector2(0.0, -90.0)
 					parent.add_child(fx)
-					e.take_hit(punch_damage(1), signf(e.position.x - src.position.x + 0.01), false)
+					_mark(e); e.take_hit(punch_damage(1), signf(e.position.x - src.position.x + 0.01), false)
 					jumped += 1
 			if jumped > 0:
 				Audio.play("lightning", 1.2, -4.0)
@@ -983,7 +994,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 				var dx: float = (e.position.x - position.x) * facing
 				if e.can_be_hit() and not (e in hit_list) and dx < 0.0 and dx > -reach \
 						and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2:
-					e.take_hit(punch_damage(3), -facing, true)
+					_mark(e); e.take_hit(punch_damage(3), -facing, true)
 
 
 # ---------------------------------------------------------------- special ability
@@ -1291,7 +1302,7 @@ func take_hit(damage: int, dir: float) -> bool:
 	queued_attack = false
 	combo_timer = 0.0
 	Cfg.sparks(get_parent(), position, 100.0 + height, dir, Color("ffd35a"), 5)
-	Audio.play("player_hurt")
+	Audio.play("creature_hurt" if creature else "player_hurt")
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shake(8.0)

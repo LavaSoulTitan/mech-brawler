@@ -78,6 +78,7 @@ var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health e
 var burn_tick := 0.0
 var burn_void := false       # the fire is purple rift fire (Void Warper)
 var warp = null              # a rift warp (rift_warp.gd) carrying it off: it doesn't think meanwhile
+var last_weapon := ""      # the weapon that hit it last (a Legendary one gets its own finish, kill_fx.gd)
 
 var state := State.WALK
 var state_time := 0.0
@@ -372,6 +373,7 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 		_set_state(State.DEAD)
 		vert_speed = 560.0
 		knock_speed = dir * 420.0
+		_finish_motion(dir)
 	elif knockdown:
 		_set_state(State.DOWN)
 		vert_speed = 480.0
@@ -388,13 +390,34 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
 	hp -= damage
 	flash = 0.08
-	Audio.play("ping")
+	_hit_sound()
 	if hp <= 0:
 		_set_state(State.DEAD)
 		vert_speed = 520.0 + 60.0 * push
 		knock_speed = dir * 380.0 * clampf(push, 1.0, 1.8)
+		_finish_motion(dir)
 	else:
 		knock_speed += dir * (15.0 if kind == "heavy" else 45.0) * push
+
+
+## A robot pings when a shot hits it (riftborn.gd squishes instead).
+func _hit_sound() -> void:
+	Audio.play("ping")
+
+
+## A Legendary weapon's finish starts as the robot goes down (kill_fx.gd): the Wrecking
+## Ball knocks it sky high, the Quake Hammer flattens it where it stands, the Rail Gun
+## carries it a long way.
+func _finish_motion(dir: float) -> void:
+	match KillFx.style_for(last_weapon):
+		"launch":
+			vert_speed = 1350.0
+			knock_speed = dir * 760.0
+		"crush":
+			vert_speed = 0.0
+			knock_speed = 0.0
+		"rail":
+			knock_speed = dir * 1100.0
 
 
 func _explode() -> void:
@@ -402,6 +425,8 @@ func _explode() -> void:
 	remove_from_group("enemies")
 	Audio.play("robot_die", 0.8 if kind == "heavy" else 1.0)
 	var size: float = stats.size
+	var look: Array = KillFx.debris_look(last_weapon)
+	KillFx.play(self, last_weapon, size, 60.0 * size)
 	var colors := [stats.body, stats.body.darkened(0.4), Color("454a54"), stats.trim]
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
@@ -435,7 +460,8 @@ func _explode() -> void:
 			d.tex = tex
 			d.src = src
 			d.flip = facing
-			d.color = Color.WHITE
+			d.color = look[0]
+			d.velocity *= look[1]
 			d.life = 1.4
 			get_parent().add_child.call_deferred(d)
 	for i in mini(10, room):
@@ -456,6 +482,7 @@ func _explode() -> void:
 # ---------------------------------------------------------------- drawing
 
 const Sprites = preload("res://scripts/sprites.gd")
+const KillFx = preload("res://scripts/kill_fx.gd")
 const SHEET_FOR_KIND := {"grunt": "scrapper", "shooter": "gunner", "heavy": "bruiser",
 	"hopper": "hopper", "sniper": "sniper", "mortar": "mortar"}
 

@@ -855,7 +855,7 @@ func explode_fx(ground_pos: Vector2) -> void:
 
 
 ## A big boom: hurts everything close by, mech included, and sets off other barrels.
-func explode(ground_pos: Vector2, hurts_player: bool = true) -> void:
+func explode(ground_pos: Vector2, hurts_player: bool = true, weapon: String = "") -> void:
 	explode_fx(ground_pos)
 	hit_stop(0.07)
 	for p in get_tree().get_nodes_in_group("players"):
@@ -863,6 +863,8 @@ func explode(ground_pos: Vector2, hurts_player: bool = true) -> void:
 			p.take_hit(20, _away(ground_pos, p.position))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if _in_blast(ground_pos, e.position) and e.can_be_hit() and e.height < 160.0:
+			if "last_weapon" in e:
+				e.last_weapon = weapon   # a Rocket Pod's blast gets its finish, a barrel's does not
 			e.take_hit(5, _away(ground_pos, e.position), true)
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if _in_blast(ground_pos, c.position):
