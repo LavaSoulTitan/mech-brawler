@@ -245,8 +245,8 @@ static func roll_loot(luck: float = 1.0) -> String:
 const PITY_BOXES := 15
 
 ## Mythical guns can also be bought in the Armoury (gold, iron, titanium), no level needed.
-## A guess at "a few weeks of play, not months": a Mythical mech costs about 8x this.
-const BUY_COST := {"Mythical": [4000, 400, 40]}
+## Price set by the parent (2026-12-11).
+const BUY_COST := {"Mythical": [20000, 400, 40]}
 
 
 ## The Mythical guns that come out of loot boxes.
