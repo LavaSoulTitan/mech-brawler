@@ -52,6 +52,8 @@ func _initialize() -> void:
 	_sheet("mech_rifttitan", _rift_frame)
 	_sheet("chest", _chest_frame)
 	_sheet("mech_dreadferno", _dread_frame)
+	_sheet("mech_shivertail", _ally_frame.bind("shivertail"))
+	_sheet("mech_voltwing", _ally_frame.bind("voltwing"))
 	print("Sprites painted into ", OUT)
 	quit()
 
@@ -288,7 +290,21 @@ const LOOKS := {
 	"specter": {"sheet": "mech_specter", "body": BLACK, "plate": PURPLE, "frame": STEEL_DARK, "visor": PINK, "size": 1.05, "extra": "fin"},
 	"colossus": {"sheet": "mech_colossus", "body": BRONZE, "plate": STEEL, "frame": STEEL_DARK, "visor": RED, "size": 1.3, "extra": "cannons"},
 	"leviathan": {"sheet": "mech_leviathan", "body": OCEAN, "plate": ICE, "frame": STEEL, "visor": VISOR, "size": 1.3, "extra": "dome"},
+	# GLACIOR (Mythical): frost-white armour, ice-blue plates, crystal spikes on its back,
+	# head and shoulder
+	"glacior": {"sheet": "mech_glacior", "body": WHITE, "plate": ICE, "frame": BLUE, "visor": VISOR, "size": 1.3, "extra": "crystals"},
 }
+
+
+## An ice crystal spike standing up from (x, y): w wide at the base, h tall, leaning
+## by `lean` at the tip. Lit facet on the left, shaded facet on the right.
+func _spike(x: float, y: float, w: float, h: float, lean: float = 0.0) -> void:
+	for i in int(h):
+		var f := float(i) / h
+		var rw := maxf(w * (1.0 - f), 1.0)
+		var cx := x + w * 0.5 + lean * f
+		_rect(cx - rw * 0.5, y - i - 1, rw * 0.5, 1, ICE[3] if f < 0.7 else ICE[4])
+		_rect(cx, y - i - 1, rw * 0.5, 1, ICE[1] if f < 0.7 else ICE[2])
 
 # the look being painted right now
 var body: Array = RUST
@@ -382,6 +398,11 @@ func _paint_rustback(p: Dictionary) -> void:
 			_block(-36 + lean, -76 + b, 12, 30, frame_dark)
 			_disc(-30 + lean, -80 + b, 5, visor[2])
 			_disc(-30 + lean, -80 + b, 2, visor[4])
+		"crystals":
+			# a ridge of ice crystals growing out of the back, leaning backwards
+			_spike(-34 + lean, -56 + b, 8, 16, -6)
+			_spike(-32 + lean, -66 + b, 9, 22, -7)
+			_spike(-27 + lean, -72 + b, 8, 18, -5)
 
 	# far arm (behind everything)
 	if p.far == "jab":
@@ -440,6 +461,11 @@ func _paint_rustback(p: Dictionary) -> void:
 		"fin":
 			for k in 4:
 				_rect(hx + 4 + k * 2, -84 - (4 - k) * 2 + b, 3, 4 + (4 - k) * 2, plate[2])
+		"crystals":
+			# a crown of ice crystals
+			_spike(hx + 1, -80 + b, 5, 8, -1)
+			_spike(hx + 6, -80 + b, 6, 12, 0)
+			_spike(hx + 12, -80 + b, 5, 8, 1)
 		_:
 			_rect(hx + 3, -86 + b, 1, 5, frame[3])
 			_px(hx + 3, -87 + b, RED[2])
@@ -451,6 +477,11 @@ func _paint_rustback(p: Dictionary) -> void:
 		"pads":
 			_block(6 + lean, -70 + b, 20, 9, plate)
 			_rivet(9 + lean, -68 + b, plate)
+		"crystals":
+			# an ice-blue shoulder plate with crystals on top
+			_block(6 + lean, -70 + b, 20, 8, plate)
+			_spike(8 + lean, -70 + b, 6, 10, -2)
+			_spike(15 + lean, -70 + b, 7, 13, 0)
 		"cannons":
 			_block(2 + lean, -78 + b, 26, 9, frame)
 			_block(26 + lean, -77 + b, 6, 7, frame_dark)
@@ -1180,6 +1211,11 @@ const FLAME_CORE := Color("fff2a8")
 
 
 func _dread_frame(anim: String, i: int, count: int) -> void:
+	_paint_dread(_creature_pose(anim, i, count))
+
+
+## The pose of a friendly Riftborn frame (Dreadferno, Shivertail, Voltwing share it).
+func _creature_pose(anim: String, i: int, count: int) -> Dictionary:
 	var p := {"b": 0, "lean": 0, "near_dx": 0, "near_lift": 0, "far_dx": 0, "far_lift": 0, "tuck": 0,
 		"near": "rest", "nr": 0, "far": "rest", "fr": 0, "jaw": 0.0, "sway": 0.0, "flick": i, "hot": 0, "pitch": 0.0}
 	match anim:
@@ -1230,7 +1266,9 @@ func _dread_frame(anim: String, i: int, count: int) -> void:
 			p.lean = 3
 			p.sway = [1.0, -1.0][i]
 			p.pitch = deg_to_rad(Defs.BREATH_PITCH[anim])
-	_paint_dread(p)
+	p["anim"] = anim
+	p["i"] = i
+	return p
 
 
 func _paint_dread(p: Dictionary) -> void:
@@ -1500,3 +1538,238 @@ func _flame(base: Vector2, reach: Vector2, w: float) -> void:
 		_fpoly([base - side * ww, mid - side * ww * 0.8, tip, mid + side * ww * 0.9, base + side * ww], L[2])
 	_fline(base + side * w * 0.2, base + reach * 0.8 + side * w * 0.1, FLAME_DEEP)
 	_fline(base - side * w * 0.25, base + reach * 0.6 - side * w * 0.2, FLAME_DEEP)
+
+
+# ---------------------------------------------------------------- SHIVERTAIL and VOLTWING
+# Two more friendly Riftborn, built on Dreadferno's skeleton (same poses, and the head in
+# the same place so the breath comes out of the jaws where player.mouth_offset expects).
+# SHIVERTAIL: a lean frost raptor from Frostbite Harbour. Deep blue hide with a pale belly,
+# a long whip of a tail tipped with a crystal, a ridge of ice crystals down its back, a
+# crystal crest behind its narrow head, icy cyan eyes and short, quick clawed arms.
+# VOLTWING: a storm creature from Stormreach. Slate-dark hide with glowing yellow lightning
+# stripes, two swept-back horns, big bat-like wings (folded on the ground, spread wide in the
+# air: it glides), and a tail ending in a zig-zag lightning fin.
+
+const SHIVER_HIDE := [Color("0c1628"), Color("1a2e50"), Color("2c4e82"), Color("4c7cb4"), Color("8ab8e4")]
+const SHIVER_BELLY := Color("a8c8e8")
+const SHIVER_EYE := Color("7ff0ff")
+const VOLT_HIDE := [Color("0a0c16"), Color("181c2c"), Color("2a3046"), Color("434c6a"), Color("6c7898")]
+const VOLT_BELLY := Color("3e4460")
+const VOLT_WING := Color("202a44")
+const VOLT_BONE := Color("56628a")
+const VOLT_YELLOW := Color("ffd83a")
+const VOLT_HOT := Color("fff6b0")
+const VOLT_EYE := Color("ffe84a")
+const ALLY_CLAW := {"shivertail": Color("e4f2ff"), "voltwing": Color("e8dca0")}
+
+
+func _ally_frame(anim: String, i: int, count: int, who: String) -> void:
+	_paint_ally(_creature_pose(anim, i, count), who)
+
+
+func _paint_ally(p: Dictionary, who: String) -> void:
+	var frost := who == "shivertail"
+	var hide_r: Array = SHIVER_HIDE if frost else VOLT_HIDE
+	var hide: Color = hide_r[2]
+	var far_c: Color = hide_r[1]
+	var b: float = p.b
+	var lean: float = p.lean
+	var sw: float = p.sway
+	var air: bool = p.anim == "jump"
+
+	# Voltwing's wings: behind everything. Folded back on the ground, spread in the air.
+	if not frost:
+		_volt_wing(Vector2(6 + lean, -86 + b), air, p.i, true)
+		_volt_wing(Vector2(-2 + lean, -84 + b), air, p.i, false)
+
+	# the tail
+	var t0 := Vector2(-22, -58 + b)
+	var t1 := Vector2(-56, -50 + b)
+	var t2 := Vector2(-90, -50 + b + sw)
+	var t3 := Vector2(-104, -62 + b + sw * 1.6) if frost else Vector2(-98, -70 + b + sw * 1.4)
+	var last := t0
+	var prev := t0
+	for k in 41:
+		var t := k / 40.0
+		var q := t0 * pow(1 - t, 3) + t1 * 3 * pow(1 - t, 2) * t + t2 * 3 * (1 - t) * t * t + t3 * pow(t, 3)
+		_disc(q.x, q.y, lerpf(11.0 if frost else 12.0, 3.0, t), hide)
+		prev = last
+		last = q
+	var tail_dir := (last - prev).normalized()
+	if frost:
+		# a crystal blade on the tip of the tail
+		var tip := last + tail_dir * 14.0
+		var side := Vector2(-tail_dir.y, tail_dir.x)
+		_poly([last - side * 5.0, tip, last + side * 5.0, last - tail_dir * 4.0], ICE[2])
+		_poly([last - side * 3.0, tip - side * 1.0, last], ICE[4])
+	else:
+		# a zig-zag lightning fin on the tail tip (bright: painted after shading)
+		var z := [last, last + Vector2(-6, -8), last + Vector2(0, -10), last + Vector2(-5, -20), last + Vector2(4, -12),
+			last + Vector2(-1, -10), last + Vector2(6, -2)]
+		_fpoly(z, VOLT_YELLOW)
+		_fline(last + Vector2(-3, -8), last + Vector2(-3, -15), VOLT_HOT)
+
+	# far arm and leg
+	_ally_arm(p.far, p.fr, Vector2(18 + lean, -74 + b), far_c, false, frost, who)
+	_ally_leg(-12 + p.far_dx, p.far_lift, p.tuck, b, far_c, false, who)
+
+	# the body: leaner than Dreadferno's, a paler belly
+	_ellipse(Vector2(4 + lean * 0.5, -68 + b), 30 if frost else 32, 17 if frost else 19, -0.34, hide)
+	_ellipse(Vector2(10 + lean * 0.5, -60 + b), 19, 7, -0.25, SHIVER_BELLY if frost else VOLT_BELLY)
+	# neck and head (the head sits where Dreadferno's does)
+	var pitch: float = p.pitch
+	var hd := Vector2(44 + lean * 1.5 - maxf(pitch, 0.0) * 5.0, -98 + b - absf(lean) * 0.5 - pitch * 6.0)
+	_limb(Vector2(22 + lean, -80 + b), hd + Vector2(0, 2), 9 if frost else 11, 7 if frost else 8, hide)
+	_ally_head(hd, p.jaw, pitch, who)
+
+	# near leg and arm
+	_ally_leg(-2 + p.near_dx, p.near_lift, p.tuck, b, hide, true, who)
+	_ally_arm(p.near, p.nr, Vector2(26 + lean, -72 + b), hide, true, frost, who)
+
+	if frost:
+		# a ridge of ice crystals down the back (shaded and outlined like the body)
+		var s0 := Vector2(-28 + lean * 0.5, -66 + b)
+		var s1 := Vector2(-4 + lean, -92 + b)
+		var s2 := Vector2(26 + lean, -86 + b)
+		for k in 7:
+			var t := (k + 0.5) / 7.0
+			var base := s0 * (1 - t) * (1 - t) + s1 * 2 * (1 - t) * t + s2 * t * t
+			var h := 8.0 + 9.0 * sin(PI * t)
+			var w := 3.5
+			_poly([base + Vector2(-w, 2), base + Vector2(-h * 0.45, -h), base + Vector2(w, 2)], ICE[2])
+			_poly([base + Vector2(-w * 0.4, 1), base + Vector2(-h * 0.45, -h + 2), base + Vector2(-w, 2)], ICE[4])
+		# frost glittering on the claws and toes (bright, unshaded)
+		var fl: int = p.flick
+		for k in 3:
+			_fpx(-2 + p.near_dx + 16 - k * 4, -1 - p.near_lift + (fl + k) % 2, Color(1, 1, 1))
+	else:
+		# glowing lightning stripes across the hide (bright, unshaded)
+		var stripes := [[Vector2(-18, -76), Vector2(-12, -70), Vector2(-16, -64)], [Vector2(-4, -82), Vector2(2, -75), Vector2(-2, -68)],
+			[Vector2(10, -84), Vector2(16, -77), Vector2(12, -70)], [Vector2(-34, -58), Vector2(-28, -54)]]
+		for st in stripes:
+			for k in st.size() - 1:
+				_fline(st[k] + Vector2(lean * 0.5, b), st[k + 1] + Vector2(lean * 0.5, b), VOLT_YELLOW)
+		# sparks at the claws while striking
+		if p.hot > 0:
+			var w := _ally_wrist(p.near, p.nr, Vector2(26 + lean, -72 + b), false)
+			for k in 3:
+				_fline(w + Vector2(4, -2 + k * 3), w + Vector2(10 + k * 2, -6 + k * 4), VOLT_HOT)
+		if p.jaw > 0.4:
+			_fdisc(hd + Vector2(24, 3).rotated(-pitch), 2.5, VOLT_YELLOW)
+			_fdisc(hd + Vector2(25, 3).rotated(-pitch), 1.2, VOLT_HOT)
+
+
+## Voltwing's wing from the shoulder `sh`: a fan of three long finger bones with dark
+## membrane between them. Folded (bones swept back and up) or spread (wide, for gliding).
+func _volt_wing(sh: Vector2, spread: bool, i: int, far: bool) -> void:
+	var flap := 0.0 if not spread else (0.15 if i == 0 else -0.1)
+	var dirs: Array
+	var lens: Array
+	if spread:
+		dirs = [Vector2(-0.25, -1.0), Vector2(-0.8, -0.75), Vector2(-1.0, -0.15)]
+		lens = [62.0, 72.0, 64.0]
+	else:
+		dirs = [Vector2(-0.35, -1.0), Vector2(-0.75, -0.75), Vector2(-1.0, -0.35)]
+		lens = [36.0, 44.0, 40.0]
+	var off := Vector2(-8, 2) if far else Vector2.ZERO
+	var root := sh + off
+	var tips := []
+	for k in 3:
+		tips.append(root + (dirs[k] as Vector2).normalized().rotated(flap) * lens[k])
+	var mem := VOLT_WING.darkened(0.3) if far else VOLT_WING
+	_poly([root, tips[0], tips[1]], mem)
+	_poly([root, tips[1], tips[2]], mem)
+	_poly([root, tips[2], root + Vector2(-22, 18)], mem)
+	var bone := VOLT_BONE.darkened(0.3) if far else VOLT_BONE
+	for k in 3:
+		_limb(root, tips[k], 2.5, 1.2, bone)
+	if not far:
+		# a glowing yellow edge along the wing (bright, unshaded)
+		_fline(tips[0], tips[1], VOLT_YELLOW)
+		_fline(tips[1], tips[2], VOLT_YELLOW)
+
+
+## The head: a narrow skull, a jaw that swings open (ang), teeth, an eye, and a crest
+## (Shivertail: a fan of ice crystals) or two swept-back horns (Voltwing).
+func _ally_head(hd: Vector2, ang: float, pitch: float, who: String) -> void:
+	var frost := who == "shivertail"
+	var hide_r: Array = SHIVER_HIDE if frost else VOLT_HIDE
+	var at := func(v: Vector2) -> Vector2: return hd + v.rotated(-pitch)
+	# crest / horns first (behind the skull)
+	if frost:
+		for c in [[Vector2(-4, -6), Vector2(-16, -16), 4.0], [Vector2(-2, -9), Vector2(-10, -22), 4.0], [Vector2(2, -10), Vector2(-2, -20), 3.0]]:
+			var a: Vector2 = at.call(c[0])
+			var t: Vector2 = at.call(c[1])
+			var side := (t - a).normalized().orthogonal() * float(c[2])
+			_poly([a - side, t, a + side], ICE[2])
+			_poly([a - side * 0.5, t, a], ICE[4])
+	else:
+		for c in [[Vector2(2, -9), Vector2(-14, -20)], [Vector2(-2, -6), Vector2(-18, -12)]]:
+			_limb(at.call(c[0]), at.call(c[1]), 2.5, 1.0, VOLT_BONE)
+			var tp: Vector2 = at.call(c[1])
+			_fpx(tp.x, tp.y, VOLT_YELLOW)
+	# lower jaw, swung down from its hinge
+	var jaw := [Vector2(0, 0), Vector2(26, 0), Vector2(25, 3), Vector2(8, 6), Vector2(-3, 4)]
+	var pts := []
+	for v in jaw:
+		pts.append(at.call(Vector2(1, 1) + (v as Vector2).rotated(ang)))
+	_poly(pts, hide_r[1])
+	for k in 6:
+		var tp: Vector2 = at.call(Vector2(1, 1) + Vector2(7 + k * 3.4, 0).rotated(ang) + Vector2(0, -1))
+		_px(tp.x, tp.y, DREAD_TOOTH)
+	# skull: narrower and more pointed than Dreadferno's
+	var skull := []
+	var shape := [Vector2(-6, -5), Vector2(6, -9), Vector2(20, -8), Vector2(30, -4), Vector2(33, -1), Vector2(30, 1),
+		Vector2(0, 2), Vector2(-7, -1)]
+	if not frost:
+		shape = [Vector2(-6, -6), Vector2(6, -11), Vector2(18, -10), Vector2(29, -5), Vector2(31, -1), Vector2(29, 1),
+			Vector2(0, 2), Vector2(-7, -1)]
+	for v in shape:
+		skull.append(at.call(v))
+	_poly(skull, hide_r[2])
+	_poly([at.call(Vector2(4, -8)), at.call(Vector2(18, -9)), at.call(Vector2(20, -6)), at.call(Vector2(8, -6))], hide_r[3])
+	for k in 7:
+		var tp: Vector2 = at.call(Vector2(6.0 + k * 3.5, 2))
+		_px(tp.x, tp.y, DREAD_TOOTH)
+	var nose: Vector2 = at.call(Vector2(29, -3))
+	_px(nose.x, nose.y, hide_r[0])
+	var eye: Vector2 = at.call(Vector2(14, -5))
+	_disc(eye.x, eye.y, 1.8, SHIVER_EYE if frost else VOLT_EYE)
+	_px(eye.x + 1, eye.y, Color("04101a") if frost else Color("1a1404"))
+
+
+## An arm with three claws. Shivertail's are short and quick, Voltwing's longer.
+func _ally_arm(mode: String, r: float, sh: Vector2, col: Color, near: bool, short: bool, who: String) -> void:
+	var w := _ally_wrist(mode, r, sh, short)
+	var el := sh.lerp(w, 0.45) + Vector2(0, 7)
+	_disc(sh.x, sh.y, 6.0, col)
+	_limb(sh, el, 5.5, 4.5, col)
+	_limb(el, w, 4.5, 3.5, col)
+	_disc(w.x, w.y, 4.0, col)
+	var claw: Color = ALLY_CLAW[who] if near else (ALLY_CLAW[who] as Color).darkened(0.35)
+	var dirs := _claw_dirs(mode)
+	for k in 3:
+		var d: Vector2 = dirs[k]
+		var root := w + Vector2(2, k * 1.5 - 1).rotated(d.angle() - PI * 0.5) * 0.6
+		_limb(root, root + d * (8.0 if short else 10.0), 1.8, 0.8, claw)
+
+
+func _ally_wrist(mode: String, r: float, sh: Vector2, short: bool) -> Vector2:
+	var full := _wrist(mode, r, sh)
+	return sh.lerp(full, 0.72 if short else 0.85)
+
+
+## A leg like a running bird's: thigh, knee forward, shin back, a long clawed foot.
+func _ally_leg(x: float, lift: float, tuck: int, b: float, col: Color, near: bool, who: String) -> void:
+	var hip := Vector2(x, -54 + b)
+	var knee := Vector2(x + 12 + tuck * 0.6, -32 - lift * 0.6 - tuck)
+	var ankle := Vector2(x + 1 - tuck * 0.4, -9 - lift - tuck * 0.5)
+	var toe := ankle + Vector2(14, 8)
+	_disc(hip.x + 1, hip.y + 2, 11.0, col)
+	_limb(hip, knee, 9.0, 5.5, col)
+	_limb(knee, ankle, 4.5, 3.5, col)
+	_limb(ankle, toe, 3.5, 2.2, col)
+	var claw: Color = ALLY_CLAW[who] if near else (ALLY_CLAW[who] as Color).darkened(0.35)
+	for k in 3:
+		var tp := toe + Vector2(-k * 5, 0)
+		_limb(tp + Vector2(0, -1), tp + Vector2(4, 0), 1.5, 0.8, claw)

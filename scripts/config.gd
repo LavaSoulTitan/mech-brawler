@@ -10,6 +10,13 @@ const LANE_TOP := 470.0         # furthest "into the screen" a mech can walk
 const LANE_BOTTOM := 680.0      # closest "to the camera" a mech can walk
 const LANE_TOLERANCE := 34.0    # how far apart (up/down) two things can be and still be "in the same lane"
 const BURN_TICK := 0.45        # a robot set on fire by lava loses 1 health this often
+## FROZEN SOLID (the Glacier Fang, Glacior's Blizzard, Shivertail): a frozen robot can't move or
+## fight. The next hit SHATTERS the ice for FREEZE_SHATTER extra damage, and then it can't be
+## frozen again for FREEZE_COOL seconds. Bosses are too big to freeze: they are chilled and take
+## FREEZE_BOSS_BONUS damage instead (at most once every FREEZE_COOL seconds).
+const FREEZE_SHATTER := 8
+const FREEZE_COOL := 1.0
+const FREEZE_BOSS_BONUS := 3
 
 const MAX_DEBRIS := 140         # cap on flying bits at once, to keep the tablet smooth
 

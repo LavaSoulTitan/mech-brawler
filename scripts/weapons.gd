@@ -100,6 +100,19 @@ const GUNS := {
 	"void_warper": {"name": "VOID WARPER", "type": "energy", "rate": 0.1, "heat": 6.5, "recoil": 20.0,
 		"shots": [["voidstream", 0.0]], "rarity": "Mythical", "look": "void", "color": "ff4ae0",
 		"info": "Made of Riftborn dark energy. Its streams can warp a robot high into the sky, and it crashes down in purple rift fire!"},
+	# GLACIER FANG: an ice-crystal cannon. Its frost lance pierces and FREEZES robots solid
+	# (enemy.freeze); the next hit shatters the ice for big extra damage (Cfg.FREEZE_SHATTER).
+	# With the Glacior mech it is the FROZEN SET (player.glacior_set).
+	"glacier_fang": {"name": "GLACIER FANG", "type": "energy", "rate": 0.38, "heat": 21.0, "recoil": 40.0,
+		"shots": [["frostlance", 0.0]], "rarity": "Mythical", "look": "fang", "color": "9fe4ff",
+		"info": "An ice-crystal cannon. Its frost lance freezes robots solid, and the next hit SHATTERS them for huge damage!"},
+	# ---- the friendly Riftborn's own breath (never in a loot box)
+	"frost_breath": {"name": "FROST BREATH", "type": "particle", "rate": 0.07, "heat": 4.6, "ammo": 0,
+		"shots": [["frostbreath", 0.0]], "rarity": "Starter", "look": "none", "color": "bfefff",
+		"info": "Shivertail breathes a blast of freezing mist. Robots slow down, then freeze solid."},
+	"volt_breath": {"name": "LIGHTNING SPIT", "type": "energy", "rate": 0.16, "heat": 9.0, "ammo": 0,
+		"shots": [["voltspit", 0.0]], "rarity": "Starter", "look": "none", "color": "ffe866",
+		"info": "Voltwing spits crackling lightning that jumps to a robot nearby."},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -109,6 +122,7 @@ const SOUNDS := {
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
 	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "void_warper": "plasma", "dread_breath": "flame",
+	"glacier_fang": "frost", "frost_breath": "frost", "volt_breath": "zap",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -156,6 +170,10 @@ const FEEL := {
 	"inferno_rack": {"kick": 10.0, "shake": 3.0, "flash": "backblast", "size": 1.2, "time": 0.08, "col": "ff8a2a",
 		"smoke": 1, "extra": "inferno"},
 	"void_warper": {"kick": 6.0, "shake": 2.2, "flash": "void", "size": 1.4, "time": 0.09, "col": "ff4ae0", "extra": "sizzle"},
+	"glacier_fang": {"kick": 14.0, "shake": 4.0, "flash": "frost", "size": 1.8, "time": 0.12, "col": "dff6ff",
+		"smoke": 2, "extra": "boom_tail"},
+	"frost_breath": {"kick": 0.0, "shake": 0.8, "flash": "frost", "size": 1.1, "time": 0.08, "col": "dff6ff"},
+	"volt_breath": {"kick": 0.0, "shake": 1.6, "flash": "arc", "size": 1.1, "time": 0.08, "col": "fff08a"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
@@ -203,9 +221,15 @@ const MELEE := {
 		"reach": 80.0, "damage": 3, "speed": 1.05, "burn": 2.0, "finish": "fire_slash", "shake": 3.0, "stop": 0.03,
 		"swing": "saber_swing", "hit": "sizzle", "type": "energy",
 		"info": "A blade of living fire. Every hit sets robots alight, and the last hit throws a wave of flame."},
+	# RIFTCLEAVER (Mythical): a huge two-handed axe cut from rift crystal. Hits three lanes; the
+	# last hit tears open a mini rift (rift_rip.gd) that drags robots in and slams them down.
+	"riftcleaver": {"name": "RIFTCLEAVER", "rarity": "Mythical", "look": "rift_axe", "color": "b45cff", "glow": true,
+		"reach": 90.0, "damage": 4, "speed": 0.85, "wide": true, "push": 1.4, "finish": "rift_pull", "shake": 6.0, "stop": 0.04,
+		"swing": "heavy_swing", "hit": "hammer_slam", "type": "heavy",
+		"info": "A giant axe of rift crystal that hits three lanes. The last hit tears open a mini rift that drags robots in and SLAMS them down!"},
 }
 const MELEE_LOOT := ["shock_baton", "torque_wrench", "arc_saber", "buzz_cleaver", "pile_lance",
-	"wrecking_ball", "quake_hammer", "inferno_blade"]
+	"wrecking_ball", "quake_hammer", "inferno_blade", "riftcleaver"]
 
 ## Stronger guns sound bigger: louder and deeper, and legendary guns add a bass thump.
 ## rarity -> [extra volume dB, pitch]
@@ -215,7 +239,7 @@ const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1
 ## What can come out of a loot box, and how likely each rarity is.
 const LOOT := ["rapid", "twin", "spread", "machine_gun", "shotgun", "flamethrower", "grenade",
 	"rocket", "scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
-	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack", "void_warper"]
+	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack", "void_warper", "glacier_fang"]
 const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0, "Mythical": 3.0}
 ## A weapon you already own turns into this much iron.
 const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60, "Mythical": 200}

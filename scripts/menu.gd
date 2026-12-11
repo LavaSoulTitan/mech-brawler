@@ -79,6 +79,18 @@ class GunIcon extends Control:
 				draw_circle(c + Vector2(23, 0), 5, Color(0.06, 0.0, 0.1))
 				if owned:
 					draw_arc(c + Vector2(23, 0), 7, 0.0, TAU, 10, Color(0.7, 0.3, 1.0), 1.5)
+			"fang":
+				# the Glacier Fang: a dark frame holding a long ice crystal, frost crystals on top
+				var ice := Color("dff6ff") if owned else col
+				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(40, 18)), o)
+				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(36, 14)), Color("2a3a5a") if owned else col)
+				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -6), c + Vector2(30, 0), c + Vector2(-12, 6)]), o)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -4), c + Vector2(27, 0), c + Vector2(-10, 4)]), col)
+				draw_line(c + Vector2(-8, 0), c + Vector2(24, 0), ice, 1.5)
+				for k in 3:
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-28 + k * 9, -7), c + Vector2(-25 + k * 9, -17 - (k % 2) * 4),
+						c + Vector2(-22 + k * 9, -7)]), ice)
 			"rack":
 				# the player's design: black launcher, fire box on top, flaming missile in open jaws
 				var blk := Color("1c1a20") if owned else col
@@ -164,6 +176,16 @@ class GunIcon extends Control:
 				draw_colored_polygon(PackedVector2Array([tip - n * 16.0 - d * 7.0, tip + n * 16.0 - d * 7.0,
 					tip + n * 16.0 + d * 7.0, tip - n * 16.0 + d * 7.0]), metal)
 				draw_line(tip - n * 11.0, tip + n * 11.0, col, 3.0)
+			"rift_axe":
+				# the Riftcleaver: a long dark haft, a big crescent axe head of purple rift crystal
+				draw_line(g + d * 14.0, tip + d * 6.0, Color("2a1a3a") if owned else metal, 5.0)
+				var hd := tip - d * 2.0
+				var blade := PackedVector2Array([hd + n * 2.0 - d * 12.0, hd + n * 20.0 - d * 16.0, hd + n * 24.0,
+					hd + n * 20.0 + d * 16.0, hd + n * 2.0 + d * 12.0])
+				draw_colored_polygon(Geometry2D.offset_polygon(blade, 2.0)[0], o)
+				draw_colored_polygon(blade, col)
+				draw_line(hd + n * 20.0 - d * 14.0, hd + n * 22.0 + d * 14.0, Color("f0d8ff") if owned else metal, 2.0)
+				draw_colored_polygon(PackedVector2Array([hd - n * 2.0 - d * 6.0, hd - n * 12.0, hd - n * 2.0 + d * 6.0]), col.darkened(0.3))
 
 
 var header: Control
@@ -447,7 +469,8 @@ func show_home() -> void:
 	if Profile.data.secondary != "":
 		guns += "  +  " + Weapons.GUNS[Profile.data.secondary].name
 	if m.get("creature", false):
-		guns = "FLAMING CLAWS  +  FIRE BREATH"
+		var kit := _ally_kit(Profile.data.selected)
+		guns = kit[0] + "  +  " + kit[1]
 	var g_l := Ui.label(guns, 18)
 	g_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(g_l)
@@ -459,6 +482,13 @@ func show_home() -> void:
 
 func _sheet_for(id: String) -> String:
 	return "rustback" if id == "rustback" else "mech_" + id
+
+
+## A Riftborn ally's own weapons: [its claws, its breath] (they have no guns).
+func _ally_kit(id: String) -> Array:
+	var m: Dictionary = Mechs.MECHS[id]
+	var claws: String = {"freeze": "FROST CLAWS", "shock": "THUNDER CLAWS"}.get(m.get("claw", "burn"), "FLAMING CLAWS")
+	return [claws, Weapons.GUNS[m.get("breath", "dread_breath")].name]
 
 
 # ---------------------------------------------------------------- stages
@@ -761,6 +791,13 @@ func show_hangar() -> void:
 		setl.autowrap_mode = TextServer.AUTOWRAP_WORD
 		setl.custom_minimum_size.x = 520
 		right.add_child(setl)
+	if m.special == "blizzard":
+		var setg := Ui.label("With the GLACIER FANG: the FROZEN SET. A frosty aura, DOUBLE damage and longer freezes!", 16, Color("9fe4ff"))
+		setg.autowrap_mode = TextServer.AUTOWRAP_WORD
+		setg.custom_minimum_size.x = 520
+		right.add_child(setg)
+	if m.get("glide", false):
+		right.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
 	# buy or select
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -770,13 +807,13 @@ func show_hangar() -> void:
 		sel.disabled = Profile.data.selected == hangar_pick
 		row.add_child(sel)
 	elif m.get("rift", false):
-		# a Riftborn ally: free, but only once the rift under the Lost Temple is found
-		var found: bool = Profile.rift_found()
+		# a Riftborn ally: free, but only once the rift in its own region is reached
+		var found: bool = Profile.ally_ready(hangar_pick)
 		var join := Ui.button("RECRUIT", _buy_mech.bind(hangar_pick), 26, 180.0)
 		join.disabled = not found
 		row.add_child(join)
 		var msg := "It has left the Hollow Deep to fight on our side. Free!" if found \
-			else "LOCKED: clear THE LOST TEMPLE and find the rift first."
+			else "LOCKED: %s and find its rift first." % Profile.ally_where(hangar_pick).to_upper()
 		var ml := Ui.label(msg, 16, Color("9dff5a") if found else Color("ff8a7a"))
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD
 		ml.custom_minimum_size.x = 320
@@ -842,7 +879,8 @@ func _buy_mech(id: String) -> void:
 		Audio.play("buy")
 		Profile.select_mech(id)
 		if Mechs.MECHS[id].get("creature", false):
-			_popup("NEW ALLY!", [Mechs.MECHS[id].name + " joined the Titan Guard!", "Its claws burn, and SPECIAL unleashes the DREAD BEAM."],
+			var sp_name: String = Mechs.SPECIALS[Mechs.MECHS[id].special].get_slice(":", 0)
+			_popup("NEW ALLY!", [Mechs.MECHS[id].name + " joined the Titan Guard!", "It fights with %s, and SPECIAL unleashes its %s." % [_ally_kit(id)[0], sp_name]],
 				[["ROAR!", func(): _close_popup(); show_hangar()]])
 		else:
 			_popup("NEW MECH!", [Mechs.MECHS[id].name + " joined your hangar!"], [["GREAT!", func(): _close_popup(); show_hangar()]])
@@ -943,9 +981,10 @@ func _team_side(pid: int) -> Control:
 		# a Riftborn kaiju has no guns or melee weapons: it fights with its own fire and claws
 		# (the guns chosen here are kept for when this player goes back to a mech)
 		var fire := _tier_color(m.tier)
-		v.add_child(_team_line(pid, 1, "GUN 1", "FIRE BREATH", fire))
+		var kit := _ally_kit(id)
+		v.add_child(_team_line(pid, 1, "GUN 1", kit[1], fire))
 		v.add_child(_team_line(pid, 2, "GUN 2", "(none)", Color("c0c4cc")))
-		v.add_child(_team_line(pid, 3, "MELEE", "FLAMING CLAWS", fire))
+		v.add_child(_team_line(pid, 3, "MELEE", kit[0], fire))
 		return box
 	v.add_child(_team_line(pid, 1, "GUN 1", Weapons.GUNS[guns[0]].name, Weapons.RARITY_COLOR[Weapons.GUNS[guns[0]].rarity]))
 	var g2: String = Weapons.GUNS[guns[1]].name if guns[1] != "" else "(none)"

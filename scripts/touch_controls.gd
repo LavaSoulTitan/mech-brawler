@@ -55,6 +55,11 @@ func _input(event: InputEvent) -> void:
 		_drag(MOUSE_INDEX, event.position)
 
 
+## Is this button being held down right now? (Voltwing glides while JUMP is held.)
+func is_held(button: String) -> bool:
+	return visible and _button_finger.get(button, -1) != -1
+
+
 func _button_center(button: String) -> Vector2:
 	var s := get_viewport_rect().size
 	match button:

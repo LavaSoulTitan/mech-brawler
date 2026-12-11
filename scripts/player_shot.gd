@@ -60,7 +60,20 @@ const KINDS := {
 	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
 	# (each hit) to warp the robot high into the sky (rift_warp.gd)
 	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.42, "pierce": true, "beam": 160.0, "warp": 0.1},
+	# the Glacier Fang (Mythical): a crystal frost lance that pierces and FREEZES robots solid
+	# (enemy.freeze, seconds). freeze_odds: the chance a hit freezes (1 if missing).
+	"frostlance": {"speed": 1700.0, "damage": 5, "life": 0.55, "pierce": true, "chill": true, "freeze": 2.2},
+	# the friendly Riftborn: Shivertail's freezing breath and claw slash, Voltwing's lightning
+	# spit and claw slash. chain: how many more robots nearby the lightning jumps to.
+	"frostbreath": {"speed": 900.0, "accel": -900.0, "damage": 1, "life": 0.36, "pierce": true, "chill": true,
+		"freeze": 1.6, "freeze_odds": 0.05},
+	"frostslash": {"speed": 1000.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chill": true, "freeze": 1.6},
+	"voltspit": {"speed": 1500.0, "damage": 2, "life": 0.45, "pierce": true, "chain": 1},
+	"voltslash": {"speed": 1050.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chain": 2},
 }
+
+## How far lightning jumps from the robot it hit to the next one (voltspit, voltslash).
+const CHAIN_REACH := 300.0
 
 ## What a hit looks and feels like, for each kind of shot:
 ## [spark colour, impact size (0 none, 1 small, 2 big), screen shake, freeze-frame (s),
@@ -88,6 +101,11 @@ const IMPACT := {
 	"dreadfire": ["ff7a2a", 1, 1.6, 0.0, 0.5, ""],
 	"dreadbeam": ["fff0a0", 2, 4.0, 0.0, 1.6, "sizzle"],
 	"voidstream": ["ff4ae0", 1, 2.0, 0.0, 0.6, ""],
+	"frostlance": ["dff6ff", 2, 5.0, 0.03, 1.2, "glass"],
+	"frostbreath": ["dff6ff", 0, 0.5, 0.0, 0.2, ""],
+	"frostslash": ["bfefff", 2, 5.0, 0.03, 1.6, "glass"],
+	"voltspit": ["fff08a", 1, 2.0, 0.0, 0.8, "sizzle"],
+	"voltslash": ["fff08a", 2, 5.0, 0.03, 1.6, "baton_zap"],
 }
 
 var active := false
@@ -192,6 +210,8 @@ func _physics_process(delta: float) -> void:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
 	if kind == "voidstream" and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, [Color("ff4ae0"), Color("9a3aff"), Color("b0a8b8")].pick_random(), 1)   # crackles
+	if kind == "frostlance" and Engine.get_physics_frames() % 2 == 0:
+		Cfg.sparks(get_parent(), position, lift, -dir, [Color("dff6ff"), Color("9fd0ff"), Color.WHITE].pick_random(), 1)   # ice glitter
 	queue_redraw()
 
 	if position.y < Cfg.LANE_TOP - 10.0 or position.y > Cfg.LANE_BOTTOM + 10.0:
@@ -268,6 +288,10 @@ func _hit_enemy(e) -> void:
 		e.burn(k.burn)
 	if k.has("warp") and randf() < k.warp:
 		load("res://scripts/rift_warp.gd").try_warp(e, dir)
+	if k.has("freeze") and e.has_method("freeze") and randf() < k.get("freeze_odds", 1.0):
+		e.freeze(k.freeze * _freeze_mult())
+	if k.has("chain"):
+		chain_zap(get_tree(), e, k.chain, maxi(1, k.damage), gun)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
@@ -277,6 +301,44 @@ func _hit_enemy(e) -> void:
 			target = null   # a piercing shot flies straight on past it
 	else:
 		_stop()
+
+
+## The Frozen Set (Glacior + Glacier Fang) freezes for longer.
+func _freeze_mult() -> float:
+	if by != null and is_instance_valid(by) and by.has_method("glacior_set") and by.glacior_set():
+		return 1.5
+	return 1.0
+
+
+## Lightning jumps from the robot it hit to up to `jumps` more robots near it (any lane),
+## each taking `damage`. Used by Voltwing's spit and claws.
+static func chain_zap(tree: SceneTree, from_e, jumps: int, damage: int, weapon: String = "") -> void:
+	var src = from_e
+	var done: Array = [from_e]
+	var parent = from_e.get_parent()
+	for j in jumps:
+		var best = null
+		var best_d := CHAIN_REACH
+		for e in tree.get_nodes_in_group("enemies"):
+			if e in done or not e.can_be_hit():
+				continue
+			var d: float = e.position.distance_to(src.position)
+			if d < best_d:
+				best_d = d
+				best = e
+		if best == null:
+			return
+		var fx = load("res://scripts/special_fx.gd").new()
+		fx.kind = "bolt"
+		fx.color = Color("fff08a")
+		fx.from = src.position + Vector2(0.0, -80.0)
+		fx.to = best.position + Vector2(0.0, -80.0)
+		parent.add_child(fx)
+		if "last_weapon" in best:
+			best.last_weapon = weapon
+		best.take_shot(damage, signf(best.position.x - src.position.x + 0.01), 0.5)
+		done.append(best)
+		src = best
 
 
 ## How strongly shots home in: most on a touch screen (thumbs on glass), a bit less with
@@ -433,6 +495,46 @@ func _draw() -> void:
 			_draw_lava(c, t)
 		"voidstream":
 			_draw_void(c, t)
+		"frostlance":
+			_draw_frostlance(c, t)
+		"frostbreath":
+			# a puff of freezing mist that grows as it slows, with ice crystals in it
+			var r: float = 10.0 + t * 26.0
+			draw_circle(c, r, Color(0.75, 0.92, 1.0, 0.45 * (1.0 - t * 0.7)))
+			draw_circle(c, r * 0.55, Color(0.92, 0.98, 1.0, 0.6 * (1.0 - t)))
+			for i in 2:
+				var p := c + Vector2(sin(seed_ + i * 2.1) * r * 0.6, cos(seed_ * 1.3 + i) * r * 0.5)
+				draw_line(p - Vector2(4.0, 0.0), p + Vector2(4.0, 0.0), Color(1, 1, 1, 1.0 - t), 2.0)
+				draw_line(p - Vector2(0.0, 4.0), p + Vector2(0.0, 4.0), Color(1, 1, 1, 1.0 - t), 2.0)
+		"voltspit":
+			# a crackling ball of lightning with sparks jumping off it
+			draw_circle(c, 13.0, Color(1.0, 0.92, 0.4, 0.35))
+			draw_circle(c, 7.0, Color("fff08a"))
+			draw_circle(c, 3.5, Color.WHITE)
+			for i in 3:
+				var pts := PackedVector2Array([c])
+				var ang := randf() * TAU
+				for j in 3:
+					pts.append(c + Vector2(cos(ang), sin(ang)) * (8.0 + j * 7.0) + Vector2(randf_range(-4, 4), randf_range(-4, 4)))
+				draw_polyline(pts, Color(1.0, 0.95, 0.6, 0.9), 2.0)
+			draw_line(c, c - Vector2(dir * 40.0, 0.0), Color(1.0, 0.9, 0.4, 0.35), 6.0)
+		"frostslash", "voltslash":
+			# a crescent like the Arc Saber's, in ice blue or lightning yellow
+			var a := 1.0 - t * 0.7
+			var col := Color(0.62, 0.9, 1.0) if kind == "frostslash" else Color(1.0, 0.9, 0.35)
+			var pts := PackedVector2Array()
+			for i in 9:
+				var ang := -1.1 + 2.2 * i / 8.0
+				pts.append(c + Vector2(cos(ang) * 50.0 * dir, sin(ang) * 62.0))
+			for i in 9:
+				var ang := 1.1 - 2.2 * i / 8.0
+				pts.append(c + Vector2(cos(ang) * 32.0 * dir - dir * 4.0, sin(ang) * 46.0))
+			draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.55 * a))
+			var core := PackedVector2Array()
+			for i in 9:
+				var ang := -1.0 + 2.0 * i / 8.0
+				core.append(c + Vector2(cos(ang) * 46.0 * dir, sin(ang) * 56.0) + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if kind == "voltslash" else Vector2.ZERO))
+			draw_polyline(core, Color(1.0, 1.0, 1.0, a), 5.0)
 		"firemissile":
 			# from the player's design: a missile wrapped in fire, yellow-hot at the nose,
 			# red at the edges, with a roaring flame tail behind
@@ -564,6 +666,28 @@ func _draw_void(c: Vector2, t: float) -> void:
 	draw_polyline(s1, Color(0.7, 0.35, 1.0, a), 3.0)
 	draw_polyline(s2, Color(0.72, 0.7, 0.76, 0.85 * a), 2.0)
 	draw_circle(c, 5.0, Color(1.0, 0.85, 1.0, a))
+
+
+## The Glacier Fang's frost lance: a long crystal shard of ice, white at the core and
+## pale blue at the edges, trailing a ribbon of frost and glittering flecks.
+func _draw_frostlance(c: Vector2, t: float) -> void:
+	var a := 1.0 - t * 0.4
+	var back := minf(age * speed, 180.0)
+	# frost ribbon behind it
+	draw_line(c, c - Vector2(dir * back, 0.0), Color(0.62, 0.86, 1.0, 0.3 * a), 18.0)
+	draw_line(c, c - Vector2(dir * back * 0.7, 0.0), Color(0.88, 0.97, 1.0, 0.55 * a), 6.0)
+	for i in 4:
+		var p := c - Vector2(dir * (back * (0.2 + i * 0.2)), sin(seed_ + i * 1.7 + age * 20.0) * 9.0)
+		draw_rect(Rect2(p - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), Color(1, 1, 1, 0.8 * a))
+	# the crystal: a long diamond with a facet line
+	var shard := PackedVector2Array([c + Vector2(dir * 30.0, 0.0), c + Vector2(dir * 4.0, -9.0),
+		c + Vector2(-dir * 34.0, -4.0), c + Vector2(-dir * 40.0, 0.0), c + Vector2(-dir * 34.0, 4.0), c + Vector2(dir * 4.0, 9.0)])
+	draw_circle(c, 22.0, Color(0.6, 0.85, 1.0, 0.25 * a))
+	draw_colored_polygon(shard, Color("6fb8ff"))
+	var inner := PackedVector2Array([c + Vector2(dir * 24.0, 0.0), c + Vector2(dir * 3.0, -5.0),
+		c + Vector2(-dir * 30.0, -1.0), c + Vector2(dir * 3.0, 3.0)])
+	draw_colored_polygon(inner, Color("dff6ff"))
+	draw_line(c + Vector2(dir * 26.0, 0.0), c - Vector2(dir * 30.0, 0.0), Color.WHITE, 2.0)
 
 
 ## The Inferno Blade's flame crescent: a curved wall of fire, yellow in the middle,
