@@ -78,6 +78,8 @@ var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health e
 var burn_tick := 0.0
 var burn_void := false       # the fire is purple rift fire (Void Warper)
 var warp = null              # a rift warp (rift_warp.gd) carrying it off: it doesn't think meanwhile
+var frozen := 0.0            # frozen solid (Glacier Fang, Blizzard): can't move or fight; the next hit shatters it
+var freeze_cool := 0.0       # just shattered: can't be frozen again for a moment
 var last_weapon := ""      # the weapon that hit it last (a Legendary one gets its own finish, kill_fx.gd)
 
 var state := State.WALK
@@ -112,6 +114,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if warp != null:
 		return   # rift_warp.gd moves it
+	if _frozen_step(delta):
+		return   # a block of ice
 	state_time += delta
 	flash = maxf(flash - delta, 0.0)
 	_burn(delta)
@@ -304,6 +308,83 @@ func chill(seconds: float) -> void:
 	chill_timer = maxf(chill_timer, seconds)
 
 
+## FROZEN SOLID for a while (Glacier Fang, Glacior's Blizzard, Shivertail): it stops
+## dead inside a block of ice. The next hit shatters it (see _shatter). Not while it is
+## down, or just after the ice was shattered (freeze_cool).
+func freeze(seconds: float) -> void:
+	if not can_be_hit() or freeze_cool > 0.0 or state == State.DEAD:
+		return
+	if frozen <= 0.0:
+		Audio.play("frost", 0.7, -2.0)
+		Cfg.sparks(get_parent(), position, 80.0 * stats.size + height, 1.0, Color("cfe8ff"), 4)
+	frozen = maxf(frozen, seconds)
+	_set_state(State.HURT)
+	knock_speed = 0.0
+	chill_timer = maxf(chill_timer, seconds + 1.0)   # still sluggish once it thaws
+
+
+## Does it stay up in the air while frozen? (Flyers do: riftborn.gd.)
+func _freeze_hovers() -> bool:
+	return false
+
+
+## One frame of being frozen. Returns true while it is a block of ice (it does nothing else).
+func _frozen_step(delta: float) -> bool:
+	freeze_cool = maxf(freeze_cool - delta, 0.0)
+	if frozen <= 0.0:
+		return false
+	frozen -= delta
+	flash = maxf(flash - delta, 0.0)
+	if not _freeze_hovers() and height > 0.0:
+		vert_speed -= GRAVITY * delta     # a frozen robot in the air drops like a stone
+		height = maxf(height + vert_speed * delta, 0.0)
+		if height <= 0.0:
+			vert_speed = 0.0
+	if frozen <= 0.0:
+		frozen = 0.0
+		Cfg.sparks(get_parent(), position, 70.0 * stats.size + height, 1.0, Color("cfe8ff"), 3)
+		_set_state(State.WALK)
+		cooldown = maxf(cooldown, 0.5)
+	return true
+
+
+## Hit while frozen: the ice SHATTERS and the hit does extra damage.
+func _shatter(damage: int) -> int:
+	if frozen <= 0.0:
+		return damage
+	frozen = 0.0
+	freeze_cool = Cfg.FREEZE_COOL
+	_set_state(State.HURT)
+	Audio.play("glass", 1.1, -2.0)
+	var cols := [Color("cfe8ff"), Color("9fd0ff"), Color("ffffff")]
+	for k in 3:
+		Cfg.sparks(get_parent(), position, (40.0 + 40.0 * k) * stats.size + height, 1.0 if k % 2 == 0 else -1.0, cols[k], 3)
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.shake(3.0)
+		if game.has_method("light"):
+			game.light(position, 80.0 * stats.size + height, 110.0 * stats.size, Color(0.6, 0.85, 1.0, 0.8), 0.2)
+	return damage + Cfg.FREEZE_SHATTER
+
+
+## The block of ice round a frozen enemy (drawn with no transform). w, h: the block's
+## size, lift: how high its bottom is off the ground.
+func _draw_ice(w: float, h: float, lift: float) -> void:
+	if frozen <= 0.0:
+		return
+	var r := Rect2(-w * 0.5, -lift - h, w, h)
+	var fade := clampf(frozen * 3.0, 0.3, 1.0)
+	draw_rect(r, Color(0.65, 0.88, 1.0, 0.32 * fade))
+	draw_rect(r, Color(0.88, 0.96, 1.0, 0.85 * fade), false, 3.0)
+	draw_line(r.position + Vector2(w * 0.18, h * 0.12), r.position + Vector2(w * 0.08, h * 0.5), Color(1, 1, 1, 0.8 * fade), 3.0)
+	draw_line(r.position + Vector2(w * 0.32, h * 0.1), r.position + Vector2(w * 0.24, h * 0.3), Color(1, 1, 1, 0.6 * fade), 2.0)
+	draw_line(r.end - Vector2(w * 0.2, h * 0.15), r.end - Vector2(w * 0.35, h * 0.4), Color(0.8, 0.92, 1.0, 0.6 * fade), 2.0)
+	for k in 4:   # frosty points along the top
+		var x := r.position.x + w * (0.15 + 0.23 * k)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 7.0, r.position.y + 1.0), Vector2(x, r.position.y - 10.0 - (k % 2) * 6.0),
+			Vector2(x + 7.0, r.position.y + 1.0)]), Color(0.85, 0.95, 1.0, 0.7 * fade))
+
+
 ## Set on fire (Inferno Beam lava): loses 1 health every BURN_TICK seconds and smokes.
 func burn(seconds: float) -> void:
 	burn_timer = maxf(burn_timer, seconds)
@@ -361,6 +442,7 @@ func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bo
 
 
 func take_hit(damage: int, dir: float, knockdown: bool) -> void:
+	damage = _shatter(damage)
 	hp -= damage
 	flash = 0.12
 	facing = -dir
@@ -388,6 +470,7 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 ## shoves (1 = normal; a rail slug shoves much harder). The sparks, shake and impact
 ## flash come from the shot itself (player_shot.gd IMPACT, main.shot_impact).
 func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
+	damage = _shatter(damage)
 	hp -= damage
 	flash = 0.08
 	_hit_sound()
@@ -539,11 +622,14 @@ func _draw() -> void:
 		tint = Color(0.6, 0.85, 1.4)
 	if flash <= 0.0 and burn_timer > 0.0:
 		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)   # glowing hot (purple: rift fire)
-	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
+	if flash <= 0.0 and frozen > 0.0:
+		tint = Color(0.8, 1.0, 1.7)   # frozen solid
+	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1 and frozen <= 0.0:
 		tint = Color(1.4, 0.8, 0.8)
 	Sprites.draw(self, SHEET_FOR_KIND[kind], anim, frame, tint)
 	# health bar above the head (not flipped)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_ice(110.0 * size, 160.0 * size, height)
 	if state != State.DEAD:
 		var w := 64.0 * size
 		var top := -160.0 * size - height - 12.0

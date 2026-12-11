@@ -39,6 +39,11 @@ const SHEETS := {
 	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
+	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
+	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
+	# out of the jaws in the same place (player.mouth_offset)
+	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
+	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS},
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

@@ -29,7 +29,7 @@ func _process(_delta: float) -> bool:
 			while got == "" and opened < Weapons.PITY_BOXES:
 				var r: Dictionary = profile.open_loot_box()
 				opened += 1
-				if r.new and Weapons.item(r.weapon).rarity == "Mythical":
+				if r.new and not r.melee and Weapons.item(r.weapon).rarity == "Mythical":   # the meter is for Mythical guns
 					got = r.weapon
 					if r.weapon == myth[0]:
 						problems.append("got the Mythical it already had as 'new'")

@@ -67,7 +67,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 2 Mythical):**
+**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 3 Riftborn):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -82,8 +82,11 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
 | Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
+| Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Blizzard Dash | Free once GLACIER RIFT is cleared |
+| Riftborn | Voltwing | Storm creature: glides, lightning spit that chains, Thunder Dive | Free once EYE OF THE STORM is cleared |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 | Mythical | Rift Titan | The designer's tall, lean, fast Titan with Riftborn energy: Rift Storm special, double jump | Level 10, 30000 gold + 10000 iron + 1000 titanium |
+| Mythical | Glacior | Ice titan: Blizzard special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -247,6 +250,36 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    RIFT_STICK seconds for RIFT_DAMAGE (half to robots right next to it, props too). No robots: they land on the street
    and go off there. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_rift_titan.gd`.
    Not playtested: damage, stick time and speed are guesses.
+7f. DONE (2026-12-11, user asked for "more top end items, and another couple of friendly Riftborn"; Claude's own
+   designs, names are placeholders the designer may change). FREEZE (enemy.freeze(seconds), riftborn flyers hover
+   while frozen): a frozen robot is a block of ice and does nothing; the next hit SHATTERS it for Cfg.FREEZE_SHATTER
+   extra damage (enemy._shatter), then it can't be frozen for Cfg.FREEZE_COOL. Bosses and kaiju are never frozen:
+   boss.freeze chills them and does Cfg.FREEZE_BOSS_BONUS frostbite at most once per FREEZE_COOL. Shot kinds with
+   "freeze" (seconds) and "freeze_odds" freeze what they hit; "chain" jumps lightning to more robots
+   (player_shot.chain_zap, CHAIN_REACH).
+   GLACIER FANG (weapons.gd "glacier_fang", Mythical gun, look "fang" = player._draw_fang_gun: steel cradle holding a
+   glowing ice crystal): slow, piercing "frostlance" shots that freeze. In loot boxes, the Mythical meter and the Armoury.
+   RIFTCLEAVER (Weapons.MELEE "riftcleaver", Mythical melee, look "rift_axe" = player._draw_rift_axe): heavy, wide
+   swings; finisher "rift_pull" opens rift_rip.gd: a mini rift that drags robots in for PULL_TIME (not bosses or rooted
+   ones), then slams shut (knock-down, damage, purple rift fire). In loot boxes (melee, so not on the Mythical meter).
+   GLACIOR (mechs.gd "glacior", Mythical mech, LOOKS "glacior" with extra "crystals" in make_sprites.gd): 320 health,
+   same price as Inferno, no code. Special BLIZZARD (player._blizzard): freezes every robot within BLIZZARD_RANGE and
+   hurts it. FROZEN SET = Glacior with the Glacier Fang (player.glacior_set): damage x GLACIOR_SET_MULT, freezes 1.5x
+   longer, takes 25% less damage, frost aura (player._draw_frost_set).
+   SHIVERTAIL and VOLTWING: friendly Riftborn like Dreadferno ("creature"), painted by make_sprites._paint_ally on
+   Dreadferno's skeleton (same frame size and head position, so player.mouth_offset fits). Each unlocks when its
+   region's last stage is cleared (mechs.gd "rift_stage", Profile.ally_ready / ally_where): Shivertail GLACIER RIFT
+   (index 15), Voltwing EYE OF THE STORM (index 21); then free with RECRUIT or its name as a code. Mechs "breath" picks
+   the breath gun and "claw" the claw effect (player._claw_effect / _claw_feel: burn, freeze, shock).
+   SHIVERTAIL: lean frost raptor, fast, double jump; FROST BREATH ("frost_breath" gun, "frostbreath" shots chill and
+   sometimes freeze); frost claws freeze sometimes, finisher "frostslash"; special BLIZZARD DASH (player._update_ice_dash:
+   races ahead, freezing and hurting robots in its lane and the next ones, can't be hurt meanwhile).
+   VOLTWING: storm creature with wings; holding JUMP in the air GLIDES (fall capped at GLIDE_FALL, player._jump_held,
+   touch_controls.is_held); LIGHTNING SPIT ("volt_breath" gun, "voltspit" shots chain to one more robot); thunder
+   claws, finisher "voltslash" (chains 2); special THUNDER DIVE (springs up DIVE_LAUNCH, falls fast, can't be hurt;
+   landing calls player._thunder_strike: DIVE_DAMAGE + knock-down in DIVE_REACH, lightning chains DIVE_CHAIN more).
+   Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_frost_riftborn.gd`.
+   Not playtested: all damage, freeze times, dash and dive numbers are guesses.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
@@ -521,6 +554,7 @@ prices/levels in mechs.gd.
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
 - rift_blob.gd: Rift Titan's RIFT STORM blobs (rise, burst, home in, stick, blow up).
+- rift_rip.gd: the Riftcleaver finisher's mini rift (pulls robots in, slams shut).
 - sprite_defs.gd: layout of each sprite sheet (frame size, feet position, animation order).
   sprites.gd: Sprites.draw(ci, sheet, anim, frame, tint) draws a frame, 1 sprite px = 2 units;
   a tint above white (Color(5,5,5)) is the white hit flash.

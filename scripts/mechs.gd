@@ -9,7 +9,8 @@ extends RefCounted
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
 const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
-	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "dreadferno"]
+	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "glacior",
+	"dreadferno", "shivertail", "voltwing"]
 
 const MECHS := {
 	"rustback": {"name": "RUSTBACK", "tier": "Common", "level": 1, "cost": [0, 0, 0],
@@ -66,7 +67,53 @@ const MECHS := {
 		"hp": 260, "speed": 1.35, "power": 2.2, "jump": 1.25, "size": 1.35, "double_jump": true,
 		"special": "rift_storm",
 		"info": "Mythical Titan charged with Riftborn energy. Tall, fast and athletic: double jump, and a Rift Storm that hunts robots down."},
+	# GLACIOR (Mythical): an ice titan in frost-white armour with crystal spikes. Its BLIZZARD
+	# special freezes every robot on screen. With the Glacier Fang equipped it is the FROZEN SET
+	# (Player.glacior_set): a frosty aura, double damage, and longer freezes.
+	"glacior": {"name": "GLACIOR", "tier": "Mythical", "level": 10, "cost": [30000, 10000, 1000],
+		"hp": 320, "speed": 0.95, "power": 2.3, "jump": 1.0, "size": 1.3,
+		"special": "blizzard",
+		"info": "Mythical ice titan. Its Blizzard freezes every robot on screen. With the Glacier Fang it is the Frozen Set: double damage!"},
+	# More friendly Riftborn, played like Dreadferno ("creature"). Each one joins once the rift in
+	# its region is closed: rift_stage = the stage index that must be cleared (Stages.STAGES).
+	# breath: its FIRE gun (weapons.gd). claw: what its claws do (burn / freeze / shock).
+	# glide: holding JUMP in the air floats down slowly.
+	"shivertail": {"name": "SHIVERTAIL", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
+		"hp": 170, "speed": 1.25, "power": 1.3, "jump": 1.15, "size": 1.2, "creature": true, "rift": true,
+		"rift_stage": 15, "double_jump": true, "reach": 1.6, "view": 0.65, "breath": "frost_breath", "claw": "freeze",
+		"special": "blizzard_dash",
+		"info": "A quick frost raptor from Frostbite Harbour. Icy claws, freezing breath and a double jump."},
+	"voltwing": {"name": "VOLTWING", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
+		"hp": 190, "speed": 1.1, "power": 1.5, "jump": 1.2, "size": 1.25, "creature": true, "rift": true,
+		"rift_stage": 21, "glide": true, "reach": 1.7, "view": 0.62, "breath": "volt_breath", "claw": "shock",
+		"special": "thunder_dive",
+		"info": "A storm creature from Stormreach. Hold JUMP to glide, spit lightning, and crash down with a Thunder Dive!"},
 }
+
+## Glacior's BLIZZARD: freezes every robot within BLIZZARD_RANGE (any lane, flyers too) for
+## BLIZZARD_FREEZE seconds and does BLIZZARD_DAMAGE. Bosses get chilled and frostbite.
+const BLIZZARD_RANGE := 900.0
+const BLIZZARD_FREEZE := 3.0
+const BLIZZARD_DAMAGE := 5
+## The Frozen Set (Glacior + Glacier Fang): all its damage x this.
+const GLACIOR_SET_MULT := 2
+
+## Shivertail's BLIZZARD DASH: it races forward DASH_DIST in DASH_TIME, can't be hurt, and
+## freezes and hurts every robot it passes (its lane and the ones next to it).
+const ICE_DASH_TIME := 0.38
+const ICE_DASH_SPEED := 1300.0
+const ICE_DASH_DAMAGE := 4
+const ICE_DASH_FREEZE := 2.5
+
+## Voltwing's THUNDER DIVE: it springs high into the air, then crashes down. Where it lands,
+## lightning strikes: every robot within DIVE_REACH (an ellipse: along the street, across the
+## lanes) takes DIVE_DAMAGE and is knocked down, and the lightning jumps on to DIVE_CHAIN more.
+const DIVE_LAUNCH := 1500.0
+const DIVE_REACH := Vector2(320.0, 130.0)
+const DIVE_DAMAGE := 9
+const DIVE_CHAIN := 3
+## Voltwing's glide: while JUMP is held and it is falling, it falls no faster than this.
+const GLIDE_FALL := 170.0
 
 ## Rift Titan's RIFT STORM (player._rift_storm, rift_blob.gd): RIFT_GLOBS globs of purple
 ## rift energy spray up out of its shoulders and each bursts in the air into RIFT_SPLIT
@@ -111,6 +158,9 @@ const SPECIALS := {
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
+	"blizzard": "BLIZZARD: a storm of ice that freezes every robot on screen solid",
+	"blizzard_dash": "BLIZZARD DASH: races forward in a trail of ice, freezing every robot it passes",
+	"thunder_dive": "THUNDER DIVE: leaps sky high, then crashes down in a blast of lightning",
 }
 
 ## Codes: type a mech's name on the Codes screen to unlock it (once per player).
@@ -124,6 +174,6 @@ const CODES := {
 }
 const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]
 ## Riftborn allies: their code only works once the rift has been found.
-const RIFT_CODES := {"DREADFERNO": "dreadferno"}
+const RIFT_CODES := {"DREADFERNO": "dreadferno", "SHIVERTAIL": "shivertail", "VOLTWING": "voltwing"}
 ## Mythical mechs can't be coded either.
-const MYTHIC_CODES := ["INFERNO", "RIFTTITAN"]
+const MYTHIC_CODES := ["INFERNO", "RIFTTITAN", "GLACIOR"]

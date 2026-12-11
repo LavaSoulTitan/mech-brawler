@@ -47,6 +47,9 @@ const CLAW_BURN := 2.0
 const BEAM_CHARGE := 0.5
 const BEAM_TIME := 1.6
 const BEAM_RATE := 0.05
+## Shivertail's frost claws freeze a robot this often (chance per hit), and chill it anyway.
+const CLAW_FREEZE_ODDS := 0.25
+const CLAW_FREEZE := 1.5
 
 ## Heat lost per second (every gun cools, even when put away), and how much faster an
 ## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
@@ -71,9 +74,9 @@ const GUN_MOUNTS := {
 ## How far the muzzle is in front of the shoulder pivot for each gun picture (before
 ## scaling), so the middle of every gun sits over the shoulder.
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
-	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0}
+	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0}
 ## The biggest guns sit this much higher on the shoulder.
-const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0}
+const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
 const GUN_SCALE := {"Starter": 1.12, "Common": 1.18, "Rare": 1.28, "Legendary": 1.38, "Mythical": 1.55}
 
@@ -174,6 +177,12 @@ var beam_charge := 0.0         # the spine lighting up, tail to head, before the
 var beam_timer := 0.0          # the Dread Beam roaring
 var beam_tick := 0.0
 var breath_show := 0.0         # jaws open (fire breath) for this long
+var claw_kind := "burn"        # what a Riftborn's claws do: burn (Dreadferno), freeze (Shivertail), shock (Voltwing)
+var can_glide := false         # Voltwing: hold JUMP while falling to float down
+var gliding := false
+var ice_dash := 0.0            # Shivertail's Blizzard Dash (seconds left)
+var diving := false            # Voltwing's Thunder Dive: up in the air, waiting to crash down
+var frost_glow := 0.0          # timer for the Frozen Set's frost sparkles
 
 # Walls of the fight area. main.gd narrows these when the screen locks.
 var arena_min := 40.0
@@ -203,9 +212,11 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	active_slot = 0
 	creature = m.get("creature", false)
 	claw_reach = m.get("reach", 1.0)
+	claw_kind = m.get("claw", "burn")
+	can_glide = m.get("glide", false)
 	if creature:
-		# a Riftborn kaiju: no guns or melee weapons, it has its claws and its fire breath
-		slots = [CREATURE_BREATH, ""]
+		# a Riftborn: no guns or melee weapons, it has its claws and its own breath
+		slots = [m.get("breath", CREATURE_BREATH), ""]
 		melee = ""
 
 
@@ -394,7 +405,7 @@ func _physics_process(delta: float) -> void:
 	var speed_scale := 0.25 if attacking else 1.0
 	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
 	if dash_timer > 0.0:
-		step = Vector2(facing * 1100.0 * delta, 0.0)
+		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
 		_update_dash(delta)
 	_move(Vector2(step.x, 0.0))
 	_move(Vector2(0.0, step.y))
@@ -407,13 +418,21 @@ func _physics_process(delta: float) -> void:
 	# Jump physics. floor_h is whatever is under the mech: 0 for the street, or the
 	# top of a crate / barrel / car it is standing on (or falling onto).
 	floor_h = _floor_under(position, height)
+	gliding = false
 	if height > floor_h or vert_speed > 0.0:
 		vert_speed -= GRAVITY * delta
+		if diving and vert_speed < 0.0:
+			vert_speed -= GRAVITY * 1.5 * delta     # the Thunder Dive comes down HARD
+		elif can_glide and vert_speed < -Mechs.GLIDE_FALL and not dead and _jump_held():
+			vert_speed = -Mechs.GLIDE_FALL        # Voltwing spreads its wings and glides
+			gliding = true
 		height += vert_speed * delta
 		if height <= floor_h and vert_speed <= 0.0:
 			var fall_speed := -vert_speed
 			height = floor_h
 			vert_speed = 0.0
+			if diving:
+				_thunder_strike()
 			if fall_speed > 250.0:
 				squash = clampf(fall_speed / 2600.0, 0.1, 0.3)
 				_land_dust(fall_speed)
@@ -465,6 +484,16 @@ func _process(delta: float) -> void:
 				game.light(position, 120.0 * size + height, 150.0 * size, Color(1.0, 0.45, 0.1, 0.8), 0.2)
 			Cfg.sparks(get_parent(), position + Vector2(randf_range(-40.0, 30.0) * size, 0.0),
 				height + randf_range(110.0, 180.0) * size, -facing, Color(1.0, randf_range(0.3, 0.8), 0.05), 1)
+	# Glacior's Frozen Set: snowflakes swirl off it and it lights the street icy blue
+	elif glacior_set() and not dead:
+		frost_glow -= delta
+		if frost_glow <= 0.0:
+			frost_glow = 0.12
+			var game = get_tree().get_first_node_in_group("game")
+			if game != null and game.has_method("light"):
+				game.light(position, 120.0 * size + height, 150.0 * size, Color(0.55, 0.85, 1.0, 0.8), 0.2)
+			Cfg.sparks(get_parent(), position + Vector2(randf_range(-50.0, 40.0) * size, 0.0),
+				height + randf_range(60.0, 190.0) * size, -facing, [Color.WHITE, Color("bfefff")].pick_random(), 1)
 	# a Mythical gun on the shoulder glows pink on the street around the mech
 	elif not dead and not creature and Weapons.GUNS[current_gun()].rarity == "Mythical":
 		inferno_glow -= delta
@@ -821,7 +850,15 @@ func inferno_set() -> bool:
 
 
 func set_mult() -> int:
+	if glacior_set():
+		return Mechs.GLACIOR_SET_MULT
 	return Mechs.INFERNO_SET_MULT if inferno_set() else 1
+
+
+## Glacior with the Glacier Fang (primary or secondary): the FROZEN SET. A frosty aura,
+## Mechs.GLACIOR_SET_MULT times the damage, freezes last longer and it takes a bit less damage.
+func glacior_set() -> bool:
+	return mech_id == "glacior" and "glacier_fang" in slots
 
 
 ## A shot of ours hit something for `base` damage: the full-set boost, and the
@@ -873,8 +910,8 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 			e.take_hit(damage, facing, move.knockdown)
 			if w.has("burn") and e.has_method("burn"):
 				e.burn(w.burn)   # the Inferno Blade sets robots on fire
-			if creature and e.has_method("burn"):
-				e.burn(CLAW_BURN)   # so do Dreadferno's flaming claws
+			if creature:
+				_claw_effect(e)     # Dreadferno's claws burn, Shivertail's freeze, Voltwing's shock
 			if melee == "inferno_blade" and pipe_hits == 0:
 				add_inferno_fuel(damage)
 			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
@@ -995,6 +1032,13 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 				if e.can_be_hit() and not (e in hit_list) and dx < 0.0 and dx > -reach \
 						and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2:
 					_mark(e); e.take_hit(punch_damage(3), -facing, true)
+		"rift_pull":
+			# the Riftcleaver tears open a mini rift in front: it drags robots in, then slams
+			var rip = load("res://scripts/rift_rip.gd").new()
+			rip.position = position + Vector2(facing * (reach + 60.0 * size), 0.0)
+			rip.by = self
+			rip.damage = punch_damage(4)
+			parent.add_child(rip)
 
 
 # ---------------------------------------------------------------- special ability
@@ -1018,7 +1062,7 @@ func special_meter() -> float:
 
 
 func try_special() -> void:
-	if not special_ready() or hurt_timer > 0.0 or beaming():
+	if not special_ready() or hurt_timer > 0.0 or beaming() or diving or dash_timer > 0.0:
 		return
 	var game = get_tree().get_first_node_in_group("game")
 	if game == null:
@@ -1108,7 +1152,100 @@ func try_special() -> void:
 			_fire_wave(game, enemies)
 		"rift_storm":
 			_rift_storm(game)
+		"blizzard":
+			_blizzard(game, enemies)
+		"blizzard_dash":
+			# Shivertail races forward in a trail of ice (see _update_dash)
+			dash_timer = Mechs.ICE_DASH_TIME
+			ice_dash = Mechs.ICE_DASH_TIME
+			dash_hits.clear()
+			invuln_timer = maxf(invuln_timer, Mechs.ICE_DASH_TIME + 0.2)
+			_fx("trail", Mechs.ICE_DASH_SPEED * Mechs.ICE_DASH_TIME, Color("bfefff"))
+			game.shake(6.0)
+		"thunder_dive":
+			# Voltwing springs sky high; it crashes down in _thunder_strike when it lands
+			diving = true
+			vert_speed = Mechs.DIVE_LAUNCH
+			_land_dust(600.0)
+			Cfg.sparks(get_parent(), position, height + 40.0, -facing, Color("fff08a"), 6)
+			game.shake(5.0)
 	weapon_changed.emit()
+
+
+## Glacior's BLIZZARD: an icy storm bursts out and freezes every robot on screen solid
+## (flyers too). Bosses can't be frozen: they are chilled and take frostbite instead.
+func _blizzard(game, enemies: Array) -> void:
+	var dmg := Mechs.BLIZZARD_DAMAGE * set_mult()
+	var hold := Mechs.BLIZZARD_FREEZE * (1.5 if glacior_set() else 1.0)
+	for k in 3:
+		var fx = SpecialFx.new()
+		fx.kind = "ring"
+		fx.color = [Color("ffffff"), Color("bfefff"), Color("6fb8ff")][k]
+		fx.reach = Mechs.BLIZZARD_RANGE * (0.45 + k * 0.2)
+		fx.dir = facing
+		fx.position = position
+		get_parent().add_child(fx)
+	for e in enemies:
+		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.BLIZZARD_RANGE:
+			if "last_weapon" in e:
+				e.last_weapon = ""
+			e.take_shot(dmg, signf(e.position.x - position.x + 0.01), 0.0)
+			if e.has_method("freeze"):
+				e.freeze(hold)
+	# a flurry of snow and ice across the screen
+	for i in 14:
+		var at := position + Vector2(randf_range(-1.0, 1.0) * Mechs.BLIZZARD_RANGE * 0.8, randf_range(-80.0, 80.0))
+		at.y = clampf(at.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
+		Cfg.sparks(get_parent(), at, randf_range(60.0, 260.0), signf(randf() - 0.5), [Color.WHITE, Color("cfe8ff"), Color("9fd0ff")][i % 3], 2)
+	if game.has_method("light"):
+		game.light(position, 100.0, Mechs.BLIZZARD_RANGE, Color(0.6, 0.85, 1.0, 0.9), 0.6)
+	Audio.play("frost", 0.6, 4.0)
+	Audio.play("glass", 0.8)
+	game.shake(16.0)
+	game.hit_stop(0.08)
+	var label := tag + ": " if tag != "" else ""
+	game.show_message(label + "BLIZZARD!")
+
+
+## Voltwing lands from its THUNDER DIVE: lightning strikes where it hits the ground,
+## knocking down every robot round it, then jumps on to more robots.
+func _thunder_strike() -> void:
+	diving = false
+	var game = get_tree().get_first_node_in_group("game")
+	if game == null or dead:
+		return
+	var reach := Mechs.DIVE_REACH
+	var hit: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			if "last_weapon" in e:
+				e.last_weapon = ""
+			e.take_hit(Mechs.DIVE_DAMAGE * set_mult(), signf(off.x + 0.01), true)
+			hit.append(e)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+			c.hit(signf(c.position.x - position.x + 0.01), 3)
+	if not hit.is_empty():
+		var PlayerShot = load("res://scripts/player_shot.gd")
+		PlayerShot.chain_zap(get_tree(), hit[0], Mechs.DIVE_CHAIN, 4 * set_mult())
+	# bolts from the sky round the landing spot
+	for k in 4:
+		var fx = SpecialFx.new()
+		fx.kind = "bolt"
+		fx.color = Color("fff08a") if k % 2 == 0 else Color("b8f4ff")
+		var spot := position + Vector2(randf_range(-reach.x, reach.x) * 0.7, randf_range(-reach.y, reach.y) * 0.5)
+		fx.from = spot + Vector2(randf_range(-40.0, 40.0), -700.0)
+		fx.to = spot
+		get_parent().add_child(fx)
+	_fx("ring", reach.x, Color("fff08a"))
+	if game.has_method("light"):
+		game.light(position, 60.0, reach.x * 1.4, Color(1.0, 0.95, 0.5, 1.0), 0.4)
+	Audio.play("lightning")
+	Audio.play("quake", 1.2, -2.0)
+	game.shake(22.0)
+	game.hit_stop(0.08)
+	invuln_timer = maxf(invuln_timer, 0.4)
 
 
 ## Inferno's FIRE WAVE: a ring of fire bursts out in every direction (every lane
@@ -1173,7 +1310,7 @@ func _rift_storm(game) -> void:
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
 	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion", "rift_storm": "plasma",
-	"dread_beam": "boss_angry"}
+	"dread_beam": "boss_angry", "blizzard": "shockwave", "blizzard_dash": "dash", "thunder_dive": "jump2"}
 
 
 # ---------------------------------------------------------------- Riftborn kaiju (Dreadferno)
@@ -1217,28 +1354,50 @@ func _update_beam(delta: float) -> void:
 		beam_timer = 0.0
 
 
-## The weight of a claw hit: fire sparks, a flash of light, and the finisher (the third
-## swipe) throws a crescent of flame down the lane.
+## What a Riftborn's claw does to the robot it hits, besides the damage.
+func _claw_effect(e) -> void:
+	match claw_kind:
+		"freeze":
+			if e.has_method("chill"):
+				e.chill(2.0)
+			if e.has_method("freeze") and randf() < CLAW_FREEZE_ODDS:
+				e.freeze(CLAW_FREEZE)
+		"shock":
+			if e.has_method("chill"):
+				e.chill(0.6)      # a jolt: it twitches and slows for a moment
+		_:
+			if e.has_method("burn"):
+				e.burn(CLAW_BURN)
+
+
+## The weight of a claw hit: sparks in the claws' colour, a flash of light, and the
+## finisher (the third swipe) throws a crescent down the lane: flame (Dreadferno),
+## ice (Shivertail) or lightning (Voltwing).
 func _claw_feel(reach: float, landed: bool, hit_list: Array, finisher: bool) -> void:
 	var game = get_tree().get_first_node_in_group("game")
 	if game == null:
 		return
-	var fire := Color(1.0, 0.55, 0.15)
+	var look: Array = {"freeze": [Color(0.75, 0.92, 1.0), "glass", "frostslash"],
+		"shock": [Color(1.0, 0.94, 0.45), "baton_zap", "voltslash"]}.get(claw_kind, [Color(1.0, 0.55, 0.15), "sizzle", "fireslash"])
+	var col: Color = look[0]
 	if game.has_method("light"):
-		game.light(position + Vector2(facing * reach * 0.8, 0.0), 120.0, 120.0, Color(1.0, 0.5, 0.15, 0.7), 0.15)
+		game.light(position + Vector2(facing * reach * 0.8, 0.0), 120.0, 120.0, Color(col.r, col.g, col.b, 0.7), 0.15)
 	if landed:
 		game.shake(4.0 if finisher else 2.0)
-		Audio.play("sizzle", 1.0, -4.0)
+		Audio.play(look[1], 1.0, -4.0)
 		for e in hit_list:
-			Cfg.sparks(get_parent(), e.position, 100.0, facing, fire, 5)
+			Cfg.sparks(get_parent(), e.position, 100.0, facing, col, 5)
 	if finisher:
-		game.fire_player_shot(position + Vector2(facing * reach * 0.6, 0.0), Vector2(facing, 0.0), "fireslash", 110.0, 0.0)
+		game.fire_player_shot(position + Vector2(facing * reach * 0.6, 0.0), Vector2(facing, 0.0), look[2], 110.0, 0.0)
 		if landed:
 			game.hit_stop(0.05)
 
 
 func _update_dash(delta: float) -> void:
 	dash_timer -= delta
+	if ice_dash > 0.0:
+		_update_ice_dash(delta)
+		return
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.can_be_hit() and not (e in dash_hits) and Cfg.same_lane(e.position.y, position.y) \
 				and absf(e.position.x - position.x) < 60.0 * e.stats.size:
@@ -1248,6 +1407,36 @@ func _update_dash(delta: float) -> void:
 		if not (c in dash_hits) and c.in_reach(position, facing, 60.0):
 			dash_hits.append(c)
 			c.hit(facing, 2)
+
+
+## Shivertail's BLIZZARD DASH: every robot it races past (its lane and the next ones)
+## is frozen solid and hurt, and it leaves a trail of ice behind.
+func _update_ice_dash(delta: float) -> void:
+	ice_dash = maxf(ice_dash - delta, 0.0)
+	if dash_timer <= 0.0:
+		ice_dash = 0.0
+	if Engine.get_physics_frames() % 2 == 0:
+		Cfg.sparks(get_parent(), position + Vector2(-facing * 30.0, 0.0), randf_range(10.0, 90.0), -facing,
+			[Color.WHITE, Color("bfefff"), Color("6fb8ff")].pick_random(), 2)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.can_be_hit() and not (e in dash_hits) and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2 \
+				and absf(e.position.x - position.x) < 80.0 * e.stats.size:
+			dash_hits.append(e)
+			if "last_weapon" in e:
+				e.last_weapon = ""
+			e.take_shot(Mechs.ICE_DASH_DAMAGE * set_mult(), facing, 0.0)
+			if e.has_method("freeze"):
+				e.freeze(Mechs.ICE_DASH_FREEZE)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if not (c in dash_hits) and c.in_reach(position, facing, 70.0):
+			dash_hits.append(c)
+			c.hit(facing, 2)
+
+
+func _jump_held() -> bool:
+	if Input.is_action_pressed(act + "jump"):
+		return true
+	return controls != null and controls.has_method("is_held") and controls.is_held("jump")
 
 
 func _fx(kind: String, reach: float, color: Color) -> void:
@@ -1291,8 +1480,10 @@ func can_be_targeted() -> bool:
 
 ## Called by enemies and bullets. Returns true if the hit counted.
 func take_hit(damage: int, dir: float) -> bool:
-	if dead or invuln_timer > 0.0 or shield_timer > 0.0 or cloak_timer > 0.0 or dash_timer > 0.0:
+	if dead or invuln_timer > 0.0 or shield_timer > 0.0 or cloak_timer > 0.0 or dash_timer > 0.0 or diving:
 		return false
+	if glacior_set():
+		damage = maxi(1, int(round(damage * 0.75)))   # the Frozen Set's ice armour
 	hp = maxi(hp - damage, 0)
 	hurt_timer = HURT_TIME
 	invuln_timer = INVULN_TIME
@@ -1338,6 +1529,8 @@ func respawn(at: Vector2) -> void:
 	invuln_timer = 3.0
 	attacking = false
 	queued_attack = false
+	diving = false
+	ice_dash = 0.0
 	facing = 1.0
 	health_changed.emit(hp, max_hp)
 	Audio.play("revive")
@@ -1478,7 +1671,11 @@ func _draw() -> void:
 			anim = "breath" if beam_charge > 0.0 or beam_timer > 0.0 else breath_pose()
 			frame = int(Time.get_ticks_msec() * 0.02)
 		Sprites.draw(self, sheet, anim, frame)
-		_draw_creature_fire(anim)
+		match claw_kind:
+			"freeze", "shock":
+				_draw_creature_aura(anim)
+			_:
+				_draw_creature_fire(anim)
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
@@ -1488,6 +1685,8 @@ func _draw() -> void:
 		Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
 			_draw_blaze()
+		elif glacior_set() and not dead:
+			_draw_frost_set()
 		if not gun_behind:
 			_draw_gun(anim)
 		_draw_hand_weapon(anim, frame)
@@ -1595,6 +1794,9 @@ func _draw_gun(anim: String) -> void:
 			"void":
 				_draw_void_gun(m, outline)
 				flash_at = m + Vector2(16.0, 0.0)
+			"fang":
+				_draw_fang_gun(m, outline)
+				flash_at = m + Vector2(14.0, 0.0)
 			"dish":
 				draw_rect(Rect2(m + Vector2(-30.0, -8.0), Vector2(40.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-28.0, -6.0), Vector2(36.0, 10.0)), Color("6e7682"))
@@ -1800,7 +2002,7 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 		elif look == "ball" and anim != "hurt":
 			d = Vector2(0.9, 0.0)
 	var L: float = {"baton": 70.0, "wrench": 70.0, "saber": 100.0, "cleaver": 82.0, "lance": 150.0,
-		"ball": 85.0, "hammer": 84.0, "flame_blade": 108.0}.get(look, 70.0) * size
+		"ball": 85.0, "hammer": 84.0, "flame_blade": 108.0, "rift_axe": 112.0}.get(look, 70.0) * size
 	var n := Vector2(-d.y, d.x)
 
 	# the swing trail: a fading fan from where the swing started to where the weapon is now
@@ -1856,6 +2058,8 @@ func _draw_melee_weapon(anim: String, _frame: int) -> void:
 			draw_line(b0, tip, Color(1.0, 0.92, 0.96), 4.0 * size)
 		"flame_blade":
 			_draw_flame_blade(grip, d, n, L, outline)
+		"rift_axe":
+			_draw_rift_axe(grip, d, n, L, outline)
 		"cleaver":
 			draw_line(grip - d * 14.0, grip + d * 14.0, outline, 14.0)
 			draw_line(grip - d * 12.0, grip + d * 12.0, Color("2c2f36"), 10.0)
@@ -2050,6 +2254,51 @@ func _draw_void_gun(m: Vector2, outline: Color) -> void:
 		draw_polyline(pts, Color(0.6, 0.25, 1.0, 0.5 + hot * 0.4), 2.0)
 
 
+## The Glacier Fang: a dark steel cradle holding a long, glowing ice crystal that juts
+## out past the muzzle like a fang, with smaller frost crystals growing along the top
+## and cold mist curling off it.
+func _draw_fang_gun(m: Vector2, outline: Color) -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var hot := clampf(muzzle_flash * 10.0, 0.0, 1.0)
+	var steel := Color("2a3a5a")
+	var ice := Color("9fe4ff")
+	# cold glow round the whole gun
+	draw_colored_polygon(Cfg.ellipse_points(m + Vector2(-40.0, 0.0), 70.0, 28.0), Color(0.6, 0.85, 1.0, 0.12 + hot * 0.15))
+	# grip and the steel cradle
+	var grip := PackedVector2Array([m + Vector2(-82.0, 8.0), m + Vector2(-68.0, 8.0), m + Vector2(-64.0, 38.0), m + Vector2(-78.0, 40.0)])
+	var cradle := PackedVector2Array([m + Vector2(-96.0, -13.0), m + Vector2(-30.0, -13.0), m + Vector2(-22.0, -6.0),
+		m + Vector2(-22.0, 9.0), m + Vector2(-30.0, 14.0), m + Vector2(-96.0, 12.0)])
+	for poly in [grip, cradle]:
+		var rim := Geometry2D.offset_polygon(poly, 2.5)
+		if not rim.is_empty():
+			draw_colored_polygon(rim[0], outline)
+	draw_colored_polygon(grip, steel.darkened(0.3))
+	draw_colored_polygon(cradle, steel)
+	draw_line(m + Vector2(-94.0, -10.0), m + Vector2(-32.0, -10.0), Color("4e6a94"), 2.0)
+	for k in 3:   # glowing frost vents in the cradle
+		draw_rect(Rect2(m + Vector2(-86.0 + k * 18.0, 0.0), Vector2(10.0, 5.0)), Color(0.7, 0.92, 1.0, 0.6 + hot * 0.4))
+	# the great ice fang, from inside the cradle out past the muzzle
+	var fang := PackedVector2Array([m + Vector2(-60.0, -8.0), m + Vector2(-10.0, -10.0), m + Vector2(14.0, 0.0),
+		m + Vector2(-10.0, 9.0), m + Vector2(-60.0, 7.0)])
+	var frim := Geometry2D.offset_polygon(fang, 2.0)
+	if not frim.is_empty():
+		draw_colored_polygon(frim[0], Color("2a6aa8"))
+	draw_colored_polygon(fang, ice)
+	draw_colored_polygon(PackedVector2Array([m + Vector2(-56.0, -4.0), m + Vector2(-8.0, -6.0), m + Vector2(10.0, 0.0),
+		m + Vector2(-8.0, 0.0)]), Color("dff6ff"))
+	draw_line(m + Vector2(-50.0, 0.0), m + Vector2(8.0, 0.0), Color(1, 1, 1, 0.7 + hot * 0.3), 2.0)
+	# small crystals growing on top of the cradle
+	for k in 4:
+		var bx := -90.0 + k * 16.0
+		var h := 16.0 + (k % 2) * 8.0
+		draw_colored_polygon(PackedVector2Array([m + Vector2(bx - 5.0, -12.0), m + Vector2(bx + 1.0, -12.0 - h),
+			m + Vector2(bx + 6.0, -12.0)]), Color("bfefff") if k % 2 == 0 else ice)
+	# cold mist curling off the fang
+	for i in 3:
+		var p := m + Vector2(-20.0 - i * 18.0, -14.0 - fmod(ms * 30.0 + i * 13.0, 26.0))
+		draw_circle(p, 4.0 + i, Color(0.85, 0.95, 1.0, 0.25))
+
+
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
@@ -2084,6 +2333,50 @@ func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:
 		var h := 6.0 + 5.0 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02 + k * 1.7)) + hot * 6.0
 		draw_colored_polygon(PackedVector2Array([m + Vector2(fx, -36.0), m + Vector2(fx + 3.0, -36.0 - h), m + Vector2(fx + 6.0, -36.0)]),
 			Color(1.0, 0.45, 0.1, 0.9) if k % 2 == 0 else Color(1.0, 0.8, 0.25, 0.9))
+
+
+## The Riftcleaver: a long dark haft wrapped in glowing purple bands, and a huge
+## crescent axe head of rift crystal (pink edge, purple body, dark facets) with a
+## spike on the back. It hums with rift light and sheds sparkles.
+func _draw_rift_axe(grip: Vector2, d: Vector2, n: Vector2, L: float, outline: Color) -> void:
+	var s := size
+	var ms := Time.get_ticks_msec() * 0.001
+	var pulse := 0.5 + 0.5 * sin(ms * 7.0)
+	var purple := Color("8a3ae0")
+	var pink := Color("ff7ad8")
+	# haft
+	draw_line(grip - d * 24.0 * s, grip + d * L, outline, 13.0 * s)
+	draw_line(grip - d * 22.0 * s, grip + d * (L - 2.0), Color("241a30"), 8.0 * s)
+	for k in 4:   # glowing bands
+		var p := grip + d * (L * (0.2 + k * 0.18))
+		draw_line(p - n * 6.0 * s, p + n * 6.0 * s, Color(0.75, 0.4, 1.0, 0.6 + 0.4 * pulse), 3.0 * s)
+	draw_circle(grip - d * 24.0 * s, 7.0 * s, purple)
+	# the axe head sits near the top, the blade on the -n side (the side it swings into)
+	var hd := grip + d * (L - 14.0 * s)
+	var blade := PackedVector2Array([hd - n * 6.0 * s - d * 18.0 * s, hd - n * 34.0 * s - d * 30.0 * s,
+		hd - n * 44.0 * s, hd - n * 34.0 * s + d * 30.0 * s, hd - n * 6.0 * s + d * 18.0 * s])
+	var rim := Geometry2D.offset_polygon(blade, 3.0 * s)
+	if not rim.is_empty():
+		draw_colored_polygon(rim[0], outline)
+	draw_circle(hd - n * 26.0 * s, 46.0 * s, Color(0.7, 0.3, 1.0, 0.12 + 0.08 * pulse))
+	draw_colored_polygon(blade, purple)
+	# dark facets and the pink cutting edge
+	draw_colored_polygon(PackedVector2Array([hd - n * 8.0 * s - d * 10.0 * s, hd - n * 26.0 * s - d * 18.0 * s,
+		hd - n * 22.0 * s]), Color("4a1a7a"))
+	draw_colored_polygon(PackedVector2Array([hd - n * 8.0 * s + d * 10.0 * s, hd - n * 26.0 * s + d * 18.0 * s,
+		hd - n * 22.0 * s]), Color("5a2a8a"))
+	var edge := PackedVector2Array([hd - n * 34.0 * s - d * 30.0 * s, hd - n * 44.0 * s, hd - n * 34.0 * s + d * 30.0 * s])
+	draw_polyline(edge, pink, 4.0 * s)
+	draw_polyline(edge, Color(1.0, 0.9, 1.0, 0.6 + 0.4 * pulse), 1.5 * s)
+	# back spike
+	var spike := PackedVector2Array([hd + n * 5.0 * s - d * 8.0 * s, hd + n * 24.0 * s, hd + n * 5.0 * s + d * 8.0 * s])
+	draw_colored_polygon(spike, purple.darkened(0.2))
+	draw_circle(hd, 6.0 * s, pink)
+	# rift sparkles drifting off the edge
+	for i in 3:
+		var f := fmod(ms * 1.3 + i * 0.33, 1.0)
+		var p := hd - n * (40.0 + f * 20.0) * s + d * (i - 1) * 18.0 * s
+		draw_circle(p, (3.0 - f * 2.0) * s, Color(1.0, 0.6, 1.0, 1.0 - f))
 
 
 ## The Inferno Blade, drawn from the player's own design: a black grip and a wide
@@ -2139,6 +2432,63 @@ func _draw_flame_blade(grip: Vector2, d: Vector2, n: Vector2, L: float, outline:
 	draw_line(b0 + d * 4.0 * s, b0 + d * (L * 0.85), Color(1.0, 0.96, 0.7, 0.9), 3.0 * s)
 	# glowing heat around it all
 	draw_circle(b0 + d * L * 0.5, 30.0 * s, Color(1.0, 0.45, 0.1, 0.12 + 0.05 * sin(ms * 9.0)))
+
+
+## Shivertail's and Voltwing's living glow, drawn over the sprite (body space, facing
+## right): Shivertail's crystal spines glitter and its jaws pour freezing mist;
+## Voltwing's wings crackle with lightning (more while gliding or diving) and its
+## jaws spark. (Points follow tools/make_sprites.gd _paint_ally, x2.)
+func _draw_creature_aura(anim: String) -> void:
+	if dead:
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var frost := claw_kind == "freeze"
+	var bob := 2.0 if anim == "hurt" else 0.0
+	if frost:
+		for k in 5:   # glints on the crystal spines down its back
+			var f := (k + 0.5) / 5.0
+			var p := Vector2(lerpf(-56.0, 40.0, f), lerpf(-120.0, -176.0, f) + bob)
+			var a := 0.5 + 0.5 * sin(t * 7.0 + k * 1.7)
+			draw_line(p + Vector2(-5.0, 0.0), p + Vector2(5.0, 0.0), Color(1, 1, 1, a), 2.0)
+			draw_line(p + Vector2(0.0, -5.0), p + Vector2(0.0, 5.0), Color(1, 1, 1, a), 2.0)
+		if ice_dash > 0.0:
+			draw_colored_polygon(Cfg.ellipse_points(Vector2(-60.0, -80.0), 90.0, 40.0), Color(0.75, 0.92, 1.0, 0.25))
+	else:
+		var n := 6 if gliding or diving else 3
+		for k in n:   # lightning running along the wing edges
+			var a0 := Vector2(-20.0 + randf_range(-60.0, 20.0), -170.0 + randf_range(-40.0, 30.0) + bob)
+			var pts := PackedVector2Array([a0])
+			for j in 3:
+				pts.append(pts[pts.size() - 1] + Vector2(randf_range(-22.0, 22.0), randf_range(-18.0, 18.0)))
+			draw_polyline(pts, Color(1.0, 0.95, 0.5, 0.8) if k % 2 == 0 else Color(0.75, 0.95, 1.0, 0.8), 2.0)
+		if diving:
+			draw_circle(Vector2(0.0, -100.0), 90.0, Color(1.0, 0.95, 0.5, 0.15 + 0.1 * sin(t * 30.0)))
+	if anim.begins_with("breath"):
+		var mo := mouth_offset(breath_pose())
+		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
+		if frost:
+			draw_circle(m, 12.0 + 3.0 * sin(t * 20.0), Color(0.8, 0.95, 1.0, 0.45))
+			draw_circle(m, 6.0, Color(1.0, 1.0, 1.0, 0.9))
+		else:
+			draw_circle(m, 12.0 + 4.0 * sin(t * 40.0), Color(1.0, 0.95, 0.45, 0.45))
+			draw_circle(m, 5.0, Color.WHITE)
+
+
+## The Frozen Set (Glacior + Glacier Fang): a shell of frost round the mech, crystals
+## glittering on its shoulders and cold mist rolling off its feet.
+func _draw_frost_set() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var s := size
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, -95.0 * s), 70.0 * s, 105.0 * s), Color(0.65, 0.88, 1.0, 0.1 + 0.04 * sin(t * 3.0)))
+	for k in 6:
+		var ang := t * 1.6 + TAU * k / 6.0
+		var p := Vector2(cos(ang) * 62.0 * s, -95.0 * s + sin(ang) * 95.0 * s)
+		var a := 0.5 + 0.5 * sin(t * 5.0 + k)
+		draw_line(p + Vector2(-5.0, 0.0), p + Vector2(5.0, 0.0), Color(1, 1, 1, a), 2.0)
+		draw_line(p + Vector2(0.0, -5.0), p + Vector2(0.0, 5.0), Color(1, 1, 1, a), 2.0)
+	for i in 3:
+		var f := fmod(t * 0.6 + i * 0.33, 1.0)
+		draw_circle(Vector2((-30.0 + i * 30.0) * s, -8.0 - f * 10.0), (14.0 + f * 12.0) * s, Color(0.85, 0.95, 1.0, 0.25 * (1.0 - f)))
 
 
 ## Dreadferno's living fire, drawn over its sprite (in the body's space, facing right):

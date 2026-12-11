@@ -133,6 +133,8 @@ func _physics_process(delta: float) -> void:
 		if not rooted and height <= 0.0:
 			_footstep(absf(position.x - was_x))
 		return
+	if _frozen_step(delta):
+		return   # a flyer frozen solid hangs in the air in its block of ice
 	state_time += delta
 	flash = maxf(flash - delta, 0.0)
 	_burn(delta)
@@ -496,6 +498,11 @@ func hit_bottom() -> float:
 	return height - 80.0 * stats.size
 
 
+## A frozen flyer hangs in the air in its block of ice (it doesn't drop).
+func _freeze_hovers() -> bool:
+	return flyer
+
+
 ## Flyers and small critters are bigger to hit than they look (enemy.hit_grace).
 func hit_grace() -> float:
 	if flyer:
@@ -583,7 +590,9 @@ func _draw() -> void:
 		tint = Color(0.6, 0.85, 1.4)
 	if flash <= 0.0 and burn_timer > 0.0:
 		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)
-	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1:
+	if flash <= 0.0 and frozen > 0.0:
+		tint = Color(0.8, 1.0, 1.7)   # frozen solid
+	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1 and frozen <= 0.0:
 		tint = Color(1.5, 1.5, 1.2)
 	var tip := 0.0
 	if state == State.DOWN or state == State.DEAD:
@@ -607,6 +616,8 @@ func _draw() -> void:
 		"broodegg": _draw_broodegg(tint)
 		"rift": _draw_rift(tint)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var bar := float(stats.get("bar", 90.0 * size))
+	_draw_ice(maxf(bar * 0.9, 70.0), bar - 6.0, height - (20.0 * size if flyer else 0.0))
 	if state != State.DEAD:
 		var w := 56.0 * size
 		var top := -height - float(stats.get("bar", 90.0 * size))

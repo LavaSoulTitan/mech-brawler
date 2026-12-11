@@ -514,6 +514,22 @@ func chill(seconds: float) -> void:
 	chill_timer = maxf(chill_timer, seconds * 0.5)
 
 
+## Too big to freeze solid (Glacier Fang, Blizzard): it is chilled, and frostbite does
+## Cfg.FREEZE_BOSS_BONUS extra damage, at most once every Cfg.FREEZE_COOL seconds.
+var frostbite_at := -100.0
+
+func freeze(seconds: float) -> void:
+	chill(seconds * 2.0)
+	var now := Time.get_ticks_msec() * 0.001
+	if now - frostbite_at < Cfg.FREEZE_COOL or not can_be_hit():
+		return
+	frostbite_at = now
+	Cfg.sparks(get_parent(), position, 140.0, 1.0, Color("cfe8ff"), 4)
+	Cfg.sparks(get_parent(), position, 200.0, -1.0, Color("ffffff"), 3)
+	Audio.play("glass", 0.8, -4.0)
+	take_shot(Cfg.FREEZE_BOSS_BONUS, 0.0, 0.0)
+
+
 ## Set on fire (Inferno Beam lava): loses 1 health every BURN_TICK seconds.
 func burn(seconds: float) -> void:
 	burn_timer = maxf(burn_timer, seconds)

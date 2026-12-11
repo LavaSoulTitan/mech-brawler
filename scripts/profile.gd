@@ -242,12 +242,27 @@ func rift_found() -> bool:
 	return RIFT_STAGE in data.stages_cleared
 
 
+## Has this Riftborn ally's rift been reached? Each one names the stage that must be cleared
+## (Mechs "rift_stage"; Dreadferno's is the Lost Temple, RIFT_STAGE). True for anything else.
+func ally_ready(id: String) -> bool:
+	var m: Dictionary = Mechs.MECHS[id]
+	if not m.get("rift", false):
+		return true
+	return int(m.get("rift_stage", RIFT_STAGE)) in data.stages_cleared
+
+
+## Where a Riftborn ally's rift is: "clear <STAGE NAME>".
+func ally_where(id: String) -> String:
+	var idx := int(Mechs.MECHS[id].get("rift_stage", RIFT_STAGE))
+	return "clear %s" % Stages.STAGES[idx].name
+
+
 ## Why a mech can't be bought yet ("" if it can).
 func buy_block_reason(id: String) -> String:
 	var m: Dictionary = Mechs.MECHS[id]
 	if owns(id):
 		return "Owned"
-	if m.get("rift", false) and not rift_found():
+	if m.get("rift", false) and not ally_ready(id):
 		return "Find the rift first"
 	if data.level < m.level:
 		return "Needs level %d" % m.level
@@ -345,9 +360,9 @@ func redeem_code(text: String) -> String:
 	if code in Mechs.TITAN_CODES:
 		return "Titans can't be unlocked with a code. Build one with titanium!"
 	if Mechs.RIFT_CODES.has(code):
-		if not rift_found():
-			return "That name means nothing yet... Find the rift under the Lost Temple first!"
 		var rid: String = Mechs.RIFT_CODES[code]
+		if not ally_ready(rid):
+			return "That name means nothing yet... Find its rift first! (%s)" % ally_where(rid)
 		if owns(rid):
 			return "%s is already on your team!" % Mechs.MECHS[rid].name
 		data.owned.append(rid)
