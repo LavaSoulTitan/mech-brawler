@@ -343,7 +343,7 @@ func _rustback_frame(anim: String, i: int, count: int) -> void:
 ## The pose of a mech frame (shared by every mech sheet).
 func _mech_pose(anim: String, i: int, count: int) -> Dictionary:
 	var p := {"bob": 0, "bdx": 0, "blift": 0, "fdx": 0, "flift": 0,
-		"near": "rest", "nreach": 0, "far": "rest", "freach": 0, "hurt": false, "tuck": 0}
+		"near": "rest", "nreach": 0, "far": "rest", "freach": 0, "hurt": false, "hlean": -2, "tuck": 0}
 	# Gun poses: the body and legs of idle / walk / jump with the arm blaster raised
 	# ("shoot" alone is the still, standing pose).
 	if anim.begins_with("shoot"):
@@ -378,13 +378,15 @@ func _mech_pose(anim: String, i: int, count: int) -> Dictionary:
 			p.nreach = [3, 26, 14][i]
 		"hurt":
 			p.hurt = true
-			p.bob = 2
+			# 3 frames: the jolt of the hit, rocking back, then settling
+			p.bob = [3, 2, 1][i % 3]
+			p.hlean = [-3, -2, -1][i % 3]
 	return p
 
 
 func _paint_rustback(p: Dictionary) -> void:
 	var b: int = p.bob
-	var lean := -2 if p.hurt else 0
+	var lean: int = p.hlean if p.hurt else 0
 
 	# extras that sit behind everything
 	match extra:
@@ -547,7 +549,7 @@ func _inferno_frame(anim: String, i: int, count: int) -> void:
 	sc = 1.2
 	var p := _mech_pose(anim, i, count)
 	var b: int = p.bob
-	var lean := -3 if p.hurt else 0
+	var lean: int = p.hlean - 1 if p.hurt else 0
 	var flick := float(i) * 1.7 + float(anim.length()) * 0.9   # flames differ frame to frame
 
 	# far arm, only seen when it punches (jab2)
@@ -683,7 +685,7 @@ func _rift_frame(anim: String, i: int, count: int) -> void:
 	visor = PINK
 	var p := _mech_pose(anim, i, count)
 	var b: int = p.bob
-	var lean := -2 if p.hurt else 0
+	var lean: int = p.hlean if p.hurt else 0
 
 	# far arm (behind everything)
 	if p.far == "jab":
@@ -927,7 +929,7 @@ func _boss_frame(anim: String, i: int, count: int, bod: Array, trim: Array, extr
 # ---------------------------------------------------------------- robots
 
 func _robot_pose(anim: String, i: int, count: int) -> Dictionary:
-	var p := {"bob": 0, "dx": 0, "lift_b": 0, "lift_f": 0, "arm": 0, "eye": "on", "hurt": false, "glow": 0, "flash": false}
+	var p := {"bob": 0, "dx": 0, "lift_b": 0, "lift_f": 0, "arm": 0, "eye": "on", "hurt": false, "hlean": -2, "glow": 0, "flash": false}
 	match anim:
 		"idle":
 			p.bob = i
@@ -945,11 +947,13 @@ func _robot_pose(anim: String, i: int, count: int) -> Dictionary:
 		"strike":
 			p.arm = [20, 8][i]
 		"fire":
-			p.arm = [-3, -1][i]
+			p.arm = [-3, -1, -2][i % 3]   # kick back, then ease forward
+			p.bob = [0, 1, 0][i % 3]
 			p.flash = i == 0
 		"hurt":
 			p.hurt = true
-			p.bob = 3
+			p.bob = [3, 2][i % 2]   # knocked back, then rocking
+			p.hlean = [-3, -2][i % 2]
 			p.eye = "off"
 	return p
 
@@ -963,7 +967,7 @@ func _robot_legs(p: Dictionary, body: Array) -> void:
 
 func _robot_body(p: Dictionary, body: Array, trim: Array) -> void:
 	var b: int = p.bob
-	var lean := -2 if p.hurt else 0
+	var lean: int = p.hlean if p.hurt else 0
 	_pod(-18 + lean, -61 + b, 36, 36, body)
 	_rect(-17 + lean, -47 + b, 34, 5, trim[2])
 	_rect(-17 + lean, -47 + b, 34, 1, trim[3])
@@ -1255,8 +1259,8 @@ func _creature_pose(anim: String, i: int, count: int) -> Dictionary:
 			p.jaw = [0.0, 0.3, 0.15][i]
 			p.hot = 1 if i > 0 else 0
 		"hurt":
-			p.lean = -4
-			p.b = 2
+			p.lean = [-5, -4, -2][i % 3]
+			p.b = [3, 2, 1][i % 3]
 			p.near = "flinch"
 			p.far = "flinch"
 			p.jaw = 0.35

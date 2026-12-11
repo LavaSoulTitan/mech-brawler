@@ -285,6 +285,24 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    while a friendly Riftborn breathes on the move (player.sprite_pose picks the frame). The sheets are 74 frames, too
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
+GRAPHICS UPGRADE 2 (user approved 2026-12-11: smoother animation, layered backgrounds, lighting; all generated in code).
+   ANIMATION: mechs walk on 12 frames (walk and shoot_walk) and have 3 hit frames (jolt, rock back, settle: player.sprite_pose
+   picks by hurt_timer); robots walk on 8 frames, 2 hit frames (enemy HURT by state_time), 3 fire frames (kick back, ease
+   forward); bosses walk on 8; friendly Riftborn 3 hit frames (make_sprites _mech_pose / _robot_pose / _creature_pose,
+   "hlean" = how far a hit frame leans). Sheets too wide for one 8192 px strip wrap into rows by themselves
+   (sprite_defs.columns / frame_pos / sheet_size). The code-drawn Riftborn wobble like jelly when hit and bounce as they
+   walk (riftborn._jiggle, JIGGLE_HIT / JIGGLE_STEP).
+   BACKGROUNDS: two more baked layers far behind (haze_art.gd): "clouds" (one CLOUD_W tile repeated, drifting
+   CLOUD_DRIFT a second on the wind; smoke in the Ember Isles, storm banks at the Skyport, mist in the Trench and the
+   Hollow) and "haze" (the most distant hills, mesas, volcano cones, snowy peaks, a far skyline, scrolling at
+   main.HAZE_SCROLL and washed out into the sky colour). They show above and between the far layer's buildings.
+   LIGHTING: glow.gd "living lights" (glow.ambient_lights): lava, rift and sea vents, tesla coils, crystals, glow
+   mushrooms, burning / rift-burnt / frozen robots, Riftborn goo and rifts, a kaiju's glow, the friendly Riftborn's
+   flames; brighter in dark regions (Glow.REGION_BOOST); at most MAX_AMBIENT (MAX_AMBIENT_MOBILE on a tablet) a frame.
+   Every prop is in group "props". SETTINGS > EXTRA EFFECTS (Audio.extra_effects, saved in settings.cfg as
+   video/extra_effects, default ON) turns the clouds, the haze layer and the living lights off for a slow tablet (the
+   layers change from the next stage). Check with `godot --headless --path . --fixed-fps 60 --quit-after 1200 -s
+   tools/test_graphics.gd`. Not checked on the tablet yet: watch the PERF line for FPS with EXTRA EFFECTS on.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
@@ -565,7 +583,7 @@ prices/levels in mechs.gd.
   a tint above white (Color(5,5,5)) is the white hit flash.
 - make_sprites.gd lighting (2026-12-09): after painting, every frame gets _form_shade (each flat
   block of colour gets a stepped, dithered light-to-shadow ramp), _relight (lit top/left rims, panel
-  seams, cool shadows, warm highlights) and a selective outline. Walks are 8 frames for mechs, 6 for
+  seams, cool shadows, warm highlights) and a selective outline. Walks are 12 frames for mechs, 8 for
   robots and bosses; code reads the count with Defs.frame_count. Player squash/stretch (player.squash,
   _body_scale), body recoil when firing, dust puffs on take-off and landing (_land_dust). Robots break
   into 9 chunks of their own sprite plus nuts and bolts (enemy._explode, debris.gd tex/src/bolt).

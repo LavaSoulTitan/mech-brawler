@@ -523,7 +523,8 @@ func _explode() -> void:
 	var sheet: String = SHEET_FOR_KIND[kind]
 	var d_: Dictionary = Sprites.Defs.SHEETS[sheet]
 	var tex: Texture2D = load("res://art/" + sheet + ".png")
-	var fx0: int = Sprites.Defs.frame_index(sheet, "hurt", 0) * d_.w
+	var fat := Sprites.Defs.frame_pos(sheet, Sprites.Defs.frame_index(sheet, "hurt", 0))
+	var fx0: int = fat.x
 	var cw: float = d_.w / 3.0
 	var ch: float = d_.h / 3.0
 	var room := Cfg.debris_room(get_tree())
@@ -533,7 +534,7 @@ func _explode() -> void:
 				break
 			room -= 1
 			var d = Debris.new()
-			var src := Rect2(fx0 + gx * cw, gy * ch, cw, ch)
+			var src := Rect2(fx0 + gx * cw, fat.y + gy * ch, cw, ch)
 			# where this chunk sits on the robot (feet at 0, 0; 1 sprite pixel = 2 units)
 			var local := Vector2((gx * cw + cw * 0.5 - d_.ox) * 2.0 * facing, (gy * ch + ch * 0.5 - d_.h) * 2.0)
 			d.position = position + local
@@ -598,14 +599,15 @@ func _draw() -> void:
 	match state:
 		State.HURT, State.DOWN, State.DEAD:
 			anim = "hurt"
-			frame = 0
+			# knocked back, then rocking (lying down: the first frame)
+			frame = mini(int(state_time / 0.12), 1) if state == State.HURT else 0
 		State.WINDUP:
 			anim = "windup"
 			frame = int(state_time / 0.3)
 		State.RECOVER:
 			if kind in RANGED:
 				anim = "fire"
-				frame = 0 if state_time < 0.09 else 1
+				frame = 0 if state_time < 0.06 else (1 if state_time < 0.16 else 2)
 			else:
 				anim = "strike"
 				frame = 0 if state_time < 0.15 else 1

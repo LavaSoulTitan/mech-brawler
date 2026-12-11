@@ -580,6 +580,21 @@ func _explode() -> void:
 
 # ---------------------------------------------------------------- drawing
 
+## Squash and stretch for the squishy invaders: a wobble like jelly when they are hit,
+## and a little bounce in each step. Positive = squashed (wider, shorter).
+func _jiggle() -> float:
+	if frozen > 0.0:
+		return 0.0
+	if state == State.HURT:
+		return JIGGLE_HIT * exp(-state_time * 7.0) * cos(state_time * 28.0)
+	if moving and not rooted and not flyer and state == State.WALK:
+		return JIGGLE_STEP * sin(walk_phase * 2.0)
+	return 0.0
+
+const JIGGLE_HIT := 0.2
+const JIGGLE_STEP := 0.05
+
+
 func _draw() -> void:
 	var size: float = stats.size
 	var shadow_scale := clampf(1.0 - height / 500.0, 0.4, 1.0) * size
@@ -605,7 +620,8 @@ func _draw() -> void:
 		if closing >= 0.0:
 			art *= maxf(0.05, closing / 1.2)    # a rift shrinking shut
 	var lift := 30.0 * size if flyer else 0.0
-	draw_set_transform(Vector2(0.0, -height - lift), tip, Vector2(facing * art, art))
+	var k := _jiggle()
+	draw_set_transform(Vector2(0.0, -height - lift), tip, Vector2(facing * art * (1.0 + k), art * (1.0 - k)))
 	match kind:
 		"skitterwing": _draw_skitterwing(tint)
 		"spitbloat": _draw_spitbloat(tint)

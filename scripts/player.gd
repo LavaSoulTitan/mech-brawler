@@ -1676,7 +1676,8 @@ func sprite_pose() -> Array:
 	var frame := int(Time.get_ticks_msec() * 0.004)           # idle: slow breathing
 	if dead or hurt_timer > 0.0:
 		anim = "hurt"
-		frame = 0
+		# the hit jolts the mech, it rocks back, then settles (knocked out: the jolt)
+		frame = 0 if dead else mini(int((1.0 - hurt_timer / HURT_TIME) * 3.0), 2)
 	elif dash_timer > 0.0:
 		anim = "jab"
 		frame = 1
