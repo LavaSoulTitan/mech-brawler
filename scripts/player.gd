@@ -1095,6 +1095,8 @@ func try_special() -> void:
 			game.shake(6.0)
 		"inferno_burst":
 			_fire_wave(game, enemies)
+		"rift_storm":
+			_rift_storm(game)
 	weapon_changed.emit()
 
 
@@ -1131,9 +1133,35 @@ func _fire_wave(game, enemies: Array) -> void:
 	game.hit_stop(0.1)
 
 
+## Rift Titan's RIFT STORM: globs of purple rift energy spray up out of its shoulders,
+## burst in the air and rain down on the robots as sticky splodges that blow up a moment
+## later (rift_blob.gd). The splodges are shared out over the robots in range, nearest first.
+func _rift_storm(game) -> void:
+	var RiftBlob = load("res://scripts/rift_blob.gd")
+	var foes: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.RIFT_RANGE:
+			foes.append(e)
+	foes.sort_custom(func(a, b): return absf(a.position.x - position.x) < absf(b.position.x - position.x))
+	for g in Mechs.RIFT_GLOBS:
+		var blob = RiftBlob.new()
+		blob.position = position + Vector2(facing * randf_range(-10.0, 20.0) * size, 0.0)
+		blob.lift = height + 140.0 * size
+		var fan := (g - (Mechs.RIFT_GLOBS - 1) * 0.5) / Mechs.RIFT_GLOBS   # -0.4 .. 0.4
+		blob.vel = Vector3(facing * (90.0 + fan * 380.0), randf_range(-40.0, 40.0), randf_range(780.0, 900.0))
+		for k in Mechs.RIFT_SPLIT:
+			var idx: int = g + k * Mechs.RIFT_GLOBS     # deal the splodges out like cards
+			blob.targets.append(foes[idx % foes.size()] if not foes.is_empty() else null)
+		get_parent().add_child(blob)
+	game.light(position, 140.0 * size + height, 180.0, Color(0.85, 0.3, 1.0, 0.9), 0.3)
+	for k in 6:
+		Cfg.sparks(get_parent(), position, height + 140.0 * size, facing * (1.0 if k % 2 == 0 else -1.0),
+			Color("ff4ad8") if k % 2 == 0 else Color("8a2ee0"), 2)
+	game.shake(8.0)
+
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
-	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion",
+	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion", "rift_storm": "plasma",
 	"dread_beam": "boss_angry"}
 
 

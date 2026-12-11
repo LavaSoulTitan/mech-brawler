@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_sheet("sniper", _sniper_frame)
 	_sheet("mortar", _mortar_frame)
 	_sheet("mech_inferno", _inferno_frame)
+	_sheet("mech_rifttitan", _rift_frame)
 	_sheet("chest", _chest_frame)
 	_sheet("mech_dreadferno", _dread_frame)
 	print("Sprites painted into ", OUT)
@@ -625,6 +626,155 @@ func _inferno_mane(lean: int, b: int, flick: float, inner: bool) -> void:
 				var c2: Vector2 = base + dir * float(s) + Vector2(wob * f * 2.0, 0.0)
 				for o in range(int(-half), int(half) + 1):
 					_rect(c2.x + (-dir.y) * o, c2.y + dir.x * o, 1, 1, L[0])
+
+
+# ---------------------------------------------------------------- Rift Titan (Mythical)
+# Drawn from the designer's own picture: a tall, lean, athletic Titan. Bright pink
+# armour scribbled all over with purple slashes (rift energy), a boxy dark purple
+# head with a glowing pink visor across it, wide shoulders tapering to a slim waist,
+# long legs, and a boxy fist held up in front like a boxer. Same pose numbers as every
+# other mech, so its shoulder and fists sit where the game hangs guns and melee weapons.
+
+const RT := [Color("6a0a48"), Color("a8186e"), Color("e8359e"), Color("ff6cc0"), Color("ffb0e0")]
+const RT_DARK := [Color("4a0632"), Color("76104e"), Color("b02478"), Color("d04c98"), Color("e888c0")]
+const RT_SLASH := [Color("2a0848"), Color("4a1478"), Color("6a24a8"), Color("8a44c8"), Color("b07ce8")]
+const RT_HEAD := [Color("12061e"), Color("22103a"), Color("3a1a5c"), Color("562a82"), Color("7a46a8")]
+
+
+func _rift_frame(anim: String, i: int, count: int) -> void:
+	sc = 1.35
+	body = RT
+	body_dark = RT_DARK
+	plate = RT
+	frame = RT_HEAD
+	frame_dark = RT_HEAD
+	visor = PINK
+	var p := _mech_pose(anim, i, count)
+	var b: int = p.bob
+	var lean := -2 if p.hurt else 0
+
+	# far arm (behind everything)
+	if p.far == "jab":
+		var r: int = p.freach
+		_block(-2, -63 + b, 14 + r, 6, RT_DARK)
+		_rt_fist(10 + r, -67 + b, 12, RT_DARK)
+	elif p.far == "brace":
+		_block(-2, -60 + b, 20, 6, RT_DARK)
+		_block(16, -61 + b, 9, 8, RT_DARK)
+	else:
+		_block(-17 + lean, -66 + b, 7, 18, RT_DARK)
+		_block(-16 + lean, -49 + b, 7, 13, RT_DARK)
+		_rt_fist(-17 + lean, -37 + b, 9, RT_DARK)
+
+	# the back leg (darker), then the slim body
+	_rt_leg(-9 + p.bdx, p.blift, RT_DARK, p.tuck)
+	_block(-10 + lean, -45 + b, 20, 7, RT_HEAD)          # pelvis
+	_block(-8 + lean, -53 + b, 16, 9, RT)               # slim waist
+	for k in 4:
+		_rect(-6 + lean, -51 + b + k * 2, 12, 1, RT[1])  # athletic abs
+	# the chest widens up to broad shoulders (a V shape)
+	for y in range(-72, -52):
+		var w := lerpf(32.0, 17.0, float(y + 72) / 19.0)
+		_rect(-w * 0.5 + 1 + lean, y + b, w, 1, RT[2] if y > -70 else RT[3])
+	_block(-3 + lean, -68 + b, 14, 8, RT)                # chest plate
+	_block(-19 + lean, -74 + b, 12, 9, RT)               # the back shoulder flares out behind
+	_block(-2 + lean, -76 + b, 7, 5, RT_HEAD)            # neck
+	_rt_slash(lean, b, [[-14, -70, -2, -56], [-6, -71, 6, -57], [2, -69, 10, -60], [-13, -66, 4, -62],
+		[-18, -73, -9, -66], [-7, -52, 3, -45], [1, -66, 9, -54]])
+
+	# the boxy head, dark purple, a glowing pink visor right across it
+	var hx := -6 + lean * 2
+	_block(hx, -90 + b, 17, 15, RT_HEAD)
+	_rect(hx + 2, -92 + b, 9, 2, RT_HEAD[3])
+	_rect(hx + 1, -78 + b, 15, 2, RT_HEAD[1])
+	_post_rect(hx + 2, -85 + b, 15, 3, Color("e0209a"))
+	_post_rect(hx + 4, -84 + b, 12, 1, Color("ff7ad8"))
+	_post_rect(hx + 11, -84 + b, 4, 1, Color("ffe0f6"))
+
+	# the near leg in front
+	_rt_leg(1 + p.fdx, p.flift, RT, p.tuck)
+
+	# near shoulder and arm with its big boxy fist
+	_block(7 + lean, -74 + b, 13, 10, RT)
+	_rt_slash(lean, b, [[8, -73, 18, -66], [11, -74, 19, -70]])
+	var r2: int = p.nreach
+	match p.near:
+		"jab":
+			_block(14, -64 + b, 14 + r2, 7, RT)
+			_rt_fist(26 + r2, -68 + b, 15, RT)
+		"upper":
+			var rise := int(r2 * 0.7)
+			_block(14, -65 + b - rise / 2, 10 + r2, 7, RT)
+			_rt_fist(22 + r2, -75 + b - rise, 16, RT)
+		"guard":
+			_block(14, -64 + b, 10, 7, RT)
+			_rt_fist(20, -70 + b, 14, RT)
+		"gun":
+			_block(14, -64 + b, 10, 7, RT)
+			_block(22, -66 + b, 20, 11, RT_HEAD)
+			_block(26, -70 + b, 9, 5, PINK)
+			_block(41, -64 + b, 7, 8, RT_HEAD)
+		_:
+			if p.hurt:
+				_block(12, -68 + b, 7, 14, RT)
+				_rt_fist(11, -80 + b, 14, RT)
+			else:
+				# the boxer's guard from the drawing: forearm up, fist forward in front of the face
+				_block(14, -64 + b, 11, 7, RT)
+				_block(20, -72 + b, 7, 10, RT)
+				_rt_fist(20, -80 + b, 14, RT)
+
+
+func _rt_leg(x: float, lift: float, ramp: Array, tuck: int) -> void:
+	var t := tuck * 0.5
+	_block(x, -44 + t - lift, 9, 20 - t, ramp)            # long thigh
+	_block(x + 1, -27 - lift, 8, 5, RT_HEAD)              # knee
+	_block(x + 1, -23 - lift, 7, 18, ramp)                # long shin
+	_block(x - 1, -5 - lift, 14, 5, RT_HEAD)              # foot
+	_rect(x + 10, -4 - lift, 4, 3, RT_HEAD[3])
+	_rt_slash(0, 0, [[x, -42 + t - lift, x + 8, -33 - lift], [x + 1, -36 - lift, x + 9, -28 - lift],
+		[x + 1, -21 - lift, x + 7, -14 - lift], [x + 2, -15 - lift, x + 8, -8 - lift]])
+
+
+func _rt_fist(x: float, y: float, s: float, ramp: Array) -> void:
+	_block(x, y, s, s, ramp)
+	_rect(x + 2, y + s * 0.5, s - 4, 1, ramp[1])
+	for k in 3:
+		_rect(x + s - 3, y + 2 + k * (s - 4) / 3.0, 2, 1, ramp[1])   # knuckles
+	_rt_slash(0, 0, [[x + 1, y + 3, x + s - 5, y + s - 2]])
+
+
+## Purple scribble slashes over the pink armour (only where pink is already painted).
+func _rt_slash(lean: float, b: float, lines: Array) -> void:
+	for L in lines:
+		var a := Vector2(L[0] + lean, L[1] + b)
+		var e := Vector2(L[2] + lean, L[3] + b)
+		var n := int(a.distance_to(e) * 2.0) + 1
+		for k in n + 1:
+			var q := a.lerp(e, float(k) / n)
+			for o in [0.0, 0.7]:
+				_px_on_pink(q.x, q.y + o, RT_SLASH[2] if o == 0.0 else RT_SLASH[1])
+
+
+func _px_on_pink(x: float, y: float, c: Color) -> void:
+	var X := ox + int(round(x * sc))
+	var Y := oy + int(round(y * sc))
+	if X < 0 or Y < 0 or X >= img.get_width() or Y >= img.get_height():
+		return
+	var cur := img.get_pixel(X, Y)
+	if cur.a > 0.5 and cur.r > 0.4 and cur.r > cur.g * 1.6:
+		img.set_pixel(X, Y, c)
+
+
+## A rectangle painted after shading and outline, so it glows (the visor).
+func _post_rect(x: float, y: float, w: float, h: float, c: Color) -> void:
+	var x0 := ox + int(round(x * sc))
+	var y0 := oy + int(round(y * sc))
+	var x1 := ox + int(round((x + w) * sc))
+	var y1 := oy + int(round((y + h) * sc))
+	for Y in range(y0, y1):
+		for X in range(x0, x1):
+			post[Vector2i(X, Y)] = c
 
 
 # ---------------------------------------------------------------- bosses

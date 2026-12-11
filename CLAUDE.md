@@ -59,7 +59,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 1 Mythical):**
+**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 2 Mythical):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -75,6 +75,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
 | Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
+| Mythical | Rift Titan | The designer's tall, lean, fast Titan with Riftborn energy: Rift Storm special, double jump | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -228,6 +229,16 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    FLARE instead (FLARE_DAMAGE + purple burn). COOLDOWN (game time) before the same enemy can warp again. In loot boxes like the
    other Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_void_warper.gd`.
    Not playtested: warp chance, height, crash damage and cooldown are guesses.
+7e. DONE (2026-12-11, the designer's drawing): RIFT TITAN, the second Mythical mech (mechs.gd "rifttitan", sheet
+   mech_rifttitan painted by make_sprites._rift_frame: tall and lean, pink armour scribbled with purple slashes, a boxy
+   dark purple head with a glowing pink visor (painted into `post`), broad shoulders, slim waist, long legs, a boxy fist up
+   like a boxer). Size 1.35, speed 1.35, jump 1.25, double jump, 260 health, power 2.2; same price as Inferno, no code.
+   Special RIFT STORM ("rift_storm", player._rift_storm, rift_blob.gd; 50 energy like the others): RIFT_GLOBS globs of
+   purple rift energy spray up from the shoulders, each bursts in the air into RIFT_SPLIT splodges that home in on robots
+   within RIFT_RANGE (dealt out nearest first, any lane, flyers too), stick, swell and flash, then blow up after
+   RIFT_STICK seconds for RIFT_DAMAGE (half to robots right next to it, props too). No robots: they land on the street
+   and go off there. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_rift_titan.gd`.
+   Not playtested: damage, stick time and speed are guesses.
 Design choices made overnight without the user (revisit if he disagrees): codes unlock
 Common/Rare mechs by name, PHOENIX is the legendary code, Titans can't be coded; you keep
 pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
@@ -490,6 +501,7 @@ prices/levels in mechs.gd.
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,
   RECOVER, HURT, DOWN, DEAD, LEAP), health bar. In group "enemies"; emits died(enemy).
 - shell.gd: something falling onto a marked spot (mortar / boss bombs, coconuts). bees.gd: bee swarm.
+- rift_blob.gd: Rift Titan's RIFT STORM blobs (rise, burst, home in, stick, blow up).
 - sprite_defs.gd: layout of each sprite sheet (frame size, feet position, animation order).
   sprites.gd: Sprites.draw(ci, sheet, anim, frame, tint) draws a frame, 1 sprite px = 2 units;
   a tint above white (Color(5,5,5)) is the white hit flash.

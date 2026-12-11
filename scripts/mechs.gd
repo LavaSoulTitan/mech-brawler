@@ -9,7 +9,7 @@ extends RefCounted
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
 const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
-	"phoenix", "specter", "colossus", "leviathan", "inferno", "dreadferno"]
+	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "dreadferno"]
 
 const MECHS := {
 	"rustback": {"name": "RUSTBACK", "tier": "Common", "level": 1, "cost": [0, 0, 0],
@@ -59,7 +59,27 @@ const MECHS := {
 		"hp": 300, "speed": 1.05, "power": 2.4, "jump": 1.1, "size": 1.2, "double_jump": true,
 		"special": "inferno_burst",
 		"info": "Mythical fire beast. With the Inferno Blade and Inferno Beam it blazes with flame for maximum damage."},
+	# RIFT TITAN (Mythical, designed by the player): a tall, lean, athletic Titan in pink armour
+	# slashed with purple, powered by Riftborn energy. Faster and jumpier than the other Titans.
+	# Its special sprays rift energy up into the air (rift_blob.gd), see RIFT_* below.
+	"rifttitan": {"name": "RIFT TITAN", "tier": "Mythical", "level": 10, "cost": [30000, 10000, 1000],
+		"hp": 260, "speed": 1.35, "power": 2.2, "jump": 1.25, "size": 1.35, "double_jump": true,
+		"special": "rift_storm",
+		"info": "Mythical Titan charged with Riftborn energy. Tall, fast and athletic: double jump, and a Rift Storm that hunts robots down."},
 }
+
+## Rift Titan's RIFT STORM (player._rift_storm, rift_blob.gd): RIFT_GLOBS globs of purple
+## rift energy spray up out of its shoulders and each bursts in the air into RIFT_SPLIT
+## splodges. The splodges home in on robots anywhere within RIFT_RANGE (spread out over
+## them, nearest first), rain down, STICK, and blow up RIFT_STICK seconds later for
+## RIFT_DAMAGE (half that to anything right next to it). With no robots about they land
+## on the street in front and blow up there. It uses energy like the other specials.
+const RIFT_GLOBS := 5
+const RIFT_SPLIT := 3
+const RIFT_RANGE := 950.0
+const RIFT_DAMAGE := 7
+const RIFT_STICK := Vector2(1.0, 1.8)    # seconds stuck before it blows (random in this range)
+const RIFT_SPLASH := 80.0
 
 ## Inferno's FIRE WAVE: INFERNO_CHARGES uses, then it needs INFERNO_FUEL damage dealt with
 ## the Inferno weapons (Beam, Blade, Rack, Cannon) to fill back up. Time
@@ -89,6 +109,7 @@ const SPECIALS := {
 	"ground_pound": "GROUND POUND: a massive quake",
 	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
+	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
 }
 
@@ -105,4 +126,4 @@ const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]
 ## Riftborn allies: their code only works once the rift has been found.
 const RIFT_CODES := {"DREADFERNO": "dreadferno"}
 ## Mythical mechs can't be coded either.
-const MYTHIC_CODES := ["INFERNO"]
+const MYTHIC_CODES := ["INFERNO", "RIFTTITAN"]
