@@ -67,6 +67,9 @@ var sfx_volume := 0.8
 var current_music := ""
 var wanted_music := ""     # the track the game asked for (even if switched off)
 var game_music := true       # false = no music in stages and boss fights (menu music still plays)
+## SETTINGS > EXTRA EFFECTS: drifting clouds, the most distant hills and the extra glow
+## from lava, rift energy and burning robots. OFF = a little lighter for slow tablets.
+var extra_effects := true
 
 var _sfx := {}               # name -> AudioStream
 var _music := {}             # name -> AudioStream (loaded the first time it plays)
@@ -243,6 +246,12 @@ func set_game_music(on: bool) -> void:
 		play_music(wanted_music, 0.4)
 
 
+## Switch the extra effects on or off (the backdrop layers change from the next stage).
+func set_extra_effects(on: bool) -> void:
+	extra_effects = on
+	_save_settings()
+
+
 func set_sfx_volume(v: float) -> void:
 	sfx_volume = clampf(v, 0.0, 1.0)
 	_apply_volumes()
@@ -270,6 +279,7 @@ func _load_settings() -> void:
 		music_volume = clampf(float(cfg.get_value("audio", "music", music_volume)), 0.0, 1.0)
 		sfx_volume = clampf(float(cfg.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
 		game_music = bool(cfg.get_value("audio", "game_music", game_music))
+		extra_effects = bool(cfg.get_value("video", "extra_effects", extra_effects))
 
 
 func _save_settings() -> void:
@@ -279,4 +289,5 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("audio", "game_music", game_music)
+	cfg.set_value("video", "extra_effects", extra_effects)
 	cfg.save(SETTINGS_FILE)

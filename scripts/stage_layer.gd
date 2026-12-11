@@ -17,6 +17,7 @@ var biome := "city"
 
 const BiomeArt = preload("res://scripts/biome_art.gd")
 const DepthArt = preload("res://scripts/depth_art.gd")
+const HazeArt = preload("res://scripts/haze_art.gd")
 
 
 func _c(key: String, i: int, fallback: String) -> Color:
@@ -29,6 +30,12 @@ func _c(key: String, i: int, fallback: String) -> Color:
 func _draw() -> void:
 	if kind == "mid":
 		DepthArt.draw_mid(self, biome, theme)
+		return
+	if kind == "haze":
+		HazeArt.draw_haze(self, biome, theme, Cfg.stage_width * 0.7 + 1800.0)
+		return
+	if kind == "clouds":
+		HazeArt.draw_clouds(self, biome, theme, 2600.0)
 		return
 	if kind == "front":
 		DepthArt.draw_front(self, biome, theme)

@@ -276,6 +276,7 @@ func _ready() -> void:
 	stats = KINDS[kind]
 	max_hp = stats.hp
 	hp = max_hp
+	add_to_group("props")      # every prop, tough ones too (glow.gd lights the glowing ones)
 	if stats.solid:
 		add_to_group("solid")
 	if not stats.get("tough", false):

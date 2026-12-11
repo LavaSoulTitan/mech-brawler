@@ -26,6 +26,7 @@ const Ui = preload("res://scripts/ui.gd")
 const Glow = preload("res://scripts/glow.gd")
 const Rain = preload("res://scripts/rain.gd")
 const StarRow = preload("res://scripts/star_row.gd")
+const HazeArt = preload("res://scripts/haze_art.gd")
 
 const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
@@ -83,6 +84,9 @@ var sky_layer
 var far_layer
 var mid_layer
 var front_layer                  # foreground silhouettes, slide past faster than the street
+var cloud_layer = null           # drifting clouds (only with SETTINGS > EXTRA EFFECTS)
+var haze_layer = null            # the most distant hills and peaks (same)
+var cloud_drift := 0.0
 var glow                         # the light layer (glow.gd)
 var night := false               # a night stage: darker world, brighter lights
 var hud
@@ -207,6 +211,12 @@ func _process(delta: float) -> void:
 	sky_layer.position.x = left
 	far_layer.position.x = left * 0.6
 	mid_layer.position.x = left * MID_SCROLL
+	if haze_layer != null:
+		haze_layer.position.x = left * HAZE_SCROLL
+	if cloud_layer != null:
+		# pinned to the camera, sliding slowly with it and drifting on the wind
+		cloud_drift += delta * CLOUD_DRIFT
+		cloud_layer.position.x = left - wrapf(left * CLOUD_SCROLL + cloud_drift, 0.0, CLOUD_W)
 	front_layer.position.x = -left * (FRONT_SCROLL - 1.0)
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 	if Profile.autoplay:   # speed test: walk right, fire, punch, never die
@@ -440,6 +450,15 @@ func _build_backdrop() -> void:
 	backdrop.z_index = -100
 	stage.add_child(backdrop)
 	sky_layer = _make_layer(backdrop, "sky")
+	if Audio.extra_effects:
+		cloud_layer = _make_layer(backdrop, "clouds")
+		cloud_layer.modulate.a = HazeArt.cloud_alpha(Stages.biome(stage_index), stage_def.theme)
+		var tile: Sprite2D = cloud_layer.get_child(0)
+		for k in [1, 2]:   # the tile repeated, so the sky is always covered while it slides
+			var copy: Sprite2D = tile.duplicate()
+			copy.position.x += CLOUD_W * k
+			cloud_layer.add_child(copy)
+		haze_layer = _make_layer(backdrop, "haze")
 	far_layer = _make_layer(backdrop, "far")
 	mid_layer = _make_layer(backdrop, "mid")
 	_make_layer(backdrop, "near")
@@ -455,6 +474,13 @@ func _build_backdrop() -> void:
 ## MID_SCROLL, and the foreground FRONT_SCROLL (faster than the street, so it feels close).
 const MID_SCROLL := 0.8
 const FRONT_SCROLL := 1.3
+## The extra far layers (graphics upgrade 2): the distant hills and peaks scroll at
+## HAZE_SCROLL; the clouds are one CLOUD_W tile repeated, sliding CLOUD_SCROLL of the
+## camera's movement and drifting CLOUD_DRIFT units a second on the wind.
+const HAZE_SCROLL := 0.3
+const CLOUD_W := 2600.0
+const CLOUD_SCROLL := 0.1
+const CLOUD_DRIFT := 9.0
 
 ## The area each backdrop layer draws into (world units), used to bake it into a picture.
 ## (Longer stages need wider pictures; the widest, "front" on a long stage, stays under
@@ -468,6 +494,10 @@ static func layer_rect(kind: String) -> Rect2:
 			return Rect2(-100.0, -40.0, w * 0.4 + 1900.0, 940.0)
 		"mid":
 			return Rect2(-100.0, -40.0, w * (1.0 - MID_SCROLL) + 1700.0, 480.0)
+		"haze":
+			return Rect2(-300.0, -100.0, w * (1.0 - HAZE_SCROLL) + 2100.0, 900.0)
+		"clouds":
+			return Rect2(0.0, -420.0, CLOUD_W, 720.0)
 		"near":
 			return Rect2(-300.0, -40.0, w + 600.0, 980.0)
 	return Rect2(-200.0, -60.0, w * FRONT_SCROLL + 400.0, 1000.0)   # "front"
@@ -549,6 +579,8 @@ func _build_world() -> void:
 	glow.game = self
 	glow.night = night
 	glow.strength = 1.5 if night else 1.0
+	glow.ambient_on = Audio.extra_effects
+	glow.region_boost = Glow.REGION_BOOST.get(Stages.biome(stage_index), 1.0)
 	stage.add_child(glow)
 	if night:
 		world.modulate = NIGHT_TINT

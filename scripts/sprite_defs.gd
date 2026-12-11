@@ -10,21 +10,21 @@ extends RefCounted
 ## To replace a sheet with real art later, keep the same frame size, order and
 ## feet position, and just swap the PNG.
 
-const MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1], ["shoot", 1], ["shoot_walk", 8],
+const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1], ["shoot_walk", 12],
 	["shoot_idle", 4], ["shoot_jump", 2]]
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
 ## for the fire breath (one pose per head angle). Its frames are wide (long arms in front, a long tail behind), so the
 ## sheet is laid out in rows of 25 frames ("cols") to stay under the tablet's 8192 px texture limit.
-const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 1],
+const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3],
 	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
 	# the same five head angles while walking (the legs keep stepping while it breathes)
 	["breath_down_walk", 8], ["breath_walk", 8], ["breath_up1_walk", 8], ["breath_up2_walk", 8], ["breath_up3_walk", 8]]
 ## The breath poses turn the head to where the fire goes: degrees, up is positive
 ## (player.gd picks the one nearest the aim).
 const BREATH_PITCH := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
-const BOSS_ANIMS := [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
+const BOSS_ANIMS := [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
 const SHEETS := {
 	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
@@ -61,18 +61,18 @@ const SHEETS := {
 	"boss_idol": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	# enemy robots
 	"scrapper": {"w": 112, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	"gunner": {"w": 120, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	"bruiser": {"w": 140, "h": 112, "ox": 56,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	# robots met beyond the city
 	"hopper": {"w": 112, "h": 96, "ox": 44,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 1], ["strike", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	"sniper": {"w": 132, "h": 84, "ox": 44,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	"mortar": {"w": 132, "h": 112, "ox": 52,
-		"anims": [["idle", 2], ["walk", 6], ["windup", 2], ["fire", 2], ["hurt", 1]]},
+		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},
@@ -108,7 +108,7 @@ static func total_frames(sheet: String) -> int:
 ## 8192 px texture limit.
 static func frame_pos(sheet: String, idx: int) -> Vector2i:
 	var d: Dictionary = SHEETS[sheet]
-	var cols: int = d.get("cols", 0)
+	var cols := columns(sheet)
 	if cols <= 0:
 		return Vector2i(idx * d.w, 0)
 	return Vector2i((idx % cols) * d.w, (idx / cols) * d.h)
@@ -118,7 +118,18 @@ static func frame_pos(sheet: String, idx: int) -> Vector2i:
 static func sheet_size(sheet: String) -> Vector2i:
 	var d: Dictionary = SHEETS[sheet]
 	var total := total_frames(sheet)
-	var cols: int = d.get("cols", 0)
+	var cols := columns(sheet)
 	if cols <= 0:
 		return Vector2i(total * d.w, d.h)
 	return Vector2i(mini(cols, total) * d.w, ceili(float(total) / cols) * d.h)
+
+
+## How many frames sit side by side in a sheet: its "cols", or 0 = one strip. A sheet
+## without "cols" that would be wider than MAX_WIDTH is wrapped into rows by itself.
+const MAX_WIDTH := 8192
+static func columns(sheet: String) -> int:
+	var d: Dictionary = SHEETS[sheet]
+	var cols: int = d.get("cols", 0)
+	if cols <= 0 and total_frames(sheet) * int(d.w) > MAX_WIDTH:
+		cols = MAX_WIDTH / int(d.w)
+	return cols

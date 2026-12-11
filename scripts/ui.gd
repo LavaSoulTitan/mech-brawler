@@ -132,7 +132,20 @@ static func settings_panel(on_done: Callable) -> Control:
 		show.call())
 	game_row.add_child(toggle)
 	game_row.add_child(label("Music in stages and boss fights.\nOFF = sound effects only.", 16, Color("c0c4cc")))
-	return panel("SETTINGS", ["Slide all the way left to turn it off."], [["DONE", on_done]], [music, sfx, game_row])
+	var fx_row := HBoxContainer.new()
+	fx_row.add_theme_constant_override("separation", 12)
+	var fl := label("EXTRA EFFECTS", 24)
+	fl.custom_minimum_size.x = 230
+	fx_row.add_child(fl)
+	var fx_toggle := button("", Callable(), 26, 140.0)
+	var fx_show := func(): fx_toggle.text = "ON" if Audio.extra_effects else "OFF"
+	fx_show.call()
+	fx_toggle.pressed.connect(func():
+		Audio.set_extra_effects(not Audio.extra_effects)
+		fx_show.call())
+	fx_row.add_child(fx_toggle)
+	fx_row.add_child(label("Drifting clouds, far hills, lava and rift glow.\nOFF = smoother on a slow tablet.", 16, Color("c0c4cc")))
+	return panel("SETTINGS", ["Slide all the way left to turn it off."], [["DONE", on_done]], [music, sfx, game_row, fx_row])
 
 
 static func _volume_row(text: String, value: float, on_change: Callable) -> Control:
