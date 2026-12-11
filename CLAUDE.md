@@ -285,6 +285,16 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    while a friendly Riftborn breathes on the move (player.sprite_pose picks the frame). The sheets are 74 frames, too
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
+7g. DONE (2026-12-11, the designer's drawing): NUCLEAR CANNON (weapons.gd "nuke_cannon", Mythical gun, placeholder name),
+   look "nuke" (player._draw_nuke_gun: long dark brown body with a coppery sheen, green oval window at the back, red-rimmed
+   core glowing green and yellow near the front, forked two-prong muzzle; NO hand grip, guns are shoulder mounted (user)).
+   Fires once every 1.5 s (rate), low heat so it never overheats. Shot "nuke" (player_shot._draw_nuke) goes off on the
+   first robot or prop it hits, or at the end of its flight: main.nuke (picture nuke_blast.gd: flash, shock rings,
+   green mushroom cloud) does NUKE_DIRECT (120: the first boss WRECKER-01 has 60, 105 on hard, 120 in co-op, so one shot
+   finishes it) to the one it hit and NUKE_SPLASH + knock-down within NUKE_RADIUS / NUKE_DEPTH (lanes close by too);
+   never hurts a mech; kaiju armour still applies. In loot boxes, the Mythical meter and the Armoury like the other
+   Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_nuke_cannon.gd`.
+   Not playtested: blast size and splash damage are guesses. Buyable ammo for it was suggested by the user (not built yet).
 GRAPHICS UPGRADE 2 (user approved 2026-12-11: smoother animation, layered backgrounds, lighting; all generated in code).
    ANIMATION: mechs walk on 12 frames (walk and shoot_walk) and have 3 hit frames (jolt, rock back, settle: player.sprite_pose
    picks by hurt_timer); robots walk on 8 frames, 2 hit frames (enemy HURT by state_time), 3 fire frames (kick back, ease

@@ -74,9 +74,9 @@ const GUN_MOUNTS := {
 ## How far the muzzle is in front of the shoulder pivot for each gun picture (before
 ## scaling), so the middle of every gun sits over the shoulder.
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
-	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0}
+	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0, "nuke": 54.0}
 ## The biggest guns sit this much higher on the shoulder.
-const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0}
+const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0, "nuke": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
 const GUN_SCALE := {"Starter": 1.12, "Common": 1.18, "Rare": 1.28, "Legendary": 1.38, "Mythical": 1.55}
 
@@ -1816,6 +1816,9 @@ func _draw_gun(anim: String) -> void:
 			"fang":
 				_draw_fang_gun(m, outline)
 				flash_at = m + Vector2(14.0, 0.0)
+			"nuke":
+				_draw_nuke_gun(m, outline)
+				flash_at = m + Vector2(2.0, 0.0)
 			"dish":
 				draw_rect(Rect2(m + Vector2(-30.0, -8.0), Vector2(40.0, 14.0)), outline)
 				draw_rect(Rect2(m + Vector2(-28.0, -6.0), Vector2(36.0, 10.0)), Color("6e7682"))
@@ -1912,6 +1915,16 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 			for i in 4:
 				var ang := randf_range(-1.2, 1.2)
 				draw_circle(f + Vector2(cos(ang), sin(ang)) * randf_range(16.0, 30.0) * s, randf_range(2.0, 4.0) * s, Color(1.0, 0.7, 0.2, a))
+		"nuke":
+			# a blinding green-white burst between the two prongs, a shock ring and green sparks
+			draw_circle(f, 30.0 * s * (1.0 - t * 0.3), Color(col.r, col.g, col.b, a * 0.4))
+			draw_arc(f, (14.0 + 40.0 * t) * s, 0.0, TAU, 20, Color(0.85, 1.0, 0.7, a), 4.0 * a + 1.0)
+			draw_circle(f, 14.0 * s * (1.0 - t * 0.5), Color(0.9, 1.0, 0.75, a))
+			draw_circle(f, 7.0 * s, hot)
+			for i in 6:
+				var ang := randf_range(-1.4, 1.4)
+				draw_line(f + Vector2(cos(ang), sin(ang)) * 12.0 * s, f + Vector2(cos(ang), sin(ang)) * randf_range(30.0, 50.0) * s,
+					Color(0.6, 1.0, 0.4, a), 2.5)
 		"void":
 			# the void orb swells, a dark ring snaps open and pink crackles fly off it
 			draw_circle(f, 22.0 * s * (1.0 - t * 0.3), Color(0.6, 0.15, 0.9, a * 0.45))
@@ -2316,6 +2329,52 @@ func _draw_fang_gun(m: Vector2, outline: Color) -> void:
 	for i in 3:
 		var p := m + Vector2(-20.0 - i * 18.0, -14.0 - fmod(ms * 30.0 + i * 13.0, 26.0))
 		draw_circle(p, 4.0 + i, Color(0.85, 0.95, 1.0, 0.25))
+
+
+## The Nuclear Cannon (the designer's drawing): a long dark brown body with a coppery sheen,
+## a green oval window at the back, a red-rimmed core glowing green and yellow near the
+## front, and a forked muzzle (two prongs with a notch between). No hand grip: it sits on
+## the shoulder mount like every gun.
+func _draw_nuke_gun(m: Vector2, outline: Color) -> void:
+	var ms := Time.get_ticks_msec() * 0.001
+	var hot := clampf(muzzle_flash * 6.0, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(ms * 5.0)
+	var brown := Color("2e1c1e")
+	# a faint green glow round the whole gun
+	draw_colored_polygon(Cfg.ellipse_points(m + Vector2(-48.0, 0.0), 72.0, 30.0), Color(0.45, 1.0, 0.35, 0.08 + 0.06 * pulse + hot * 0.2))
+	# the body: square at the back, rising a little to the front, which forks into two prongs
+	var body := PackedVector2Array([m + Vector2(-106.0, -14.0), m + Vector2(-40.0, -18.0), m + Vector2(8.0, -16.0),
+		m + Vector2(9.0, -11.0), m + Vector2(-10.0, -6.0), m + Vector2(-15.0, 0.0), m + Vector2(-10.0, 6.0),
+		m + Vector2(5.0, 14.0), m + Vector2(3.0, 19.0), m + Vector2(-40.0, 17.0), m + Vector2(-106.0, 14.0)])
+	var rim := Geometry2D.offset_polygon(body, 2.5)
+	if not rim.is_empty():
+		draw_colored_polygon(rim[0], outline)
+	draw_colored_polygon(body, brown)
+	# the coppery sheen of the scribbled pen strokes
+	draw_line(m + Vector2(-102.0, -11.0), m + Vector2(-40.0, -15.0), Color("5a3a30"), 2.0)
+	draw_line(m + Vector2(-40.0, -15.0), m + Vector2(4.0, -13.0), Color("5a3a30"), 2.0)
+	for i in 6:
+		var x0 := -100.0 + i * 16.0
+		draw_line(m + Vector2(x0, 11.0), m + Vector2(x0 + 12.0, -8.0), Color(0.42, 0.26, 0.22, 0.6), 1.5)
+	# the green oval window at the back, with the glow sloshing inside
+	var win := m + Vector2(-70.0, -1.0)
+	draw_colored_polygon(Cfg.ellipse_points(win, 22.0, 10.0), Color("dff0d8"))
+	draw_colored_polygon(Cfg.ellipse_points(win, 19.0, 8.0), Color("1f6a3a"))
+	draw_colored_polygon(Cfg.ellipse_points(win + Vector2(sin(ms * 2.0) * 4.0, 1.0), 12.0, 4.5),
+		Color(0.35, 0.85, 0.4, 0.6 + 0.3 * pulse + hot * 0.3))
+	# the core near the front: a red rim round a black heart with a green and yellow glow
+	var core := m + Vector2(-30.0, -2.0)
+	draw_circle(core, 13.0, outline)
+	draw_circle(core, 11.5, Color("d6362f"))
+	draw_circle(core, 8.5, Color("120c10"))
+	var g := 0.6 + 0.4 * pulse
+	draw_colored_polygon(PackedVector2Array([core + Vector2(-2.0, -8.0), core + Vector2(6.0, -4.0), core + Vector2(1.0, 1.0),
+		core + Vector2(5.0, 7.0), core + Vector2(-4.0, 3.0), core + Vector2(-1.0, -2.0)]),
+		Color(0.45, 0.85, 0.2).lerp(Color("f4ffb0"), hot) * Color(1, 1, 1, g + hot))
+	draw_circle(core + Vector2(-1.0, -5.0), 2.0, Color(1.0, 0.95, 0.4, g))
+	draw_circle(core, 18.0, Color(0.5, 1.0, 0.35, 0.12 * pulse + 0.4 * hot))
+	# the notch between the prongs glows as it charges back up
+	draw_circle(m + Vector2(-8.0, 0.0), 4.0 + hot * 4.0, Color(0.6, 1.0, 0.4, 0.35 + 0.5 * hot))
 
 
 func _draw_fusion_gun(m: Vector2, col: Color, outline: Color) -> void:

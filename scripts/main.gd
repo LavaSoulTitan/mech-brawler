@@ -903,6 +903,52 @@ func explode(ground_pos: Vector2, hurts_player: bool = true, weapon: String = ""
 			c.hit.call_deferred(_away(ground_pos, c.position), 3)   # chain reaction, a moment later
 
 
+## The NUCLEAR CANNON's blast (the designer's gun). The robot or boss it hit takes
+## NUKE_DIRECT (enough to finish the first boss in one shot); everything else within
+## NUKE_RADIUS along the street and NUKE_DEPTH across the lanes takes NUKE_SPLASH and is
+## knocked down. It never hurts a mech. `direct` may be null (it went off on a crate or
+## at the end of its flight). `by` is the mech that fired it (set bonuses).
+const NUKE_DIRECT := 120
+const NUKE_SPLASH := 30
+const NUKE_RADIUS := 300.0
+const NUKE_DEPTH := 120.0
+const NukeBlast = preload("res://scripts/nuke_blast.gd")
+
+func nuke(ground_pos: Vector2, direct, weapon: String = "", by = null) -> void:
+	var fx = NukeBlast.new()
+	fx.radius = NUKE_RADIUS
+	fx.position = ground_pos
+	world.add_child.call_deferred(fx)
+	light(ground_pos, 120.0, NUKE_RADIUS * 3.0, Color(0.6, 1.0, 0.4, 1.0), 1.0)
+	shake(34.0)
+	hit_stop(0.12)
+	Audio.play("explosion", 0.6, 4.0)
+	Audio.play("heavy_thump", 0.7, 2.0)
+	Audio.play("boom_tail", 0.6, 0.0)
+	Cfg.sparks(world, ground_pos, 60.0, 1.0, Color("b8ff7a"), 10)
+	Cfg.sparks(world, ground_pos, 60.0, -1.0, Color("f4ffb0"), 10)
+	var mult := 1
+	if by != null and is_instance_valid(by) and by.has_method("shot_damage"):
+		mult = maxi(1, by.shot_damage("nuke", 1))
+	if direct != null and is_instance_valid(direct) and direct.can_be_hit():
+		if "last_weapon" in direct:
+			direct.last_weapon = weapon
+		if direct is Boss:
+			direct.take_shot(NUKE_DIRECT * mult, _away(ground_pos, direct.position), 3.0)
+		else:
+			direct.take_hit(NUKE_DIRECT * mult, _away(ground_pos, direct.position), true)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == direct or not e.can_be_hit() or e.height > 300.0:
+			continue
+		if absf(e.position.x - ground_pos.x) < NUKE_RADIUS and absf(e.position.y - ground_pos.y) < NUKE_DEPTH:
+			if "last_weapon" in e:
+				e.last_weapon = weapon
+			e.take_hit(NUKE_SPLASH * mult, _away(ground_pos, e.position), true)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - ground_pos.x) < NUKE_RADIUS and absf(c.position.y - ground_pos.y) < NUKE_DEPTH:
+			c.hit.call_deferred(_away(ground_pos, c.position), 5)
+
+
 func _in_blast(center: Vector2, p: Vector2) -> bool:
 	return absf(p.x - center.x) < EXPLOSION_RADIUS and absf(p.y - center.y) < EXPLOSION_DEPTH
 

@@ -49,7 +49,8 @@ class GunIcon extends Control:
 		draw_rect(Rect2(c + Vector2(-26, -8), Vector2(46, 16)), o)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 12)), col)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 3)), col.lightened(0.35))
-		draw_rect(Rect2(c + Vector2(-18, 4), Vector2(8, 12)), o)
+		if g.look != "nuke":   # shoulder-mounted guns have no hand grip
+			draw_rect(Rect2(c + Vector2(-18, 4), Vector2(8, 12)), o)
 		match g.look:
 			"tank":
 				draw_rect(Rect2(c + Vector2(-30, -20), Vector2(14, 14)), col.darkened(0.2))
@@ -79,6 +80,23 @@ class GunIcon extends Control:
 				draw_circle(c + Vector2(23, 0), 5, Color(0.06, 0.0, 0.1))
 				if owned:
 					draw_arc(c + Vector2(23, 0), 7, 0.0, TAU, 10, Color(0.7, 0.3, 1.0), 1.5)
+			"nuke":
+				# the Nuclear Cannon: dark brown body, green window, red-rimmed core, forked muzzle
+				var dark := Color("2e1c1e") if owned else col
+				var body := PackedVector2Array([c + Vector2(-36, -9), c + Vector2(26, -11), c + Vector2(26, -6), c + Vector2(14, -3),
+					c + Vector2(12, 0), c + Vector2(14, 3), c + Vector2(25, 7), c + Vector2(25, 11), c + Vector2(-36, 10)])
+				var orim := Geometry2D.offset_polygon(body, 2.0)
+				if not orim.is_empty():
+					draw_colored_polygon(orim[0], o)
+				draw_colored_polygon(body, dark)
+				var win := PackedVector2Array()
+				for k in 12:
+					win.append(c + Vector2(-20, 0) + Vector2(cos(TAU * k / 12.0) * 9.0, sin(TAU * k / 12.0) * 4.5))
+				draw_colored_polygon(win, Color("3aa85a") if owned else col.lightened(0.2))
+				draw_circle(c + Vector2(4, -1), 6, Color("d6362f") if owned else col.lightened(0.2))
+				draw_circle(c + Vector2(4, -1), 4, Color("7ddf3a") if owned else o)
+				if owned:
+					draw_circle(c + Vector2(3, -2), 1.5, Color("f4ffb0"))
 			"fang":
 				# the Glacier Fang: a dark frame holding a long ice crystal, frost crystals on top
 				var ice := Color("dff6ff") if owned else col
