@@ -111,6 +111,10 @@ const BOSSES := {
 		"speed": 160.0, "damage": 29, "attacks": ["slam", "charge", "burrow", "punch", "summon", "rain", "charge"]},
 	"riftmother": {"name": "THE RIFT MOTHER", "kaiju": true, "hp": 600, "speed": 95.0, "damage": 30,
 		"attacks": ["breath", "erupt", "claw", "summon", "tail", "stomp", "erupt", "breath", "summon", "claw"]},
+	# ---- DREADFERNO'S EVOLUTION QUEST: PYRAXIS, the guardian of the Riftborn Evolution Chamber
+	# (kaiju.gd LOOKS "pyraxis"): a burning kaiju crowned with rift crystals, every fire attack there is.
+	"pyraxis": {"name": "PYRAXIS", "kaiju": true, "hp": 520, "speed": 100.0, "damage": 29,
+		"attacks": ["breath", "erupt", "claw", "tail", "stomp", "summon", "breath", "erupt", "claw", "stomp"]},
 }
 
 enum State { INTRO, CHOOSE, MOVE, WINDUP, ACT, RECOVER, DEAD }

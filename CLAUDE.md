@@ -67,7 +67,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 3 Riftborn):**
+**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -84,6 +84,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
 | Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Blizzard Dash | Free once GLACIER RIFT is cleared |
 | Riftborn | Voltwing | Storm creature: glides, lightning spit that chains, Thunder Dive | Free once EYE OF THE STORM is cleared |
+| Riftborn | Dreadblaze | Dreadferno evolved: bigger, Blazing Breath, Blaze Beam that ends in a ring of fire | Finish the EVOLUTION QUEST |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 | Mythical | Rift Titan | The designer's tall, lean, fast Titan with Riftborn energy: Rift Storm special, double jump | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 | Mythical | Glacior | Ice titan: Blizzard special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
@@ -285,6 +286,27 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    while a friendly Riftborn breathes on the move (player.sprite_pose picks the frame). The sheets are 74 frames, too
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
+7g. DONE (2026-12-11, the designer's drawing of Dreadferno "evolved"; the name DREADBLAZE and PYRAXIS are
+   placeholders the designer may change). The EVOLUTION QUEST: a tough side quest played as Dreadferno only (1 player,
+   no hard mode, no co-op), opened once Dreadferno is owned (Profile.quest_open; home button "EVOLUTION QUEST (n / 5)",
+   and a button in the Hangar). menu.show_evolution: 5 trial cards, a progress track, the next trial's tip, PLAY TRIAL n
+   or GO ON FROM CHECKPOINT n / START OVER, and Dreadferno beside a dim "? ? ?" Dreadblaze. The trials are long stages
+   Stages.STAGES[28..32] ("quest": true; Stages.QUEST_FIRST, QUEST_TRIALS, is_quest, trial_of; label "TRIAL n OF 5";
+   not on the world map, no stars, next_stage never reaches them): ASHEN TRAIL, FROZEN GAUNTLET, STORM ASCENT,
+   DROWNED DEPTHS, THE EVOLUTION CHAMBER, harder each time (hp/dmg 2.6 -> 3.8 / 1.8 -> 2.6), guardians are kaiju
+   x QUEST_BOSS_HP; the chamber's guardian is the new kaiju PYRAXIS (boss.gd, kaiju.gd LOOKS "pyraxis"). SAVED
+   CHECKPOINTS (unlike the session checkpoint): after fight zones QUEST_CHECKPOINTS (3 per trial) main._end_wave calls
+   Profile.quest_save_checkpoint (data.evo_checkpoint, frontier trial only, furthest wave kept), so a knock-out or
+   quitting the game goes on from there. A clear (main._show_trial_clear) gives QUEST_REWARD (a quarter on replays),
+   sets data.evo_trials (Profile.quest_trial_cleared); the last one plays evolution_show.gd (Dreadferno charges up in a
+   pillar of fire, flash, DREADBLAZE roars; tap / A skips) and adds "dreadblaze" to owned and selects it; Dreadferno is
+   kept. DREADBLAZE (mechs.gd "dreadblaze", "evolved": true = never bought, the Hangar shows the quest instead; code
+   gives a friendly message): 320 health, power 2.4, reach 2.3, sheet painted at 1.25x (Mechs "art" -> player.art_scale;
+   sprite_defs "paint" = the canvas painted at Dreadferno's size, then make_sprites._blow_up enlarges it nearest-pixel):
+   flaming crest of spikes, long low tail with a river of fire, bigger hand and toe flames. BLAZING BREATH ("blaze_breath",
+   "blazefire" shots) and the BLAZE BEAM ("blaze_beam": longer (BLAZE_BEAM_LONGER), "blazebeam" shots, ends in a
+   player._fire_wave ring). Check with `godot --headless --path . --fixed-fps 60 --quit-after 12000 -s
+   tools/test_evolution.gd`. Not playtested: trial difficulty, rewards and Dreadblaze's numbers are guesses.
 GRAPHICS UPGRADE 2 (user approved 2026-12-11: smoother animation, layered backgrounds, lighting; all generated in code).
    ANIMATION: mechs walk on 12 frames (walk and shoot_walk) and have 3 hit frames (jolt, rock back, settle: player.sprite_pose
    picks by hurt_timer); robots walk on 8 frames, 2 hit frames (enemy HURT by state_time), 3 fire frames (kick back, ease
@@ -570,6 +592,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - rift_warp.gd: the Void Warper's rift warp (lifts a robot into the sky, purple-fire crash) and the void flare on bosses.
+- evolution_show.gd: the Evolution Quest's finale (Dreadferno evolving into Dreadblaze), shown over the clear screen.
 - kill_fx.gd: a Legendary / Mythical weapon's finishing effect on the robot it beats.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
   Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep"); hollow_art.gd: the Hollow Deep (biome "hollow").

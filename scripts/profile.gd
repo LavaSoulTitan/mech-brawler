@@ -37,6 +37,7 @@ var survival := false          # the game scene runs the SURVIVAL ARENA instead 
 var checkpoint := {}
 var use_checkpoint := false
 var map_stage := -1             # the stage last started from the world map this session (not saved)
+var menu_screen := ""           # the menu screen to open on returning from a stage ("evolution"), not saved
 
 
 func _ready() -> void:
@@ -80,6 +81,9 @@ func defaults() -> Dictionary:
 		# true once the one-time gift (pick a Mythical gun) was given or isn't needed; saves from
 		# before the gift have no such key, so they get it on their next visit to the home screen
 		"mythic_gift": false,
+		# DREADFERNO'S EVOLUTION QUEST (stages.gd QUEST_*): trials cleared (0-5, in order), and the
+		# checkpoint inside the trial being played ({} = none): {"stage", "wave", "x", "time", "props", "secret"}
+		"evo_trials": 0, "evo_checkpoint": {},
 	}
 
 
@@ -110,7 +114,7 @@ func read_slot(n: int) -> Dictionary:
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
 	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players",
-			"hard_unlocked", "lucky_boxes", "mythic_pity"]:
+			"hard_unlocked", "lucky_boxes", "mythic_pity", "evo_trials"]:
 		d[k] = int(d[k])
 	for k in ["stages_cleared", "hard_cleared", "stars", "hard_stars", "star_rewards"]:
 		var cleared: Array = []
@@ -120,6 +124,12 @@ func read_slot(n: int) -> Dictionary:
 	d.hard = bool(d.hard)
 	d.secret_open = bool(d.secret_open)
 	d.mythic_gift = bool(d.mythic_gift)
+	if not (d.evo_checkpoint is Dictionary) or not d.evo_checkpoint.has("stage"):
+		d.evo_checkpoint = {}
+	else:
+		for k in ["stage", "wave", "props"]:
+			d.evo_checkpoint[k] = int(d.evo_checkpoint.get(k, 0))
+		d.evo_checkpoint.hard = false
 	d.lucky_boxes = mini(d.lucky_boxes, d.loot_boxes)
 	# a save from before the Rift War: clearing stage 12 now also opens the next region
 	for c in d.stages_cleared:
@@ -257,11 +267,68 @@ func ally_where(id: String) -> String:
 	return "clear %s" % Stages.STAGES[idx].name
 
 
+# ---------------------------------------------------------------- the Evolution Quest
+## DREADFERNO'S EVOLUTION QUEST (stages.gd QUEST_*): open once Dreadferno is on the team.
+const EVO_FROM := "dreadferno"
+const EVO_TO := "dreadblaze"
+
+
+func quest_open() -> bool:
+	return owns(EVO_FROM) or owns(EVO_TO)
+
+
+func evolved() -> bool:
+	return owns(EVO_TO)
+
+
+## The trial to play next (0-4), or QUEST_TRIALS once all are done.
+func quest_next() -> int:
+	return mini(int(data.get("evo_trials", 0)), Stages.QUEST_TRIALS)
+
+
+## The mech the quest's trials are played with: the evolved form if it is picked, else Dreadferno.
+func quest_mech() -> String:
+	return EVO_TO if data.selected == EVO_TO and owns(EVO_TO) else EVO_FROM
+
+
+## The saved checkpoint of a trial, or {} if there is none.
+func quest_checkpoint(index: int) -> Dictionary:
+	var cp: Dictionary = data.get("evo_checkpoint", {})
+	return cp if not cp.is_empty() and int(cp.stage) == index else {}
+
+
+## A checkpoint inside a trial is reached: keep it in the save, so the trial can go on from
+## there later, even after the game was closed.
+## (The furthest checkpoint of a trial is kept: replaying from the start never loses one.)
+func quest_save_checkpoint(cp: Dictionary) -> void:
+	var old := quest_checkpoint(int(cp.stage))
+	var frontier := int(cp.stage) == Stages.QUEST_FIRST + quest_next()   # (replays of cleared trials keep none)
+	if frontier and (old.is_empty() or int(cp.wave) >= int(old.wave)):
+		data.evo_checkpoint = cp.duplicate()
+	save_game()
+
+
+## A trial is cleared. Returns true if this was the first clear of the last trial: Dreadferno
+## EVOLVES (Dreadblaze joins and is picked; Dreadferno stays in the hangar, nothing is taken away).
+func quest_trial_cleared(trial: int) -> bool:
+	if quest_checkpoint(Stages.QUEST_FIRST + trial).size() > 0:
+		data.evo_checkpoint = {}
+	data.evo_trials = maxi(int(data.evo_trials), trial + 1)
+	var evolves := trial == Stages.QUEST_TRIALS - 1 and not owns(EVO_TO)
+	if evolves:
+		data.owned.append(EVO_TO)
+		data.selected = EVO_TO
+	save_game()
+	return evolves
+
+
 ## Why a mech can't be bought yet ("" if it can).
 func buy_block_reason(id: String) -> String:
 	var m: Dictionary = Mechs.MECHS[id]
 	if owns(id):
 		return "Owned"
+	if m.get("evolved", false):
+		return "Finish the Evolution Quest"
 	if m.get("rift", false) and not ally_ready(id):
 		return "Find the rift first"
 	if data.level < m.level:
@@ -368,6 +435,10 @@ func redeem_code(text: String) -> String:
 		data.owned.append(rid)
 		save_game()
 		return "%s JOINED YOUR TEAM!" % Mechs.MECHS[rid].name
+	if code == "DREADBLAZE":
+		if owns(EVO_TO):
+			return "DREADBLAZE is already on your team!"
+		return "Dreadferno has to EVOLVE first! Finish the Evolution Quest."
 	if code in Mechs.MYTHIC_CODES:
 		return "Mythical mechs can't be unlocked with a code. Save up and build it!"
 	if not Mechs.CODES.has(code):

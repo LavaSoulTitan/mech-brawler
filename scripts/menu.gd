@@ -422,6 +422,14 @@ func _enter_home() -> void:
 	Profile.in_session = true
 	header.visible = true
 	show_home()
+	# back from an Evolution Quest trial: straight to the quest (or to the Hangar to meet Dreadblaze)
+	match Profile.menu_screen:
+		"evolution":
+			show_evolution()
+		"hangar":
+			hangar_pick = Profile.EVO_TO
+			show_hangar()
+	Profile.menu_screen = ""
 	if not Profile.daily_waiting().is_empty():
 		_show_daily()
 	else:
@@ -448,6 +456,8 @@ func show_home() -> void:
 	else:
 		col.add_child(Ui.button("HANGAR  (mechs)", show_hangar, 26, 360.0))
 	col.add_child(Ui.button("ARMOURY  (guns)", show_armoury, 26, 360.0))
+	if Profile.quest_open() and not Profile.evolved():   # Dreadferno's side quest
+		col.add_child(Ui.button("EVOLUTION QUEST  (%d / %d)" % [Profile.quest_next(), Stages.QUEST_TRIALS], show_evolution, 22, 360.0))
 	col.add_child(Ui.button("LOOT BOXES  (%d)" % Profile.data.loot_boxes, show_loot, 26, 360.0))
 	col.add_child(Ui.button("CODES", show_codes, 26, 360.0))
 	col.add_child(Ui.button("SETTINGS", show_sound, 26, 360.0))
@@ -806,6 +816,16 @@ func show_hangar() -> void:
 		var sel := Ui.button("SELECTED" if Profile.data.selected == hangar_pick else "SELECT", _select_mech.bind(hangar_pick), 26)
 		sel.disabled = Profile.data.selected == hangar_pick
 		row.add_child(sel)
+		if hangar_pick in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
+			row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 230.0))
+	elif m.get("evolved", false):
+		# Dreadferno's evolved form: only the Evolution Quest gives it
+		row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 22, 230.0))
+		var el := Ui.label("EVOLVE DREADFERNO: win all %d trials of its Evolution Quest (%d done)." % [Stages.QUEST_TRIALS, Profile.quest_next()]
+			if Profile.quest_open() else "Recruit DREADFERNO first, then take on its Evolution Quest.", 16, Color("ffb040"))
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD
+		el.custom_minimum_size.x = 300
+		row.add_child(el)
 	elif m.get("rift", false):
 		# a Riftborn ally: free, but only once the rift in its own region is reached
 		var found: bool = Profile.ally_ready(hangar_pick)
@@ -1564,5 +1584,136 @@ func _toggle_survival_players() -> void:
 func _start_survival() -> void:
 	Profile.survival = true
 	Profile.current_stage = randi() % clampi(Profile.data.stages_unlocked, 1, Stages.count())
+	Profile.save_game()
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+# ---------------------------------------------------------------- the Evolution Quest
+
+## DREADFERNO'S EVOLUTION QUEST (stages.gd QUEST_*): five trials, one after the other, played
+## only as Dreadferno, ending in the Riftborn Evolution Chamber where it evolves into
+## DREADBLAZE. This screen shows the progress (a track of 5 blocks, a card per trial: DONE,
+## NEXT or LOCKED, the guardian, a tip) and starts a trial, from its saved checkpoint if it
+## has one. Reached from the home screen and from Dreadferno / Dreadblaze in the Hangar.
+var evo_pick := -1   # the trial card picked (0-4)
+
+
+func show_evolution() -> void:
+	_clear()
+	var done := Profile.quest_next()
+	if evo_pick < 0 or evo_pick > done or evo_pick >= Stages.QUEST_TRIALS:
+		evo_pick = mini(done, Stages.QUEST_TRIALS - 1)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 24)
+	content.add_child(h)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 8)
+	h.add_child(left)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 20)
+	left.add_child(top)
+	_back_row(top)
+	top.add_child(Ui.label("DREADFERNO'S EVOLUTION QUEST", 30, Color("ff9a3a")))
+	var about := Ui.label("Five tough trials through the rifts, played as Dreadferno. Beat each GUARDIAN to reach the "
+		+ "RIFTBORN EVOLUTION CHAMBER, where Dreadferno EVOLVES! Every trial has %d checkpoints that are saved." % Stages.QUEST_CHECKPOINTS.size(), 16)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD
+	about.custom_minimum_size.x = 820
+	left.add_child(about)
+	var track_row := HBoxContainer.new()
+	track_row.add_theme_constant_override("separation", 14)
+	left.add_child(track_row)
+	track_row.add_child(Ui.label("EVOLUTION  %d / %d" % [done, Stages.QUEST_TRIALS], 20, Color("ffd84a")))
+	track_row.add_child(Main.quest_track(done))
+	if not Profile.quest_open():
+		var lock := Ui.label("LOCKED: recruit DREADFERNO in the Hangar first (clear THE LOST TEMPLE to find the rift).", 20, Color("ff8a7a"))
+		lock.autowrap_mode = TextServer.AUTOWRAP_WORD
+		lock.custom_minimum_size.x = 820
+		left.add_child(lock)
+	# a card for each trial
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 8)
+	left.add_child(cards)
+	var bosses: Dictionary = load("res://scripts/boss.gd").BOSSES
+	for i in Stages.QUEST_TRIALS:
+		var st: Dictionary = Stages.STAGES[Stages.QUEST_FIRST + i]
+		var status := "DONE" if i < done else ("NEXT" if i == done else "LOCKED")
+		var b := Ui.button("", _pick_trial.bind(i), 14, 160.0)
+		b.custom_minimum_size = Vector2(160, 118)
+		b.disabled = i > done or not Profile.quest_open()
+		if i == evo_pick:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("5a3a1a"), Color("ffb040")))
+		var v := VBoxContainer.new()
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		for line in [["TRIAL %d" % (i + 1), 14, Color("c0c4cc")], [st.name, 15, Color("ffe066")],
+				["Guardian: " + bosses[st.boss].name, 12, Color("ff9a6a")],
+				[status, 16, {"DONE": Color("9dff5a"), "NEXT": Color("ffb040")}.get(status, Color("8a8a96"))]]:
+			var l := Ui.label(line[0], line[1], line[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD
+			l.custom_minimum_size.x = 150
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(l)
+		b.add_child(v)
+		cards.add_child(b)
+	# the picked trial: its tip, its checkpoint, and PLAY
+	var index := Stages.QUEST_FIRST + evo_pick
+	var tip := Ui.label("TIP: " + Stages.STAGES[index].tip, 16, Color("b8f4ff"))
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD
+	tip.custom_minimum_size.x = 820
+	left.add_child(tip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	left.add_child(row)
+	var cp := Profile.quest_checkpoint(index)
+	if Profile.quest_open():
+		if not cp.is_empty():
+			var reached := Stages.QUEST_CHECKPOINTS.filter(func(w): return w <= int(cp.wave)).size()
+			row.add_child(Ui.button("GO ON FROM CHECKPOINT %d" % reached, _play_trial.bind(index, true), 22, 330.0))
+			row.add_child(Ui.button("START OVER", _play_trial.bind(index, false), 22, 200.0))
+		else:
+			row.add_child(Ui.button(("PLAY AGAIN: TRIAL %d" if evo_pick < done else "PLAY TRIAL %d") % (evo_pick + 1),
+				_play_trial.bind(index, false), 24, 330.0))
+		var who := Ui.label("You play as %s." % Mechs.MECHS[Profile.quest_mech()].name, 16)
+		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(who)
+	# Dreadferno, and what it becomes (a dark shape until it has evolved)
+	var right := VBoxContainer.new()
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.add_theme_constant_override("separation", 2)
+	h.add_child(right)
+	var from := MechView.new()
+	from.sheet = "mech_dreadferno"
+	from.zoom = 0.55
+	from.custom_minimum_size = Vector2(300, 170)
+	right.add_child(from)
+	var arrow := Ui.label("EVOLVES INTO", 18, Color("ffb040"))
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	right.add_child(arrow)
+	var to := MechView.new()
+	to.sheet = "mech_dreadblaze"
+	to.zoom = 0.45
+	to.anim = "walk" if Profile.evolved() else "idle"
+	to.dim = not Profile.evolved()
+	to.custom_minimum_size = Vector2(300, 190)
+	right.add_child(to)
+	var name_l := Ui.label("DREADBLAZE" if Profile.evolved() else "? ? ?", 24, Color("ff7a1a"))
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	right.add_child(name_l)
+
+
+func _pick_trial(i: int) -> void:
+	evo_pick = i
+	show_evolution()
+
+
+## Start a trial (from its saved checkpoint, or from the beginning).
+func _play_trial(index: int, from_checkpoint: bool) -> void:
+	Profile.current_stage = index
+	Profile.survival = false
+	Profile.checkpoint = Profile.quest_checkpoint(index).duplicate() if from_checkpoint else {}
+	Profile.use_checkpoint = from_checkpoint
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://main.tscn")
