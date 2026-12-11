@@ -238,6 +238,29 @@ static func roll_loot(luck: float = 1.0) -> String:
 	return LOOT[0]
 
 
+## MYTHICAL METER (the player found Mythicals far too rare): every loot box fills it by one
+## while there is a Mythical gun still to find, and the PITY_BOXES-th box is always a
+## Mythical gun the player does not have yet. A new Mythical found any other way empties it too.
+## Other boxes can still give weapons the player already has (they turn into iron).
+const PITY_BOXES := 15
+
+## Mythical guns can also be bought in the Armoury (gold, iron, titanium), no level needed.
+## A guess at "a few weeks of play, not months": a Mythical mech costs about 8x this.
+const BUY_COST := {"Mythical": [4000, 400, 40]}
+
+
+## The Mythical guns that come out of loot boxes.
+static func mythicals() -> Array:
+	return LOOT.filter(func(id): return GUNS[id].rarity == "Mythical")
+
+
+## What a gun costs in the Armoury: [gold, iron, titanium], or [] if it can't be bought.
+static func buy_cost(id: String) -> Array:
+	if not GUNS.has(id):
+		return []
+	return BUY_COST.get(GUNS[id].rarity, [])
+
+
 ## A lucky loot box (from hard mode) makes Rare items this many times more likely,
 ## Legendary ones twice that, and Mythical ones twice that again.
 const LUCKY := 2.0

@@ -52,8 +52,16 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 - Titanium: rare, needed for Titan mechs. Earned from bosses, hard missions, hidden areas,
   the daily-reward streak (e.g. days 3 and 7), and rare drops from defeated enemies.
 - Everything in the shop that is not a mech or weapon is free (skins, colours, trails, emotes).
-- Weapons are never bought: they come from loot boxes (earned in play, free) and drops from
-  defeated foes. Duplicate weapons convert to iron.
+- Weapons come from loot boxes (earned in play, free). Duplicate weapons convert to iron.
+  Exception (user, 2026-12-11: the designer was frustrated that Mythicals never came up): MYTHICAL
+  guns can be BOUGHT in the Armoury (Weapons.BUY_COST, 4000 gold + 400 iron + 40 titanium, no level;
+  Profile.buy_gun), and the MYTHICAL METER on the loot box screen (menu._mythic_meter) fills by one
+  per box while a Mythical gun is still missing; box Weapons.PITY_BOXES (15) is always a Mythical gun
+  the player does NOT have yet (Profile.open_loot_box, data.mythic_pity; a new Mythical empties it).
+  Other boxes can still give duplicates (user: "only after the pity meter"). Saves made before this
+  got a one-time gift on the home screen: pick a Mythical gun you don't have (data.mythic_gift, false
+  only in old saves; Profile.gift_choices / claim_gift, menu._check_gift). Check with `godot --headless
+  --path . --fixed-fps 60 --quit-after 600 -s tools/test_mythic_meter.gd`. Price and meter length are guesses.
 - No weapons lie in the street or drop from robots and props any more (user, 2026-12-10): the
   Spread Blaster (Common) and the Rocket Launcher (Rare, id "rocket") are loot-box guns like the rest.
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
