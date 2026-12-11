@@ -92,6 +92,7 @@ var hatch_timer := 0.0          # broodegg / rift: time until the next one comes
 var brood: Array = []           # what this egg or rift let out (still alive)
 var load_left := RIFT_LOAD      # rift: how many more it lets through
 var closing := -1.0             # rift: shrinking shut (seconds left), -1 = open
+var step_left := 0.0             # ground creatures: distance until the next wet footstep
 
 
 static func is_rift(k: String) -> bool:
@@ -127,7 +128,10 @@ func _physics_process(delta: float) -> void:
 		flap += delta * (3.0 if kind == "rift" else 2.0)
 		if rooted and _grow(delta):
 			return   # a rift that has closed
+		var was_x := position.x
 		super(delta)   # walks and fights with enemy.gd's brain (_think / _strike below)
+		if not rooted and height <= 0.0:
+			_footstep(absf(position.x - was_x))
 		return
 	state_time += delta
 	flash = maxf(flash - delta, 0.0)
@@ -323,7 +327,7 @@ func _ground_strike() -> void:
 			vert_speed = 620.0
 			height = 1.0
 			leap_speed = clampf((goal_x - position.x) / (2.0 * 620.0 / GRAVITY), -420.0, 420.0)
-			Audio.play("jump", 1.5, -6.0)
+			Audio.play("squish", 1.6, -6.0)
 		"shellback":   # head down, charge along the lane
 			_set_state(State.LEAP)
 			leap_speed = facing * CHARGE_SPEED * speed_mult
@@ -396,7 +400,7 @@ func _land_leap() -> void:
 	# a crawler lands: a bite for a mech right underneath
 	_set_state(State.RECOVER)
 	state_time = -0.2
-	Audio.play("land", 1.7, -6.0)
+	Audio.play("squelch", 1.3)
 	Cfg.sparks(get_parent(), position, 4.0, facing, Color("c8b89a"), 2)
 	for p in get_tree().get_nodes_in_group("players"):
 		if absf(p.position.x - position.x) < 60.0 and Cfg.same_lane(p.position.y, position.y) and p.height < 60.0:
@@ -445,7 +449,7 @@ func _grow(delta: float) -> bool:
 			return false
 		var c = game._spawn_enemy("crawler", position + Vector2(facing * 36.0, randf_range(-6.0, 6.0)))
 		brood.append(c)
-		Audio.play("sizzle", 1.6, -4.0)
+		Audio.play("gloop", 1.2)
 		Cfg.sparks(get_parent(), position, 40.0, facing, stats.trim, 4)
 	else:
 		hatch_timer = RIFT_TIME
@@ -499,6 +503,21 @@ func hit_grace() -> float:
 	return super()
 
 
+## Soft bodies squish when hit (not the ping of metal); big ones lower.
+func _hit_sound() -> void:
+	Audio.play("squish", clampf(1.5 / stats.size, 0.6, 1.8))
+
+
+## Wet squelching footsteps while it walks (bigger ones step further and lower).
+func _footstep(moved: float) -> void:
+	if moved <= 0.0 or moved > 40.0:
+		return
+	step_left -= moved
+	if step_left <= 0.0:
+		step_left = 46.0 * stats.size
+		Audio.play("squelch", clampf(1.4 / stats.size, 0.6, 1.6))
+
+
 ## A shellback's front is armour: shots from in front bounce off (not punches).
 func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
 	if kind == "shellback" and dir * facing < 0.0 and can_be_hit():
@@ -515,6 +534,7 @@ func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
 ## Rooted creatures can't be knocked over or pushed about.
 func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 	super(damage, dir, knockdown and not rooted)
+	_hit_sound()
 	if rooted:
 		knock_speed = 0.0
 		vert_speed = 0.0
@@ -525,9 +545,10 @@ func _explode() -> void:
 	set_physics_process(false)
 	remove_from_group("enemies")
 	remove_from_group("riftborn")
-	Audio.play("sizzle", 1.3)
-	Audio.play("sparkle", 1.1, -6.0)
+	Audio.play("splat", clampf(1.3 / stats.size, 0.6, 1.5))
+	Audio.play("gloop", 1.0, -4.0)
 	var size: float = stats.size
+	KillFx.play(self, last_weapon, size, height + 40.0 * size)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.drop_items(position, stats.drops)

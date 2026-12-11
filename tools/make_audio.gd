@@ -33,7 +33,43 @@ func _initialize() -> void:
 		print("music %s made in %d ms" % [id, Time.get_ticks_msec() - t])
 	# Made last, so adding them didn't change the random noise of anything made before.
 	_make_weapon_feel_sfx()
+	_make_organic_sfx()
 	quit()
+
+
+## The Riftborn are creatures, not robots (2026-12-10): wet, squishy, splatty sounds for
+## their hits, steps and bursting, and for Dreadferno. Made last of all (keeps the noise of
+## every sound made before it the same).
+func _make_organic_sfx() -> void:
+	_sfx("squish", 0.2, func(b):            # a hit on something soft and slimy
+		layer(b, 0, 0.16, 900, 160, "noise", 0.7, 0.5, 1.6)
+		layer(b, 0, 0.18, 260, 80, "sine", 0.6, 0.5, 1.4, 0.003, 0.08)
+		layer(b, 0.05, 0.05, 480, 900, "sine", 0.25, 0.5, 1.5), 0.75)
+	_sfx("splat", 0.55, func(b):            # a Riftborn bursting into goo
+		layer(b, 0, 0.3, 1400, 120, "noise", 0.9, 0.5, 1.3)
+		layer(b, 0, 0.4, 200, 45, "sine", 0.8, 0.5, 1.2, 0.003, 0.06)
+		for k in 4:                            # drips and blobs landing after
+			var t := 0.12 + k * 0.08 + rng.randf_range(0.0, 0.03)
+			layer(b, t, 0.05, rng.randf_range(500, 700), rng.randf_range(900, 1300), "sine", 0.22, 0.5, 1.4)
+			layer(b, t, 0.04, 700, 250, "noise", 0.15, 0.5, 2.0), 0.85)
+	_sfx("squelch", 0.15, func(b):          # a wet footstep
+		layer(b, 0, 0.12, 520, 150, "noise", 0.55, 0.5, 2.0)
+		layer(b, 0, 0.12, 130, 70, "sine", 0.5, 0.5, 1.6)
+		layer(b, 0.05, 0.03, 350, 620, "sine", 0.15, 0.5, 1.5), 0.55)
+	_sfx("gloop", 0.4, func(b):             # bubbling goo
+		for k in 5:
+			var t := k * 0.065 + rng.randf_range(0.0, 0.02)
+			var f := rng.randf_range(220, 340)
+			layer(b, t, 0.07, f, f * 2.4, "sine", 0.35, 0.5, 1.2)
+		layer(b, 0, 0.3, 400, 150, "noise", 0.15, 0.5, 1.0), 0.6)
+	_sfx("creature_hurt", 0.38, func(b):    # a gurgling growl (Dreadferno hit)
+		layer(b, 0, 0.34, 160, 95, "saw", 0.45, 0.5, 1.0, 0.01, 0.05, 28.0)
+		layer(b, 0, 0.3, 700, 200, "noise", 0.35, 0.5, 1.4)
+		layer(b, 0, 0.3, 120, 60, "sine", 0.45, 0.5, 1.2), 0.8)
+	_sfx("kaiju_step", 0.32, func(b):       # a huge, heavy, squishy footfall
+		layer(b, 0, 0.3, 75, 35, "sine", 1.0, 0.5, 1.4)
+		layer(b, 0, 0.18, 400, 90, "noise", 0.6, 0.5, 1.6)
+		layer(b, 0.01, 0.08, 1200, 300, "noise", 0.3, 0.5, 2.0), 0.8)
 
 
 ## Heavier gun layers and the melee weapons (weapons.gd FEEL and MELEE).

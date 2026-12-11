@@ -245,7 +245,7 @@ pickups when knocked out (and half the XP); each stage clear gives +1 loot box;
 prices/levels in mechs.gd.
 
 8. DONE (2026-12-09): Sound and music. All original and synthesized by tools/make_audio.gd
-   (chiptune pulse/triangle/saw/noise; no outside assets): 76 effects in audio/sfx, 5 looping
+   (chiptune pulse/triangle/saw/noise; no outside assets): 82 effects in audio/sfx, 5 looping
    tunes in audio/music (menu, stage1-3 taking turns per stage, boss). Loop points are a WAV
    "smpl" chunk the importer reads; import uses QOA compression (Godot default). Regenerate with
    `godot --headless --path . --quit-after 600 -s tools/make_audio.gd` then `--import`.
@@ -445,6 +445,16 @@ prices/levels in mechs.gd.
    MELEE_ASSIST_LANE lanes (player._pick_melee_target), steps across to its lane while winding up (MELEE_SLIDE) and
    tilts a melee weapon towards it (melee_tilt). tools/shot_guns.gd saves a gun gallery screenshot. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_weapon_pass.gd`. Not playtested.
+   KILL EFFECTS AND RIFTBORN SOUNDS (user asked 2026-12-10): a robot or Riftborn finished by a Legendary or Mythical
+   weapon goes out in that weapon's style (kill_fx.gd STYLE: melt = Inferno guns and Blade, nova = Inferno Rack,
+   zap = Storm Coil, rail = Rail Gun, chain = Rocket Pod / Swarm, launch = Wrecking Ball, crush = Quake Hammer, glow =
+   any other Legendary/Mythical in its own colour; at most MAX_AT_ONCE at once). enemy.last_weapon remembers what hit
+   it last (player_shot.gun via _gun_of, player._do_hit / _mark for melee, main.explode's weapon); enemy._finish_motion
+   throws or flattens the body; KillFx.debris_look chars or tints the parts. The Riftborn sound like creatures, not
+   robots: "squish" when hit (enemy._hit_sound / boss._hit_sound, overridden in riftborn.gd and kaiju.gd), wet
+   "squelch" footsteps (riftborn._footstep), "splat" + "gloop" when they burst, heavy "kaiju_step" footfalls for kaiju
+   (kaiju._walk_to) and Dreadferno, whose hits growl ("creature_hurt"). Check with `godot --headless --path .
+   --fixed-fps 60 --quit-after 2400 -s tools/test_kill_fx.gd`. Not playtested.
 
 ## Code layout (scripts/)
 - audio.gd: autoload "Audio". Audio.play("name", pitch, db) for effects (names in SFX_NAMES,
@@ -496,6 +506,7 @@ prices/levels in mechs.gd.
   In group "players" (enemies target the nearest one, ready for co-op).
 - riftborn.gd: the Riftborn invaders (extends enemy.gd, drawn in code): flyers, ground creatures, rooted ones.
 - rift_warp.gd: the Void Warper's rift warp (lifts a robot into the sky, purple-fire crash) and the void flare on bosses.
+- kill_fx.gd: a Legendary / Mythical weapon's finishing effect on the robot it beats.
 - kaiju.gd: giant Riftborn bosses (extends boss.gd, drawn in code): armour, weak spot, phases. frost_art.gd: the
   Frostbite Harbour backdrops (biome "frost"); ember_art.gd: the Ember Isles backdrops (biome "ember"); sky_art.gd: Stormreach Skyport (biome "sky"); deep_art.gd: the Abyssal Trench (biome "deep"); hollow_art.gd: the Hollow Deep (biome "hollow").
 - enemy.gd: one script, KINDS table (grunt/shooter/heavy/hopper/sniper/mortar), state machine (WALK, WINDUP,

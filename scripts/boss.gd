@@ -502,6 +502,11 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 
 func take_shot(damage: int, dir: float, _push: float = 1.0) -> void:
 	_hurt(damage, dir)   # bosses don't get shoved; the shot draws its own sparks (main.shot_impact)
+	_hit_sound()
+
+
+## Metal bosses ping when shot (kaiju.gd squishes).
+func _hit_sound() -> void:
 	Audio.play("ping", 0.8)
 
 

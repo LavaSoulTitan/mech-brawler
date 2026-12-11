@@ -86,6 +86,7 @@ var breath_tick := 0.0
 var lunge := 0.0                # claw / tail swing (0 to 1)
 var rear := 0.0                 # rearing up for a stomp (0 to 1)
 var hover := 0.0                # a winged kaiju flying up before an eruption (drawing only)
+var step_left := 60.0           # distance until its next heavy footfall
 
 # The kaiju, from the story picture (picture units, feet on y 322, facing left).
 const BODY := [Vector2(165, 96), Vector2(230, 70), Vector2(270, 54), Vector2(310, 60), Vector2(360, 88), Vector2(430, 120),
@@ -291,9 +292,29 @@ func hit_top() -> float:
 
 func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 	_hurt(damage, dir)   # far too big to be pushed about
+	_hit_sound()
 	var game = _game()
 	if game != null:
 		game.impact(position + Vector2(-dir * 120.0, 0.0), 170.0, knockdown or hp <= 0)
+
+
+## A kaiju is flesh, not metal: a deep squish when hit.
+func _hit_sound() -> void:
+	Audio.play("squish", 0.55, -2.0)
+
+
+## Heavy, squishy footfalls that shake the street a little.
+func _walk_to(goal: Vector2, delta: float) -> bool:
+	var was := position
+	var done := super(goal, delta)
+	step_left -= position.distance_to(was)
+	if step_left <= 0.0:
+		step_left = 110.0
+		Audio.play("kaiju_step", 0.8)
+		var game = _game()
+		if game != null:
+			game.shake(2.5)
+	return done
 
 
 func _hurt(damage: int, dir: float) -> void:

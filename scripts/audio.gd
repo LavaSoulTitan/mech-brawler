@@ -30,6 +30,7 @@ const SFX_NAMES := [
 	"boom_tail", "casing", "sizzle", "piston_bang",
 	"baton_swing", "baton_zap", "heavy_swing", "wrench_clang", "saber_swing", "saber_hit",
 	"saw_rev", "lance_thrust", "chain_swing", "wreck_hit", "hammer_slam",
+	"squish", "splat", "squelch", "gloop", "creature_hurt", "kaiju_step",
 ]
 const MUSIC_NAMES := ["menu", "stage1", "stage2", "stage3", "boss"]
 
@@ -55,6 +56,8 @@ const RULES := {
 	"boom_tail": [2, 0.1, -3.0, 0.06], "casing": [2, 0.06, -10.0, 0.15], "sizzle": [2, 0.06, -7.0, 0.1],
 	"piston_bang": [1, 0.1, 0.0, 0.04], "saw_rev": [1, 0.08, -4.0, 0.05], "baton_zap": [2, 0.05, -5.0, 0.08],
 	"wreck_hit": [1, 0.08, 0.0, 0.04], "hammer_slam": [1, 0.08, 0.0, 0.04],
+	"squish": [3, 0.04, -3.0, 0.12], "splat": [2, 0.06, -1.0, 0.1], "squelch": [2, 0.07, -11.0, 0.15],
+	"gloop": [1, 0.15, -6.0, 0.1], "creature_hurt": [1, 0.1, -1.0, 0.06], "kaiju_step": [2, 0.12, -4.0, 0.08],
 }
 const DEFAULT_RULE := [2, 0.04, -2.0, 0.03]
 const MUSIC_DB := -4.0       # music sits a little under the sound effects

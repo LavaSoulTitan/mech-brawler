@@ -103,6 +103,7 @@ var age := 0.0
 var hit_ids: Array = []  # things a piercing shot has already hit
 var seed_ := 0.0
 var by = null            # the mech that fired it (for Inferno's damage boost and recharge)
+var gun := ""            # the gun it came from (a Legendary gun's kills get its own finish, kill_fx.gd)
 var target = null        # the robot the aim assist is bending this shot towards
 var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
 
@@ -129,6 +130,7 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	hit_ids.clear()
 	seed_ = randf() * 10.0
 	lift_speed = (520.0 + maxf(aim.y, 0.0) * 500.0) if k.get("lob", false) else 0.0   # aim up = throw higher
+	gun = _gun_of(by, kind)
 	target = null
 	assist = 0.0
 	if by != null and not k.get("lob", false):   # only a mech's shots (not test shots or grenades)
@@ -137,6 +139,18 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	active = true
 	visible = true
 	set_physics_process(true)
+
+
+## Which weapon a shot belongs to: the mech's gun, or its melee weapon for a slash
+## thrown by a finisher (the Inferno Blade's flame crescent).
+static func _gun_of(shooter, shot_kind: String) -> String:
+	if shooter == null or not is_instance_valid(shooter) or not shooter.has_method("current_gun"):
+		return ""
+	if shot_kind == "fireslash" and shooter.melee == "inferno_blade":
+		return "inferno_blade"
+	if shot_kind in ["fireslash", "slash"]:
+		return shooter.melee
+	return shooter.current_gun()
 
 
 func _stop() -> void:
@@ -245,6 +259,8 @@ func _hit_enemy(e) -> void:
 	var damage: int = k.damage
 	if by != null and is_instance_valid(by):
 		damage = by.shot_damage(kind, damage)
+	if "last_weapon" in e:
+		e.last_weapon = gun
 	e.take_shot(damage, dir, fx[4])
 	if k.get("chill", false) and e.has_method("chill"):
 		e.chill(2.0)
@@ -341,7 +357,7 @@ func _assist(delta: float) -> void:
 func _boom() -> void:
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
-		game.explode(position, false)
+		game.explode(position, false, gun)
 	_stop()
 
 
