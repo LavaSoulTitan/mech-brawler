@@ -61,6 +61,9 @@ const NEAR_ARM := {
 		"wthrust": [[54, 62, 0.5], [96, 63, 0.0], [105, 61, -0.05]],
 		"wswing": [[36, 62, 2.5], [111, 56, 0.0], [105, 61, 0.0]],
 		"wsmash": [[76, 69, -0.9], [115, 55, -0.1], [105, 61, 0.0]],
+		# facing left (the picture unflipped, the right arm is the far one): the smash raises that arm behind
+		# the head first, so the weapon goes behind the body pointing up ([x, y, angle, behind])
+		"wsmash_l": [[61, 8, -1.57, true], [104, 63, 0.35], [101, 70, 0.45]],
 	},
 }
 const FAR_ARM := {
@@ -266,7 +269,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			var list := []
 			for i in int(a[1]):
 				var m: Array = near[base][i % near[base].size()]
-				list.append(_entry(d, m[0], m[1], m[2], false))
+				list.append(_entry(d, m[0], m[1], m[2], m.size() > 3 and m[3]))
 			data[anim] = list
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
