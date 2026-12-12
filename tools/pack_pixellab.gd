@@ -2,6 +2,7 @@ extends SceneTree
 ## Packs mech frames made with PixelLab (from the designer's chosen concept) into a game sprite
 ## sheet with the layout in scripts/sprite_defs.gd. The raw PixelLab frames live in
 ## tools/pixellab/<sheet>/<anim>/frame_NNN.png (a .gdignore keeps Godot from importing them).
+## Gun pictures in tools/pixellab/guns/ are copied to art/gun_<id>.png.
 ## For each animation it: picks the frames the game uses, removes the ground shadow PixelLab
 ## draws (the game draws its own), lines every animation up on the same anchor (the middle of
 ## the hull, the bottom of the feet), and copies the frames into the sheet.
@@ -36,7 +37,19 @@ func _initialize() -> void:
 	var measure := "measure" in OS.get_cmdline_user_args()
 	for sheet in PACKS:
 		_pack(sheet, measure)
+	if not measure:
+		_copy_guns()
 	quit()
+
+
+## Gun pictures (tools/pixellab/guns/<id>.png) go to art/gun_<id>.png as they are
+## (player.GUN_ART says where each one turns and where its muzzle is).
+func _copy_guns() -> void:
+	var dir := SRC + "guns/"
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".png"):
+			_load(dir + f).save_png(ProjectSettings.globalize_path(OUT + "gun_" + f))
+			print("saved ", OUT + "gun_" + f)
 
 
 func _load(path: String) -> Image:

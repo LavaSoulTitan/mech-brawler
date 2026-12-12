@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of Rustback in stage 1 (to check a new sprite sheet in the game): walking,
-## then punching, then a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_punch.png.
+## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_punch.png, <out>_fire.png.
 ## Needs a display (not --headless), on a throwaway profile (never the real saves):
 ##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb
 
@@ -38,6 +38,12 @@ func _process(_delta: float) -> bool:
 		Input.action_release("attack")
 	if frames == 99:
 		_save("_punch")
+	if frames == 104:
+		Input.action_press("fire")
+	if frames == 113:
+		_save("_fire")
+	if frames == 116:
+		Input.action_release("fire")
 	if frames == 130:
 		quit()
 	return false

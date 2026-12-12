@@ -76,6 +76,14 @@ const GUN_MOUNTS := {
 ## scaling), so the middle of every gun sits over the shoulder.
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
 	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0, "nuke": 54.0}
+## Guns drawn from a PixelLab picture (tools/pixellab/guns, packed into art/ by tools/pack_pixellab.gd)
+## instead of shapes in code. pivot = the picture pixel the gun turns around (on the barrel line),
+## muzzle = where shots come out, shift = how far the pivot sits from the mech's shoulder point (game units).
+const GUN_ART := {
+	"blaster": {"tex": "res://art/gun_blaster.png", "pivot": Vector2(19.0, 12.0), "muzzle": Vector2(59.0, 12.5),
+		"shift": Vector2(-8.0, 26.0)},
+}
+static var _gun_tex := {}
 ## The biggest guns sit this much higher on the shoulder.
 const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0, "nuke": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
@@ -193,6 +201,9 @@ var arena_max := Cfg.stage_width - 40.0
 
 ## Load a mech's stats and the guns chosen in the Hangar. Call before adding it to the scene.
 func setup(id: String, primary: String = "blaster", secondary: String = "", melee_id: String = "") -> void:
+	for gid in GUN_ART:     # load gun pictures now: one loaded mid-draw shows white for a frame
+		if not _gun_tex.has(gid):
+			_gun_tex[gid] = load(GUN_ART[gid].tex)
 	melee = melee_id if Weapons.MELEE.has(melee_id) else ""
 	var m: Dictionary = Mechs.MECHS[id]
 	mech_id = id
@@ -289,11 +300,16 @@ func gun_pivot(id: String) -> Vector2:
 	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
+	if GUN_ART.has(id):
+		return (base + GUN_ART[id].shift) * size
 	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
 
 
 ## Pivot to muzzle for this gun, before gun_scale.
 func gun_barrel(id: String) -> float:
+	if GUN_ART.has(id):     # picture pixels are 2 game units at the mech's size
+		var a: Dictionary = GUN_ART[id]
+		return (a.muzzle.x - a.pivot.x) * 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
 	return LOOK_BARREL.get(gun_look(id), GUN_MOUNTS[gun_mount].get("barrel", 30.0))
 
 
@@ -1776,10 +1792,11 @@ func _draw_gun(anim: String) -> void:
 			var shoulder_top := -112.0 * size   # the post goes down into the shoulder
 			if Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 				shoulder_top = pv.y + 16.0 * size     # the gun sits right on the hull: a stub of a post
-			draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
-			draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
-			draw_circle(pv, 10.0, outline)
-			draw_circle(pv, 8.0, Color("6e7682"))
+			if not GUN_ART.has(id):     # a picture gun has its own mount block
+				draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
+				draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
+				draw_circle(pv, 10.0, outline)
+				draw_circle(pv, 8.0, Color("6e7682"))
 			var al := aim_local()
 			var flip := 1.0 if al.x >= -0.01 else -1.0      # aiming behind: turn the gun round, not upside down
 			var body := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
@@ -1792,6 +1809,9 @@ func _draw_gun(anim: String) -> void:
 			flash_at = m + Vector2(6.0, 0.0)
 			if g.rarity == "Mythical":
 				_draw_mythic_aura(m)
+			if GUN_ART.has(id):
+				_draw_gun_art(id, gs)
+				look = "art"
 		match look:
 			"spread":
 				draw_rect(Rect2(m + Vector2(-48.0, -14.0), Vector2(40.0, 26.0)), outline)
@@ -1857,6 +1877,19 @@ func _draw_gun(anim: String) -> void:
 		if turned:
 			draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
 
+
+
+## A PixelLab gun picture in the turned gun's own space (the pivot at the origin, x along the barrel).
+func _draw_gun_art(id: String, gs: float) -> void:
+	var a: Dictionary = GUN_ART[id]
+	if not _gun_tex.has(id):
+		_gun_tex[id] = load(a.tex)
+	var tex: Texture2D = _gun_tex[id]
+	if tex == null:
+		return
+	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)    # one picture pixel, before gs
+	var at: Vector2 = -a.pivot * u + Vector2(-gun_kick / gs, 0.0)       # the kick slides it back
+	draw_texture_rect(tex, Rect2(at, tex.get_size() * u), false)
 
 ## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
 func _draw_hand_weapon(anim: String, frame: int) -> void:
