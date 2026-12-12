@@ -175,7 +175,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    forearm, an extension of the arm, not held in a hand. BUILT for the Shock Baton: player.MELEE_ART (picture + socket
    pixel), drawn on the fist of every frame from art/<sheet>_sockets.json, which pack_pixellab.gd makes by finding the
    front of the arm band in each frame (SOCKET_FROM borrows another frame's socket where needed). Raw pictures in
-   tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing.
+   tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing. The
+   parent picked the baton with the olive cuff and forked electrode, and asked for a swing trail: player._draw_socket_trail
+   (a ribbon swept by the weapon plus a glowing streak behind the tip; MELEE_ART "tip" = the tip's pixel x).
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

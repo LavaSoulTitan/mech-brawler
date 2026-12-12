@@ -89,7 +89,7 @@ static var _gun_tex := {}
 ## per frame comes from art/<sheet>_sockets.json (tools/pack_pixellab.gd); sheets without one use the
 ## older swing drawing.
 const MELEE_ART := {
-	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 16.5)},
+	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -2073,6 +2073,8 @@ func _draw_socket_weapon(anim: String, frame: int) -> bool:
 		return false
 	var list: Array = table[anim]
 	var s: Array = list[posmod(frame, list.size())]
+	if attacking:
+		_draw_socket_trail(list)
 	var tex: Texture2D = _melee_tex[melee]
 	var at := Vector2(s[0], s[1]) * size
 	var u := 2.0 * size     # one picture pixel
@@ -2081,6 +2083,42 @@ func _draw_socket_weapon(anim: String, frame: int) -> bool:
 	draw_texture(tex, -MELEE_ART[melee].socket)
 	draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
 	return true
+
+
+## The swing trail of an arm-socket weapon: a fading ribbon swept by the weapon's outer half,
+## from where this punch started to where the fist is now (between the frames' sockets).
+func _draw_socket_trail(list: Array) -> void:
+	var move := combo_move(combo_step)
+	var q := clampf(attack_timer / maxf(move.hit_at * 1.5, 0.01), 0.0, 1.0)
+	var fade := (1.0 - clampf((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01), 0.0, 1.0)) * minf(q * 3.0, 1.0)
+	if fade < 0.02 or list.size() < 2:
+		return
+	var a: Dictionary = MELEE_ART[melee]
+	var reach: float = (a.tip - a.socket.x) * 2.0 * size
+	var t := clampf(attack_timer / move.time * list.size(), 0.0, list.size() - 1.0)
+	var col := Color(melee_weapon().color).lightened(0.4)
+	var steps := 10
+	var prev := []
+	for i in steps + 1:
+		var f := t * i / steps
+		var k := mini(int(f), list.size() - 2)
+		var s0: Array = list[k]
+		var s1: Array = list[k + 1]
+		var w := f - k
+		var at := Vector2(lerpf(s0[0], s1[0], w), lerpf(s0[1], s1[1], w)) * size
+		var d := Vector2.from_angle(lerp_angle(float(s0[2]), float(s1[2]), w))
+		var inner := at + d * reach * 0.45
+		var outer := at + d * reach * 1.05
+		# a glowing streak behind the tip, so a straight jab shows a trail too (it widens towards the tip)
+		var n := Vector2(-d.y, d.x) * 7.0 * size * float(i) / steps
+		if i > 0:
+			var alpha := fade * float(i) / steps
+			# draw_primitive, not draw_colored_polygon: a straight jab makes flat quads that can't be triangulated
+			var c1 := Color(col.r, col.g, col.b, alpha * 0.45)
+			var c2 := Color(col.r, col.g, col.b, alpha * 0.8)
+			draw_primitive(PackedVector2Array([prev[0], prev[1], outer, inner]), PackedColorArray([c1, c1, c1, c1]), PackedVector2Array())
+			draw_primitive(PackedVector2Array([prev[1] + prev[2], outer + n, outer - n, prev[1] - prev[2]]), PackedColorArray([c2, c2, c2, c2]), PackedVector2Array())
+		prev = [inner, outer, n]
 
 
 func _draw_melee_weapon(anim: String, _frame: int) -> void:
