@@ -80,6 +80,8 @@ func defaults() -> Dictionary:
 		# true once the one-time gift (pick a Mythical gun) was given or isn't needed; saves from
 		# before the gift have no such key, so they get it on their next visit to the home screen
 		"mythic_gift": false,
+		# nuke cores: ammo for the super weapons (Weapons.uses_cores, the Nuclear Cannon)
+		"cores": 0,
 	}
 
 
@@ -110,7 +112,7 @@ func read_slot(n: int) -> Dictionary:
 				d[k] = parsed[k]
 	# JSON stores numbers as floats; keep counters whole
 	for k in ["gold", "iron", "titanium", "xp", "level", "loot_boxes", "stages_unlocked", "daily_last", "daily_streak", "players",
-			"hard_unlocked", "lucky_boxes", "mythic_pity"]:
+			"hard_unlocked", "lucky_boxes", "mythic_pity", "cores"]:
 		d[k] = int(d[k])
 	for k in ["stages_cleared", "hard_cleared", "stars", "hard_stars", "star_rewards"]:
 		var cleared: Array = []
@@ -413,6 +415,7 @@ func open_loot_box() -> Dictionary:
 		data.iron += result.iron
 	else:
 		owned.append(id)
+		_new_gun(id)
 		if id in missing:
 			data.mythic_pity = 0
 	if missing_mythicals().is_empty():
@@ -443,9 +446,42 @@ func buy_gun(id: String) -> bool:
 	data.iron -= c[1]
 	data.titanium -= c[2]
 	data.weapons.append(id)
+	_new_gun(id)
 	if missing_mythicals().is_empty():
 		data.mythic_pity = 0
 	save_game()
+	return true
+
+
+## A gun just joined the collection: a super weapon comes with its first nuke cores.
+func _new_gun(id: String) -> void:
+	if Weapons.uses_cores(id):
+		data.cores = int(data.cores) + Weapons.CORE_START
+
+
+## Does the player own a gun that uses nuke cores? (Only then are cores given or sold.)
+func has_core_gun() -> bool:
+	for g in data.weapons:
+		if Weapons.uses_cores(g):
+			return true
+	return false
+
+
+## Buy Weapons.CORE_PACK nuke cores in the Armoury for Weapons.CORE_PRICE gold.
+func buy_cores() -> bool:
+	if not has_core_gun() or data.gold < Weapons.CORE_PRICE:
+		return false
+	data.gold -= Weapons.CORE_PRICE
+	data.cores = int(data.cores) + Weapons.CORE_PACK
+	save_game()
+	return true
+
+
+## Spend one nuke core for a shot. false = none left (the gun fires its weaker blast).
+func use_core() -> bool:
+	if int(data.cores) <= 0:
+		return false
+	data.cores = int(data.cores) - 1
 	return true
 
 
@@ -464,6 +500,7 @@ func claim_gift(id: String) -> void:
 	data.mythic_gift = true
 	if id in missing_mythicals():
 		data.weapons.append(id)
+		_new_gun(id)
 		equip("primary", id)
 	if missing_mythicals().is_empty():
 		data.mythic_pity = 0

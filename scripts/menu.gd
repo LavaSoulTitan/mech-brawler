@@ -1220,6 +1220,20 @@ func show_armoury() -> void:
 			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			right.add_child(rm)
+		if Weapons.uses_cores(armoury_pick):
+			# a super weapon's ammo: nuke cores (Weapons.CORE_*), cheap and shared by both players
+			var crow := HBoxContainer.new()
+			crow.add_theme_constant_override("separation", 10)
+			right.add_child(crow)
+			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 20, Color("7dff6a")))
+			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 18, 220.0)
+			bc.disabled = Profile.data.gold < Weapons.CORE_PRICE
+			crow.add_child(bc)
+			var ci := Ui.label("One core a shot. +%d for every stage you clear. No cores = a smaller blast." % Weapons.CORE_STAGE,
+				14, Color("c0c4cc"))
+			ci.autowrap_mode = TextServer.AUTOWRAP_WORD
+			ci.custom_minimum_size.x = 360
+			right.add_child(ci)
 	elif not Weapons.buy_cost(armoury_pick).is_empty():
 		# Mythical guns are for sale too, so the player can save up for one
 		var c: Array = Weapons.buy_cost(armoury_pick)
@@ -1245,6 +1259,12 @@ func show_armoury() -> void:
 	else:
 		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
 		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+
+
+func _buy_cores() -> void:
+	if Profile.buy_cores():
+		Audio.play("buy")
+		show_armoury()
 
 
 func _buy_gun(id: String) -> void:

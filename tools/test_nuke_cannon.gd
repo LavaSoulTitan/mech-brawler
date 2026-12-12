@@ -6,6 +6,8 @@ extends SceneTree
 ##  - the blast knocks down robots near it (other lanes close by too) but not far away,
 ##    and never hurts the mech,
 ##  - it fires only once every 1.5 seconds and never overheats,
+##  - each shot uses a nuke core; with none left it fires a weaker blast; the gun brings
+##    Weapons.CORE_START cores and the Armoury sells packs,
 ##  - it is a Mythical: in loot boxes, on the Mythical meter and for sale in the Armoury.
 ##   godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_nuke_cannon.gd
 
@@ -30,6 +32,7 @@ func _process(_delta: float) -> bool:
 		profile.data.weapons = ["blaster", "nuke_cannon"]
 		profile.data.primary = "nuke_cannon"
 		profile.data.secondary = "blaster"
+		profile.data.cores = 50
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
 		return false
@@ -124,7 +127,49 @@ func _process(_delta: float) -> bool:
 				if blasts.size() - base < 4 or blasts.size() - base > 5:
 					problems.append("%d shots in 6 s (expected 4 or 5 at one every 1.5 s)" % (blasts.size() - base))
 				_next()
-		3:   # a Mythical like the others
+		3:   # nuke cores: one a shot; with none left a weaker blast
+			if f == 0:
+				_clear()
+				player.fire_cooldown = 0.0
+				profile.data.cores = 1
+				things.append(_robot("heavy", Vector2(950.0, 580.0), 500))
+				player.try_fire()
+				if profile.data.cores != 0:
+					problems.append("a shot did not use a nuke core (%d left)" % profile.data.cores)
+			if f == 100:
+				var full: int = 500 - things[0].hp
+				things[0].hp = 500
+				things[0].state = things[0].State.WALK   # (its brain is off: stand it back up)
+				player.fire_cooldown = 0.0
+				player.try_fire()
+				if profile.data.cores != 0:
+					problems.append("the cores went below zero")
+				things[0].set_meta("full", full)
+			if f == 200:
+				var weak: int = 500 - things[0].hp
+				print("  with a core: %d damage, with none: %d" % [things[0].get_meta("full"), weak])
+				if things[0].get_meta("full") != game.NUKE_DIRECT:
+					problems.append("a shot with a core did %d, not %d" % [things[0].get_meta("full"), game.NUKE_DIRECT])
+				if weak != game.NUKE_WEAK_DIRECT:
+					problems.append("a shot with no cores did %d, not %d" % [weak, game.NUKE_WEAK_DIRECT])
+				_next()
+		4:   # getting the gun brings cores; the Armoury sells them
+			var L = load("res://scripts/weapons.gd")
+			profile.data = profile.defaults()
+			if profile.has_core_gun() or profile.buy_cores():
+				problems.append("cores can be bought without the gun")
+			profile.data.gold = 20000 + L.CORE_PRICE
+			profile.data.iron = 400
+			profile.data.titanium = 40
+			if not profile.buy_gun("nuke_cannon") or profile.data.cores != L.CORE_START:
+				problems.append("buying the cannon gave %d cores, not %d" % [profile.data.cores, L.CORE_START])
+			if not profile.buy_cores() or profile.data.cores != L.CORE_START + L.CORE_PACK or profile.data.gold != 0:
+				problems.append("buying a pack of cores went wrong (%d cores, %d gold)" % [profile.data.cores, profile.data.gold])
+			if profile.buy_cores():
+				problems.append("cores could be bought with no gold")
+			print("  cores after buying the gun and a pack: %d" % profile.data.cores)
+			_next()
+		5:   # a Mythical like the others
 			var L = load("res://scripts/weapons.gd")
 			if not ("nuke_cannon" in L.mythicals()):
 				problems.append("the Nuclear Cannon is not on the Mythical meter")

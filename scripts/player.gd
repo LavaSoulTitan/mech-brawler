@@ -561,9 +561,14 @@ func try_fire() -> void:
 	Audio.play(Weapons.SOUNDS.get(id, "bolt"), power_snd[1], power_snd[0])
 	if g.rarity in ["Legendary", "Mythical"] or g.get("recoil", 0.0) >= 90.0:
 		Audio.play("heavy_thump")
+	# a super weapon spends a nuke core per shot; with none left it fires a weaker blast
+	var weak := Weapons.uses_cores(id) and not Profile.use_core()
+	if Weapons.uses_cores(id):
+		weapon_changed.emit()
 	for s in g.shots:
 		var drift: float = s[1] + (randf_range(-jitter, jitter) if jitter > 0.0 else 0.0)
-		game.fire_player_shot(muzzle, shot_dir, s[0], lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self)
+		var kind: String = "nukelite" if weak and s[0] == "nuke" else s[0]
+		game.fire_player_shot(muzzle, shot_dir, kind, lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self)
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
 	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)

@@ -294,7 +294,13 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    finishes it) to the one it hit and NUKE_SPLASH + knock-down within NUKE_RADIUS / NUKE_DEPTH (lanes close by too);
    never hurts a mech; kaiju armour still applies. In loot boxes, the Mythical meter and the Armoury like the other
    Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_nuke_cannon.gd`.
-   Not playtested: blast size and splash damage are guesses. Buyable ammo for it was suggested by the user (not built yet).
+   NUKE CORES (user approved 2026-12-12): ammo for super weapons only (GUNS "cores": true, Weapons.uses_cores; every other
+   gun stays unlimited). Profile.data.cores (shared by both players): getting the gun brings CORE_START (30, Profile._new_gun),
+   the Armoury sells CORE_PACK (10) for CORE_PRICE (100) gold (Profile.buy_cores, shown on the gun's Armoury page), each
+   stage clear gives CORE_STAGE (5), a boss drops CORE_BOSS cores (pickup "core") CORE_BOSS_CHANCE of the time
+   (main._add_core_drop). One core a shot (Profile.use_core in player.try_fire); with none it fires "nukelite": NUKE_WEAK_*
+   (20 direct, 6 splash, smaller), never a dead gun. HUD shows "CORES x n" / "NO CORES".
+   Not playtested: blast size, splash damage and the core numbers are guesses.
    NO HAND GRIPS (user, 2026-12-11): the designer draws guns with hand grips, but guns are shoulder mounted, so gun
    pictures (player._draw_*_gun and the menu icons in menu.gd) never get a grip. Melee weapons keep their handles.
 GRAPHICS UPGRADE 2 (user approved 2026-12-11: smoother animation, layered backgrounds, lighting; all generated in code).

@@ -111,7 +111,7 @@ const GUNS := {
 	# the core goes off in a nuclear blast (main.nuke) that finishes the first boss in one hit.
 	# The heat is low on purpose: the slow rate is its limit, not overheating.
 	"nuke_cannon": {"name": "NUCLEAR CANNON", "type": "energy", "rate": 1.5, "heat": 30.0, "recoil": 170.0,
-		"shots": [["nuke", 0.0]], "rarity": "Mythical", "look": "nuke", "color": "5aff4a",
+		"shots": [["nuke", 0.0]], "rarity": "Mythical", "look": "nuke", "color": "5aff4a", "cores": true,
 		"info": "A nuclear-powered cannon. Each shot is a NUCLEAR BLAST that can wipe out a boss in one hit, but it fires only once every 1.5 seconds."},
 	# ---- the friendly Riftborn's own breath (never in a loot box)
 	"frost_breath": {"name": "FROST BREATH", "type": "particle", "rate": 0.07, "heat": 4.6, "ammo": 0,
@@ -280,6 +280,23 @@ const PITY_BOXES := 15
 ## Mythical guns can also be bought in the Armoury (gold, iron, titanium), no level needed.
 ## Price set by the parent (2026-12-11).
 const BUY_COST := {"Mythical": [20000, 400, 40]}
+
+## NUKE CORES (user, 2026-12-12): ammo for the super weapons (guns with "cores": true, so far
+## only the Nuclear Cannon). Every other gun never runs out. Kept generous and cheap: getting
+## a core gun brings CORE_START cores, the Armoury sells CORE_PACK for CORE_PRICE gold, each
+## stage cleared gives CORE_STAGE, and a boss drops CORE_BOSS cores CORE_BOSS_CHANCE of the
+## time. With none left the gun still fires, a weaker blast (shot "nukelite"), never a dead gun.
+const CORE_START := 30
+const CORE_PACK := 10
+const CORE_PRICE := 100
+const CORE_STAGE := 5
+const CORE_BOSS := 3
+const CORE_BOSS_CHANCE := 0.35
+
+
+## Does this gun use nuke cores?
+static func uses_cores(id: String) -> bool:
+	return GUNS.has(id) and GUNS[id].get("cores", false)
 
 
 ## The Mythical guns that come out of loot boxes.

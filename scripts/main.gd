@@ -847,6 +847,12 @@ func collect(kind: String, who, where: Vector2) -> void:
 			text = "LOOT BOX!"
 			color = Color("ffb030")
 			hud.show_banner("LOOT BOX!", 1.5)
+		"core":
+			Profile.add("cores", 1)
+			text = "+1 NUKE CORE"
+			color = Color("7dff6a")
+			for p in players:
+				p.weapon_changed.emit()
 		"repair":
 			who.heal(30)
 			text = "+30 HEALTH"
@@ -870,7 +876,7 @@ func collect(kind: String, who, where: Vector2) -> void:
 
 ## The sound each kind of pickup makes.
 const PICKUP_SOUND := {"gold": "coin", "iron": "clink", "titanium": "sparkle", "lootbox": "lootbox",
-	"repair": "heal", "energy": "energy_up", "pipe": "weapon_get", "spread": "weapon_get", "rocket": "weapon_get"}
+	"repair": "heal", "energy": "energy_up", "core": "energy_up", "pipe": "weapon_get", "spread": "weapon_get", "rocket": "weapon_get"}
 
 
 ## Just the picture and the noise of an explosion (no damage).
@@ -912,19 +918,28 @@ const NUKE_DIRECT := 120
 const NUKE_SPLASH := 30
 const NUKE_RADIUS := 300.0
 const NUKE_DEPTH := 120.0
+## With no nuke cores left (weak): a much smaller blast, so the gun is never dead.
+const NUKE_WEAK_DIRECT := 20
+const NUKE_WEAK_SPLASH := 6
+const NUKE_WEAK_RADIUS := 170.0
 const NukeBlast = preload("res://scripts/nuke_blast.gd")
 
-func nuke(ground_pos: Vector2, direct, weapon: String = "", by = null) -> void:
+func nuke(ground_pos: Vector2, direct, weapon: String = "", by = null, weak: bool = false) -> void:
+	var radius := NUKE_WEAK_RADIUS if weak else NUKE_RADIUS
+	var depth := NUKE_DEPTH * (0.7 if weak else 1.0)
+	var direct_dmg := NUKE_WEAK_DIRECT if weak else NUKE_DIRECT
+	var splash := NUKE_WEAK_SPLASH if weak else NUKE_SPLASH
 	var fx = NukeBlast.new()
-	fx.radius = NUKE_RADIUS
+	fx.radius = radius
 	fx.position = ground_pos
 	world.add_child.call_deferred(fx)
-	light(ground_pos, 120.0, NUKE_RADIUS * 3.0, Color(0.6, 1.0, 0.4, 1.0), 1.0)
-	shake(34.0)
-	hit_stop(0.12)
-	Audio.play("explosion", 0.6, 4.0)
+	light(ground_pos, 120.0, radius * 3.0, Color(0.6, 1.0, 0.4, 1.0), 1.0)
+	shake(14.0 if weak else 34.0)
+	hit_stop(0.05 if weak else 0.12)
+	Audio.play("explosion", 0.8 if weak else 0.6, -2.0 if weak else 4.0)
 	Audio.play("heavy_thump", 0.7, 2.0)
-	Audio.play("boom_tail", 0.6, 0.0)
+	if not weak:
+		Audio.play("boom_tail", 0.6, 0.0)
 	Cfg.sparks(world, ground_pos, 60.0, 1.0, Color("b8ff7a"), 10)
 	Cfg.sparks(world, ground_pos, 60.0, -1.0, Color("f4ffb0"), 10)
 	var mult := 1
@@ -934,19 +949,25 @@ func nuke(ground_pos: Vector2, direct, weapon: String = "", by = null) -> void:
 		if "last_weapon" in direct:
 			direct.last_weapon = weapon
 		if direct is Boss:
-			direct.take_shot(NUKE_DIRECT * mult, _away(ground_pos, direct.position), 3.0)
+			direct.take_shot(direct_dmg * mult, _away(ground_pos, direct.position), 3.0)
 		else:
-			direct.take_hit(NUKE_DIRECT * mult, _away(ground_pos, direct.position), true)
+			direct.take_hit(direct_dmg * mult, _away(ground_pos, direct.position), true)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e == direct or not e.can_be_hit() or e.height > 300.0:
 			continue
-		if absf(e.position.x - ground_pos.x) < NUKE_RADIUS and absf(e.position.y - ground_pos.y) < NUKE_DEPTH:
+		if absf(e.position.x - ground_pos.x) < radius and absf(e.position.y - ground_pos.y) < depth:
 			if "last_weapon" in e:
 				e.last_weapon = weapon
-			e.take_hit(NUKE_SPLASH * mult, _away(ground_pos, e.position), true)
+			e.take_hit(splash * mult, _away(ground_pos, e.position), true)
 	for c in get_tree().get_nodes_in_group("breakable"):
-		if absf(c.position.x - ground_pos.x) < NUKE_RADIUS and absf(c.position.y - ground_pos.y) < NUKE_DEPTH:
+		if absf(c.position.x - ground_pos.x) < radius and absf(c.position.y - ground_pos.y) < depth:
 			c.hit.call_deferred(_away(ground_pos, c.position), 5)
+
+
+## A boss sometimes carries nuke cores (only once the player owns a gun that uses them).
+func _add_core_drop(drops: Array) -> void:
+	if Profile.has_core_gun() and randf() < Weapons.CORE_BOSS_CHANCE:
+		drops.append(["core", 1.0, Weapons.CORE_BOSS, Weapons.CORE_BOSS])
 
 
 func _in_blast(center: Vector2, p: Vector2) -> bool:
@@ -1211,6 +1232,7 @@ func _on_boss_died(b) -> void:
 	# the boss's treasure
 	var drops: Array = [["gold", 1.0, 12 + stage_index * 4, 16 + stage_index * 4], ["iron", 1.0, 3, 5],
 		["titanium", 1.0, 2 + int(stage_index * 0.5), 3 + int(stage_index * 0.5)], ["lootbox", 1.0, 1, 1]]
+	_add_core_drop(drops)
 	if hard:   # hard mode bosses carry twice the titanium
 		drops.append(drops[2])
 	drop_items(b.position, drops)
@@ -1269,6 +1291,8 @@ func _show_stage_clear() -> void:
 	var boxes := Stages.HARD_CLEAR_BOXES if hard else 1
 	Profile.add("gold", gold_bonus)
 	Profile.add("loot_boxes", boxes)
+	var core_gift := Weapons.CORE_STAGE if Profile.has_core_gun() else 0
+	Profile.add("cores", core_gift)
 	if hard:
 		Profile.add("lucky_boxes", boxes)
 	run.xp += int(CLEAR_XP * (Stages.HARD_XP if hard else 1.0))
@@ -1300,6 +1324,8 @@ func _show_stage_clear() -> void:
 	]
 	lines.append("Stars: CLEAR %s   NO KNOCK-OUTS %s   %s %s" % ["YES", "YES" if earned & 2 else "no",
 		Stages.challenge_text(stage_index, _two_players()), "YES" if earned & 4 else "no"])
+	if core_gift > 0:
+		lines.append("Nuke cores: +%d   (you have %d)" % [core_gift, Profile.data.cores])
 	for g in star_gifts:
 		lines.append("NEW %d-STAR REWARD: %s!" % [g[0], Stages.reward_text(g[1], Mechs.MECHS)])
 	if levels > 0:
@@ -1589,8 +1615,10 @@ func _on_survival_boss_died(b) -> void:
 	sv_bosses += 1
 	run.xp += BOSS_XP * (sv_wave / SV_BOSS_EVERY)
 	_survival_score(1000 * (sv_wave / SV_BOSS_EVERY), b.position)
-	drop_items(b.position, [["gold", 1.0, 10 + sv_wave, 14 + sv_wave], ["iron", 1.0, 3, 5],
-		["titanium", 1.0, 1, 2 + sv_wave / 10], ["lootbox", 1.0, 1, 1]])
+	var sv_drops: Array = [["gold", 1.0, 10 + sv_wave, 14 + sv_wave], ["iron", 1.0, 3, 5],
+		["titanium", 1.0, 1, 2 + sv_wave / 10], ["lootbox", 1.0, 1, 1]]
+	_add_core_drop(sv_drops)
+	drop_items(b.position, sv_drops)
 	Audio.play("stage_clear")
 	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
 
