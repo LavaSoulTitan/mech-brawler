@@ -47,6 +47,7 @@ const CLAW_BURN := 2.0
 const BEAM_CHARGE := 0.5
 const BEAM_TIME := 1.6
 const BEAM_RATE := 0.05
+const BLAZE_BEAM_LONGER := 1.5   # Dreadblaze (Dreadferno evolved): its beam roars this much longer
 ## Shivertail's frost claws freeze a robot this often (chance per hit), and chill it anyway.
 const CLAW_FREEZE_ODDS := 0.25
 const CLAW_FREEZE := 1.5
@@ -173,6 +174,7 @@ var combo_timer := 0.0         # time left to continue the combo
 # ---- Riftborn kaiju (Dreadferno, mechs.gd "creature"): claws, fire breath, the Dread Beam
 var creature := false
 var claw_reach := 1.0          # claws reach this many times as far as a mech's fists
+var art_scale := 1.0           # how much bigger its sheet is painted than Dreadferno's (Dreadblaze: Mechs "art")
 var beam_charge := 0.0         # the spine lighting up, tail to head, before the beam
 var beam_timer := 0.0          # the Dread Beam roaring
 var beam_tick := 0.0
@@ -212,6 +214,7 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	active_slot = 0
 	creature = m.get("creature", false)
 	claw_reach = m.get("reach", 1.0)
+	art_scale = m.get("art", 1.0)
 	claw_kind = m.get("claw", "burn")
 	can_glide = m.get("glide", false)
 	if creature:
@@ -266,7 +269,7 @@ func mouth_offset(pose: String = "") -> Vector2:
 	var p := deg_to_rad(Sprites.Defs.BREATH_PITCH[pose])
 	var hd := Vector2(48.5 - maxf(p, 0.0) * 5.0, -99.5 - p * 6.0)
 	var r := Vector2(26.0, 3.0).rotated(-p)
-	return Vector2(hd.x + r.x, -(hd.y + r.y)) * 2.0
+	return Vector2(hd.x + r.x, -(hd.y + r.y)) * 2.0 * art_scale
 
 
 ## The picture a gun is drawn with on the shoulder (the arm blaster borrows the rifle's).
@@ -1142,11 +1145,12 @@ func try_special() -> void:
 			game.explode(position + Vector2(facing * 150.0, 0.0), false)
 		"cloak":
 			cloak_timer = 5.0
-		"dread_beam":
+		"dread_beam", "blaze_beam":
 			# Dreadferno roars, its spine lights up from the tail to the head, then the beam
+			# (Dreadblaze's BLAZE BEAM roars for longer and ends in a wave of fire)
 			beam_charge = BEAM_CHARGE
 			beam_timer = 0.0
-			invuln_timer = maxf(invuln_timer, BEAM_CHARGE + BEAM_TIME + 0.3)
+			invuln_timer = maxf(invuln_timer, BEAM_CHARGE + beam_length() + 0.3)
 			game.shake(6.0)
 		"inferno_burst":
 			_fire_wave(game, enemies)
@@ -1310,7 +1314,7 @@ func _rift_storm(game) -> void:
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
 	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion", "rift_storm": "plasma",
-	"dread_beam": "boss_angry", "blizzard": "shockwave", "blizzard_dash": "dash", "thunder_dive": "jump2"}
+	"dread_beam": "boss_angry", "blaze_beam": "boss_angry", "blizzard": "shockwave", "blizzard_dash": "dash", "thunder_dive": "jump2"}
 
 
 # ---------------------------------------------------------------- Riftborn kaiju (Dreadferno)
@@ -1332,7 +1336,7 @@ func _update_beam(delta: float) -> void:
 	if beam_charge > 0.0:
 		beam_charge -= delta
 		if beam_charge <= 0.0:
-			beam_timer = BEAM_TIME
+			beam_timer = beam_length()
 			beam_tick = 0.0
 			Audio.play("inferno", 0.7, 4.0)
 			Audio.play("heavy_thump")
@@ -1341,17 +1345,26 @@ func _update_beam(delta: float) -> void:
 	beam_timer -= delta
 	beam_tick -= delta
 	breath_show = 0.1
+	var blaze := special == "blaze_beam"
 	if beam_tick <= 0.0:
 		beam_tick = BEAM_RATE
-		var mouth := position + Vector2(facing * (MOUTH.x - 30.0), 0.0)
-		game.fire_player_shot(mouth, Vector2(facing, 0.0), "dreadbeam", MOUTH.y + height - 8.0, 0.0)
+		var mo := MOUTH * art_scale
+		var mouth := position + Vector2(facing * (mo.x - 30.0), 0.0)
+		game.fire_player_shot(mouth, Vector2(facing, 0.0), "blazebeam" if blaze else "dreadbeam", mo.y + height - 8.0, 0.0)
 		game.shake(3.0)
 		if game.has_method("light"):
-			game.light(mouth + Vector2(facing * 120.0, 0.0), MOUTH.y + height, 200.0, Color(1.0, 0.55, 0.15, 0.8), 0.12)
+			game.light(mouth + Vector2(facing * 120.0, 0.0), mo.y + height, 240.0 if blaze else 200.0, Color(1.0, 0.55, 0.15, 0.8), 0.12)
 		if Engine.get_physics_frames() % 12 == 0:
 			Audio.play("inferno", 0.75, 0.0)
 	if beam_timer <= 0.0:
 		beam_timer = 0.0
+		if blaze:   # the Blaze Beam ends in a ring of fire bursting out all round
+			_fire_wave(game, get_tree().get_nodes_in_group("enemies"))
+
+
+## How long the beam roars: Dreadblaze's Blaze Beam lasts half as long again.
+func beam_length() -> float:
+	return BEAM_TIME * (BLAZE_BEAM_LONGER if special == "blaze_beam" else 1.0)
 
 
 ## What a Riftborn's claw does to the robot it hits, besides the damage.
@@ -1648,6 +1661,8 @@ func _draw() -> void:
 	var frame: int = pose[1]
 	if creature:
 		Sprites.draw(self, sheet, anim, frame)
+		if art_scale != 1.0:   # (the live flames follow Dreadferno's skeleton, painted bigger)
+			draw_set_transform(Vector2(-facing * recoil, -height - lying), tip, _body_scale() * art_scale)
 		match claw_kind:
 			"freeze", "shock":
 				_draw_creature_aura(anim)
@@ -2510,6 +2525,14 @@ func _draw_frost_set() -> void:
 		draw_circle(Vector2((-30.0 + i * 30.0) * s, -8.0 - f * 10.0), (14.0 + f * 12.0) * s, Color(0.85, 0.95, 1.0, 0.25 * (1.0 - f)))
 
 
+## A point along the top of Dreadblaze's tail (f 0 = the hip, 1 = the tip), in Dreadferno's
+## units (make_sprites.BLAZE_TAIL, x2): the evolved form's tail sweeps long and low.
+func _blaze_tail(f: float) -> Vector2:
+	var p := [Vector2(-26, -66), Vector2(-60, -46), Vector2(-94, -30), Vector2(-116, -26)]
+	var q: Vector2 = p[0] * pow(1 - f, 3) + p[1] * 3 * pow(1 - f, 2) * f + p[2] * 3 * (1 - f) * f * f + p[3] * pow(f, 3)
+	return q * 2.0
+
+
 ## Dreadferno's living fire, drawn over its sprite (in the body's space, facing right):
 ## flames flicker along its spine, and for the Dread Beam the spine lights up white-hot
 ## from the tail to the head, then blazes while the beam roars. The jaws glow when it
@@ -2538,8 +2561,19 @@ func _draw_creature_fire(anim: String) -> void:
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 4.0), tip, base + Vector2(w, 4.0)]), col)
 		if hot:
 			draw_circle(base, 10.0, Color(1.0, 0.75, 0.3, 0.35))
+	if mech_id == "dreadblaze":
+		# Dreadblaze: the river of fire runs on down its long tail (make_sprites._paint_dread, blaze)
+		for k in 8:
+			var f := (k + 0.5) / 8.0
+			var base := _blaze_tail(f) + Vector2(0.0, bob)
+			var hot := lit > 0.0 and f >= 1.0 - lit      # (the charge runs from the tail tip)
+			var h := (16.0 - f * 6.0 + 9.0 * sin(t * 12.0 + k * 2.1)) * (1.8 if hot else 1.0)
+			var w := 8.0 if hot else 5.5
+			var tip := base + Vector2(-0.8 * h, -h)
+			var col := Color(1.0, 0.95, 0.7, 0.9) if hot else Color(1.0, 0.55 + 0.25 * sin(t * 8.0 + k), 0.1, 0.5)
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 4.0), tip, base + Vector2(w, 4.0)]), col)
 	if anim.begins_with("breath") or beam_timer > 0.0:
-		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose())
+		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose()) / art_scale
 		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))

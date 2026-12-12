@@ -50,8 +50,8 @@ func _process(_delta: float) -> bool:
 		_shot("map_new_save")
 		var mv = menu.map_view
 		print("pins: ", mv.pins.size(), "  picked: ", menu.map_pick, "  title: ", menu.map_info.title.text)
-		if mv.pins.size() != 12 + 1 + 15:
-			problems.append("expected 28 pins (12 stages, secret, 15 coming soon), got %d" % mv.pins.size())
+		if mv.pins.size() != 12 + 1 + 15 + 1:
+			problems.append("expected 29 pins (12 stages, secret, 15 coming soon, the Evolution Chamber), got %d" % mv.pins.size())
 		if menu.map_pick != 0 or menu.map_info.play.disabled:
 			problems.append("a new save should start on stage 1, ready to play")
 		# a locked stage and a COMING SOON pin can't be played

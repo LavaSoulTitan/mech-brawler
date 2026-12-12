@@ -10,7 +10,7 @@ extends RefCounted
 
 const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
 	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "glacior",
-	"dreadferno", "shivertail", "voltwing"]
+	"dreadferno", "dreadblaze", "shivertail", "voltwing"]
 
 const MECHS := {
 	"rustback": {"name": "RUSTBACK", "tier": "Common", "level": 1, "cost": [0, 0, 0],
@@ -53,6 +53,15 @@ const MECHS := {
 		"hp": 220, "speed": 0.95, "power": 1.7, "jump": 0.95, "size": 1.35, "creature": true, "rift": true,
 		"reach": 2.0, "view": 0.6, "special": "dread_beam",
 		"info": "A Riftborn kaiju who fights for us! Long flaming claws, fire breath and a fiery spine."},
+	# DREADBLAZE: Dreadferno EVOLVED (the designer's drawing): bigger, darker, a crest of flaming spikes,
+	# flaming hands and feet, and a huge mane of fire running down its long tail. Never bought or coded:
+	# it is earned by finishing DREADFERNO'S EVOLUTION QUEST (Stages.QUEST_FIRST, Profile.evolve). Dreadferno
+	# stays in the hangar too. "evolved": the quest gives it. "art": its sheet is painted this much bigger than
+	# Dreadferno's (the mouth and the live flames scale with it).
+	"dreadblaze": {"name": "DREADBLAZE", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
+		"hp": 320, "speed": 1.0, "power": 2.4, "jump": 1.0, "size": 1.6, "creature": true, "evolved": true,
+		"reach": 2.3, "view": 0.5, "art": 1.25, "breath": "blaze_breath", "special": "blaze_beam",
+		"info": "Dreadferno, EVOLVED! Bigger and fierier: a blazing crest, flaming hands and feet, and a river of fire down its tail."},
 	# MYTHICAL (the tier above Legendary and Titan), designed by the player: a hunched fire beast
 	# with a mane of flame. With the Inferno Blade AND the Inferno Beam equipped it blazes with
 	# flame and does double damage (Player.inferno_set). Its special has its own charges.
@@ -156,6 +165,7 @@ const SPECIALS := {
 	"ground_pound": "GROUND POUND: a massive quake",
 	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
+	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
 	"blizzard": "BLIZZARD: a storm of ice that freezes every robot on screen solid",
