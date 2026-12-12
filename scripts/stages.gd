@@ -328,6 +328,78 @@ const STAGES := [
 			["riftvent", 6400.0, 640.0]],
 		"theme": {"sky": ["040008", "200828", "4a1a5a"], "sun": "ffe08a", "far": ["40205a", "261236"],
 			"buildings": ["3e2650", "462a56", "342040"], "road": "30243c", "pavement": "443452", "spores": true, "rift": true}},
+
+	# ---- DREADFERNO'S EVOLUTION QUEST (index QUEST_FIRST on, see below): five long TRIALS
+	# played only as Dreadferno, through the rifts of every region, each ending with a kaiju
+	# GUARDIAN; the last one is the RIFTBORN EVOLUTION CHAMBER. "quest": a trial (not on the
+	# world map, no stars, no hard mode, 1 player). "tip": a hint on the quest screen.
+	{"name": "ASHEN TRAIL", "quest": true, "biome": "ember", "long": true, "boss": "scorchback", "mini": "cinderhound",
+		"hp": 2.6, "dmg": 1.8, "summon": "crawler",
+		"tip": "SCORCHBACK's weak spot is the glowing core in its belly. It opens while it breathes fire: step out of its lane, then claw it!",
+		"waves": [["crawler", "crawler", "crawler", "grunt", "shooter"],
+			["shellback", "crawler", "crawler", "skitterwing", "heavy"],
+			["tendrilpod", "riftbrute", "crawler", "spitbloat"],
+			["broodegg", "shellback", "shooter", "skitterwing", "crawler"],
+			["rift", "riftbrute", "heavy", "crawler", "crawler"],
+			["riftbrute", "tendrilpod", "mortar", "spitbloat", "skitterwing", "crawler"]],
+		"mix": {"crate": 3, "barrel": 2, "explosive": 2, "basalt": 4, "tiki": 2, "oildrum": 2},
+		"specials": [["lavavent", 1350.0, 600.0], ["lavavent", 4300.0, 540.0], ["lavavent", 6150.0, 640.0]],
+		"theme": {"sky": ["2a0e0e", "7a2a1e", "e07a3a"], "sun": "ffb060", "far": ["5a3432", "3a2424"],
+			"buildings": ["3e3030", "4a3836", "362828"], "road": "403434", "pavement": "524444", "ash": true}},
+	{"name": "FROZEN GAUNTLET", "quest": true, "biome": "frost", "long": true, "boss": "glacimaw", "mini": "frostwarden",
+		"hp": 2.9, "dmg": 2.0, "summon": "skitterwing",
+		"tip": "A fire beast on the ice! GLACIMAW's tail sweeps every lane: JUMP over it. Burn its belly when it opens.",
+		"waves": [["skitterwing", "skitterwing", "crawler", "crawler", "hopper"],
+			["shellback", "shellback", "tendrilpod", "grunt"],
+			["riftbrute", "spitbloat", "sniper", "crawler", "crawler"],
+			["rift", "broodegg", "heavy", "skitterwing"],
+			["riftbrute", "shellback", "spitbloat", "mortar", "crawler"],
+			["rift", "riftbrute", "tendrilpod", "skitterwing", "skitterwing", "crawler"]],
+		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "iceblock": 5, "snowman": 1},
+		"specials": [["hydrant", 1500.0, 540.0], ["hydrant", 4600.0, 600.0]],
+		"theme": {"sky": ["10142a", "3a3a6a", "b08ac8"], "sun": "f0e0ff", "far": ["5a627e", "3a405a"],
+			"buildings": ["4a5a6a", "3a4a60", "5a5a70"], "road": "6a7484", "pavement": "8892a0", "snow": true}},
+	{"name": "STORM ASCENT", "quest": true, "biome": "sky", "long": true, "boss": "stormwing", "mini": "skywarden",
+		"hp": 3.2, "dmg": 2.2, "summon": "skitterwing",
+		"tip": "The sky is full of flyers: aim your FIRE BREATH up at them. When STORMWING flies up, keep moving: lightning is coming!",
+		"waves": [["skitterwing", "skitterwing", "skitterwing", "spitbloat", "grunt"],
+			["spitbloat", "spitbloat", "shellback", "sniper", "crawler"],
+			["riftbrute", "skitterwing", "skitterwing", "tendrilpod"],
+			["rift", "spitbloat", "heavy", "skitterwing", "hopper"],
+			["broodegg", "riftbrute", "spitbloat", "skitterwing", "mortar"],
+			["rift", "riftbrute", "shellback", "skitterwing", "skitterwing", "spitbloat"]],
+		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "cargo": 5, "windsock": 1},
+		"specials": [["windvent", 1350.0, 600.0], ["tesla", 2000.0, 520.0], ["windvent", 4300.0, 540.0],
+			["tesla", 5700.0, 640.0]],
+		"theme": {"sky": ["14182a", "30365a", "6a6a9a"], "sun": "d8e0ff", "far": ["4a5270", "2e344a"],
+			"buildings": ["3e4658", "4a5268", "343a4c"], "road": "4e5664", "pavement": "626a7a", "rain": true, "storm": true}},
+	{"name": "DROWNED DEPTHS", "quest": true, "biome": "deep", "long": true, "boss": "tidefang", "mini": "reefape",
+		"hp": 3.5, "dmg": 2.4, "summon": "crawler",
+		"tip": "Shellbacks bounce fire off their front: get BEHIND them. Smash every rift first, before it lets more Riftborn through!",
+		"waves": [["crawler", "crawler", "crawler", "spitbloat", "shellback"],
+			["tendrilpod", "tendrilpod", "riftbrute", "crawler"],
+			["rift", "shellback", "shellback", "spitbloat", "sniper"],
+			["broodegg", "broodegg", "heavy", "skitterwing"],
+			["rift", "riftbrute", "riftbrute", "spitbloat", "crawler"],
+			["rift", "broodegg", "tendrilpod", "riftbrute", "shellback", "spitbloat"]],
+		"mix": {"crate": 2, "explosive": 3, "coral": 5, "anemone": 3, "clam": 1},
+		"specials": [["seavent", 1350.0, 600.0], ["seavent", 4300.0, 540.0], ["seavent", 6150.0, 640.0]],
+		"theme": {"sky": ["020810", "0a1e3a", "1e3a5a"], "sun": "a0d8ff", "far": ["12304a", "081a2a"],
+			"buildings": ["22384a", "283e52", "1c2c3e"], "road": "364858", "pavement": "4a5e6e", "bubbles": true}},
+	{"name": "THE EVOLUTION CHAMBER", "quest": true, "biome": "hollow", "long": true, "boss": "pyraxis", "mini": "hollowape",
+		"hp": 3.8, "dmg": 2.6, "summon": "crawler",
+		"tip": "The last trial! PYRAXIS guards the chamber. Get out from under the orange rings, and save your DREAD BEAM for when its belly glows.",
+		"waves": [["rift", "crawler", "crawler", "skitterwing", "riftbrute"],
+			["broodegg", "shellback", "tendrilpod", "spitbloat", "heavy"],
+			["rift", "riftbrute", "riftbrute", "skitterwing", "sniper"],
+			["broodegg", "rift", "shellback", "spitbloat", "mortar"],
+			["rift", "riftbrute", "tendrilpod", "tendrilpod", "crawler", "skitterwing"],
+			["rift", "rift", "broodegg", "riftbrute", "riftbrute", "spitbloat"]],
+		"mix": {"explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
+		"specials": [["riftvent", 1350.0, 600.0], ["glowcap", 2250.0, 560.0], ["riftvent", 4600.0, 560.0],
+			["riftvent", 6400.0, 640.0]],
+		"theme": {"sky": ["0a0204", "3a0a14", "8a2a1a"], "sun": "ffc070", "far": ["40202a", "26121a"],
+			"buildings": ["3e2236", "46283e", "34202e"], "road": "30242c", "pavement": "443440", "spores": true, "rift": true}},
 ]
 
 ## The long stages (Act 2 on): twice the street, 6 fight zones and a mini-boss halfway.
@@ -369,19 +441,52 @@ static func number(index: int) -> int:
 	return index + 1 if index < SECRET else index
 
 
-## "STAGE 14", or "SECRET STAGE".
+## "STAGE 14", "SECRET STAGE", or "TRIAL 2 OF 5".
 static func label(index: int) -> String:
+	if is_quest(index):
+		return "TRIAL %d OF %d" % [trial_of(index) + 1, QUEST_TRIALS]
 	return "SECRET STAGE" if index == SECRET else "STAGE %d" % number(index)
 
 
 ## The stage that comes next on the route (the secret stage is skipped), or -1.
+## The Evolution Quest's trials are not on the route.
 static func next_stage(index: int) -> int:
-	if index == SECRET:
+	if index == SECRET or is_quest(index):
 		return -1
 	var n := index + 1
 	if n == SECRET:
 		n += 1
-	return n if n < STAGES.size() else -1
+	return n if n < QUEST_FIRST else -1
+
+
+# ---------------------------------------------------------------- the Evolution Quest
+## DREADFERNO'S EVOLUTION QUEST (the designer's idea, 2026-12-11): five long TRIALS, played
+## only as Dreadferno (or its evolved form), through the rifts of every region to the
+## RIFTBORN EVOLUTION CHAMBER, where Dreadferno evolves into DREADBLAZE. They are
+## STAGES[QUEST_FIRST] on, played in order from the EVOLUTION QUEST screen
+## (menu.show_evolution), not from the world map. Hard through skill, not luck: nothing
+## random to collect. Progress is saved for every trial (Profile.data.evo_trials) and at
+## the CHECKPOINTS inside a trial (Profile.data.evo_checkpoint), so a knock-out, or
+## stopping for the day, never sends the player all the way back.
+const QUEST_FIRST := 28
+const QUEST_TRIALS := 5
+## The checkpoints inside a trial: once this many zones of the stage's wave plan are done
+## (the mini-boss counts as a zone), the run is saved there. 7 = every zone: the guardian is next.
+const QUEST_CHECKPOINTS := [2, 4, 7]
+const QUEST_BOSS_HP := 1.2       # the guardians are a little tougher than in their own region
+## Rewards for clearing each trial the first time (a replay gives a quarter).
+const QUEST_REWARD := [{"gold": 800, "iron": 60, "titanium": 6}, {"gold": 1000, "iron": 80, "titanium": 8},
+	{"gold": 1200, "iron": 100, "titanium": 10}, {"gold": 1500, "iron": 120, "titanium": 12},
+	{"gold": 2500, "iron": 200, "titanium": 25}]
+
+
+static func is_quest(index: int) -> bool:
+	return index >= 0 and index < STAGES.size() and STAGES[index].get("quest", false)
+
+
+## Which trial a stage is (0 = the first), or -1.
+static func trial_of(index: int) -> int:
+	return index - QUEST_FIRST if is_quest(index) else -1
 
 ## Stage 1's hand-placed scenery: [kind, x, lane y]. Kinds are in prop.gd.
 ## Lane y runs from 470 (back, by the pavement) to 680 (front, nearest the camera).
@@ -531,6 +636,7 @@ const CHALLENGES := [
 	["secret"], ["health", 40], ["props", 20],   # Stormreach Skyport
 	["props", 20], ["secret"], ["health", 40],   # the Abyssal Trench
 	["health", 40], ["props", 20], ["secret"],   # the Hollow Deep
+	["props", 20], ["props", 20], ["props", 20], ["props", 20], ["props", 20],   # the Evolution Quest (not used: no stars)
 ]
 const STAR_NAMES := ["CLEAR THE STAGE", "NO KNOCK-OUTS"]
 

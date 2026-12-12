@@ -122,6 +122,7 @@ var knocked_out := false     # a mech went down at some point
 var props_broken := 0
 var secret_found := false
 var challenge_shown := false  # the "CHALLENGE DONE!" banner was shown
+var quest := false           # an Evolution Quest trial (stages.gd QUEST_*): Dreadferno only, 1 player, no stars
 
 
 func _ready() -> void:
@@ -131,15 +132,16 @@ func _ready() -> void:
 	add_to_group("game")
 	stage_index = clampi(Profile.current_stage, 0, Stages.total() - 1)
 	stage_def = Stages.STAGES[stage_index]
+	quest = Stages.is_quest(stage_index)
 	survival = Profile.survival
 	Cfg.stage_width = Stages.width(stage_index)   # (before anything is built: the long stages are longer)
-	hard = Profile.playing_hard() and not survival
+	hard = Profile.playing_hard() and not survival and not quest   # (no hard mode in the Evolution Quest)
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
 	var wave_list: Array = Stages.hard_waves(stage_index) if hard else stage_def.waves
 	if not survival:
 		waves = Stages.wave_plan(stage_index, wave_list)
-	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay
+	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay and not quest   # (the quest is Dreadferno's alone)
 	_setup_input_actions()
 	_build_stage_view()
 	_build_backdrop()
@@ -158,8 +160,11 @@ func _ready() -> void:
 		return
 	if _resume_checkpoint():
 		return
-	hud.show_banner("%s: %s%s" % [Stages.label(stage_index), stage_def.name, "  (HARD)" if hard else ""], 2.5, hard)
-	_announce_challenge()
+	hud.show_banner("%s: %s%s" % [Stages.label(stage_index), stage_def.name, "  (HARD)" if hard else ""], 2.5, hard or quest)
+	if quest:
+		_announce_quest()
+	else:
+		_announce_challenge()
 
 
 ## TRY FROM CHECKPOINT after a knock-out: start just past the beaten mini-boss, with the
@@ -614,6 +619,8 @@ func _add_player(pid: int, where: Vector2):
 	var d: Dictionary = Profile.data
 	var want: String = d.selected if pid == 0 else Profile.p2_mech()
 	var mech_id: String = want if Mechs.MECHS.has(want) and want in d.owned else "rustback"
+	if quest:   # an Evolution Quest trial is always played as Dreadferno (or Dreadblaze, once evolved)
+		mech_id = Profile.quest_mech()
 	var guns: Array = Profile.guns_for(pid)
 	var primary: String = guns[0] if Weapons.GUNS.has(guns[0]) and guns[0] in d.weapons else "blaster"
 	var secondary: String = guns[1] if Weapons.GUNS.has(guns[1]) and guns[1] in d.weapons else ""
@@ -1027,12 +1034,19 @@ func _challenge_progress() -> String:
 
 ## Cheer once when a challenge that can be finished early (props, secret) is done.
 func _check_challenge() -> void:
-	if challenge_shown or finished or survival or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
+	if challenge_shown or finished or survival or quest or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
 		return
 	if challenge_done():
 		challenge_shown = true
 		hud.show_banner("CHALLENGE DONE!  " + Stages.challenge_text(stage_index), 2.0, true)
 		Audio.play("level_up")
+
+
+## An Evolution Quest trial: say how many checkpoints it has, after the trial's name.
+func _announce_quest() -> void:
+	await get_tree().create_timer(2.6).timeout
+	if is_instance_valid(hud) and not in_wave and not finished:
+		hud.show_banner("EVOLUTION QUEST: %d CHECKPOINTS, THEN THE GUARDIAN!" % Stages.QUEST_CHECKPOINTS.size(), 2.4)
 
 
 ## Tell the player the stage's challenge just after the stage name.
@@ -1130,7 +1144,8 @@ func _on_mini_died(b) -> void:
 func _make_boss(id: String):
 	var b = Kaiju.new() if Boss.BOSSES[id].get("kaiju", false) else Boss.new()
 	b.boss_id = id
-	b.hp_mult = (COOP_HEALTH if _two_players() else 1.0) * (Stages.HARD_BOSS_HP if hard else 1.0)
+	b.hp_mult = (COOP_HEALTH if _two_players() else 1.0) * (Stages.HARD_BOSS_HP if hard else 1.0) \
+		* (Stages.QUEST_BOSS_HP if quest else 1.0)
 	b.dmg_mult = robot_dmg * (COOP_DAMAGE if _two_players() else 1.0)
 	if hard:
 		b.angry_at = Stages.HARD_BOSS_ANGRY
@@ -1213,10 +1228,18 @@ func _end_wave() -> void:
 	camera.limit_right = int(Cfg.stage_width)
 	lock_min = 40.0
 	lock_max = Cfg.stage_width - 40.0
-	if was_mini and not survival:   # the halfway checkpoint
+	# the halfway checkpoint (an Evolution Quest trial has more, QUEST_CHECKPOINTS, kept in the save)
+	var quest_cp: int = Stages.QUEST_CHECKPOINTS.find(wave_index) if quest else -1
+	if (was_mini or quest_cp >= 0) and not survival:
 		Profile.checkpoint = {"stage": stage_index, "hard": hard, "wave": wave_index, "x": waves[wave_index - 1].x + 160.0,
 			"time": run_time, "props": props_broken, "secret": secret_found}
-	if wave_index >= waves.size():
+		if quest:
+			Profile.quest_save_checkpoint(Profile.checkpoint)
+	if quest_cp >= 0:
+		var n := Stages.QUEST_CHECKPOINTS.size()
+		hud.show_banner("CHECKPOINT %d OF %d SAVED!  %s" % [quest_cp + 1, n, "THE GUARDIAN AWAITS  >>" if quest_cp == n - 1 else "GO  >>"], 2.8, true)
+		Audio.play("level_up")
+	elif wave_index >= waves.size():
 		hud.show_banner("BOSS AHEAD  >>", 2.5, true)
 	else:
 		hud.show_banner("MINI-BOSS DOWN!  CHECKPOINT!  GO  >>" if was_mini else "GO  >>", 2.5, true)
@@ -1245,7 +1268,7 @@ func _on_boss_died(b) -> void:
 		for p in players:
 			if p.dead:
 				_respawn(p)
-	hud.show_banner("STAGE CLEAR!", 0.0)
+	hud.show_banner("GUARDIAN DEFEATED!  TRIAL CLEAR!" if quest else "STAGE CLEAR!", 0.0)
 	Audio.stop_music(0.4)
 	Audio.play("stage_clear")
 	Engine.time_scale = 1.0
@@ -1287,6 +1310,9 @@ func _collect_leftovers() -> void:
 
 func _show_stage_clear() -> void:
 	controls.visible = false
+	if quest:
+		_show_trial_clear()
+		return
 	var gold_bonus := CLEAR_GOLD * (stage_index + 1) * (2 if hard else 1)
 	var boxes := Stages.HARD_CLEAR_BOXES if hard else 1
 	Profile.add("gold", gold_bonus)
@@ -1358,6 +1384,73 @@ func _show_stage_clear() -> void:
 		Audio.play("level_up")
 
 
+## An Evolution Quest trial is won: its rewards and the quest's progress. After the last
+## trial Dreadferno EVOLVES: the evolution show (evolution_show.gd) plays before the panel.
+func _show_trial_clear() -> void:
+	var trial := Stages.trial_of(stage_index)
+	var first: bool = trial >= int(Profile.data.evo_trials)
+	var reward: Dictionary = Stages.QUEST_REWARD[trial]
+	var got: Array = []
+	for k in reward:
+		var amount: int = reward[k] if first else maxi(1, int(reward[k]) / 4)
+		Profile.add(k, amount)
+		got.append("%s +%d" % [k.to_upper(), amount])
+	Profile.add("loot_boxes", 1)
+	run.xp += CLEAR_XP * 2
+	var level_before: int = Profile.data.level
+	var levels := Profile.add_xp(run.xp)
+	var evolves := Profile.quest_trial_cleared(trial)   # (saves)
+	Profile.checkpoint = {}
+	if evolves:
+		var EvolutionShow = load("res://scripts/evolution_show.gd")
+		var show = EvolutionShow.new()
+		ui_layer.add_child(show)
+		await show.finished
+		show.queue_free()
+	var done := Profile.quest_next()
+	var lines := [
+		("TRIAL REWARD:  " if first else "REPLAY REWARD:  ") + "   ".join(got) + "   LOOT BOX +1",
+		"Picked up: gold %d, iron %d, titanium %d.    XP: +%d" % [run.gold, run.iron, run.titanium, run.xp],
+		"EVOLUTION QUEST: %d of %d trials done" % [done, Stages.QUEST_TRIALS],
+	]
+	if levels > 0:
+		lines.append("LEVEL UP!  Level %d -> %d" % [level_before, Profile.data.level])
+	var buttons := []
+	if evolves:
+		lines.append("DREADFERNO HAS EVOLVED INTO DREADBLAZE!")
+		lines.append("Dreadblaze is waiting in your HANGAR (and Dreadferno is still there too).")
+		Profile.menu_screen = "hangar"
+		buttons.append(["MEET DREADBLAZE", _go_menu])
+	else:
+		var nxt := stage_index + 1
+		if trial + 1 < Stages.QUEST_TRIALS and trial + 1 <= done:
+			lines.append("NEXT: TRIAL %d, %s" % [trial + 2, Stages.STAGES[nxt].name])
+			buttons.append(["NEXT TRIAL", _go_stage.bind(nxt)])
+		elif Profile.evolved():
+			lines.append("Dreadferno has already evolved. Play the trials again any time!")
+		buttons.append(["PLAY AGAIN", _go_stage.bind(stage_index)])
+		buttons.append(["EVOLUTION QUEST", _go_menu])
+	var title := "EVOLUTION COMPLETE!" if evolves else "TRIAL %d CLEAR!" % (trial + 1)
+	var panel = Ui.panel(title, lines, buttons, [quest_track(done)])
+	ui_layer.add_child(panel)
+	Audio.play("level_up")
+
+
+## The Evolution Quest's progress as a row of 5 blocks, lit for each trial done.
+static func quest_track(done: int) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	for i in Stages.QUEST_TRIALS:
+		var c := ColorRect.new()
+		c.custom_minimum_size = Vector2(64, 16)
+		c.color = Color("ff7a1a") if i < done else Color(0.25, 0.2, 0.22)
+		if i == Stages.QUEST_TRIALS - 1 and done >= Stages.QUEST_TRIALS:
+			c.color = Color("ffd84a")
+		row.add_child(c)
+	return row
+
+
 func _on_player_died(who) -> void:
 	knocked_out = true
 	if not _all_down():
@@ -1381,6 +1474,8 @@ func _on_player_died(who) -> void:
 	await get_tree().create_timer(2.0).timeout
 	controls.visible = false
 	var first := "Both mechs are down! You keep everything you picked up." if players.size() > 1 else "You keep everything you picked up."
+	if quest and Profile.checkpoint.is_empty():   # a trial's checkpoint saved on an earlier day
+		Profile.checkpoint = Profile.quest_checkpoint(stage_index).duplicate()
 	var cp: Dictionary = Profile.checkpoint
 	var buttons := [["TRY AGAIN", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]]
 	if not cp.is_empty() and cp.stage == stage_index and cp.hard == hard:
@@ -1436,6 +1531,7 @@ func toggle_pause() -> void:
 	Audio.duck(true)
 	pause_panel = Ui.panel("PAUSED", ["%s: %s%s" % [Stages.label(stage_index).capitalize(), stage_def.name, "  (HARD MODE)" if hard else ""],
 		("SURVIVAL ARENA: wave %d, score %d" % [sv_wave, sv_score]) if survival
+			else ("Evolution Quest: checkpoints reached %d of %d" % [Stages.QUEST_CHECKPOINTS.filter(func(w): return w <= wave_index).size(), Stages.QUEST_CHECKPOINTS.size()]) if quest
 			else "Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
 		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["START AGAIN" if survival else "RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(pause_panel)
@@ -1463,6 +1559,8 @@ func _go_stage(index: int, from_checkpoint := false) -> void:
 func _go_menu() -> void:
 	get_tree().paused = false
 	Profile.survival = false
+	if quest and Profile.menu_screen == "":   # back to the Evolution Quest screen
+		Profile.menu_screen = "evolution"
 	Audio.duck(false)
 	Engine.time_scale = 1.0
 	Profile.save_game()

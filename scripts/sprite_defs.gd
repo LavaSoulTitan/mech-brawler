@@ -46,6 +46,9 @@ const SHEETS := {
 	# out of the jaws in the same place (player.mouth_offset)
 	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
+	# Dreadferno EVOLVED: painted on the same skeleton at "paint" [w, h, ox] (a little more room for its
+	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.
+	"mech_dreadblaze": {"w": 320, "h": 205, "ox": 160, "anims": CREATURE_ANIMS, "cols": 25, "paint": [256, 164, 128]},
 	# bosses
 	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

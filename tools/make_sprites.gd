@@ -54,6 +54,7 @@ func _initialize() -> void:
 	_sheet("mech_dreadferno", _dread_frame)
 	_sheet("mech_shivertail", _ally_frame.bind("shivertail"))
 	_sheet("mech_voltwing", _ally_frame.bind("voltwing"))
+	_sheet("mech_dreadblaze", _blaze_frame)
 	print("Sprites painted into ", OUT)
 	quit()
 
@@ -69,11 +70,15 @@ func _sheet(name: String, painter: Callable) -> void:
 	var n := 0
 	for a in d.anims:
 		for i in a[1]:
-			img = Image.create(d.w, d.h, false, Image.FORMAT_RGBA8)
-			ox = d.ox
-			oy = d.h - 1
+			# "paint": painted on a smaller canvas [w, h, ox], then blown up to the frame size
+			var base: Array = d.get("paint", [d.w, d.h, d.ox])
+			img = Image.create(base[0], base[1], false, Image.FORMAT_RGBA8)
+			ox = base[2]
+			oy = base[1] - 1
 			sc = 1.0
 			painter.call(a[0], i, a[1])
+			if d.has("paint"):
+				_blow_up(d.w, d.h, base)
 			if name != "chest":
 				_form_shade()
 				_relight()
@@ -86,6 +91,20 @@ func _sheet(name: String, painter: Callable) -> void:
 			n += 1
 	strip.save_png(ProjectSettings.globalize_path(OUT + name + ".png"))
 	print("  ", name, ": ", total, " frames")
+
+
+## Blow the painted frame (and its fire pixels) up to w x h, nearest-pixel, before the
+## shading and outline, so the bigger frame still gets crisp one-pixel edges.
+func _blow_up(w: int, h: int, base: Array) -> void:
+	img.resize(w, h, Image.INTERPOLATE_NEAREST)
+	var fx: float = float(w) / base[0]
+	var fy: float = float(h) / base[1]
+	var big := {}
+	for k in post:
+		for y in range(int(floor(k.y * fy)), int(floor((k.y + 1) * fy))):
+			for x in range(int(floor(k.x * fx)), int(floor((k.x + 1) * fx))):
+				big[Vector2i(x, y)] = post[k]
+	post = big
 
 
 # ---------------------------------------------------------------- pixel tools
@@ -1215,8 +1234,40 @@ const FLAME_YELLOW := Color("ffc83a")
 const FLAME_CORE := Color("fff2a8")
 
 
+## The colours _paint_dread uses now (Dreadferno's, or Dreadblaze's darker hide).
+var dh: Array = DREAD_HIDE
+var dfar: Color = DREAD_FAR
+var dbelly: Color = DREAD_BELLY
+var blaze := false
+
+
 func _dread_frame(anim: String, i: int, count: int) -> void:
 	_paint_dread(_creature_pose(anim, i, count))
+
+
+# ---------------------------------------------------------------- DREADBLAZE (Dreadferno evolved)
+# The designer's drawing of Dreadferno's evolution: the same hunched beast, but bigger and
+# near-black, with a crest of flaming spikes on its head, hands and feet wrapped in fire,
+# and a HUGE mane of red, orange and yellow fire running from its shoulders all the way
+# down a long, low, sweeping tail. Painted on Dreadferno's skeleton (so the poses and the
+# head match), on a roomier canvas (sprite_defs "paint"), then blown up 1.25x.
+const BLAZE_HIDE := [Color("0a0608"), Color("1a1012"), Color("2c1c1c"), Color("44302a"), Color("62443a")]
+const BLAZE_TAIL := [Vector2(-26, -60), Vector2(-60, -40), Vector2(-94, -24), Vector2(-116, -20)]
+## The crest's spikes on the head: [root, tip] from the head point (like _dread_head's points).
+const BLAZE_CREST := [[Vector2(-4, -6), Vector2(-16, -26)], [Vector2(2, -9), Vector2(-8, -32)],
+	[Vector2(8, -11), Vector2(1, -31)], [Vector2(14, -11), Vector2(10, -26)]]
+
+
+func _blaze_frame(anim: String, i: int, count: int) -> void:
+	dh = BLAZE_HIDE
+	dfar = Color("1e1214")
+	dbelly = Color("3a2622")
+	blaze = true
+	_paint_dread(_creature_pose(anim, i, count))
+	dh = DREAD_HIDE
+	dfar = DREAD_FAR
+	dbelly = DREAD_BELLY
+	blaze = false
 
 
 ## The pose of a friendly Riftborn frame (Dreadferno, Shivertail, Voltwing share it).
@@ -1292,40 +1343,51 @@ func _creature_pose(anim: String, i: int, count: int) -> Dictionary:
 func _paint_dread(p: Dictionary) -> void:
 	var b: float = p.b
 	var lean: float = p.lean
-	var hide: Color = DREAD_HIDE[2]
+	var hide: Color = dh[2]
 	# the tail first (behind everything): sweeps back and down, then rises and curls up
 	var sw: float = p.sway
 	var t0 := Vector2(-26, -60 + b)
 	var t1 := Vector2(-62, -36 + b)
 	var t2 := Vector2(-104, -44 + b + sw)
 	var t3 := Vector2(-100, -78 + b + sw * 1.5)
+	if blaze:   # Dreadblaze: a long, low tail sweeping out behind (no curl), under a river of fire
+		t1 = BLAZE_TAIL[1] + Vector2(0, b)
+		t2 = BLAZE_TAIL[2] + Vector2(0, b + sw)
+		t3 = BLAZE_TAIL[3] + Vector2(0, b + sw * 1.5)
 	var last := t0
 	for k in 41:
 		var t := k / 40.0
 		var q := t0 * pow(1 - t, 3) + t1 * 3 * pow(1 - t, 2) * t + t2 * 3 * (1 - t) * t * t + t3 * pow(t, 3)
-		_disc(q.x, q.y, lerpf(14.0, 5.0, t), hide)
+		_disc(q.x, q.y, lerpf(15.0 if blaze else 14.0, 4.0 if blaze else 5.0, t), hide)
 		last = q
-	var cc := last + Vector2(9, -5)
-	var a0 := atan2(last.y - cc.y, last.x - cc.x)
-	for k in 25:
-		var t := k / 24.0
-		var r := lerpf(10.0, 3.0, t)
-		var a := a0 + t * PI * 1.5
-		_disc(cc.x + cos(a) * r, cc.y + sin(a) * r, lerpf(5.0, 2.0, t), hide)
+	if not blaze:
+		var cc := last + Vector2(9, -5)
+		var a0 := atan2(last.y - cc.y, last.x - cc.x)
+		for k in 25:
+			var t := k / 24.0
+			var r := lerpf(10.0, 3.0, t)
+			var a := a0 + t * PI * 1.5
+			_disc(cc.x + cos(a) * r, cc.y + sin(a) * r, lerpf(5.0, 2.0, t), hide)
 
 	# the far arm and leg (darker, behind the body)
-	_dread_arm(p.far, p.fr, Vector2(18 + lean, -76 + b), DREAD_FAR, false)
-	_dread_leg(-14 + p.far_dx, p.far_lift, p.tuck, b, DREAD_FAR, false)
+	_dread_arm(p.far, p.fr, Vector2(18 + lean, -76 + b), dfar, false)
+	_dread_leg(-14 + p.far_dx, p.far_lift, p.tuck, b, dfar, false)
 
 	# the body: a big hunched barrel, the front raised, a paler belly
 	_ellipse(Vector2(4 + lean * 0.5, -70 + b), 34, 21, -0.32, hide)
-	_ellipse(Vector2(10 + lean * 0.5, -60 + b), 22, 9, -0.25, DREAD_BELLY)
+	_ellipse(Vector2(10 + lean * 0.5, -60 + b), 22, 9, -0.25, dbelly)
 	# neck and head
 	var pitch: float = p.pitch
 	# the neck stretches up a little when it looks up, and dips when it looks down
 	var hd := Vector2(44 + lean * 1.5 - maxf(pitch, 0.0) * 5.0, -98 + b - absf(lean) * 0.5 - pitch * 6.0)
 	_limb(Vector2(22 + lean, -82 + b), hd + Vector2(0, 2), 12, 9, hide)
 	_dread_head(hd, p.jaw, pitch)
+	if blaze:   # a crest of dark spikes standing up off the back of its skull (flames on their tips later)
+		for s in BLAZE_CREST:
+			var base_a: Vector2 = hd + (s[0] as Vector2).rotated(-pitch)
+			var tip_a: Vector2 = hd + (s[1] as Vector2).rotated(-pitch)
+			var side := (tip_a - base_a).orthogonal().normalized() * 4.5
+			_poly([base_a - side, tip_a, base_a + side], dh[1])
 
 	# near leg and arm
 	_dread_leg(-4 + p.near_dx, p.near_lift, p.tuck, b, hide, true)
@@ -1336,15 +1398,32 @@ func _paint_dread(p: Dictionary) -> void:
 	var s1 := Vector2(-8 + lean, -100 + b)
 	var s2 := Vector2(30 + lean, -92 + b)
 	var fl: int = p.flick
+	if blaze:
+		# the river of fire down the long tail first (so the back's mane overlaps it): tall at
+		# the hip, shrinking to the tip, every tongue swept back
+		for k in 15:
+			var t := k / 14.0
+			var q: Vector2 = t0 * pow(1 - t, 3) + t1 * 3 * pow(1 - t, 2) * t + t2 * 3 * (1 - t) * t * t + t3 * pow(t, 3)
+			var h := lerpf(30.0, 9.0, t) + 4.0 * sin(fl * 1.9 + k * 2.1)
+			_flame(q + Vector2(0, 2), Vector2(-0.9 * h, -h), lerpf(13.0, 6.0, t))
 	for k in 11:
 		var t := k / 10.0
 		var base := s0 * (1 - t) * (1 - t) + s1 * 2 * (1 - t) * t + s2 * t * t
 		var h := 14.0 + 16.0 * sin(PI * minf(t * 1.15, 1.0)) + 3.0 * sin(fl * 1.7 + k * 2.3)
-		_flame(base + Vector2(0, 3), Vector2(-0.6 * h, -h), 10.0)
-	# a few smaller flames running onto the top of the tail
-	for k in 3:
-		_flame(Vector2(-36 - k * 9, -58 + b + k * 2), Vector2(-8 + k, -10 + k * 2), 6.0)
-	_flame(hd + Vector2(13, -10).rotated(-pitch), Vector2(-2 + (fl % 2), -15), 7.0)
+		if blaze:
+			h *= 1.6
+		_flame(base + Vector2(0, 3), Vector2(-0.6 * h, -h), 13.0 if blaze else 10.0)
+	if blaze:
+		# flames on the crest's spike tips, a hotter flame over the eye
+		for s in BLAZE_CREST:
+			var tip_a: Vector2 = hd + (s[1] as Vector2).rotated(-pitch)
+			_flame(tip_a + Vector2(0, 2), Vector2(-3 + (fl % 3), -9 - (fl % 2) * 2), 6.0)
+		_flame(hd + Vector2(13, -10).rotated(-pitch), Vector2(-2 + (fl % 2), -18), 9.0)
+	else:
+		# a few smaller flames running onto the top of the tail
+		for k in 3:
+			_flame(Vector2(-36 - k * 9, -58 + b + k * 2), Vector2(-8 + k, -10 + k * 2), 6.0)
+		_flame(hd + Vector2(13, -10).rotated(-pitch), Vector2(-2 + (fl % 2), -15), 7.0)
 	# glowing cracks in the hide
 	for c in [[Vector2(-14, -72), Vector2(-4, -66), Vector2(2, -69)], [Vector2(6, -80), Vector2(14, -76)],
 			[Vector2(-20, -62), Vector2(-12, -58)]]:
@@ -1363,14 +1442,14 @@ func _paint_dread(p: Dictionary) -> void:
 ## swings open (ang in radians) for the fire breath. pitch (radians, up is positive)
 ## turns the whole head about the neck, so the breath poses look where the fire goes.
 func _dread_head(hd: Vector2, ang: float, pitch: float = 0.0) -> void:
-	var hide: Color = DREAD_HIDE[2]
+	var hide: Color = dh[2]
 	var at := func(v: Vector2) -> Vector2: return hd + v.rotated(-pitch)
 	# lower jaw first, swung down from its hinge
 	var jaw := [Vector2(0, 0), Vector2(27, 0), Vector2(26, 4), Vector2(8, 8), Vector2(-3, 5)]
 	var pts := []
 	for v in jaw:
 		pts.append(at.call(Vector2(1, 1) + (v as Vector2).rotated(ang)))
-	_poly(pts, DREAD_HIDE[1])
+	_poly(pts, dh[1])
 	for k in 6:
 		for dy in [1, 2]:
 			var tp: Vector2 = at.call(Vector2(1, 1) + Vector2(7 + k * 3.5, 0).rotated(ang) + Vector2(0, -dy))
@@ -1384,14 +1463,14 @@ func _dread_head(hd: Vector2, ang: float, pitch: float = 0.0) -> void:
 	var brow := []
 	for v in [Vector2(4, -11), Vector2(18, -13), Vector2(22, -9), Vector2(8, -8)]:
 		brow.append(at.call(v))
-	_poly(brow, DREAD_HIDE[3])  # brow ridge
+	_poly(brow, dh[3])  # brow ridge
 	for k in 7:
 		var x := 6.0 + k * 3.6
 		for v in [Vector2(x, 2), Vector2(x, 3), Vector2(x + 1, 2)]:
 			var tp: Vector2 = at.call(v)
 			_px(tp.x, tp.y, DREAD_TOOTH)
 	var nose: Vector2 = at.call(Vector2(28, -4))
-	_px(nose.x, nose.y, DREAD_HIDE[0])     # nostril
+	_px(nose.x, nose.y, dh[0])     # nostril
 	# the red eye (glows in the game: Sprites.eye_point finds its red pixels)
 	var eye: Vector2 = at.call(Vector2(14, -6))
 	_disc(eye.x, eye.y, 2.2, Color("ff2a1a"))
@@ -1459,6 +1538,9 @@ func _claw_fire(mode: String, r: float, sh: Vector2, hot: int, fl: int) -> void:
 	var w := _wrist(mode, r, sh)
 	var dirs := _claw_dirs(mode)
 	var size := 1.6 if hot > 0 and (mode == "slash" or mode == "rake") else 1.0
+	if blaze:   # Dreadblaze's whole hand is wrapped in fire
+		size *= 1.5
+		_flame(w + Vector2(-2, 2), Vector2(-4 + fl % 3, -12), 9.0)
 	for k in 3:
 		var tip: Vector2 = w + (dirs[k] as Vector2) * 10.0
 		_flame(tip, Vector2(-2 + (fl + k) % 3, -9 - (fl + k * 2) % 4) * size, 5.0 * size)
@@ -1481,7 +1563,7 @@ func _dread_leg(x: float, lift: float, tuck: int, b: float, col: Color, near: bo
 		_limb(tp + Vector2(0, -1), tp + Vector2(4, 0), 1.6, 0.8, claw)
 	# flaming toes (fire painted on top later would hide the outline, so mark them now)
 	for k in 3:
-		_flame(toe + Vector2(-k * 5 - 2, -1), Vector2(-3, -7 - (k % 2) * 2), 4.0)
+		_flame(toe + Vector2(-k * 5 - 2, -1), Vector2(-3, -7 - (k % 2) * 2) * (1.7 if blaze else 1.0), 6.0 if blaze else 4.0)
 
 
 # ---- shape tools for Dreadferno

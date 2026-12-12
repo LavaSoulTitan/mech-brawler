@@ -54,6 +54,18 @@ const SECRET_PIN := Vector2(470, 78)
 const TEMPLE_RIFT := Vector2(1035, 270)
 const TEMPLE_STAGE := 11
 
+## The Riftborn Evolution Chamber (the Evolution Quest, menu.show_evolution), off the route
+## beside the first rift that Dreadferno came through. Only for a player who has Dreadferno.
+const EVO_PIN := Vector2(1130, 362)
+
+
+## "locked" (no Dreadferno yet), "open" (the quest can be played) or "evolved" (done).
+static func evo_state(data: Dictionary) -> String:
+	var owned: Array = data.get("owned", [])
+	if "dreadblaze" in owned:
+		return "evolved"
+	return "open" if "dreadferno" in owned else "locked"
+
 const ACT_NAMES := {1: "ACT 1: HOME FRONT", 2: "ACT 2: THE RIFT OPENS", 3: "ACT 3: INTO THE HOLLOW DEEP"}
 
 

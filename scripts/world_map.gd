@@ -17,8 +17,9 @@ const PIN := 62.0                  # pin button size (map units)
 const DRAG_START := 14.0           # a press that moves further than this is a drag, not a tap
 const HARD_COLOR := Color(1.0, 0.55, 0.5)
 
-signal picked(key)                 # a stage index (int), "secret", or "r<region>_<n>" for a COMING SOON pin
+signal picked(key)                 # a stage index (int), "secret", "evo" (the Evolution Chamber) or "r<region>_<n>" for a COMING SOON pin
 signal play(index: int)
+signal quest                       # the Evolution Chamber pin was played: open the Evolution Quest
 
 var hard := false                  # show hard mode progress (set before adding)
 var data: Dictionary = {}          # Profile.data (set before adding)
@@ -49,6 +50,8 @@ func _ready() -> void:
 			board.add_child(Swirl.new().at(reg.label + Vector2(-26, -6), 13.0, Color("b04ae0")))
 	if World.TEMPLE_STAGE in data.get("stages_cleared", []):
 		board.add_child(Swirl.new().at(World.TEMPLE_RIFT, 20.0, Color("c060ff")))
+	if World.evo_state(data) != "locked":
+		board.add_child(Swirl.new().at(World.EVO_PIN + Vector2(46, 22), 11.0, Color("ff7a1a")))
 	ring = Ring.new()
 	ring.visible = false
 	board.add_child(ring)
@@ -80,6 +83,22 @@ func _make_pins() -> void:
 	var s := _pin("secret", "S", World.SECRET_PIN, "secret" if data.secret_open else "soon")
 	if data.secret_open:
 		_stars(s, stars[Stages.SECRET] if Stages.SECRET < stars.size() else 0)
+	# the Evolution Chamber: open once Dreadferno is in the Hangar
+	var evo := World.evo_state(data)
+	_pin("evo", "E", World.EVO_PIN, {"open": "open_evo", "evolved": "evolved", "locked": "locked"}[evo])
+	if evo != "locked":
+		var track := Control.new()
+		track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		track.position = Vector2(PIN * 0.5 - 25.0, PIN + 2.0)
+		var done: int = 5 if evo == "evolved" else int(data.get("evo_trials", 0))
+		for k in 5:   # five little bars: the trials beaten
+			var bar := ColorRect.new()
+			bar.size = Vector2(8, 6)
+			bar.position = Vector2(k * 10.0, 0.0)
+			bar.color = Color("ff7a1a") if k < done else Color(0, 0, 0, 0.6)
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			track.add_child(bar)
+		pins["evo"].add_child(track)
 
 
 func _pin(key, text: String, at: Vector2, state: String) -> Button:
@@ -88,9 +107,9 @@ func _pin(key, text: String, at: Vector2, state: String) -> Button:
 	b.size = Vector2(PIN, PIN)
 	b.position = at - Vector2(PIN, PIN) * 0.5
 	var fill: Color = {"cleared": Color("3a5a2a"), "open": Color("2f3a5c"), "locked": Color("1c1c26"),
-		"soon": Color("18121f"), "secret": Color("5a4410")}[state]
+		"soon": Color("18121f"), "secret": Color("5a4410"), "open_evo": Color("5a2410"), "evolved": Color("6a1a08")}[state]
 	var edge: Color = {"cleared": Color("ffd34a"), "open": Color.WHITE, "locked": Color(1, 1, 1, 0.3),
-		"soon": Color("b04ae0"), "secret": Color("ffd34a")}[state]
+		"soon": Color("b04ae0"), "secret": Color("ffd34a"), "open_evo": Color("ff7a1a"), "evolved": Color("ffd34a")}[state]
 	if hard and state in ["cleared", "open"]:
 		edge = HARD_COLOR
 	for st in ["normal", "hover", "pressed", "focus"]:
@@ -111,7 +130,7 @@ func _pin(key, text: String, at: Vector2, state: String) -> Button:
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.focus_entered.connect(func(): _focus(key))
 	pins[key] = b
-	if state in ["open", "cleared", "secret"]:
+	if state in ["open", "cleared", "secret", "open_evo", "evolved"]:
 		playable[key] = true
 	board.add_child(b)
 	return b
@@ -143,7 +162,10 @@ func _tap(key) -> void:
 	if _dragged:
 		return
 	if str(selected) == str(key) and playable.has(key):
-		play.emit(key if key is int else Stages.SECRET)
+		if str(key) == "evo":
+			quest.emit()
+		else:
+			play.emit(key if key is int else Stages.SECRET)
 		return
 	select(key)
 
@@ -259,6 +281,7 @@ class Board extends Control:
 				blobs.append([p, col, reg.look])
 		blobs.append([World.SECRET_PIN, Color("6a6478"), "city"])
 		blobs.append([World.TEMPLE_RIFT, Color("2f8a45"), "jungle"])
+		blobs.append([World.EVO_PIN, Color("4a2420"), "chamber"])
 		for b in blobs:
 			if b[2] in ["sky", "trench"]:
 				continue
@@ -296,6 +319,10 @@ class Board extends Control:
 		_text(font, Vector2(1100, 34), World.ACT_NAMES[2], 24, Color("d090ff"))
 		_text(font, Vector2(1860, 34), World.ACT_NAMES[3], 24, Color("d090ff"))
 		_text(font, World.SECRET_PIN + Vector2(-44, -40), "SECRET", 16, Color("ffd34a"))
+		# the Evolution Chamber, reached from the first rift (where Dreadferno came from)
+		var evo := World.evo_state(data)
+		draw_dashed_line(World.TEMPLE_RIFT, World.EVO_PIN, Color("ff7a1a", 0.75 if evo != "locked" else 0.3), 4.0, 10.0)
+		_text(font, World.EVO_PIN + Vector2(-78, -42), "EVOLUTION CHAMBER", 15, Color("ff9a3a") if evo != "locked" else Color(0.8, 0.7, 0.65))
 
 	func _text(font: Font, at: Vector2, s: String, fsize: int, col: Color) -> void:
 		draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, 6, Color(0, 0, 0, 0.85))

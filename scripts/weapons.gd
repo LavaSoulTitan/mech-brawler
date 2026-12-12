@@ -120,6 +120,9 @@ const GUNS := {
 	"volt_breath": {"name": "LIGHTNING SPIT", "type": "energy", "rate": 0.16, "heat": 9.0, "ammo": 0,
 		"shots": [["voltspit", 0.0]], "rarity": "Starter", "look": "none", "color": "ffe866",
 		"info": "Voltwing spits crackling lightning that jumps to a robot nearby."},
+	"blaze_breath": {"name": "BLAZING BREATH", "type": "particle", "rate": 0.055, "heat": 3.6, "ammo": 0,
+		"shots": [["blazefire", 0.0]], "rarity": "Starter", "look": "none", "color": "ff9a2a",
+		"info": "Dreadblaze breathes a roaring river of white-hot fire. Longer, hotter and it burns for longer."},
 }
 
 ## The sound each gun makes when it fires (sound names are in audio.gd).
@@ -129,7 +132,7 @@ const SOUNDS := {
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
 	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "void_warper": "plasma", "dread_breath": "flame",
-	"glacier_fang": "frost", "frost_breath": "frost", "volt_breath": "zap", "nuke_cannon": "rail",
+	"glacier_fang": "frost", "frost_breath": "frost", "volt_breath": "zap", "blaze_breath": "flame", "nuke_cannon": "rail",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -183,6 +186,7 @@ const FEEL := {
 		"smoke": 5, "stop": 0.06, "extra": "heavy_thump"},
 	"frost_breath": {"kick": 0.0, "shake": 0.8, "flash": "frost", "size": 1.1, "time": 0.08, "col": "dff6ff"},
 	"volt_breath": {"kick": 0.0, "shake": 1.6, "flash": "arc", "size": 1.1, "time": 0.08, "col": "fff08a"},
+	"blaze_breath": {"kick": 0.0, "shake": 1.5, "flash": "flame", "size": 1.5, "time": 0.08, "col": "ffb04a", "extra": "sizzle"},
 }
 
 ## Collectable melee weapons. They come out of loot boxes (like guns) and are kept for
