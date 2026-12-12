@@ -1,0 +1,107 @@
+# Design decisions
+
+Why the game and the project are the way they are. Each entry says what was decided, who
+decided it (by role: the parent, the designer, or Claude acting on its own) and why. The
+agreed game design itself (tiers, economy, controls) is in [CLAUDE.md](../CLAUDE.md); this
+file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
+
+## Who decides what
+- The game is designed by a child (the designer) and built by the parent with Claude. The
+  designer's drawings and ideas win on looks and names; the parent decides scope, order of
+  work, difficulty and anything that touches the tablet or saves.
+- The designer gets frustrated by long random grinds. Keep progress visible and earned by
+  skill, not by luck: pity meters, buyable fallbacks, generous ammo. This explains several
+  decisions below.
+- Names Claude invented are placeholders the designer may rename: VOID WARPER, NUCLEAR
+  CANNON, DREADBLAZE, PYRAXIS, GLACIOR, SHIVERTAIL, VOLTWING, GLACIER FANG, RIFTCLEAVER,
+  COMMANDER VEGA, BOLT, the Hollow Deep and the region names. Keep them easy to change (data
+  tables, not scattered strings).
+- Claude cannot judge game feel. Nearly every number (health, damage, timings, prices, odds)
+  is a first guess until someone playtests. Say so in PRs and ask.
+
+## Project and repository
+- Started local only (12-08). The parent created the public GitHub repo on 12-09 and asked
+  for version control. No Git LFS: the project is small (about 8 MB) and art is generated.
+- main is branch-protected; work goes on short-lived lower-case-hyphen branches and pull
+  requests. Agents may merge their own PRs; there are no CI checks, so "checks pass" means
+  the headless test scripts pass. Squash merge only (GitHub signs the squashed commit).
+- Several Claude threads work at once in the same folder, so each piece of work uses its own
+  git worktree under `.worktrees/` (Godot skips it via a `.gdignore`). Never switch branches
+  or stash in the main folder while another thread is using it.
+- The repo is public: no secrets, no personal details, people by role only. The keystore
+  password was moved out of `build_android.ps1` into a file outside the repo.
+- SDKs and JDKs: always the latest fully patched LTS (the parent's rule).
+
+## Platform
+- Godot 4.7 standard (not .NET), GDScript, GL Compatibility: the most reliable renderer on a
+  budget Mali GPU, and GDScript keeps the APK small and builds simple.
+- Fire tablet, sideloaded, fully offline, no ads, no purchases, no accounts: it is a child's
+  game on a Kids profile.
+- 1280x720 design size with aspect expand, because the tablet (1280x800 in game units) is
+  taller than 16:9.
+- Everything is built in code (scenes are almost empty; `main.gd` builds the stage). Text
+  files are easy for Claude to edit and for people to review in a PR.
+
+## Gameplay
+- Beat-'em-up with depth lanes plus run-and-gun shooting. The lane rule (hits connect only
+  within a lane tolerance) is the core rule; use `Cfg.same_lane()` for every hit check.
+- Shots stay in their lane even when aimed up or down (aim changes height, not lane), so the
+  lane rule still holds; flyers are hit by aiming up into their height band.
+- Guns sit on a shoulder mount and turn to the aim, so the arms stay free for punches. That
+  is also why gun pictures never have hand grips, even though the designer draws them.
+- Aim assist and bigger hit boxes (12-10): flyers and small enemies were too hard to hit,
+  especially on touch. Visuals were left unchanged.
+- Co-op difficulty: the first pass (+50%) was "not tough enough" for the parent, so co-op
+  now doubles robot count and health and adds 50% damage.
+- Street weapons removed: the steel pipe was "a bit annoying" (12-09); later all street
+  guns moved into loot boxes so weapons are always the player's own collection.
+- Overheat instead of ammo for normal guns; only super weapons (the Nuclear Cannon) use
+  NUKE CORES, approved by the parent 12-12. With no cores the gun fires a weak shot instead
+  of going dead, and cores are cheap and generous.
+- Mythical pity meter and buying Mythicals (12-11): the designer never saw a Mythical drop
+  (about 1 in 320 per gun). The 15th box without one gives an unowned Mythical; other boxes
+  can still give duplicates (the parent: "only after the pity meter"). Buy price set by the
+  parent to 20000 gold + 400 iron + 40 titanium (Claude had suggested 4000 gold). Old saves
+  got a one-time free pick.
+- Saves are hard to wipe (the parent's rule): new games only go into empty slots, deleting
+  needs a confirm with NO, KEEP IT offered first.
+- Hazards from nature (bees, coconuts, geysers, tumbleweeds) only hurt robots; only
+  explosives hurt the player. Kid-friendly: Riftborn burst into goo and sparkles, no gore.
+- Long Rift War stages (double length) got a mini-boss halfway and a session checkpoint
+  after it (the parent's request), so a knock-out late in a long stage is not a full redo.
+  The Evolution Quest uses SAVED checkpoints because its trials are long and hard.
+- Overnight choices Claude made alone (12-08/09, never formally confirmed): codes unlock
+  Common/Rare mechs by name, PHOENIX is the Legendary code, Titans and Mythicals cannot be
+  coded, you keep pickups and half the XP when knocked out, each stage clear gives a loot box.
+- "Make the game longer" (12-10): the parent approved hard mode, then stars and challenges,
+  then the survival arena, each its own PR. Star rewards (Specter Zero at 20, the secret
+  stage at 25, Phoenix Prime at 40) and arena rules were Claude's choices.
+- Rift War (12-10): story with invaders from another dimension; their rift energy explains
+  why the robots turned rogue. New stages go AFTER the secret stage in `Stages.STAGES`
+  (index 13 on) so saved stars and clears keep their place.
+- Friendly Riftborn (the designer's idea): some Riftborn side with the player and are played
+  like mechs, unlocked by finding or clearing rifts, never bought.
+
+## Art and audio
+- All art and audio are generated by scripts (`make_sprites.gd`, `make_audio.gd`,
+  `make_icon.gd`) or made with PixelLab from the designer's drawings or concepts the family
+  picked. Nothing copied from existing games; no outside sound.
+- Art direction (12-09): the parent picked "Arcade Polish" (option A) with "Neon Night" for
+  stages 2, 4 and 6 and add-ons glow, deeper parallax, particles and animation frames.
+  Option C (paper cut-outs of the designer's drawings) was not chosen; weather/time of day
+  and a scanline filter were not picked either.
+- The world is drawn at half resolution and scaled up sharp (`PIXEL_SCALE`) for the pixel
+  look; HUD and touch controls stay full resolution.
+- PixelLab mech redo (12-12): the parent wants classic piloted walkers (human-driven war
+  machines) with a shared Earth design language: military paint, orange joint caps,
+  riveted plates, a visible cockpit, a gun pod on a swivel block on top of the hull, a melee
+  socket on the end of the right forearm. Each mech keeps its ORIGINAL colour scheme;
+  Common mechs are roughly the same size; upgrades read as versions of Rustback. Riftborn
+  machines will be the opposite (organic, purple glow, no cockpit). Reference pictures from
+  the web may guide words but are never fed into PixelLab.
+- Melee weapons for the new mechs are an extension of the arm (a socket on the forearm),
+  always on the RIGHT arm; dual wielding maybe later. Default fists stay as they were.
+- The twin-barrel blaster pod was judged "too good" for the basic gun; it is saved for a
+  later upgrade gun.
+- Audio brief from the parent: upbeat title tune, stronger guns sound bigger, footsteps,
+  tinkling coins, a healing sound. All synthesized chiptune.
