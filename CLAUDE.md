@@ -148,6 +148,7 @@ The full feature notes, with the code names and test command for every feature, 
 there. When you build something new, add its notes there and a line here.
 
 ## Project docs
+- [docs/overview-summary.md](docs/overview-summary.md): one-page digest of decisions, constraints and open work.
 - [docs/requirements.md](docs/requirements.md): hard rules every change must keep.
 - [docs/design-decisions.md](docs/design-decisions.md): why things are the way they are.
 - [docs/architecture.md](docs/architecture.md): structure and per-feature notes.
