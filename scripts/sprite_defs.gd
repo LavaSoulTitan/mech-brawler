@@ -17,6 +17,9 @@ const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2"
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
 ## for the fire breath (one pose per head angle). Its frames are wide (long arms in front, a long tail behind), so the
 ## sheet is laid out in rows of 25 frames ("cols") to stay under the tablet's 8192 px texture limit.
+## Mechs drawn with PixelLab (tools/pack_pixellab.gd): the same animations, walking on 8 frames.
+const PIXELLAB_MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1],
+	["shoot_walk", 8], ["shoot_idle", 4], ["shoot_jump", 2]]
 const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3],
 	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
 	# the same five head angles while walking (the legs keep stepping while it breathes)
@@ -28,7 +31,10 @@ const BOSS_ANIMS := [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["h
 
 const SHEETS := {
 	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
-	"rustback": {"w": 128, "h": 96, "ox": 40, "anims": MECH_ANIMS},
+	# "pixellab": made with PixelLab from the designer's chosen concept and packed by tools/pack_pixellab.gd
+	# (make_sprites.gd leaves it alone)
+	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
+		"gun_pivot": Vector2(-6.0, 196.0)},
 	"mech_sparrow": {"w": 120, "h": 90, "ox": 38, "anims": MECH_ANIMS},
 	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
 	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},

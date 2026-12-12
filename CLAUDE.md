@@ -155,6 +155,16 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    Goal: a 16-bit arcade run-and-gun feel (spirit of Contra III, all original art).
    The user wants the environment as interactive as possible: keep adding interactions.
    Also done: landing on a prop stomps it (Player.STOMP_SPEED; big falls do 2 damage).
+3e. PIXELLAB MECH ART (started 2026-12-12, the parent asked to redo the mechs as classic piloted walkers,
+   human-driven war machines, original designs): RUSTBACK is the pilot. The parent picked one of three PixelLab concepts
+   (an olive two-legged walker with a cockpit hull); it was made a rigged side-view PixelLab character and animated
+   facing right (idle, an 8-frame walk, jump, jab, jab2, upper, hurt). Raw frames in tools/pixellab/rustback/ (with a
+   .gdignore), packed into art/rustback.png by `godot --headless --path . --quit-after 300 -s tools/pack_pixellab.gd`
+   (removes the drawn ground shadow, lines up the hull and feet; "-- measure" prints the frame size needed).
+   sprite_defs: "pixellab": true (make_sprites.gd skips the sheet), PIXELLAB_MECH_ANIMS (walk 8), and "gun_pivot"
+   (where the shoulder gun sits on this sheet; player.gun_pivot). Screenshot check: `godot --path . --rendering-driver
+   opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb`. The new Rustback is taller than the other
+   (still painted) mechs until they are redone too.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

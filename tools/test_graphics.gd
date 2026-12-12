@@ -35,9 +35,9 @@ func _process(_delta: float) -> bool:
 				problems.append("%s is %s, expected %s" % [sheet, tex.get_size(), want])
 			if want.x > 8192 or want.y > 8192:
 				problems.append("%s is too big for the tablet: %s" % [sheet, want])
-		if Defs.frame_count("rustback", "walk") != 12:
+		if Defs.frame_count("mech_grunt", "walk") != 12:
 			problems.append("mechs don't walk on 12 frames")
-		if Defs.frame_count("rustback", "hurt") != 3:
+		if Defs.frame_count("mech_grunt", "hurt") != 3 or Defs.frame_count("rustback", "hurt") != 3:
 			problems.append("mechs don't have 3 hit frames")
 		audio.extra_effects = true
 		profile.current_stage = 16       # ASHFALL SHORE: lava vents

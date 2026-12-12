@@ -286,7 +286,10 @@ func gun_scale(id: String) -> float:
 ## Where the gun turns (x forward, y up from the feet). The biggest guns ride higher, so
 ## they sit up on the shoulder rather than over the face.
 func gun_pivot(id: String) -> Vector2:
-	return (GUN_MOUNTS[gun_mount].pivot + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
+	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
+		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
+	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
 
 
 ## Pivot to muzzle for this gun, before gun_scale.
@@ -1771,6 +1774,8 @@ func _draw_gun(anim: String) -> void:
 			# shoulder mount: a short post on the shoulder, then the gun turned to the aim
 			var pv := gun_pivot(id) * Vector2(1.0, -1.0)
 			var shoulder_top := -112.0 * size   # the post goes down into the shoulder
+			if Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
+				shoulder_top = pv.y + 16.0 * size     # the gun sits right on the hull: a stub of a post
 			draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
 			draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
 			draw_circle(pv, 10.0, outline)
