@@ -11,8 +11,7 @@ extends RefCounted
 ## feet position, and just swap the PNG.
 
 const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1], ["shoot_walk", 12],
-	["shoot_idle", 4], ["shoot_jump", 2],
-	["wthrust", 3], ["wswing", 3], ["wsmash", 3], ["wthrust_l", 3], ["wswing_l", 3], ["wsmash_l", 3]]
+	["shoot_idle", 4], ["shoot_jump", 2]]
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
