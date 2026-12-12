@@ -49,7 +49,6 @@ class GunIcon extends Control:
 		draw_rect(Rect2(c + Vector2(-26, -8), Vector2(46, 16)), o)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 12)), col)
 		draw_rect(Rect2(c + Vector2(-24, -6), Vector2(42, 3)), col.lightened(0.35))
-		draw_rect(Rect2(c + Vector2(-18, 4), Vector2(8, 12)), o)
 		match g.look:
 			"tank":
 				draw_rect(Rect2(c + Vector2(-30, -20), Vector2(14, 14)), col.darkened(0.2))
@@ -70,8 +69,6 @@ class GunIcon extends Control:
 				var pur := Color("8a2ae0") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(54, 18)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(50, 14)), col)
-				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
-				draw_rect(Rect2(c + Vector2(-25, 8), Vector2(6, 11)), col)
 				for k in 4:
 					draw_line(c + Vector2(-28 + k * 11, 5), c + Vector2(-22 + k * 11, -5), pur, 2.0)
 				draw_circle(c + Vector2(22, 0), 10, o)
@@ -79,12 +76,28 @@ class GunIcon extends Control:
 				draw_circle(c + Vector2(23, 0), 5, Color(0.06, 0.0, 0.1))
 				if owned:
 					draw_arc(c + Vector2(23, 0), 7, 0.0, TAU, 10, Color(0.7, 0.3, 1.0), 1.5)
+			"nuke":
+				# the Nuclear Cannon: dark brown body, green window, red-rimmed core, forked muzzle
+				var dark := Color("2e1c1e") if owned else col
+				var body := PackedVector2Array([c + Vector2(-36, -9), c + Vector2(26, -11), c + Vector2(26, -6), c + Vector2(14, -3),
+					c + Vector2(12, 0), c + Vector2(14, 3), c + Vector2(25, 7), c + Vector2(25, 11), c + Vector2(-36, 10)])
+				var orim := Geometry2D.offset_polygon(body, 2.0)
+				if not orim.is_empty():
+					draw_colored_polygon(orim[0], o)
+				draw_colored_polygon(body, dark)
+				var win := PackedVector2Array()
+				for k in 12:
+					win.append(c + Vector2(-20, 0) + Vector2(cos(TAU * k / 12.0) * 9.0, sin(TAU * k / 12.0) * 4.5))
+				draw_colored_polygon(win, Color("3aa85a") if owned else col.lightened(0.2))
+				draw_circle(c + Vector2(4, -1), 6, Color("d6362f") if owned else col.lightened(0.2))
+				draw_circle(c + Vector2(4, -1), 4, Color("7ddf3a") if owned else o)
+				if owned:
+					draw_circle(c + Vector2(3, -2), 1.5, Color("f4ffb0"))
 			"fang":
 				# the Glacier Fang: a dark frame holding a long ice crystal, frost crystals on top
 				var ice := Color("dff6ff") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(40, 18)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(36, 14)), Color("2a3a5a") if owned else col)
-				draw_rect(Rect2(c + Vector2(-26, 8), Vector2(8, 12)), o)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -6), c + Vector2(30, 0), c + Vector2(-12, 6)]), o)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -4), c + Vector2(27, 0), c + Vector2(-10, 4)]), col)
 				draw_line(c + Vector2(-8, 0), c + Vector2(24, 0), ice, 1.5)
@@ -96,7 +109,6 @@ class GunIcon extends Control:
 				var blk := Color("1c1a20") if owned else col
 				draw_rect(Rect2(c + Vector2(-34, -9), Vector2(36, 20)), o)
 				draw_rect(Rect2(c + Vector2(-32, -7), Vector2(32, 16)), blk)
-				draw_rect(Rect2(c + Vector2(-26, 9), Vector2(8, 10)), o)
 				draw_rect(Rect2(c + Vector2(0, -9), Vector2(28, 5)), o)
 				draw_rect(Rect2(c + Vector2(0, 6), Vector2(28, 5)), o)
 				draw_rect(Rect2(c + Vector2(0, -4), Vector2(22, 10)), Color("ff8a1a") if owned else col)
@@ -1247,6 +1259,20 @@ func show_armoury() -> void:
 			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			right.add_child(rm)
+		if Weapons.uses_cores(armoury_pick):
+			# a super weapon's ammo: nuke cores (Weapons.CORE_*), cheap and shared by both players
+			var crow := HBoxContainer.new()
+			crow.add_theme_constant_override("separation", 10)
+			right.add_child(crow)
+			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 20, Color("7dff6a")))
+			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 18, 220.0)
+			bc.disabled = Profile.data.gold < Weapons.CORE_PRICE
+			crow.add_child(bc)
+			var ci := Ui.label("One core a shot. +%d for every stage you clear. No cores = a smaller blast." % Weapons.CORE_STAGE,
+				14, Color("c0c4cc"))
+			ci.autowrap_mode = TextServer.AUTOWRAP_WORD
+			ci.custom_minimum_size.x = 360
+			right.add_child(ci)
 	elif not Weapons.buy_cost(armoury_pick).is_empty():
 		# Mythical guns are for sale too, so the player can save up for one
 		var c: Array = Weapons.buy_cost(armoury_pick)
@@ -1272,6 +1298,12 @@ func show_armoury() -> void:
 	else:
 		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
 		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+
+
+func _buy_cores() -> void:
+	if Profile.buy_cores():
+		Audio.play("buy")
+		show_armoury()
 
 
 func _buy_gun(id: String) -> void:

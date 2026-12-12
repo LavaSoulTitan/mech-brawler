@@ -66,6 +66,11 @@ const KINDS := {
 	# the Glacier Fang (Mythical): a crystal frost lance that pierces and FREEZES robots solid
 	# (enemy.freeze, seconds). freeze_odds: the chance a hit freezes (1 if missing).
 	"frostlance": {"speed": 1700.0, "damage": 5, "life": 0.55, "pierce": true, "chill": true, "freeze": 2.2},
+	# the Nuclear Cannon (Mythical, the designer's drawing): a glowing green core that goes off in a
+	# nuclear blast on the first thing it hits, or at the end of its flight (main.nuke does the damage)
+	"nuke": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true},
+	# ... and with no nuke cores left (Weapons.CORE_*): the same core, a much smaller blast
+	"nukelite": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true, "weak": true},
 	# the friendly Riftborn: Shivertail's freezing breath and claw slash, Voltwing's lightning
 	# spit and claw slash. chain: how many more robots nearby the lightning jumps to.
 	"frostbreath": {"speed": 900.0, "accel": -900.0, "damage": 1, "life": 0.36, "pierce": true, "chill": true,
@@ -215,6 +220,8 @@ func _physics_process(delta: float) -> void:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
 	if kind == "voidstream" and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, [Color("ff4ae0"), Color("9a3aff"), Color("b0a8b8")].pick_random(), 1)   # crackles
+	if kind == "nuke" or (kind == "nukelite" and Engine.get_physics_frames() % 2 == 0):
+		Cfg.sparks(get_parent(), position, lift, -dir, [Color("7dff6a"), Color("f4ffb0"), Color("3aa83a")].pick_random(), 1)   # green glow trail
 	if kind == "frostlance" and Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, [Color("dff6ff"), Color("9fd0ff"), Color.WHITE].pick_random(), 1)   # ice glitter
 	queue_redraw()
@@ -278,7 +285,7 @@ func _steer(delta: float) -> void:
 
 func _hit_enemy(e) -> void:
 	if k.get("boom", false):
-		_boom()
+		_boom(e)
 		return
 	var fx: Array = IMPACT.get(kind, IMPACT.bolt)
 	var damage: int = k.damage
@@ -421,10 +428,14 @@ func _assist(delta: float) -> void:
 		position.y = move_toward(position.y, target.position.y, ASSIST_SLIDE * assist * delta)
 
 
-func _boom() -> void:
+## direct: the robot it hit (a nuke does its big damage to that one).
+func _boom(direct = null) -> void:
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
-		game.explode(position, false, gun)
+		if k.get("nuke", false):
+			game.nuke(position, direct, gun, by, k.get("weak", false))
+		else:
+			game.explode(position, false, gun)
 	_stop()
 
 
@@ -502,6 +513,8 @@ func _draw() -> void:
 			_draw_void(c, t)
 		"frostlance":
 			_draw_frostlance(c, t)
+		"nuke", "nukelite":
+			_draw_nuke(c, 0.6 if kind == "nukelite" else 1.0)
 		"frostbreath":
 			# a puff of freezing mist that grows as it slows, with ice crystals in it
 			var r: float = 10.0 + t * 26.0
@@ -741,3 +754,16 @@ func _draw_dreadbeam(c: Vector2, t: float) -> void:
 		var h := 10.0 + 8.0 * sin(age * 40.0 + i)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-8.0, 0.0), p + Vector2(-dir * 10.0, side * h), p + Vector2(8.0, 0.0)]),
 			Color(1.0, 0.45, 0.1, 0.8 * a))
+
+
+## The Nuclear Cannon's shot: a glowing green core in a red rim (like the core on the
+## designer's drawing), pulsing, with a green glow streaming out behind it.
+func _draw_nuke(c: Vector2, s: float = 1.0) -> void:
+	var pulse := (1.0 + 0.15 * sin(age * 40.0)) * s
+	draw_line(c, c - Vector2(dir * 70.0 * s, 0.0), Color(0.45, 1.0, 0.35, 0.3), 26.0 * s)
+	draw_line(c, c - Vector2(dir * 40.0 * s, 0.0), Color(0.8, 1.0, 0.6, 0.5), 12.0 * s)
+	draw_circle(c, 24.0 * pulse, Color(0.45, 1.0, 0.35, 0.3))
+	draw_circle(c, 16.0 * pulse, Color("d6362f"))
+	draw_circle(c, 13.0 * pulse, Color("5aff4a"))
+	draw_circle(c + Vector2(dir * 2.0, -2.0), 7.0 * pulse, Color("f4ffb0"))
+	draw_circle(c + Vector2(dir * 3.0, -3.0), 3.0 * s, Color.WHITE)

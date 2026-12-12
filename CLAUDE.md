@@ -230,7 +230,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    glow climbs to pink at the end for a Mythical. Check with `godot --headless --path . --fixed-fps 60
    --quit-after 3000 -s tools/test_inferno.gd`. Not playtested: fuel amount, burst damage and loot odds are guesses.
    VOID WARPER (weapons.gd "void_warper", the designer's drawing, 2026-12-10; placeholder name the designer may change): Mythical
-   gun made of Riftborn dark energy, look "void" (player._draw_void_gun: magenta barrel scribbled with purple, grip, a flared
+   gun made of Riftborn dark energy, look "void" (player._draw_void_gun: magenta barrel scribbled with purple, a flared
    mouth holding a swirling void orb, energy wisps; flash "void"). Fires "voidstream" every 0.1 s (player_shot._draw_void:
    wavy pink and purple strands with grey crackles, phase from the distance to the gun so the pieces join up), 3 a hit, pierces.
    Each hit has a "warp" chance (0.1) to RIFT WARP the robot (rift_warp.gd, a child node that drives the enemy while
@@ -286,6 +286,24 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    while a friendly Riftborn breathes on the move (player.sprite_pose picks the frame). The sheets are 74 frames, too
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
+7h. DONE (2026-12-11, the designer's drawing): NUCLEAR CANNON (weapons.gd "nuke_cannon", Mythical gun, placeholder name),
+   look "nuke" (player._draw_nuke_gun: long dark brown body with a coppery sheen, green oval window at the back, red-rimmed
+   core glowing green and yellow near the front, forked two-prong muzzle; NO hand grip, guns are shoulder mounted (user)).
+   Fires once every 1.5 s (rate), low heat so it never overheats. Shot "nuke" (player_shot._draw_nuke) goes off on the
+   first robot or prop it hits, or at the end of its flight: main.nuke (picture nuke_blast.gd: flash, shock rings,
+   green mushroom cloud) does NUKE_DIRECT (120: the first boss WRECKER-01 has 60, 105 on hard, 120 in co-op, so one shot
+   finishes it) to the one it hit and NUKE_SPLASH + knock-down within NUKE_RADIUS / NUKE_DEPTH (lanes close by too);
+   never hurts a mech; kaiju armour still applies. In loot boxes, the Mythical meter and the Armoury like the other
+   Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_nuke_cannon.gd`.
+   NUKE CORES (user approved 2026-12-12): ammo for super weapons only (GUNS "cores": true, Weapons.uses_cores; every other
+   gun stays unlimited). Profile.data.cores (shared by both players): getting the gun brings CORE_START (30, Profile._new_gun),
+   the Armoury sells CORE_PACK (10) for CORE_PRICE (100) gold (Profile.buy_cores, shown on the gun's Armoury page), each
+   stage clear gives CORE_STAGE (5), a boss drops CORE_BOSS cores (pickup "core") CORE_BOSS_CHANCE of the time
+   (main._add_core_drop). One core a shot (Profile.use_core in player.try_fire); with none it fires "nukelite": NUKE_WEAK_*
+   (20 direct, 6 splash, smaller), never a dead gun. HUD shows "CORES x n" / "NO CORES".
+   Not playtested: blast size, splash damage and the core numbers are guesses.
+   NO HAND GRIPS (user, 2026-12-11): the designer draws guns with hand grips, but guns are shoulder mounted, so gun
+   pictures (player._draw_*_gun and the menu icons in menu.gd) never get a grip. Melee weapons keep their handles.
 7g. DONE (2026-12-11, the designer's drawing of Dreadferno "evolved"; the name DREADBLAZE and PYRAXIS are
    placeholders the designer may change). The EVOLUTION QUEST: a tough side quest played as Dreadferno only (1 player,
    no hard mode, no co-op), opened once Dreadferno is owned (Profile.quest_open; home button "EVOLUTION QUEST (n / 5)",

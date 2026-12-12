@@ -134,7 +134,14 @@ func _draw() -> void:
 		var label := gun_name
 		if player.holding_pickup():
 			label += "  x" + str(player.gun_ammo)
+		var no_cores := false
+		if Weapons.uses_cores(gid) and not player.holding_pickup():
+			var n := int(Profile.data.cores)
+			no_cores = n <= 0
+			label += "  NO CORES" if no_cores else "  CORES x%d" % n
 		var gcol := Color("ffe066") if player.holding_pickup() else Color(Weapons.GUNS[gid].color).lightened(0.3)
+		if no_cores:
+			gcol = Color("ff8a7a")
 		draw_string_outline(font, Vector2(pos.x, wy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, outline)
 		draw_string(font, Vector2(pos.x, wy), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, gcol)
 		var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x

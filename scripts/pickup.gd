@@ -1,7 +1,7 @@
 extends Node2D
 ## An item lying on the street. Pops out of whatever dropped it, then waits to be
 ## walked over. Gets pulled towards a mech that comes close (so it's easy to grab).
-## Kinds: gold, iron, titanium, repair (health), energy (refills the special).
+## Kinds: gold, iron, titanium, repair (health), energy (refills the special), core (a nuke core).
 
 const Cfg = preload("res://scripts/config.gd")
 
@@ -105,6 +105,13 @@ func _draw() -> void:
 			draw_colored_polygon(pts, Color("5be3ff"))
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -14), c + Vector2(9, -2), c + Vector2(0, 0)]), Color("d8f8ff"))
 			draw_polyline(pts + PackedVector2Array([pts[0]]), outline, 2.0)
+		"core":
+			# a nuke core: a green glowing ball in a red rim
+			draw_circle(c, 18.0, Color(0.45, 1.0, 0.35, 0.22 + 0.15 * sin(age * 8.0)))
+			draw_circle(c, 11.0, outline)
+			draw_circle(c, 9.5, Color("d6362f"))
+			draw_circle(c, 7.0, Color("5aff4a"))
+			draw_circle(c + Vector2(-2.0, -2.0), 3.0, Color("f4ffb0"))
 		"repair":
 			# a green toolbox with a wrench on it
 			var r := Rect2(c + Vector2(-14.0, -9.0), Vector2(28.0, 20.0))
