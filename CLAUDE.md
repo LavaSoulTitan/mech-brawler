@@ -155,6 +155,43 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    Goal: a 16-bit arcade run-and-gun feel (spirit of Contra III, all original art).
    The user wants the environment as interactive as possible: keep adding interactions.
    Also done: landing on a prop stomps it (Player.STOMP_SPEED; big falls do 2 damage).
+3e. PIXELLAB MECH ART (started 2026-12-12, the parent asked to redo the mechs as classic piloted walkers,
+   human-driven war machines, original designs): RUSTBACK is the pilot. The parent picked one of three PixelLab concepts
+   (an olive two-legged walker with a cockpit hull); it was made a rigged side-view PixelLab character and animated
+   facing right (idle, an 8-frame walk, jump, jab, jab2, upper, hurt). Raw frames in tools/pixellab/rustback/ (with a
+   .gdignore), packed into art/rustback.png by `godot --headless --path . --quit-after 300 -s tools/pack_pixellab.gd`
+   (removes the drawn ground shadow, lines up the hull and feet; "-- measure" prints the frame size needed).
+   sprite_defs: "pixellab": true (make_sprites.gd skips the sheet), PIXELLAB_MECH_ANIMS (walk 8), and "gun_pivot"
+   (where the shoulder gun sits on this sheet; player.gun_pivot). Screenshot check: `godot --path . --rendering-driver
+   opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb`. The new Rustback is taller than the other
+   (still painted) mechs until they are redone too.
+   ARM BLASTER picture (2026-12-12): a single-barrel PixelLab pod (tools/pixellab/guns/blaster.png, copied to
+   art/gun_blaster.png by pack_pixellab.gd). player.GUN_ART says where a picture gun turns (pivot), where its muzzle is
+   and how far it sits from the mech's shoulder point (shift); picture guns bring their own mount block (no post).
+   The parent chose this mount style as the standard: a pod on a swivel block sitting on top of the hull. A twin-barrel
+   version of the pod is saved for a later, better gun. Menu gun icons use the picture too (menu.GunIcon). Load
+   textures before drawing (a texture loaded inside _draw shows as a white box). Armoury screenshot:
+   tools/shot_armoury.gd. MELEE for the new mechs (the parent, 2026-12-12): weapons fit a socket on the end of the
+   forearm, an extension of the arm, not held in a hand. BUILT for the Shock Baton: player.MELEE_ART (picture + socket
+   pixel), drawn on the fist of every frame from art/<sheet>_sockets.json, which pack_pixellab.gd makes by finding the
+   front of the arm band in each frame (SOCKET_FROM borrows another frame's socket where needed). Raw pictures in
+   tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing. The
+   parent picked the baton with the olive cuff and forked electrode, and asked for a swing trail: player._draw_socket_trail
+   (a ribbon swept by the weapon plus a glowing streak behind the tip; MELEE_ART "tip" = the tip's pixel x).
+   RIGHT ARM ONLY (the parent, 2026-12-12; dual wielding maybe later): a socket weapon always sits on the mech's right arm.
+   The game flips the picture to face left, so facing right that is the NEAR arm and facing left the FAR arm. Sockets for
+   idle/walk/jump/hurt are marked by hand in pack_pixellab.gd (NEAR_ARM, FAR_ARM; far arm hidden = drawn behind the body),
+   saved as anim and anim + "@l" in art/<sheet>_sockets.json ([x, y, angle, behind]). With a socket weapon the combo is
+   the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
+   with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
+   player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
+   ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
+   as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
+   which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still. Hull
+   matching is done within each move (against its first frame), which keeps the walk steady. STRIKING ON THE MOVE: sprite_defs "waist"
+   (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
+   body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
+   Check: tools/shot_melee.gd -- <dir> shock_baton walk.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

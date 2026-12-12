@@ -76,6 +76,23 @@ const GUN_MOUNTS := {
 ## scaling), so the middle of every gun sits over the shoulder.
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
 	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0, "nuke": 54.0}
+## Guns drawn from a PixelLab picture (tools/pixellab/guns, packed into art/ by tools/pack_pixellab.gd)
+## instead of shapes in code. pivot = the picture pixel the gun turns around (on the barrel line),
+## muzzle = where shots come out, shift = how far the pivot sits from the mech's shoulder point (game units).
+const GUN_ART := {
+	"blaster": {"tex": "res://art/gun_blaster.png", "pivot": Vector2(19.0, 12.0), "muzzle": Vector2(59.0, 12.5),
+		"shift": Vector2(-8.0, 26.0)},
+}
+static var _gun_tex := {}
+## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
+## socket pixel goes on the fist, turned the way the forearm points, in every frame. The fist's place
+## per frame comes from art/<sheet>_sockets.json (tools/pack_pixellab.gd); sheets without one use the
+## older swing drawing.
+const MELEE_ART := {
+	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+}
+static var _melee_tex := {}
+static var _sockets := {}
 ## The biggest guns sit this much higher on the shoulder.
 const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0, "nuke": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
@@ -193,6 +210,12 @@ var arena_max := Cfg.stage_width - 40.0
 
 ## Load a mech's stats and the guns chosen in the Hangar. Call before adding it to the scene.
 func setup(id: String, primary: String = "blaster", secondary: String = "", melee_id: String = "") -> void:
+	for gid in GUN_ART:     # load gun pictures now: one loaded mid-draw shows white for a frame
+		if not _gun_tex.has(gid):
+			_gun_tex[gid] = load(GUN_ART[gid].tex)
+	for mid in MELEE_ART:
+		if not _melee_tex.has(mid):
+			_melee_tex[mid] = load(MELEE_ART[mid].tex)
 	melee = melee_id if Weapons.MELEE.has(melee_id) else ""
 	var m: Dictionary = Mechs.MECHS[id]
 	mech_id = id
@@ -286,11 +309,61 @@ func gun_scale(id: String) -> float:
 ## Where the gun turns (x forward, y up from the feet). The biggest guns ride higher, so
 ## they sit up on the shoulder rather than over the face.
 func gun_pivot(id: String) -> Vector2:
-	return (GUN_MOUNTS[gun_mount].pivot + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
+	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
+		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
+		base += _hull_shift()     # riding on the hull as it bobs frame by frame
+		base.x += _torso_shift() * 2.0     # striking on the move: the top is lined up on the walking legs
+	if GUN_ART.has(id):
+		return (base + GUN_ART[id].shift) * size
+	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+
+
+## True while the mech strikes on the move and its sheet can put a strike on walking legs (sprite_defs "waist",
+## art/<sheet>_sockets.json "waist"): the top of the strike frame is drawn over the legs of the walk.
+func _walk_strike() -> bool:
+	if creature or dead or hurt_timer > 0.0 or dash_timer > 0.0 or not attacking or stride <= 0.3 or not on_ground():
+		return false
+	return Sprites.Defs.SHEETS.get(sheet, {}).has("waist") and _socket_table().has("waist")
+
+
+func _walk_frame() -> int:
+	return int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+
+
+## Sprite pixels the strike's top moves along so its waist sits on the walking legs' hips (0 when not
+## striking on the move).
+func _torso_shift() -> float:
+	if not _walk_strike():
+		return 0.0
+	var waist: Dictionary = _socket_table().waist
+	var pose := sprite_pose()
+	var top: Array = waist.get(pose[0], [])
+	var legs: Array = waist.walk
+	if top.is_empty():
+		return 0.0
+	return float(legs[posmod(_walk_frame(), legs.size())][1]) - float(top[posmod(int(pose[1]), top.size())][0])
+
+
+## How far the hull top has moved in the frame being drawn (art/<sheet>_sockets.json "hull", made by
+## tools/pack_pixellab.gd), in game units, x forward, y up. Zero for sheets without it.
+func _hull_shift() -> Vector2:
+	var hull: Dictionary = _socket_table().get("hull", {})
+	if hull.is_empty():
+		return Vector2.ZERO
+	var pose := sprite_pose()
+	var list: Array = hull.get(pose[0], [])
+	if list.is_empty():
+		return Vector2.ZERO
+	var h: Array = list[posmod(int(pose[1]), list.size())]
+	return Vector2(h[0], h[1])
 
 
 ## Pivot to muzzle for this gun, before gun_scale.
 func gun_barrel(id: String) -> float:
+	if GUN_ART.has(id):     # picture pixels are 2 game units at the mech's size
+		var a: Dictionary = GUN_ART[id]
+		return (a.muzzle.x - a.pivot.x) * 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
 	return LOOK_BARREL.get(gun_look(id), GUN_MOUNTS[gun_mount].get("barrel", 30.0))
 
 
@@ -1679,7 +1752,15 @@ func _draw() -> void:
 		var gun_behind := false
 		if gun_behind:
 			_draw_gun(anim)
-		Sprites.draw(self, sheet, anim, frame)
+		if _socket_behind(anim, frame):
+			_draw_socket_weapon(anim, frame, true)     # the right arm is on the far side, behind the body
+		if _walk_strike():
+			# striking on the move: the strike on top, the legs keep walking
+			var cut: int = Sprites.Defs.SHEETS[sheet].waist
+			Sprites.draw_rows(self, sheet, "walk", _walk_frame(), cut, int(Sprites.Defs.SHEETS[sheet].h), 0.0)
+			Sprites.draw_rows(self, sheet, anim, frame, 0, cut, _torso_shift())
+		else:
+			Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
 			_draw_blaze()
 		elif glacior_set() and not dead:
@@ -1703,6 +1784,9 @@ func sprite_pose() -> Array:
 		frame = 1
 	elif attacking:
 		anim = ["jab", "jab2", "upper"][combo_step]
+		if socket_weapon():
+			# a weapon on the arm socket: every hit with the right arm (facing left: the "_l" moves)
+			anim = ["wthrust", "wswing", "wsmash"][combo_step] + ("_l" if facing < 0.0 else "")
 		var move := combo_move(combo_step)
 		frame = mini(int(attack_timer / move.time * 3.0), 2)
 	elif not on_ground():
@@ -1771,10 +1855,13 @@ func _draw_gun(anim: String) -> void:
 			# shoulder mount: a short post on the shoulder, then the gun turned to the aim
 			var pv := gun_pivot(id) * Vector2(1.0, -1.0)
 			var shoulder_top := -112.0 * size   # the post goes down into the shoulder
-			draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
-			draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
-			draw_circle(pv, 10.0, outline)
-			draw_circle(pv, 8.0, Color("6e7682"))
+			if Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
+				shoulder_top = pv.y + 16.0 * size     # the gun sits right on the hull: a stub of a post
+			if not GUN_ART.has(id):     # a picture gun has its own mount block
+				draw_rect(Rect2(pv.x - 9.0, pv.y, 18.0, shoulder_top - pv.y), outline)
+				draw_rect(Rect2(pv.x - 7.0, pv.y, 14.0, shoulder_top - pv.y - 2.0), Color("4a505c"))
+				draw_circle(pv, 10.0, outline)
+				draw_circle(pv, 8.0, Color("6e7682"))
 			var al := aim_local()
 			var flip := 1.0 if al.x >= -0.01 else -1.0      # aiming behind: turn the gun round, not upside down
 			var body := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
@@ -1787,6 +1874,9 @@ func _draw_gun(anim: String) -> void:
 			flash_at = m + Vector2(6.0, 0.0)
 			if g.rarity == "Mythical":
 				_draw_mythic_aura(m)
+			if GUN_ART.has(id):
+				_draw_gun_art(id, gs)
+				look = "art"
 		match look:
 			"spread":
 				draw_rect(Rect2(m + Vector2(-48.0, -14.0), Vector2(40.0, 26.0)), outline)
@@ -1852,6 +1942,19 @@ func _draw_gun(anim: String) -> void:
 		if turned:
 			draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
 
+
+
+## A PixelLab gun picture in the turned gun's own space (the pivot at the origin, x along the barrel).
+func _draw_gun_art(id: String, gs: float) -> void:
+	var a: Dictionary = GUN_ART[id]
+	if not _gun_tex.has(id):
+		_gun_tex[id] = load(a.tex)
+	var tex: Texture2D = _gun_tex[id]
+	if tex == null:
+		return
+	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)    # one picture pixel, before gs
+	var at: Vector2 = -a.pivot * u + Vector2(-gun_kick / gs, 0.0)       # the kick slides it back
+	draw_texture_rect(tex, Rect2(at, tex.get_size() * u), false)
 
 ## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
 func _draw_hand_weapon(anim: String, frame: int) -> void:
@@ -2011,7 +2114,97 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 
 ## A melee weapon from the Armoury, held in the near hand. While a combo move plays it
 ## swings through an arc (with a trail), otherwise it rests the way the pipe does.
+## True when the mech has an arm-socket melee weapon (MELEE_ART) and a sheet that knows its sockets.
+func socket_weapon() -> bool:
+	return MELEE_ART.has(melee) and _melee_tex.has(melee) and not _socket_table().is_empty()
+
+
+## art/<sheet>_sockets.json (tools/pack_pixellab.gd), {} when the sheet has none.
+func _socket_table() -> Dictionary:
+	if not _sockets.has(sheet):
+		var path := "res://art/" + sheet + "_sockets.json"
+		_sockets[sheet] = load(path).data if ResourceLoader.exists(path) else {}
+	return _sockets[sheet]
+
+
+## The right arm's sockets for this move: facing left the picture is flipped, so they are the far arm's
+## ("@l"). [] when the sheet has none for it.
+func _socket_list(anim: String) -> Array:
+	var table := _socket_table()
+	if facing < 0.0 and table.has(anim + "@l"):
+		return table[anim + "@l"]
+	return table.get(anim, [])
+
+
+func _socket_behind(anim: String, frame: int) -> bool:
+	if not socket_weapon() or dead or anim.begins_with("shoot"):
+		return false
+	var list := _socket_list(anim)
+	return not list.is_empty() and int(list[posmod(frame, list.size())][3]) == 1
+
+
+## An arm-socket melee picture on the right fist of this frame (MELEE_ART), drawn in the pass it belongs
+## to (behind: before the body). false = not one, draw the old way.
+func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
+	if not socket_weapon():
+		return false
+	var list := _socket_list(anim)
+	if list.is_empty():
+		return false
+	var s: Array = list[posmod(frame, list.size())]
+	if (int(s[3]) == 1) != behind:
+		return true     # drawn in the other pass
+	if attacking and not behind:
+		_draw_socket_trail(list)
+	var tex: Texture2D = _melee_tex[melee]
+	var at := (Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0)) * size
+	var u := 2.0 * size     # one picture pixel
+	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
+	draw_set_transform_matrix(base * Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
+	draw_texture(tex, -MELEE_ART[melee].socket)
+	draw_set_transform_matrix(base)
+	return true
+
+
+## The swing trail of an arm-socket weapon: a fading ribbon swept by the weapon's outer half,
+## from where this punch started to where the fist is now (between the frames' sockets).
+func _draw_socket_trail(list: Array) -> void:
+	var move := combo_move(combo_step)
+	var q := clampf(attack_timer / maxf(move.hit_at * 1.5, 0.01), 0.0, 1.0)
+	var fade := (1.0 - clampf((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01), 0.0, 1.0)) * minf(q * 3.0, 1.0)
+	if fade < 0.02 or list.size() < 2:
+		return
+	var a: Dictionary = MELEE_ART[melee]
+	var reach: float = (a.tip - a.socket.x) * 2.0 * size
+	var t := clampf(attack_timer / move.time * list.size(), 0.0, list.size() - 1.0)
+	var col := Color(melee_weapon().color).lightened(0.4)
+	var steps := 10
+	var prev := []
+	for i in steps + 1:
+		var f := t * i / steps
+		var k := mini(int(f), list.size() - 2)
+		var s0: Array = list[k]
+		var s1: Array = list[k + 1]
+		var w := f - k
+		var at := Vector2(lerpf(s0[0], s1[0], w), lerpf(s0[1], s1[1], w)) * size
+		var d := Vector2.from_angle(lerp_angle(float(s0[2]), float(s1[2]), w))
+		var inner := at + d * reach * 0.45
+		var outer := at + d * reach * 1.05
+		# a glowing streak behind the tip, so a straight jab shows a trail too (it widens towards the tip)
+		var n := Vector2(-d.y, d.x) * 7.0 * size * float(i) / steps
+		if i > 0:
+			var alpha := fade * float(i) / steps
+			# draw_primitive, not draw_colored_polygon: a straight jab makes flat quads that can't be triangulated
+			var c1 := Color(col.r, col.g, col.b, alpha * 0.45)
+			var c2 := Color(col.r, col.g, col.b, alpha * 0.8)
+			draw_primitive(PackedVector2Array([prev[0], prev[1], outer, inner]), PackedColorArray([c1, c1, c1, c1]), PackedVector2Array())
+			draw_primitive(PackedVector2Array([prev[1] + prev[2], outer + n, outer - n, prev[1] - prev[2]]), PackedColorArray([c2, c2, c2, c2]), PackedVector2Array())
+		prev = [inner, outer, n]
+
+
 func _draw_melee_weapon(anim: String, _frame: int) -> void:
+	if _draw_socket_weapon(anim, _frame, false):
+		return
 	var w := melee_weapon()
 	var col := Color(w.color)
 	var look: String = w.look

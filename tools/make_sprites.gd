@@ -64,6 +64,9 @@ func _initialize() -> void:
 ## Paint every frame of a sheet with painter(anim, i, count) and save one PNG strip.
 func _sheet(name: String, painter: Callable) -> void:
 	var d: Dictionary = Defs.SHEETS[name]
+	if d.get("pixellab", false):
+		print("  ", name, ": made with PixelLab, run tools/pack_pixellab.gd")
+		return
 	var total := Defs.total_frames(name)
 	var size := Defs.sheet_size(name)
 	var strip := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
