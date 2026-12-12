@@ -296,12 +296,28 @@ func _save_sockets(sheet: String, out: Image) -> void:
 		var hp := Vector2(gp.x / 2.0 + float(d.ox), float(foot_y) - gp.y / 2.0 + HULL_DOWN)
 		var hull := {}
 		for a in d.anims:
+			# the move's first frame against idle frame 0, then each frame against the move's first frame (frames of one
+			# move look alike, so the match is steady; matching every frame to idle 0 jumped about on the walk)
+			var first_at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], 0))
+			var first := _match(out, Defs.frame_pos(sheet, 0), hp, first_at, hp, HULL_R, HULL_SEARCH)
 			var shifts := []
 			for i in int(a[1]):
-				var hit := _match(out, Defs.frame_pos(sheet, 0), hp, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), hp, HULL_R, HULL_SEARCH)
+				var hit := first if i == 0 else _match(out, first_at, first, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), first, HULL_R_MOVE, HULL_SEARCH_MOVE)
 				shifts.append([(hit.x - hp.x) * 2.0, -(hit.y - hp.y) * 2.0])     # game units, x forward, y up
 			hull[a[0]] = shifts
 		data["hull"] = hull
+	# striking while walking (player._walk_strike): the top of an attack frame is drawn over the legs of a walk
+	# frame, cut at the waist row; the middle of the body just above and below the cut lines the two halves up
+	if d.has("waist"):
+		var cut := int(d.waist)
+		var waist := {}
+		for a in d.anims:
+			var mids := []
+			for i in int(a[1]):
+				var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+				mids.append([_row_middle(out, at, cut - 2), _row_middle(out, at, cut + 2)])
+			waist[a[0]] = mids
+		data["waist"] = waist
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	print("saved ", OUT + sheet + "_sockets.json")
@@ -313,6 +329,8 @@ const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
 const HULL_SEARCH := 8
+const HULL_R_MOVE := 14     # within one move: a bigger picture, a shorter look
+const HULL_SEARCH_MOVE := 4
 const HULL_DOWN := 6.0      # the hull picture sits a little under the gun's pivot (on the armour, not in the air)
 
 
@@ -341,6 +359,17 @@ func _match(img: Image, at_ref: Vector2i, ref: Vector2, at: Vector2i, guess: Vec
 				best_d = dist
 				best = guess + Vector2(ox + (gx - guess.x), oy + (gy - guess.y)) + (ref - Vector2(rx, ry))
 	return best
+
+
+## The middle of the body's pixels on one row of a frame (frame pixels).
+func _row_middle(img: Image, at: Vector2i, y: int) -> float:
+	var sum := 0.0
+	var n := 0
+	for x in _frame.x:
+		if img.get_pixel(at.x + x, at.y + y).a > 0.5:
+			sum += x
+			n += 1
+	return sum / n if n > 0 else float(_frame.x) * 0.5
 
 
 var _frame := Vector2i.ZERO     # the sheet's frame size, set by _save_sockets

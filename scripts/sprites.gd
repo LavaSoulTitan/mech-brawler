@@ -64,3 +64,19 @@ static func draw(ci: CanvasItem, sheet: String, anim: String, i: int, tint: Colo
 	var src := Rect2(Vector2(Defs.frame_pos(sheet, idx)), Vector2(w, h))
 	var dst := Rect2(-ox * 2.0, -h * 2.0 + 2.0, w * 2.0, h * 2.0)
 	ci.draw_texture_rect_region(tex, dst, src, tint)
+
+
+## Rows y0 to y1 (frame pixels) of a frame, moved shift_x frame pixels along: the top or the legs of a frame,
+## for a mech striking while it walks (player._walk_strike).
+static func draw_rows(ci: CanvasItem, sheet: String, anim: String, i: int, y0: int, y1: int, shift_x: float, tint: Color = Color.WHITE) -> void:
+	var tex := _texture(sheet)
+	if tex == null:
+		return
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var w: int = d.w
+	var h: int = d.h
+	var ox: int = d.ox
+	var pos := Vector2(Defs.frame_pos(sheet, Defs.frame_index(sheet, anim, i)))
+	var src := Rect2(pos + Vector2(0, y0), Vector2(w, y1 - y0))
+	var dst := Rect2((shift_x - ox) * 2.0, (y0 - h) * 2.0 + 2.0, w * 2.0, (y1 - y0) * 2.0)
+	ci.draw_texture_rect_region(tex, dst, src, tint)

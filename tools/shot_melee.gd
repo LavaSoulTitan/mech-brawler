@@ -2,11 +2,13 @@ extends SceneTree
 ## Frame-by-frame pictures of Rustback's 3-hit combo with an arm-socket melee weapon, facing right
 ## then facing left (to check the weapon stays on the right arm). Saves <out>/r_NNN.png and <out>/l_NNN.png,
 ## cropped round the mech. Needs a display (not --headless), on a throwaway profile (never the real saves):
-##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- C:/temp/melee [shock_baton]
+##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- C:/temp/melee [shock_baton] [walk]
+##   "walk" = walk forward while striking (the strike drawn over walking legs)
 
 var frames := 0
 var game
 var out := ""
+var walking := false
 const HITS := [0, 16, 32]      # frames after the start of a run to press ATTACK
 const RUN := 66                # frames recorded for each facing
 
@@ -20,6 +22,7 @@ func _process(_delta: float) -> bool:
 		var args := OS.get_cmdline_user_args()
 		out = args[0] if args.size() > 0 else "user://melee"
 		var weapon: String = args[1] if args.size() > 1 else "shock_baton"
+		walking = args.size() > 2 and args[2] == "walk"
 		profile.data.melee_owned = [weapon]
 		profile.data.melee = weapon
 		game = load("res://main.tscn").instantiate()
@@ -39,6 +42,12 @@ func _process(_delta: float) -> bool:
 
 func _run(start: int, tag: String) -> void:
 	var t := frames - start
+	if walking:
+		var act := "move_right" if tag == "r" else "move_left"
+		if t == -2:
+			Input.action_press(act)
+		if t == RUN:
+			Input.action_release(act)
 	for h in HITS:
 		if t == h:
 			Input.action_press("attack")

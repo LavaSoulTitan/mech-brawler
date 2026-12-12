@@ -187,7 +187,11 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
    ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
    as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
-   which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still.
+   which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still. Hull
+   matching is done within each move (against its first frame), which keeps the walk steady. STRIKING ON THE MOVE: sprite_defs "waist"
+   (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
+   body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
+   Check: tools/shot_melee.gd -- <dir> shock_baton walk.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your
