@@ -32,9 +32,11 @@ const PACKS := {
 		# the weapon combo (a melee weapon on the arm socket): every hit thrown with the RIGHT arm. Facing
 		# right that is the near arm; facing left the game flips the picture, so the "_l" moves are thrown
 		# with the far arm (PixelLab mixed up near and far in the names, so the folders are swapped).
-		"wthrust": ["wthrust_far", [2, 3, 4]],
-		"wswing": ["wswing_near", [2, 3, 4]],
-		"wsmash": ["wsmash_near", [1, 2, 4]],
+		# facing right: PixelLab kept throwing these with the far arm, so each frame is picked by eye from
+		# the takes where the near arm strikes ([folder, frame] pairs)
+		"wthrust": [["wthrust_pod", 2], ["wthrust_far", 3], ["wthrust_far", 4]],
+		"wswing": [["wswing_pod", 3], ["wthrust_pod", 3], ["upper", 4]],
+		"wsmash": [["upper", 2], ["upper", 3], ["upper", 4]],     # facing right the 3rd hit is an uppercut
 		"wthrust_l": ["wthrust_near", [2, 3, 4]],
 		"wswing_l": ["jab2", [2, 3, 4]],
 		"wsmash_l": ["wsmash_far", [2, 3, 4]],
@@ -55,6 +57,10 @@ const NEAR_ARM := {
 		"walk": [[45, 59, 0.9], [50, 59, 0.9], [49, 58, 0.9], [46, 58, 0.9], [41, 59, 1.0], [42, 58, 1.0], [40, 61, 1.0], [42, 61, 1.0]],
 		"jump": [[43, 65, 1.2], [32, 82, 1.7]],
 		"hurt": [[42, 65, 1.0], [9, 45, 3.0], [35, 66, 1.8]],
+		# the weapon combo facing right, marked by hand too (PixelLab often struck with the far arm)
+		"wthrust": [[54, 62, 0.5], [96, 63, 0.0], [105, 61, -0.05]],
+		"wswing": [[36, 62, 2.5], [111, 56, 0.0], [105, 61, 0.0]],
+		"wsmash": [[76, 69, -0.9], [115, 55, -0.1], [105, 61, 0.0]],
 	},
 }
 const FAR_ARM := {
@@ -132,12 +138,21 @@ func _pack(sheet: String, measure: bool) -> void:
 	var union := Rect2i()
 	var first := true
 	for anim in pack:
-		var folder: String = pack[anim][0]
-		var ref := _load(SRC + sheet + "/" + folder + "/frame_000.png")
-		_strip_shadow(ref)
-		var anchor := _anchor(ref)
+		# [folder, [frames]] or a list of [folder, frame] pairs (frames picked from several takes)
+		var picks := []
+		if pack[anim][0] is Array:
+			picks = pack[anim]
+		else:
+			for i in pack[anim][1]:
+				picks.append([pack[anim][0], i])
 		var list := []
-		for i in pack[anim][1]:
+		for pick in picks:
+			var folder: String = pick[0]
+			var i: int = pick[1]
+			# every take starts from the same standing pose (frame 0): line them all up on it
+			var ref := _load(SRC + sheet + "/" + folder + "/frame_000.png")
+			_strip_shadow(ref)
+			var anchor := _anchor(ref)
 			var img := _load(SRC + sheet + "/" + folder + "/frame_%03d.png" % i)
 			_strip_shadow(img)
 			_drop_specks(img)
@@ -238,16 +253,15 @@ func _save_sockets(sheet: String, out: Image) -> void:
 	var far: Dictionary = FAR_ARM.get(sheet, {})
 	for a in d.anims:
 		var anim: String = a[0]
-		if _is_weapon_move(anim):
-			continue     # an attack move: the front fist, one way only (it has its own "_l" move)
 		var base: String = "idle" if anim == "shoot" else anim.trim_prefix("shoot_")
-		var left: Array = data[anim].duplicate()
-		var hidden: Dictionary = far.get(base, {})
-		for i in hidden:
-			if i < left.size():
-				var h: Array = hidden[i]
-				left[i] = _entry(d, h[0], h[1], h[2], h[3])
-		data[anim + "@l"] = left
+		if not _is_weapon_move(anim):     # an attack move is one way only (it has its own "_l" move)
+			var left: Array = data[anim].duplicate()
+			var hidden: Dictionary = far.get(base, {})
+			for i in hidden:
+				if i < left.size():
+					var h: Array = hidden[i]
+					left[i] = _entry(d, h[0], h[1], h[2], h[3])
+			data[anim + "@l"] = left
 		if near.has(base):
 			var list := []
 			for i in int(a[1]):

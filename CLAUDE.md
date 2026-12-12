@@ -182,7 +182,8 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    The game flips the picture to face left, so facing right that is the NEAR arm and facing left the FAR arm. Sockets for
    idle/walk/jump/hurt are marked by hand in pack_pixellab.gd (NEAR_ARM, FAR_ARM; far arm hidden = drawn behind the body),
    saved as anim and anim + "@l" in art/<sheet>_sockets.json ([x, y, angle, behind]). With a socket weapon the combo is
-   the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, and "_l" versions thrown with the far arm for facing left;
+   the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
+   with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
