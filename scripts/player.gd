@@ -1710,6 +1710,8 @@ func _draw() -> void:
 		var gun_behind := false
 		if gun_behind:
 			_draw_gun(anim)
+		if _socket_behind(anim, frame):
+			_draw_socket_weapon(anim, frame, true)     # the right arm is on the far side, behind the body
 		Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
 			_draw_blaze()
@@ -1734,6 +1736,9 @@ func sprite_pose() -> Array:
 		frame = 1
 	elif attacking:
 		anim = ["jab", "jab2", "upper"][combo_step]
+		if socket_weapon():
+			# a weapon on the arm socket: every hit with the right arm (facing left: the "_l" moves)
+			anim = ["wthrust", "wswing", "wsmash"][combo_step] + ("_l" if facing < 0.0 else "")
 		var move := combo_move(combo_step)
 		frame = mini(int(attack_timer / move.time * 3.0), 2)
 	elif not on_ground():
@@ -2061,27 +2066,55 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 
 ## A melee weapon from the Armoury, held in the near hand. While a combo move plays it
 ## swings through an arc (with a trail), otherwise it rests the way the pipe does.
-## An arm-socket melee picture on the fist of this frame (MELEE_ART). false = not one, draw the old way.
-func _draw_socket_weapon(anim: String, frame: int) -> bool:
-	if not MELEE_ART.has(melee) or not _melee_tex.has(melee):
-		return false
+## True when the mech has an arm-socket melee weapon (MELEE_ART) and a sheet that knows its sockets.
+func socket_weapon() -> bool:
+	return MELEE_ART.has(melee) and _melee_tex.has(melee) and not _socket_table().is_empty()
+
+
+## art/<sheet>_sockets.json (tools/pack_pixellab.gd), {} when the sheet has none.
+func _socket_table() -> Dictionary:
 	if not _sockets.has(sheet):
 		var path := "res://art/" + sheet + "_sockets.json"
-		_sockets[sheet] = load(path).data if ResourceLoader.exists(path) else null
-	var table = _sockets[sheet]
-	if table == null or not table.has(anim):
+		_sockets[sheet] = load(path).data if ResourceLoader.exists(path) else {}
+	return _sockets[sheet]
+
+
+## The right arm's sockets for this move: facing left the picture is flipped, so they are the far arm's
+## ("@l"). [] when the sheet has none for it.
+func _socket_list(anim: String) -> Array:
+	var table := _socket_table()
+	if facing < 0.0 and table.has(anim + "@l"):
+		return table[anim + "@l"]
+	return table.get(anim, [])
+
+
+func _socket_behind(anim: String, frame: int) -> bool:
+	if not socket_weapon() or dead or anim.begins_with("shoot"):
 		return false
-	var list: Array = table[anim]
+	var list := _socket_list(anim)
+	return not list.is_empty() and int(list[posmod(frame, list.size())][3]) == 1
+
+
+## An arm-socket melee picture on the right fist of this frame (MELEE_ART), drawn in the pass it belongs
+## to (behind: before the body). false = not one, draw the old way.
+func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
+	if not socket_weapon():
+		return false
+	var list := _socket_list(anim)
+	if list.is_empty():
+		return false
 	var s: Array = list[posmod(frame, list.size())]
-	if attacking:
+	if (int(s[3]) == 1) != behind:
+		return true     # drawn in the other pass
+	if attacking and not behind:
 		_draw_socket_trail(list)
 	var tex: Texture2D = _melee_tex[melee]
 	var at := Vector2(s[0], s[1]) * size
 	var u := 2.0 * size     # one picture pixel
-	draw_set_transform_matrix(Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
-		* Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
+	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
+	draw_set_transform_matrix(base * Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
 	draw_texture(tex, -MELEE_ART[melee].socket)
-	draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
+	draw_set_transform_matrix(base)
 	return true
 
 
@@ -2122,7 +2155,7 @@ func _draw_socket_trail(list: Array) -> void:
 
 
 func _draw_melee_weapon(anim: String, _frame: int) -> void:
-	if _draw_socket_weapon(anim, _frame):
+	if _draw_socket_weapon(anim, _frame, false):
 		return
 	var w := melee_weapon()
 	var col := Color(w.color)

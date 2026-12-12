@@ -11,7 +11,8 @@ extends RefCounted
 ## feet position, and just swap the PNG.
 
 const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1], ["shoot_walk", 12],
-	["shoot_idle", 4], ["shoot_jump", 2]]
+	["shoot_idle", 4], ["shoot_jump", 2],
+	["wthrust", 3], ["wswing", 3], ["wsmash", 3], ["wthrust_l", 3], ["wswing_l", 3], ["wsmash_l", 3]]
 ## "shoot_*" = the idle / walk / jump pose with the arm blaster raised. The mech
 ## stays in these while its gun is out (Player.stance == "gun").
 ## Dreadferno, the Riftborn kaiju the player can pilot: no gun poses, "breath" = jaws open
@@ -19,7 +20,8 @@ const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2"
 ## sheet is laid out in rows of 25 frames ("cols") to stay under the tablet's 8192 px texture limit.
 ## Mechs drawn with PixelLab (tools/pack_pixellab.gd): the same animations, walking on 8 frames.
 const PIXELLAB_MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1],
-	["shoot_walk", 8], ["shoot_idle", 4], ["shoot_jump", 2]]
+	["shoot_walk", 8], ["shoot_idle", 4], ["shoot_jump", 2],
+	["wthrust", 3], ["wswing", 3], ["wsmash", 3], ["wthrust_l", 3], ["wswing_l", 3], ["wsmash_l", 3]]
 const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3],
 	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
 	# the same five head angles while walking (the legs keep stepping while it breathes)

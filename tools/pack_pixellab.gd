@@ -29,14 +29,40 @@ const PACKS := {
 		"shoot_walk": ["walk", [0, 1, 2, 3, 4, 5, 6, 7]],
 		"shoot_idle": ["idle", [0, 1, 2, 3]],
 		"shoot_jump": ["jump", [1, 4]],
+		# the weapon combo (a melee weapon on the arm socket): every hit thrown with the RIGHT arm. Facing
+		# right that is the near arm; facing left the game flips the picture, so the "_l" moves are thrown
+		# with the far arm (PixelLab mixed up near and far in the names, so the folders are swapped).
+		"wthrust": ["wthrust_far", [2, 3, 4]],
+		"wswing": ["wswing_near", [2, 3, 4]],
+		"wsmash": ["wsmash_near", [1, 2, 4]],
+		"wthrust_l": ["wthrust_near", [2, 3, 4]],
+		"wswing_l": ["jab2", [2, 3, 4]],
+		"wsmash_l": ["wsmash_far", [2, 3, 4]],
 	},
 }
 
 
-## sheet -> anim -> {frame: [anim, frame]}: where the fist is hidden (behind the hull, or flung back in
-## a hit), the melee socket borrows another frame's. Checked by eye on a picture of every frame.
-const SOCKET_FROM := {
-	"rustback": {},     # every frame's own fist (or the front of the hull where the fist hides) looked right
+## The melee socket sits on the RIGHT arm. In the attack moves ("w..." above) that is always the fist
+## furthest forward, found by _save_sockets. In the other moves the arms are marked by hand (checked by
+## eye on an enlarged, gridded picture of every frame): sheet -> anim -> one entry per frame,
+## [x, y, forearm angle] in frame pixels. NEAR = the right arm facing right (the arm nearer the screen,
+## hanging from the round shoulder pod). FAR = the right arm facing left (the picture is flipped, so it
+## is the far arm, the guard arm out in front): {frame: [x, y, angle, behind]} only where it is hidden
+## (behind = draw the weapon behind the body), the rest are found like the attack moves.
+const NEAR_ARM := {
+	"rustback": {
+		"idle": [[51, 60, 0.8], [48, 60, 0.8], [51, 61, 0.8], [51, 61, 0.8]],
+		"walk": [[45, 59, 0.9], [50, 59, 0.9], [49, 58, 0.9], [46, 58, 0.9], [41, 59, 1.0], [42, 58, 1.0], [40, 61, 1.0], [42, 61, 1.0]],
+		"jump": [[43, 65, 1.2], [32, 82, 1.7]],
+		"hurt": [[42, 65, 1.0], [9, 45, 3.0], [35, 66, 1.8]],
+	},
+}
+const FAR_ARM := {
+	"rustback": {
+		"idle": {0: [88, 50, 0.0, true]},
+		"jump": {0: [86, 52, 0.0, true]},
+		"hurt": {0: [90, 55, 0.3, true], 1: [78, 50, 0.3, true], 2: [90, 50, 0.3, true]},
+	},
 }
 
 
@@ -114,6 +140,7 @@ func _pack(sheet: String, measure: bool) -> void:
 		for i in pack[anim][1]:
 			var img := _load(SRC + sheet + "/" + folder + "/frame_%03d.png" % i)
 			_strip_shadow(img)
+			_drop_specks(img)
 			var a2 := anchor
 			if anim.ends_with("jump"):
 				# the game lifts the mech itself while it jumps: stand each jump frame on its own feet
@@ -159,17 +186,21 @@ func _pack(sheet: String, measure: bool) -> void:
 	_save_sockets(sheet, out)
 
 
-## Where the fist is in every frame (the socket a melee weapon fits onto, see player.MELEE_ART):
-## the front-most pixel of the arm band, pointing the way the forearm points. Saved as
-## art/<sheet>_sockets.json: anim -> [[x, y, angle], ...] in game units from the feet
-## (x forward, y down = negative is up), angle in radians (0 = straight ahead).
+## Where the right fist is in every frame (the socket a melee weapon fits onto, see player.MELEE_ART),
+## pointing the way the forearm points. Saved as art/<sheet>_sockets.json: anim -> [[x, y, angle, behind], ...]
+## for facing right, and anim + "@l" for facing left (the flipped picture), in game units from the feet
+## (x forward, y down = negative is up), angle in radians (0 = straight ahead), behind = 1 when the weapon
+## is drawn behind the body. Attack moves: the fist furthest forward; other moves: NEAR_ARM / FAR_ARM.
 func _save_sockets(sheet: String, out: Image) -> void:
 	var d: Dictionary = Defs.SHEETS[sheet]
 	var foot_y := int(d.h) - 1
-	var y0 := foot_y - 100      # the arm band: well above the legs (knees reach ~55), below the top of the hull
-	var y1 := foot_y - 60
 	var data := {}
 	for a in d.anims:
+		# the arm band: well above the legs (knees reach ~55), below the top of the hull; the weapon
+		# moves reach higher (the smash) and lower
+		var wide := _is_weapon_move(a[0])
+		var y0 := 5 if wide else foot_y - 100
+		var y1 := foot_y - 45 if wide else foot_y - 60
 		var list := []
 		for i in int(a[1]):
 			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
@@ -200,16 +231,67 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			if n > 0:
 				dir = (tip - back / n).normalized()
 			var sock := tip - dir * 4.0
-			list.append([(sock.x - float(d.ox)) * 2.0, (sock.y - foot_y) * 2.0, snappedf(dir.angle(), 0.01)])
+			list.append(_entry(d, sock.x, sock.y, dir.angle(), false))
 		data[a[0]] = list
-	# frames where the fist hides behind the hull: borrow another frame's socket (SOCKET_FROM)
-	var fixes: Dictionary = SOCKET_FROM.get(sheet, {})
-	for anim in data:
+	# the other moves: the right arm marked by hand, for facing right (near) and left (far)
+	var near: Dictionary = NEAR_ARM.get(sheet, {})
+	var far: Dictionary = FAR_ARM.get(sheet, {})
+	for a in d.anims:
+		var anim: String = a[0]
+		if _is_weapon_move(anim):
+			continue     # an attack move: the front fist, one way only (it has its own "_l" move)
 		var base: String = "idle" if anim == "shoot" else anim.trim_prefix("shoot_")
-		for i in fixes.get(base, {}):
-			if i < data[anim].size():
-				var from: Array = fixes[base][i]
-				data[anim][i] = data[from[0]][from[1]]
+		var left: Array = data[anim].duplicate()
+		var hidden: Dictionary = far.get(base, {})
+		for i in hidden:
+			if i < left.size():
+				var h: Array = hidden[i]
+				left[i] = _entry(d, h[0], h[1], h[2], h[3])
+		data[anim + "@l"] = left
+		if near.has(base):
+			var list := []
+			for i in int(a[1]):
+				var m: Array = near[base][i % near[base].size()]
+				list.append(_entry(d, m[0], m[1], m[2], false))
+			data[anim] = list
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	print("saved ", OUT + sheet + "_sockets.json")
+
+
+## The weapon combo's moves (and their "_l" ones for facing left).
+func _is_weapon_move(anim: String) -> bool:
+	return anim.trim_suffix("_l") in ["wthrust", "wswing", "wsmash"]
+
+
+## Removes stray specks PixelLab sometimes leaves floating beside the mech (bits under MIN_SPECK
+## pixels that touch nothing else).
+const MIN_SPECK := 200
+
+func _drop_specks(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	for sy in h:
+		for sx in w:
+			if seen[sy * w + sx] or img.get_pixel(sx, sy).a == 0.0:
+				continue
+			var part := [Vector2i(sx, sy)]
+			seen[sy * w + sx] = 1
+			var i := 0
+			while i < part.size():
+				var p: Vector2i = part[i]
+				i += 1
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = p + o
+					if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h and not seen[q.y * w + q.x] and img.get_pixel(q.x, q.y).a > 0.0:
+						seen[q.y * w + q.x] = 1
+						part.append(q)
+			if part.size() < MIN_SPECK:
+				for p in part:
+					img.set_pixel(p.x, p.y, Color(0, 0, 0, 0))
+
+## One socket in game units from the feet: [x, y, angle, behind (1 or 0)].
+func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> Array:
+	return [(px - float(d.ox)) * 2.0, (py - float(int(d.h) - 1)) * 2.0, snappedf(angle, 0.01), 1 if behind else 0]

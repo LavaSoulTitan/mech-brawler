@@ -178,6 +178,12 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing. The
    parent picked the baton with the olive cuff and forked electrode, and asked for a swing trail: player._draw_socket_trail
    (a ribbon swept by the weapon plus a glowing streak behind the tip; MELEE_ART "tip" = the tip's pixel x).
+   RIGHT ARM ONLY (the parent, 2026-12-12; dual wielding maybe later): a socket weapon always sits on the mech's right arm.
+   The game flips the picture to face left, so facing right that is the NEAR arm and facing left the FAR arm. Sockets for
+   idle/walk/jump/hurt are marked by hand in pack_pixellab.gd (NEAR_ARM, FAR_ARM; far arm hidden = drawn behind the body),
+   saved as anim and anim + "@l" in art/<sheet>_sockets.json ([x, y, angle, behind]). With a socket weapon the combo is
+   the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, and "_l" versions thrown with the far arm for facing left;
+   player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your
