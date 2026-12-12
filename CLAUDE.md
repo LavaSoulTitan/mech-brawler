@@ -185,6 +185,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
    with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
+   ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
+   as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
+   which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

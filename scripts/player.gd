@@ -312,9 +312,24 @@ func gun_pivot(id: String) -> Vector2:
 	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
+		base += _hull_shift()     # riding on the hull as it bobs frame by frame
 	if GUN_ART.has(id):
 		return (base + GUN_ART[id].shift) * size
 	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+
+
+## How far the hull top has moved in the frame being drawn (art/<sheet>_sockets.json "hull", made by
+## tools/pack_pixellab.gd), in game units, x forward, y up. Zero for sheets without it.
+func _hull_shift() -> Vector2:
+	var hull: Dictionary = _socket_table().get("hull", {})
+	if hull.is_empty():
+		return Vector2.ZERO
+	var pose := sprite_pose()
+	var list: Array = hull.get(pose[0], [])
+	if list.is_empty():
+		return Vector2.ZERO
+	var h: Array = list[posmod(int(pose[1]), list.size())]
+	return Vector2(h[0], h[1])
 
 
 ## Pivot to muzzle for this gun, before gun_scale.

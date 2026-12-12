@@ -211,6 +211,7 @@ func _pack(sheet: String, measure: bool) -> void:
 ## is drawn behind the body. Attack moves: the fist furthest forward; other moves: NEAR_ARM / FAR_ARM.
 func _save_sockets(sheet: String, out: Image) -> void:
 	var d: Dictionary = Defs.SHEETS[sheet]
+	_frame = Vector2i(int(d.w), int(d.h))
 	var foot_y := int(d.h) - 1
 	var data := {}
 	for a in d.anims:
@@ -269,11 +270,86 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			var list := []
 			for i in int(a[1]):
 				var m: Array = near[base][i % near[base].size()]
+				if base in TRACKED:     # lock the mark onto the same spot of the cuff as idle frame 0
+					var r0: Array = near.idle[0]
+					var hit := _match(out, Defs.frame_pos(sheet, 0), Vector2(r0[0], r0[1]), Defs.frame_pos(sheet, Defs.frame_index(sheet, anim, i)), Vector2(m[0], m[1]), CUFF_R, CUFF_SEARCH)
+					m = [hit.x, hit.y, m[2]]
 				list.append(_entry(d, m[0], m[1], m[2], m.size() > 3 and m[3]))
 			data[anim] = list
+	# facing left the right arm is the far one: lock its marks onto idle frame 0's spot too
+	for a in d.anims:
+		var anim2: String = a[0]
+		var base2: String = "idle" if anim2 == "shoot" else anim2.trim_prefix("shoot_")
+		if base2 in TRACKED and data.has(anim2 + "@l") and data.has("idle@l"):
+			var ref: Array = data["idle@l"][0]
+			var rp := Vector2(ref[0] / 2.0 + float(d.ox), ref[1] / 2.0 + float(foot_y))
+			var fixed := []
+			for i in data[anim2 + "@l"].size():
+				var e: Array = data[anim2 + "@l"][i]
+				var g := Vector2(e[0] / 2.0 + float(d.ox), e[1] / 2.0 + float(foot_y))
+				var hit := _match(out, Defs.frame_pos(sheet, 0), rp, Defs.frame_pos(sheet, Defs.frame_index(sheet, anim2, i)), g, CUFF_R, CUFF_SEARCH)
+				fixed.append(_entry(d, hit.x, hit.y, e[2], e[3] == 1))
+			data[anim2 + "@l"] = fixed
+	# the shoulder gun rides on the hull: how far the hull top has moved from idle frame 0 in every frame
+	if d.has("gun_pivot"):
+		var gp: Vector2 = d.gun_pivot
+		var hp := Vector2(gp.x / 2.0 + float(d.ox), float(foot_y) - gp.y / 2.0 + HULL_DOWN)
+		var hull := {}
+		for a in d.anims:
+			var shifts := []
+			for i in int(a[1]):
+				var hit := _match(out, Defs.frame_pos(sheet, 0), hp, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), hp, HULL_R, HULL_SEARCH)
+				shifts.append([(hit.x - hp.x) * 2.0, -(hit.y - hp.y) * 2.0])     # game units, x forward, y up
+			hull[a[0]] = shifts
+		data["hull"] = hull
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	print("saved ", OUT + sheet + "_sockets.json")
+
+
+## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
+const TRACKED := ["idle", "walk"]
+const CUFF_R := 6           # half size of the cuff picture matched
+const CUFF_SEARCH := 5      # how far from the hand mark it looks
+const HULL_R := 9           # half size of the hull-top picture matched for the gun
+const HULL_SEARCH := 8
+const HULL_DOWN := 6.0      # the hull picture sits a little under the gun's pivot (on the armour, not in the air)
+
+
+## Where the picture round `ref` in the frame at `at_ref` best fits in the frame at `at`, looking up to
+## `search` pixels from `guess` (frame pixels; least squared colour difference, empty counts as black).
+func _match(img: Image, at_ref: Vector2i, ref: Vector2, at: Vector2i, guess: Vector2, r: int, search: int) -> Vector2:
+	var best := guess
+	var best_d := INF
+	var rx := roundi(ref.x)
+	var ry := roundi(ref.y)
+	var gx := roundi(guess.x)
+	var gy := roundi(guess.y)
+	for oy in range(-search, search + 1):
+		for ox in range(-search, search + 1):
+			var dist := 0.0
+			for py in range(-r, r + 1):
+				for px in range(-r, r + 1):
+					var a := _px(img, at_ref, rx + px, ry + py)
+					var b := _px(img, at, gx + ox + px, gy + oy + py)
+					dist += (a.r - b.r) * (a.r - b.r) + (a.g - b.g) * (a.g - b.g) + (a.b - b.b) * (a.b - b.b) + (a.a - b.a) * (a.a - b.a)
+					if dist >= best_d:
+						break
+				if dist >= best_d:
+					break
+			if dist < best_d - 0.0001 or (is_equal_approx(dist, best_d) and Vector2(ox, oy).length() < (best - guess).length()):
+				best_d = dist
+				best = guess + Vector2(ox + (gx - guess.x), oy + (gy - guess.y)) + (ref - Vector2(rx, ry))
+	return best
+
+
+var _frame := Vector2i.ZERO     # the sheet's frame size, set by _save_sockets
+
+func _px(img: Image, at: Vector2i, x: int, y: int) -> Color:
+	if x < 0 or y < 0 or x >= _frame.x or y >= _frame.y:
+		return Color(0, 0, 0, 0)
+	var c := img.get_pixel(at.x + x, at.y + y)
+	return c if c.a > 0.0 else Color(0, 0, 0, 0)
 
 
 ## The weapon combo's moves (and their "_l" ones for facing left).
