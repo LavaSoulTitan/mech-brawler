@@ -1,6 +1,7 @@
 extends SceneTree
 ## Screenshots of Rustback in stage 1 (to check a new sprite sheet in the game): walking,
 ## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_punch.png, <out>_fire.png.
+## Optional second argument: a melee weapon to equip (e.g. shock_baton).
 ## Needs a display (not --headless), on a throwaway profile (never the real saves):
 ##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb
 
@@ -17,6 +18,9 @@ func _process(_delta: float) -> bool:
 		profile.data = profile.defaults()
 		var args := OS.get_cmdline_user_args()
 		out = args[0] if args.size() > 0 else "user://rustback"
+		if args.size() > 1:     # a melee weapon to try, e.g. shock_baton
+			profile.data.melee_owned = [args[1]]
+			profile.data.melee = args[1]
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
 		return false

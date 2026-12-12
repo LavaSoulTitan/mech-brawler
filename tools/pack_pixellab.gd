@@ -33,6 +33,13 @@ const PACKS := {
 }
 
 
+## sheet -> anim -> {frame: [anim, frame]}: where the fist is hidden (behind the hull, or flung back in
+## a hit), the melee socket borrows another frame's. Checked by eye on a picture of every frame.
+const SOCKET_FROM := {
+	"rustback": {},     # every frame's own fist (or the front of the hull where the fist hides) looked right
+}
+
+
 func _initialize() -> void:
 	var measure := "measure" in OS.get_cmdline_user_args()
 	for sheet in PACKS:
@@ -45,11 +52,12 @@ func _initialize() -> void:
 ## Gun pictures (tools/pixellab/guns/<id>.png) go to art/gun_<id>.png as they are
 ## (player.GUN_ART says where each one turns and where its muzzle is).
 func _copy_guns() -> void:
-	var dir := SRC + "guns/"
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".png"):
-			_load(dir + f).save_png(ProjectSettings.globalize_path(OUT + "gun_" + f))
-			print("saved ", OUT + "gun_" + f)
+	for kind in [["guns/", "gun_"], ["melee/", "melee_"]]:     # melee: arm-socket weapons (player.MELEE_ART)
+		var dir: String = SRC + kind[0]
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".png"):
+				_load(dir + f).save_png(ProjectSettings.globalize_path(OUT + kind[1] + f))
+				print("saved ", OUT + kind[1] + f)
 
 
 func _load(path: String) -> Image:
@@ -148,3 +156,60 @@ func _pack(sheet: String, measure: bool) -> void:
 				out.blend_rect(img, src, dst)
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("saved ", OUT + sheet + ".png ", size)
+	_save_sockets(sheet, out)
+
+
+## Where the fist is in every frame (the socket a melee weapon fits onto, see player.MELEE_ART):
+## the front-most pixel of the arm band, pointing the way the forearm points. Saved as
+## art/<sheet>_sockets.json: anim -> [[x, y, angle], ...] in game units from the feet
+## (x forward, y down = negative is up), angle in radians (0 = straight ahead).
+func _save_sockets(sheet: String, out: Image) -> void:
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var foot_y := int(d.h) - 1
+	var y0 := foot_y - 100      # the arm band: well above the legs (knees reach ~55), below the top of the hull
+	var y1 := foot_y - 60
+	var data := {}
+	for a in d.anims:
+		var list := []
+		for i in int(a[1]):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+			var tip := Vector2(-1, -1)
+			for x in range(int(d.w) - 1, -1, -1):
+				for y in range(y0, y1 + 1):
+					if out.get_pixel(at.x + x, at.y + y).a > 0.5:
+						tip = Vector2(x, y)
+						break
+				if tip.x >= 0:
+					break
+			# the middle of the fist's front edge, and the forearm behind it
+			var ys := 0.0
+			var n := 0
+			for y in range(int(tip.y) - 10, int(tip.y) + 11):
+				if y >= 0 and y < int(d.h) and out.get_pixel(at.x + int(tip.x) - 2, at.y + y).a > 0.5:
+					ys += y
+					n += 1
+			tip.y = ys / maxi(n, 1)
+			var back := Vector2.ZERO
+			n = 0
+			for x in range(int(tip.x) - 18, int(tip.x) - 7):
+				for y in range(int(tip.y) - 9, int(tip.y) + 10):
+					if x >= 0 and y >= 0 and y < int(d.h) and out.get_pixel(at.x + x, at.y + y).a > 0.5:
+						back += Vector2(x, y)
+						n += 1
+			var dir := Vector2(1, 0)
+			if n > 0:
+				dir = (tip - back / n).normalized()
+			var sock := tip - dir * 4.0
+			list.append([(sock.x - float(d.ox)) * 2.0, (sock.y - foot_y) * 2.0, snappedf(dir.angle(), 0.01)])
+		data[a[0]] = list
+	# frames where the fist hides behind the hull: borrow another frame's socket (SOCKET_FROM)
+	var fixes: Dictionary = SOCKET_FROM.get(sheet, {})
+	for anim in data:
+		var base: String = "idle" if anim == "shoot" else anim.trim_prefix("shoot_")
+		for i in fixes.get(base, {}):
+			if i < data[anim].size():
+				var from: Array = fixes[base][i]
+				data[anim][i] = data[from[0]][from[1]]
+	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(data, "\t"))
+	print("saved ", OUT + sheet + "_sockets.json")

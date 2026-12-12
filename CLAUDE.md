@@ -172,7 +172,10 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    version of the pod is saved for a later, better gun. Menu gun icons use the picture too (menu.GunIcon). Load
    textures before drawing (a texture loaded inside _draw shows as a white box). Armoury screenshot:
    tools/shot_armoury.gd. MELEE for the new mechs (the parent, 2026-12-12): weapons fit a socket on the end of the
-   forearm, an extension of the arm, not held in a hand (not built yet).
+   forearm, an extension of the arm, not held in a hand. BUILT for the Shock Baton: player.MELEE_ART (picture + socket
+   pixel), drawn on the fist of every frame from art/<sheet>_sockets.json, which pack_pixellab.gd makes by finding the
+   front of the arm band in each frame (SOCKET_FROM borrows another frame's socket where needed). Raw pictures in
+   tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

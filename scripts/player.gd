@@ -84,6 +84,15 @@ const GUN_ART := {
 		"shift": Vector2(-8.0, 26.0)},
 }
 static var _gun_tex := {}
+## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
+## socket pixel goes on the fist, turned the way the forearm points, in every frame. The fist's place
+## per frame comes from art/<sheet>_sockets.json (tools/pack_pixellab.gd); sheets without one use the
+## older swing drawing.
+const MELEE_ART := {
+	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 16.5)},
+}
+static var _melee_tex := {}
+static var _sockets := {}
 ## The biggest guns sit this much higher on the shoulder.
 const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0, "nuke": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
@@ -204,6 +213,9 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	for gid in GUN_ART:     # load gun pictures now: one loaded mid-draw shows white for a frame
 		if not _gun_tex.has(gid):
 			_gun_tex[gid] = load(GUN_ART[gid].tex)
+	for mid in MELEE_ART:
+		if not _melee_tex.has(mid):
+			_melee_tex[mid] = load(MELEE_ART[mid].tex)
 	melee = melee_id if Weapons.MELEE.has(melee_id) else ""
 	var m: Dictionary = Mechs.MECHS[id]
 	mech_id = id
@@ -2049,7 +2061,31 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 
 ## A melee weapon from the Armoury, held in the near hand. While a combo move plays it
 ## swings through an arc (with a trail), otherwise it rests the way the pipe does.
+## An arm-socket melee picture on the fist of this frame (MELEE_ART). false = not one, draw the old way.
+func _draw_socket_weapon(anim: String, frame: int) -> bool:
+	if not MELEE_ART.has(melee) or not _melee_tex.has(melee):
+		return false
+	if not _sockets.has(sheet):
+		var path := "res://art/" + sheet + "_sockets.json"
+		_sockets[sheet] = load(path).data if ResourceLoader.exists(path) else null
+	var table = _sockets[sheet]
+	if table == null or not table.has(anim):
+		return false
+	var list: Array = table[anim]
+	var s: Array = list[posmod(frame, list.size())]
+	var tex: Texture2D = _melee_tex[melee]
+	var at := Vector2(s[0], s[1]) * size
+	var u := 2.0 * size     # one picture pixel
+	draw_set_transform_matrix(Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
+		* Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
+	draw_texture(tex, -MELEE_ART[melee].socket)
+	draw_set_transform(Vector2(-facing * recoil, -height), 0.0, _body_scale())
+	return true
+
+
 func _draw_melee_weapon(anim: String, _frame: int) -> void:
+	if _draw_socket_weapon(anim, _frame):
+		return
 	var w := melee_weapon()
 	var col := Color(w.color)
 	var look: String = w.look
