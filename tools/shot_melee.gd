@@ -2,7 +2,7 @@ extends SceneTree
 ## Frame-by-frame pictures of Rustback's 3-hit combo with an arm-socket melee weapon, facing right
 ## then facing left (to check the weapon stays on the right arm). Saves <out>/r_NNN.png and <out>/l_NNN.png,
 ## cropped round the mech. Needs a display (not --headless), on a throwaway profile (never the real saves):
-##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- C:/temp/melee [shock_baton] [walk]
+##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- C:/temp/melee [shock_baton] [walk] [mech=sparrow]
 ##   "walk" = walk forward while striking (the strike drawn over walking legs)
 
 var frames := 0
@@ -22,7 +22,11 @@ func _process(_delta: float) -> bool:
 		var args := OS.get_cmdline_user_args()
 		out = args[0] if args.size() > 0 else "user://melee"
 		var weapon: String = args[1] if args.size() > 1 else "shock_baton"
-		walking = args.size() > 2 and args[2] == "walk"
+		walking = "walk" in args
+		for a in args:     # mech=<id>: another mech than Rustback
+			if a.begins_with("mech="):
+				profile.data.owned.append(a.trim_prefix("mech="))
+				profile.data.selected = a.trim_prefix("mech=")
 		profile.data.melee_owned = [weapon]
 		profile.data.melee = weapon
 		game = load("res://main.tscn").instantiate()
