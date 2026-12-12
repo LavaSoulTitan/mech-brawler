@@ -289,7 +289,9 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
 7g. DONE (2026-12-11, the designer's drawing of Dreadferno "evolved"; the name DREADBLAZE and PYRAXIS are
    placeholders the designer may change). The EVOLUTION QUEST: a tough side quest played as Dreadferno only (1 player,
    no hard mode, no co-op), opened once Dreadferno is owned (Profile.quest_open; home button "EVOLUTION QUEST (n / 5)",
-   and a button in the Hangar). menu.show_evolution: 5 trial cards, a progress track, the next trial's tip, PLAY TRIAL n
+   a button in the Hangar, and the EVOLUTION CHAMBER pin "E" on the world map (user asked 2026-12-12; World.EVO_PIN /
+   evo_state, next to the Lost Temple rift; locked until Dreadferno is owned, ENTER opens the quest screen and its BACK
+   returns to the map, menu.evo_from_map). menu.show_evolution: 5 trial cards, a progress track, the next trial's tip, PLAY TRIAL n
    or GO ON FROM CHECKPOINT n / START OVER, and Dreadferno beside a dim "? ? ?" Dreadblaze. The trials are long stages
    Stages.STAGES[28..32] ("quest": true; Stages.QUEST_FIRST, QUEST_TRIALS, is_quest, trial_of; label "TRIAL n OF 5";
    not on the world map, no stars, next_stage never reaches them): ASHEN TRAIL, FROZEN GAUNTLET, STORM ASCENT,

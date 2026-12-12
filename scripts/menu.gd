@@ -440,6 +440,7 @@ func _enter_home() -> void:
 
 func show_home() -> void:
 	_clear()
+	evo_from_map = false
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 40)
 	content.add_child(h)
@@ -559,6 +560,7 @@ func show_stages() -> void:
 	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_view.picked.connect(_map_picked)
 	map_view.play.connect(_play)
+	map_view.quest.connect(_open_evolution_from_map)
 	frame.add_child(map_view)
 	# the info bar under the map: the picked stage and PLAY
 	var bar := PanelContainer.new()
@@ -625,16 +627,31 @@ func _map_picked(key) -> void:
 		else:
 			map_info.line.text = "Collect %d stars to open it." % _secret_stars()
 			map_info.story.text = "Nobody knows what is up on this hill..."
+	elif str(key) == "evo":
+		var evo := World.evo_state(Profile.data)
+		can_play = evo != "locked"
+		map_info.title.text = "RIFTBORN EVOLUTION CHAMBER"
+		if evo == "evolved":
+			map_info.line.text = "EVOLVED! Dreadferno became DREADBLAZE. Replay the trials any time."
+		elif can_play:
+			map_info.line.text = "EVOLUTION QUEST: trial %d of %d next. Played as Dreadferno." % [mini(Profile.quest_next() + 1, Stages.QUEST_TRIALS), Stages.QUEST_TRIALS]
+		elif Profile.rift_found():
+			map_info.line.text = "LOCKED: recruit DREADFERNO in the Hangar to enter."
+		else:
+			map_info.line.text = "LOCKED: find the rift under the LOST TEMPLE, then recruit DREADFERNO."
+		map_info.story.text = "Five tough trials through the rifts lead here, where a Riftborn can EVOLVE."
 	else:
 		var reg: Dictionary = World.REGIONS[int(String(key).substr(1).get_slice("_", 0))]
 		map_info.title.text = reg.name
 		map_info.line.text = World.ACT_NAMES[reg.act]
 		map_info.story.text = reg.story
 	map_info.stars.mask = mask
-	map_info.stars.visible = key is int or can_play
+	map_info.stars.visible = key is int or (can_play and str(key) == "secret")
 	map_info.stars.queue_redraw()
 	map_info.play.disabled = not can_play
 	map_info.play.text = "PLAY" if can_play else ("SOON" if key is String and key.begins_with("r") else "LOCKED")
+	if str(key) == "evo" and can_play:
+		map_info.play.text = "ENTER"
 
 
 func _play_pick() -> void:
@@ -642,6 +659,8 @@ func _play_pick() -> void:
 		_play(map_pick)
 	elif str(map_pick) == "secret" and Profile.data.secret_open:
 		_play(Stages.SECRET)
+	elif str(map_pick) == "evo" and World.evo_state(Profile.data) != "locked":
+		_open_evolution_from_map()
 
 
 ## With a controller, the highlight starts on the picked pin (A then plays it).
@@ -1596,6 +1615,23 @@ func _start_survival() -> void:
 ## NEXT or LOCKED, the guardian, a tip) and starts a trial, from its saved checkpoint if it
 ## has one. Reached from the home screen and from Dreadferno / Dreadblaze in the Hangar.
 var evo_pick := -1   # the trial card picked (0-4)
+var evo_from_map := false   # opened from the world map's Evolution Chamber pin (BACK goes to the map)
+
+
+## The world map's Evolution Chamber pin was played: the quest screen, whose BACK returns to the map.
+func _open_evolution_from_map() -> void:
+	show_evolution()
+	evo_from_map = true
+
+
+## BACK on the quest screen: to the map (on the chamber's pin) if it came from there, else home.
+func _evolution_back() -> void:
+	if not evo_from_map:
+		show_home()
+		return
+	show_stages()
+	map_view.select("evo", false)
+	_focus_pick()
 
 
 func show_evolution() -> void:
@@ -1613,7 +1649,9 @@ func show_evolution() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	left.add_child(top)
-	_back_row(top)
+	var back := Ui.button("< BACK", _evolution_back, 22, 160.0)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.add_child(back)
 	top.add_child(Ui.label("DREADFERNO'S EVOLUTION QUEST", 30, Color("ff9a3a")))
 	var about := Ui.label("Five tough trials through the rifts, played as Dreadferno. Beat each GUARDIAN to reach the "
 		+ "RIFTBORN EVOLUTION CHAMBER, where Dreadferno EVOLVES! Every trial has %d checkpoints that are saved." % Stages.QUEST_CHECKPOINTS.size(), 16)

@@ -209,7 +209,42 @@ func _menu_check() -> void:
 	menu.show_evolution()
 	await process_frame
 	print("quest screen and hangar drawn")
+	await _map_check(menu)
 	_finish()
+
+
+## The Evolution Chamber pin on the world map: open with Dreadferno, locked without it.
+func _map_check(menu) -> void:
+	profile.data.story_seen = ["intro", "rift_opens", "ember", "storm", "trench", "hollow", "ending"]
+	menu.show_stages()
+	await process_frame
+	var map = menu.map_view
+	if not map.pins.has("evo") or not map.playable.has("evo"):
+		problems.append("the map has no open Evolution Chamber pin")
+	map.select("evo", false)
+	var bar_text: String = menu.map_info.title.text + " / " + menu.map_info.play.text
+	print("map pin picked: ", bar_text)
+	if menu.map_info.play.disabled:
+		problems.append("ENTER is disabled on the chamber pin")
+	map._tap("evo")   # the second tap on the picked pin enters
+	await process_frame
+	if not menu.evo_from_map or not _labels(menu).any(func(l): return l.text == "DREADFERNO'S EVOLUTION QUEST"):
+		problems.append("the chamber pin did not open the quest screen")
+	menu._evolution_back()
+	await process_frame
+	if menu.map_view == null or str(menu.map_view.selected) != "evo":
+		problems.append("BACK did not return to the map on the chamber pin")
+	# without Dreadferno the pin is there but locked
+	var owned: Array = profile.data.owned.duplicate()
+	profile.data.owned.erase("dreadferno")
+	profile.data.owned.erase("dreadblaze")
+	menu.show_stages()
+	await process_frame
+	menu.map_view.select("evo", false)
+	print("locked pin: ", menu.map_info.line.text, " / ", menu.map_info.play.text)
+	if menu.map_view.playable.has("evo") or not menu.map_info.play.disabled:
+		problems.append("the chamber pin can be entered without Dreadferno")
+	profile.data.owned = owned
 
 
 ## The quest progress survives a save and a load.
