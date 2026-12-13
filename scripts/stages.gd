@@ -122,7 +122,7 @@ const STAGES := [
 			["heavy", "heavy", "hopper", "hopper", "sniper", "mortar", "grunt"],
 			["heavy", "heavy", "mortar", "mortar", "sniper", "sniper", "hopper", "hopper", "shooter"]],
 		"mix": {"crate": 3, "barrel": 2, "explosive": 4, "vending": 3, "car": 2, "sign": 2},
-		"theme": {"sky": ["0a0418", "2a1050", "8a40c0"], "sun": "ffe8a0", "far": ["2a1a48", "1a1030"],
+		"theme": {"art": "stage13b", "art_fill": "1a1228", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a0418", "2a1050", "8a40c0"], "sun": "ffe8a0", "far": ["2a1a48", "1a1030"],
 			"buildings": ["5a4a7a", "4a5a8a", "6a5a6a", "3a3a5a", "7a6a4a"], "road": "26222e", "pavement": "6a6278",
 			"moon": true, "night": true}},
 
