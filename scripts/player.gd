@@ -94,6 +94,8 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)
+	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(4.0, 16.5), "tip": 94.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
