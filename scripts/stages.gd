@@ -236,7 +236,7 @@ const STAGES := [
 		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "cargo": 5, "windsock": 1},
 		"specials": [["tesla", 1500.0, 600.0], ["windvent", 2300.0, 540.0], ["windvent", 3900.0, 640.0],
 			["lifeboat", 5350.0, 478.0], ["tesla", 6000.0, 540.0]],
-		"theme": {"sky": ["1a1e30", "343a54", "6a6e8a"], "sun": "d0d8ff", "far": ["4a5270", "2e344a"],
+		"theme": {"art": "stage20", "art_fill": "1a2030", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["1a1e30", "343a54", "6a6e8a"], "sun": "d0d8ff", "far": ["4a5270", "2e344a"],
 			"buildings": ["3e4658", "4a5268", "343a4c"], "road": "4e5664", "pavement": "626a7a", "rain": true, "storm": true}},
 	{"name": "EYE OF THE STORM", "biome": "sky", "long": true, "boss": "stormwing", "mini": "thundercrusher",
 		"hp": 3.8, "dmg": 2.4, "summon": "skitterwing",
