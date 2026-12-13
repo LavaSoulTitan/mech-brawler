@@ -109,7 +109,7 @@ const GUN_ART := {
 	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23.0, 11.0), "muzzle": Vector2(64.5, 11.0),
 		"shift": Vector2(-12.0, 24.0)},
 	# Rocket Pod and Swarm Missiles redrawn with PixelLab (designer picked Pod 2 and Swarm 3 of round 8; Swarm 3 was drawn facing left and is flipped)
-	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(28.0, 13.0), "muzzle": Vector2(67.5, 13.0),
+	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(22.0, 10.0), "muzzle": Vector2(42.5, 10.0),
 		"shift": Vector2(-12.0, 24.0)},
 	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(51.0, 10.0), "muzzle": Vector2(81.5, 10.0),
 		"shift": Vector2(-12.0, 24.0)},
