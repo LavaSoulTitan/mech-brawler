@@ -86,7 +86,7 @@ const STAGES := [
 		"mix": {"rock": 3, "cactus": 4, "skull": 2, "oildrum": 3, "pot": 2, "haybale": 1, "woodfence": 2},
 		"specials": [["geyser", 1100.0, 600.0], ["tumbleweed", 1300.0, 540.0], ["geyser", 2000.0, 520.0],
 			["shrine", 2300.0, 478.0], ["tumbleweed", 2500.0, 640.0], ["geyser", 2850.0, 640.0]],
-		"theme": {"sky": ["3a1a3a", "b8483a", "f8b060"], "sun": "ffe080", "far": ["a8503a", "7a3a2a"],
+		"theme": {"art": "stage9", "art_fill": "3a1c10", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["3a1a3a", "b8483a", "f8b060"], "sun": "ffe080", "far": ["a8503a", "7a3a2a"],
 			"buildings": ["c0603a", "a04a30", "d88a50"], "road": "a86a40", "pavement": "b87a50"}},
 	{"name": "SCORCHED DUNES", "biome": "desert", "boss": "warden", "hp": 2.3, "dmg": 1.7, "summon": "sniper",
 		"waves": [["mortar", "sniper", "grunt", "hopper", "grunt"], ["heavy", "mortar", "sniper", "hopper", "hopper"],
