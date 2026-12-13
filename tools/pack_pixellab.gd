@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 ## Packs mech frames made with PixelLab (from the designer's chosen concept) into a game sprite
 ## sheet with the layout in scripts/sprite_defs.gd. The raw PixelLab frames live in
 ## tools/pixellab/<sheet>/<anim>/frame_NNN.png (a .gdignore keeps Godot from importing them).
@@ -20,6 +20,7 @@ const PACKS := {
 	"rustback": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [0, 1, 2, 3, 4, 5, 6, 7]],
+		"legs": ["legs", [0, 1, 2, 3, 4, 5, 6, 7]],     # the walk with everything above the hips painted out: legs for a strike on the move
 		"jump": ["jump", [1, 4]],
 		"jab": ["jab", [1, 2, 3]],
 		"jab2": ["jab2", [2, 3, 4]],
@@ -68,6 +69,7 @@ const PACKS := {
 	"mech_sparrow": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],     # the walk with everything above the hips painted out: legs for a strike on the move
 		"jump": ["jump", [3, 4]],
 		"jab": ["jab", [2, 4, 1]],
 		"jab2": ["cross", [1, 4, 0]],
@@ -94,6 +96,7 @@ const PACKS := {
 	"mech_leviathan": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],     # the walk cut off above the hips, hanging arm painted out: legs for a strike on the move
 		"jump": ["jump", [1, 2]],
 		"jab": ["poses", [1, 3, 2]],
 		"jab2": ["poses", [2, 4, 2]],
@@ -240,7 +243,7 @@ func _pack(sheet: String, measure: bool) -> void:
 			var folder: String = pick[0]
 			var i: int = pick[1]
 			# every take starts from the same standing pose (frame 0): line them all up on it
-			var ref := _load(SRC + sheet + "/" + folder + "/frame_000.png")
+			var ref := _load(SRC + sheet + "/" + ANCHOR_FROM.get(folder, folder) + "/frame_000.png")
 			_strip_shadow(ref)
 			var anchor := _anchor(ref)
 			var img := _load(SRC + sheet + "/" + folder + "/frame_%03d.png" % i)
@@ -248,7 +251,7 @@ func _pack(sheet: String, measure: bool) -> void:
 			if folder in FX_FOLDERS.get(sheet, []):
 				_strip_fx(img)
 			_drop_specks(img)
-			if sheet in LARGEST_ONLY:
+			if sheet in LARGEST_ONLY or folder == "legs":     # legs: drop bits of the cut-away top left behind
 				_keep_largest(img)
 			var a2 := anchor
 			if anim.ends_with("jump"):
@@ -293,8 +296,16 @@ func _pack(sheet: String, measure: bool) -> void:
 				out.blend_rect(img, src, dst)
 	if d.has("mouth"):
 		_breath_heads(sheet, out)
+	if d.has("legs"):
+		# the legs under a strike on the move: nothing above the waist (the strike's top covers it; a belt plate
+		# left there would stick out from under a top drawn a little to one side)
+		for i in Defs.frame_count(sheet, d.legs):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, d.legs, i))
+			out.fill_rect(Rect2i(at.x, at.y, int(d.w), maxi(0, int(d.waist) - LEGS_OVERLAP)), Color(0, 0, 0, 0))
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("saved ", OUT + sheet + ".png ", size)
+	if d.has("legs"):
+		_save_arms(sheet, out)
 	if pack.has("wthrust"):
 		_save_sockets(sheet, out)
 
@@ -396,7 +407,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 		for a in d.anims:
 			var list := []
 			for pick in _src_picks.get(sheet + "/" + a[0], []):
-				var m = marks.get(pick[0], {}).get(str(pick[1]))
+				var m = marks.get(pick[0], marks.get(MARKS_FROM.get(pick[0], ""), {})).get(str(pick[1]))
 				if m == null:
 					push_error("%s %s: no cuff mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
 					m = [0, 0, 0]
@@ -450,6 +461,12 @@ func _save_sockets(sheet: String, out: Image) -> void:
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const LARGEST_ONLY := ["mech_leviathan"]
+
+
+## folders that are an edited copy of another take use its marks
+const MARKS_FROM := {"legs": "walk"}
+## folders that are an edited copy of another take line up on that take's first frame (their own has no top)
+const ANCHOR_FROM := {"legs": "walk"}
 
 
 func _src_marks(sheet: String) -> Dictionary:
@@ -717,3 +734,164 @@ func _tip(img: Image, box: Vector2i, dir: Vector2) -> Vector2:
 ## Frame pixels -> game units from the feet, x forward, y UP.
 func _units(d: Dictionary, p: Vector2) -> Array:
 	return [(p.x - float(d.ox)) * 2.0, (float(int(d.h) - 1) - p.y) * 2.0]
+
+
+## A strike on the move draws the strike's top over walking legs (player._walk_strike, sprite_defs "legs"
+## and "waist"). An arm that swings down past the waist would lose its lower part there, so its pixels below
+## the cut go into art/<sheet>_arms.png (same frame layout), drawn over the walking legs. The arm is what
+## differs from a strike frame whose arms stay above the waist (sprite_defs "arm_ref"; the legs of every
+## strike pose are the same drawing), with specks (tiny shading differences) opened away.
+## rows above the waist the arm layer starts at: a strike frame whose body sits higher ends its top a little higher
+const ARM_OVERLAP := 8
+const NOT_STRIKES := ["idle", "walk", "jump", "hurt", "shoot", "shoot_walk", "shoot_idle", "shoot_jump"]
+
+func _save_arms(sheet: String, out: Image) -> void:
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var w := int(d.w)
+	var h := int(d.h)
+	var cut := int(d.waist)
+	var arms := Image.create(out.get_width(), out.get_height(), false, Image.FORMAT_RGBA8)
+	if not d.has("arm_ref"):
+		_side_arms(sheet, out, arms)
+		arms.save_png(ProjectSettings.globalize_path(OUT + sheet + "_arms.png"))
+		print("saved ", OUT + sheet + "_arms.png")
+		return
+	var ref_pick: Array = d.arm_ref
+	var ref := Defs.frame_pos(sheet, Defs.frame_index(sheet, ref_pick[0], ref_pick[1]))
+	for a in d.anims:
+		if a[0] in NOT_STRIKES or a[0] == d.legs:
+			continue
+		for i in int(a[1]):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+			var mask := PackedByteArray()
+			mask.resize(w * h)
+			for y in range(cut - ARM_OVERLAP, h):
+				for x in w:
+					var p := out.get_pixel(at.x + x, at.y + y)
+					var q := out.get_pixel(ref.x + x, ref.y + y)
+					if p.a > 0.5 and (q.a <= 0.5 or absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.15):
+						mask[y * w + x] = 1
+			mask = _grow(_grow(mask, w, h, false), w, h, false)     # open: shrink twice ...
+			mask = _big_parts(mask, w, h, 60)
+			for k in 3:                                             # ... grow back, plus a pixel for the outline
+				mask = _grow(mask, w, h, true)
+			# an arm that hangs over a leg of nearly the same colour: follow it while it differs a little
+			for k in 30:
+				var more := _grow(mask, w, h, true)
+				var added := false
+				for y in range(cut - ARM_OVERLAP, h):
+					for x in w:
+						var j := y * w + x
+						if more[j] == 1 and mask[j] == 0:
+							var p := out.get_pixel(at.x + x, at.y + y)
+							var q := out.get_pixel(ref.x + x, ref.y + y)
+							if p.a > 0.5 and (q.a <= 0.5 or absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.06):
+								mask[j] = 1
+								added = true
+				if not added:
+					break
+			# that also creeps into the legs as specks (their shading differs a little): open those away again
+			mask = _grow(_grow(mask, w, h, false), w, h, false)
+			mask = _big_parts(mask, w, h, 60)
+			mask = _grow(_grow(mask, w, h, true), w, h, true)
+			for y in range(cut - ARM_OVERLAP, h):
+				for x in w:
+					if mask[y * w + x] == 1:
+						var p := out.get_pixel(at.x + x, at.y + y)
+						if p.a > 0.5:
+							arms.set_pixel(at.x + x, at.y + y, p)
+	arms.save_png(ProjectSettings.globalize_path(OUT + sheet + "_arms.png"))
+	print("saved ", OUT + sheet + "_arms.png")
+
+
+## One step of growing (true) or shrinking (false) a 0/1 mask by its 8 neighbours.
+func _grow(m: PackedByteArray, w: int, h: int, grow: bool) -> PackedByteArray:
+	var r := m.duplicate()
+	for y in h:
+		for x in w:
+			var any := false
+			var all := true
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var xx := x + dx
+					var yy := y + dy
+					var v := 0 if xx < 0 or yy < 0 or xx >= w or yy >= h else m[yy * w + xx]
+					any = any or v == 1
+					all = all and v == 1
+			r[y * w + x] = 1 if (any if grow else all) else 0
+	return r
+
+
+## Only the 4-connected parts of a 0/1 mask with at least `least` pixels.
+func _big_parts(m: PackedByteArray, w: int, h: int, least: int) -> PackedByteArray:
+	var r := PackedByteArray()
+	r.resize(w * h)
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	for s in w * h:
+		if m[s] != 1 or seen[s] == 1:
+			continue
+		var part := [s]
+		seen[s] = 1
+		var k := 0
+		while k < part.size():
+			var c: int = part[k]
+			k += 1
+			var cx := c % w
+			var cy := c / w
+			for n in [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]:
+				if n[0] >= 0 and n[1] >= 0 and n[0] < w and n[1] < h:
+					var j: int = n[1] * w + n[0]
+					if m[j] == 1 and seen[j] == 0:
+						seen[j] = 1
+						part.append(j)
+		if part.size() >= least:
+			for j in part:
+				r[j] = 1
+	return r
+
+
+const LEGS_OVERLAP := 16    # rows of the legs frames kept above the waist, under the strike's top (the walk bobs a few rows)
+
+## Arms past the waist on a sheet whose strike poses have legs of their own (sprite_defs "arm_side": rows):
+## a hand hanging by the hips is beside them, so the pixels between the waist and arm_side rows below it
+## that lie outside the hips' width (measured on the row below them) are the arm, and the part of an arm
+## reaching further down hangs from those.
+func _side_arms(sheet: String, out: Image, arms: Image) -> void:
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var w := int(d.w)
+	var h := int(d.h)
+	var top := int(d.waist) - 4
+	var deep := int(d.waist) + int(d.get("arm_side", 12))
+	for a in d.anims:
+		if a[0] in NOT_STRIKES or a[0] == d.legs:
+			continue
+		for i in int(a[1]):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+			# the hips' width: the biggest run of body pixels on the row under the hands
+			var best := Vector2i(w, -1)
+			var run := -1
+			for x in w + 1:
+				var on := x < w and out.get_pixel(at.x + x, at.y + deep).a > 0.5
+				if on and run < 0:
+					run = x
+				elif not on and run >= 0:
+					if x - run > best.y - best.x:
+						best = Vector2i(run, x - 1)
+					run = -1
+			var mask := PackedByteArray()
+			mask.resize(w * h)
+			for y in range(top, deep):
+				for x in w:
+					if (x < best.x - 1 or x > best.y + 1) and out.get_pixel(at.x + x, at.y + y).a > 0.5:
+						mask[y * w + x] = 1
+			mask = _big_parts(mask, w, h, 8)
+			# whatever of the arm hangs lower still: body pixels joined to it, below `deep`, outside the hips
+			for y in range(deep, h):
+				for x in w:
+					if (x < best.x - 1 or x > best.y + 1) and mask[(y - 1) * w + x] == 1 and out.get_pixel(at.x + x, at.y + y).a > 0.5:
+						mask[y * w + x] = 1
+			for y in h:
+				for x in w:
+					if mask[y * w + x] == 1:
+						arms.set_pixel(at.x + x, at.y + y, out.get_pixel(at.x + x, at.y + y))

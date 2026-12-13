@@ -342,7 +342,8 @@ func gun_pivot(id: String) -> Vector2:
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
 		base += _hull_shift()     # riding on the hull as it bobs frame by frame
-		base.x += _torso_shift() * 2.0     # striking on the move: the top is lined up on the walking legs
+		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
+		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):
 		return (base + GUN_ART[id].shift) * _attach_k()
 	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * _attach_k()
@@ -357,21 +358,42 @@ func _walk_strike() -> bool:
 
 
 func _walk_frame() -> int:
-	return int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+	return floori(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 
 
-## Sprite pixels the strike's top moves along so its waist sits on the walking legs' hips (0 when not
-## striking on the move).
-func _torso_shift() -> float:
+## The walk the legs of a strike on the move come from (sprite_defs "legs": a walk with the hanging arm painted out).
+func _legs_anim() -> String:
+	return Sprites.Defs.SHEETS[sheet].get("legs", "walk")
+
+
+## Sprite pixels (x right, y down) the strike's top moves so its body sits where the walk frame's body is:
+## the hull (sockets JSON "hull", found by matching the hull top) of the walk frame the legs come from minus
+## the strike frame's, so the top bobs with the stride and its waist lands on the hips. Zero when not
+## striking on the move.
+func _torso_shift() -> Vector2:
 	if not _walk_strike():
-		return 0.0
-	var waist: Dictionary = _socket_table().waist
+		return Vector2.ZERO
+	var hull: Dictionary = _socket_table().get("hull", {})
 	var pose := sprite_pose()
-	var top: Array = waist.get(pose[0], [])
-	var legs: Array = waist.walk
+	var top: Array = hull.get(pose[0], [])
+	var walk: Array = hull.get("walk", [])     # the legs frames are the walk frames with the top painted out
+	if top.is_empty() or walk.is_empty():
+		return Vector2.ZERO
+	var w: Array = walk[posmod(_walk_frame(), walk.size())]
+	var s: Array = top[posmod(int(pose[1]), top.size())]
+	return Vector2(roundf((float(w[0]) - float(s[0])) * 0.5), roundf(-(float(w[1]) - float(s[1])) * 0.5))
+
+
+## The row of the strike frame where its top ends: sprite_defs "waist" (the belt in idle frame 0), moved
+## with the strike frame's own hull.
+func _torso_cut() -> int:
+	var cut: int = Sprites.Defs.SHEETS[sheet].waist
+	var hull: Dictionary = _socket_table().get("hull", {})
+	var pose := sprite_pose()
+	var top: Array = hull.get(pose[0], [])
 	if top.is_empty():
-		return 0.0
-	return float(legs[posmod(_walk_frame(), legs.size())][1]) - float(top[posmod(int(pose[1]), top.size())][0])
+		return cut
+	return cut + roundi(-float(top[posmod(int(pose[1]), top.size())][1]) * 0.5)
 
 
 ## How far the hull top has moved in the frame being drawn (art/<sheet>_sockets.json "hull", made by
@@ -514,8 +536,10 @@ func _physics_process(delta: float) -> void:
 		facing = signf(dir.x)
 
 	# Move one axis at a time so the mech slides along crates instead of sticking.
-	# a mech creeps forward while it punches (its legs keep walking, _walk_strike); a creature plants its feet
-	var speed_scale := (0.0 if creature else 0.25) if attacking else 1.0
+	# striking on the move: a mech whose sheet draws the strike over walking legs (sprite_defs "waist", _walk_strike)
+	# walks at its normal speed, so the feet do not skate (user, 2026-12-13); a mech drawn whole creeps; a creature plants its feet
+	var walks_striking: bool = Sprites.Defs.SHEETS.get(sheet, {}).has("waist")
+	var speed_scale := (0.0 if creature else (1.0 if walks_striking else 0.25)) if attacking else 1.0
 	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
 	if dash_timer > 0.0:
 		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
@@ -569,7 +593,8 @@ func _process(delta: float) -> void:
 	stride = move_toward(stride, target, delta * 8.0)
 	if stride > 0.01:
 		var before := walk_phase
-		walk_phase += delta * 11.0
+		# backing off while striking or shooting (still facing ahead): the walk plays backwards, so the feet step back
+		walk_phase += delta * 11.0 * (-1.0 if move_dir.x * facing < -0.1 else 1.0)
 		# a clank on each footstep; big heavy mechs stomp deeper and louder
 		if stride > 0.5 and floori(walk_phase / PI) != floori(before / PI):
 			if creature:   # a Riftborn: soft, heavy, squishy footfalls
@@ -1805,9 +1830,14 @@ func _draw() -> void:
 			_draw_socket_weapon(anim, frame, true)     # the right arm is on the far side, behind the body
 		if _walk_strike():
 			# striking on the move: the strike on top, the legs keep walking
-			var cut: int = Sprites.Defs.SHEETS[sheet].waist
-			Sprites.draw_rows(self, sheet, "walk", _walk_frame(), cut, int(Sprites.Defs.SHEETS[sheet].h), 0.0)
-			Sprites.draw_rows(self, sheet, anim, frame, 0, cut, _torso_shift())
+			# the legs frames hold only hips and legs, so they are drawn whole and the top covers their hips
+			var cut := _torso_cut()
+			var bottom := int(Sprites.Defs.SHEETS[sheet].h)
+			var ts := _torso_shift()
+			Sprites.draw_rows(self, sheet, _legs_anim(), _walk_frame(), 0, bottom, Vector2.ZERO)
+			Sprites.draw_rows(self, sheet, anim, frame, 0, cut, ts)
+			# an arm swung down past the waist, over the legs (art/<sheet>_arms.png, made by tools/pack_pixellab.gd)
+			Sprites.draw_rows(self, sheet, anim, frame, 0, bottom, ts, Color.WHITE, "_arms")
 		else:
 			Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
@@ -1852,7 +1882,7 @@ func sprite_pose() -> Array:
 		frame = 0 if vert_speed > 0.0 else 1
 	elif stride > 0.3:
 		anim = "walk"
-		frame = int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+		frame = floori(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 	# Gun out (and carried in the hand): the same move with the arm blaster raised.
 	if stance == "gun" and GUN_MOUNTS[gun_mount].arm_pose and anim in ["idle", "walk", "jump"]:
 		anim = "shoot_" + anim
@@ -2242,7 +2272,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if attacking and not behind:
 		_draw_socket_trail(list)
 	var tex: Texture2D = _melee_tex[melee]
-	var at := (Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0)) * _attach_k()
+	var at := (Vector2(s[0], s[1]) + _torso_shift() * 2.0) * _attach_k()
 	var u := 2.0 * size     # one picture pixel
 	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
 	var forearm := float(s[2])
@@ -2269,7 +2299,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 		_draw_saw_teeth(teeth, art.socket)
 	draw_set_transform_matrix(base)
 	if MELEE_ART[melee].has("ball") and not behind:
-		_draw_chain_ball(Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0), float(s[2]), u)
+		_draw_chain_ball(Vector2(s[0], s[1]) + _torso_shift() * 2.0, float(s[2]), u)
 	return true
 
 

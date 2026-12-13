@@ -21,6 +21,8 @@ const MECH_ANIMS := [["idle", 4], ["walk", 12], ["jump", 2], ["jab", 3], ["jab2"
 const PIXELLAB_MECH_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3], ["shoot", 1],
 	["shoot_walk", 8], ["shoot_idle", 4], ["shoot_jump", 2],
 	["wthrust", 3], ["wswing", 3], ["wsmash", 3], ["wthrust_l", 3], ["wswing_l", 3], ["wsmash_l", 3]]
+## Mechs that strike on the move: the mech moves plus "legs", their walk with everything above the hips painted out (sprite_defs "legs")
+const WALK_STRIKE_ANIMS := PIXELLAB_MECH_ANIMS + [["legs", 8]]
 const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["jab2", 3], ["upper", 3], ["hurt", 3],
 	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
 	# the same five head angles while walking (the legs keep stepping while it breathes)
@@ -38,10 +40,10 @@ const SHEETS := {
 	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
 	# "pixellab": made with PixelLab from the designer's chosen concept and packed by tools/pack_pixellab.gd
 	# (make_sprites.gd leaves it alone)
-	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},     # waist: the row where a strike's top meets walking legs
-	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},
+	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
+	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 64},
 	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
 	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
@@ -49,8 +51,8 @@ const SHEETS := {
 	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. No "waist": its long arm hangs over the legs, so a strike while walking is drawn whole
+	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
+		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
 	"mech_dreadferno": {"w": 192, "h": 168, "ox": 100, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
