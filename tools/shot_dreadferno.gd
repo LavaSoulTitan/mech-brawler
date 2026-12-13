@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of Dreadferno in stage 1 (to check a new sprite sheet in the game): walking,
-## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_hit1_a.png ... <out>_hit3_b.png (the claw combo), <out>_fire.png.
+## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_c00.png ... (a picture every 3 frames through the claw combo), <out>_fire.png.
 ## Optional second argument: a melee weapon to equip (e.g. shock_baton).
 ## Needs a display (not --headless), on a throwaway profile (never the real saves):
 ##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb
@@ -38,22 +38,20 @@ func _process(_delta: float) -> bool:
 		_save("_walk")
 	if frames == 80:
 		Input.action_release("move_right")
-	for k in 3:     # the 3-hit claw combo, two pictures of each hit
-		if frames == 90 + k * 16:
+	for k in 3:     # the 3-hit claw combo
+		if frames == 90 + k * 22:
 			Input.action_press("attack")
-		if frames == 93 + k * 16:
+		if frames == 93 + k * 22:
 			Input.action_release("attack")
-		if frames == 95 + k * 16:
-			_save("_hit%d_a" % (k + 1))
-		if frames == (99 if k < 2 else 103) + k * 16:     # the uppercut is slower
-			_save("_hit%d_b" % (k + 1))
-	if frames == 145:
+	if frames >= 90 and frames < 166 and (frames - 90) % 3 == 0:     # a picture every 3 frames through the combo
+		_save("_c%02d" % ((frames - 90) / 3))
+	if frames == 175:
 		Input.action_press("fire")
-	if frames == 154:
+	if frames == 184:
 		_save("_fire")
-	if frames == 157:
+	if frames == 187:
 		Input.action_release("fire")
-	if frames == 170:
+	if frames == 200:
 		quit()
 	return false
 

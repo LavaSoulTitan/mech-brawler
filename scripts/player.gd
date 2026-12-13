@@ -905,6 +905,9 @@ func melee_weapon() -> Dictionary:
 ## A combo move, timed for the melee weapon (heavy weapons swing slower).
 func combo_move(step: int) -> Dictionary:
 	var move: Dictionary = COMBO[step].duplicate()
+	var swing: float = Sprites.Defs.SHEETS.get(sheet, {}).get("swing", 1.0)     # a heavy creature swings a little slower, so the arm can be seen
+	move.time *= swing
+	move.hit_at *= swing
 	var w := melee_weapon()
 	if not w.is_empty():
 		var sp: float = w.get("speed", 1.0)
@@ -1817,7 +1820,15 @@ func sprite_pose() -> Array:
 			var moves: Array = MELEE_ART[melee].get("combo", ["wthrust", "wswing", "wsmash"])
 			anim = moves[combo_step] + ("_l" if facing < 0.0 else "")
 		var move := combo_move(combo_step)
-		frame = mini(int(attack_timer / move.time * 3.0), 2)
+		var nf := Sprites.Defs.frame_count(sheet, anim)     # 3 for most sheets, more for a smoother PixelLab creature
+		var strike: int = Sprites.Defs.SHEETS[sheet].get("strike", {}).get(anim, -1)
+		if strike > 0:     # the wind-up frames play until the hit lands, the strike frames after it
+			if attack_timer < move.hit_at:
+				frame = mini(int(attack_timer / move.hit_at * strike), strike - 1)
+			else:
+				frame = mini(strike + int((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01) * (nf - strike)), nf - 1)
+		else:
+			frame = mini(int(attack_timer / move.time * nf), nf - 1)
 	elif not on_ground():
 		anim = "jump"
 		frame = 0 if vert_speed > 0.0 else 1
@@ -2966,10 +2977,10 @@ func _draw_jaw_glow(anim: String) -> void:
 func _draw_claw_slash(anim: String) -> void:
 	if dead or not anim in ["jab", "jab2", "upper"]:
 		return
-	var p := clampf(attack_timer / combo_move(combo_step).time, 0.0, 1.0)
-	if p < 0.33:     # the wind-up frame (sprite_pose frame 0): no slash yet
+	var move := combo_move(combo_step)
+	if attack_timer < move.hit_at:     # still winding up: no slash yet
 		return
-	var q := (p - 0.33) / 0.67
+	var q := clampf((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01), 0.0, 1.0)
 	# each arc runs through where the claws are in the strike pose (game units from the feet)
 	var centre := Vector2(0.0, -160.0)
 	var radius := 190.0
@@ -2977,10 +2988,10 @@ func _draw_claw_slash(anim: String) -> void:
 	var a1 := 30.0
 	match anim:
 		"jab2":
-			centre = Vector2(-20.0, -180.0)
-			radius = 232.0
-			a0 = -60.0
-			a1 = 46.0
+			centre = Vector2(-40.0, -140.0)
+			radius = 175.0
+			a0 = -50.0
+			a1 = 45.0
 		"upper":
 			centre = Vector2(-20.0, -150.0)
 			radius = 165.0

@@ -48,9 +48,9 @@ const PACKS := {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"jump": ["jump", [3, 4]],
-		"jab": ["strike", [1, 2, 2]],     # wind up, then the arm thrust far out (poses edited from the concept)
-		"jab2": ["strike", [1, 3, 3]],    # wind up, then a big downward slash
-		"upper": ["strike", [3, 4, 4]],   # low, then the claw swung up overhead
+		"jab": ["tween_lunge", [2, 3, 4, 5, 6]],     # PixelLab in-betweens from the standing pose to the lunge (end pose edited from the concept)
+		"jab2": ["tween_down", [0, 1, 2, 3, 4, 6]],      # from the raised arm down to a low slash
+		"upper": ["tween_up", [1, 2, 3, 4, 5, 6]],       # from the low hunch up to the claw raised overhead
 		"hurt": ["hurt", [1, 2, 3]],
 		"breath_down": ["breath", [2, 3]],
 		"breath": ["breath", [2, 3]],

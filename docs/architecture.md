@@ -530,7 +530,7 @@ prices/levels in mechs.gd.
 ### Riftborn Dreadferno (PixelLab, 2026-12-13, branch riftborn-dreadferno-concept)
 Dreadferno's sheet (art/mech_dreadferno.png) is now PixelLab art from the designer-approved Riftborn concept A
 (tools/pixellab/dreadferno/, flipped to face right), packed by tools/pack_pixellab.gd (PACKS "mech_dreadferno", frames in
-tools/pixellab/mech_dreadferno/). Frame 188x160, feet at x 98. The three claw strikes use poses edited from the concept with the arm drawn out (tools/pixellab/mech_dreadferno/strike: wind-up, lunge, downward slash, uppercut), and player._draw_claw_slash sweeps a fiery crescent through the claws on each hit. sprite_defs "mouth" (game units from the feet) is where the
+tools/pixellab/mech_dreadferno/). Frame 192x168, feet at x 100. The claw strikes are PixelLab in-betweens (v3 with a start and an end pose) in tools/pixellab/mech_dreadferno/tween_lunge, tween_down, tween_up: 5-6 frames each (PIXELLAB_CREATURE_ANIMS). sprite_defs "strike" = the frame each strike lands on (player.sprite_pose plays the wind-up frames before move.hit_at and the rest after), "swing" 1.35 slows its combo so the arm reads (player.combo_move). player._draw_claw_slash sweeps a fiery crescent through the claws from the hit on. sprite_defs "mouth" (game units from the feet) is where the
 jaws are: the head does not turn, so all five breath poses reuse one roar frame and the walking breath poses reuse the walk
 (player.mouth_offset). The painted spine flames are skipped for it (they are in the picture); player._draw_jaw_glow keeps the
 jaw glow. Shivertail, Voltwing and Dreadblaze are still painted on the old skeleton. Concept B (crystal hunch) is the planned

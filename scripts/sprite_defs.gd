@@ -25,6 +25,10 @@ const CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 3], ["ja
 	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
 	# the same five head angles while walking (the legs keep stepping while it breathes)
 	["breath_down_walk", 8], ["breath_walk", 8], ["breath_up1_walk", 8], ["breath_up2_walk", 8], ["breath_up3_walk", 8]]
+## Dreadferno drawn with PixelLab: the same, but each claw strike has 5-6 frames so the arm swings smoothly.
+const PIXELLAB_CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab", 5], ["jab2", 6], ["upper", 6], ["hurt", 3],
+	["breath_down", 2], ["breath", 2], ["breath_up1", 2], ["breath_up2", 2], ["breath_up3", 2],
+	["breath_down_walk", 8], ["breath_walk", 8], ["breath_up1_walk", 8], ["breath_up2_walk", 8], ["breath_up3_walk", 8]]
 ## The breath poses turn the head to where the fire goes: degrees, up is positive
 ## (player.gd picks the one nearest the aim).
 const BREATH_PITCH := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
@@ -46,7 +50,9 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_dreadferno": {"w": 188, "h": 160, "ox": 98, "anims": CREATURE_ANIMS, "cols": 25, "pixellab": true,
+	"mech_dreadferno": {"w": 192, "h": 168, "ox": 100, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
+		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
+		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
