@@ -344,8 +344,8 @@ func gun_pivot(id: String) -> Vector2:
 		base += _hull_shift()     # riding on the hull as it bobs frame by frame
 		base.x += _torso_shift() * 2.0     # striking on the move: the top is lined up on the walking legs
 	if GUN_ART.has(id):
-		return (base + GUN_ART[id].shift) * size
-	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * size
+		return (base + GUN_ART[id].shift) * _attach_k()
+	return (base + Vector2(0.0, LOOK_LIFT.get(gun_look(id), 0.0))) * _attach_k()
 
 
 ## True while the mech strikes on the move and its sheet can put a strike on walking legs (sprite_defs "waist",
@@ -2242,7 +2242,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if attacking and not behind:
 		_draw_socket_trail(list)
 	var tex: Texture2D = _melee_tex[melee]
-	var at := (Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0)) * size
+	var at := (Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0)) * _attach_k()
 	var u := 2.0 * size     # one picture pixel
 	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
 	var forearm := float(s[2])
@@ -2336,7 +2336,7 @@ func _draw_socket_trail(list: Array) -> void:
 		var s0: Array = list[k]
 		var s1: Array = list[k + 1]
 		var w := f - k
-		var at := Vector2(lerpf(s0[0], s1[0], w), lerpf(s0[1], s1[1], w)) * size
+		var at := Vector2(lerpf(s0[0], s1[0], w), lerpf(s0[1], s1[1], w)) * _attach_k()
 		var d := Vector2.from_angle(lerp_angle(float(s0[2]), float(s1[2]), w))
 		var inner := at + d * reach * 0.45
 		var outer := at + d * reach * 1.05
@@ -2995,6 +2995,11 @@ func _draw_creature_fire(anim: String) -> void:
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
 
 
+## How much to scale a position measured on the sheet (gun pivot, melee sockets). A sheet blown up when it was
+## packed ("prescaled" in sprite_defs) already has the mech's size in its pixels, so only the sprites that are
+## drawn at `size` (guns, weapon pictures) are scaled by it, not the places they attach to.
+func _attach_k() -> float:
+	return size / float(Sprites.Defs.SHEETS.get(sheet, {}).get("prescaled", 1.0))
 ## The jaws glow while a PixelLab creature breathes fire or roars its beam (its flames are painted in the sprite).
 func _draw_jaw_glow(anim: String) -> void:
 	if anim.begins_with("breath") or beam_timer > 0.0 or beam_charge > 0.0:

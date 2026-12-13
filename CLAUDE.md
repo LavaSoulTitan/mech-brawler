@@ -140,7 +140,7 @@ Act 1 stages, co-op, controller and twin-stick aim, hard mode, star ratings and 
 stage, survival arena, the Rift War (world map, story, Riftborn, 15 long stages with kaiju),
 Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftborn
 (Dreadferno, Shivertail, Voltwing), the Evolution Quest (Dreadblaze), graphics upgrade 2,
-nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton.
+nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size).
 In progress: PixelLab redo of the other mechs (Sparrow-X next).
 
 The full feature notes, with the code names and test command for every feature, are in

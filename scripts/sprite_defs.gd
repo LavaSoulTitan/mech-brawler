@@ -49,7 +49,8 @@ const SHEETS := {
 	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
+		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. No "waist": its long arm hangs over the legs, so a strike while walking is drawn whole
 	"mech_dreadferno": {"w": 192, "h": 168, "ox": 100, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
