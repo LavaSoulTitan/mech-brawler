@@ -14,6 +14,7 @@ var age := 0.0
 var tex: Texture2D = null
 var src := Rect2()
 var flip := 1.0
+var unit := 2.0            # game units per sprite pixel (a sheet can set its own)
 var bolt := false          # a little nut or bolt (a hex with a shine)
 var life := LIFETIME
 
@@ -41,7 +42,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if tex != null:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(flip, 1.0))
-		draw_texture_rect_region(tex, Rect2(-src.size, src.size * 2.0), src, color)
+		draw_texture_rect_region(tex, Rect2(-src.size * unit * 0.5, src.size * unit), src, color)
 		return
 	if bolt:
 		draw_colored_polygon(PackedVector2Array([Vector2(-5, -3), Vector2(0, -6), Vector2(5, -3), Vector2(5, 3), Vector2(0, 6), Vector2(-5, 3)]), color)
