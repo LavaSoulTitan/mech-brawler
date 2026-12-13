@@ -56,7 +56,9 @@ const STAGES := [
 		"waves": [["heavy", "shooter", "shooter", "grunt", "grunt"], ["heavy", "heavy", "shooter", "grunt", "grunt", "shooter"], ["heavy", "heavy", "shooter", "shooter", "grunt", "grunt", "grunt"]],
 		"mix": {"crate": 3, "barrel": 3, "explosive": 4, "car": 1, "sign": 1, "vending": 2},
 		"theme": {"sky": ["1a0508", "4a0a14", "b02a2a"], "sun": "ff8a6a", "far": ["3a1018", "260a10"],
-			"buildings": ["4a2a30", "3a3040", "5a2a2a", "2f2f3a", "4a3a3a"], "road": "2a2428", "pavement": "6a5a60", "night": true}},
+			"buildings": ["4a2a30", "3a3040", "5a2a2a", "2f2f3a", "4a3a3a"], "road": "2a2428", "pavement": "6a5a60", "night": true,
+			"art": "stage6", "art_fill": "140c10", "art_road_dy": 44.0,
+			"art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"]}},
 
 	# ---- Beyond the city: the robots fall back to the suburbs, the farms, the desert
 	# and at last to an old temple deep in the jungle.
