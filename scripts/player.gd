@@ -94,7 +94,11 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
-	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0},
+	# "combo" = the arm moves used for the 3 hits, "angles" = the weapon's own angle (radians, + = down and
+	# forward) in the 3 frames of each hit: a hammer is swung up and smashed down, never prodded forward
+	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0,
+		"combo": ["wsmash", "wsmash", "wsmash"],
+		"angles": [[-1.4, 0.4, 1.0], [-0.9, 0.35, 0.95], [-1.57, 0.3, 1.15]]},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -1791,7 +1795,8 @@ func sprite_pose() -> Array:
 		anim = ["jab", "jab2", "upper"][combo_step]
 		if socket_weapon():
 			# a weapon on the arm socket: every hit with the right arm (facing left: the "_l" moves)
-			anim = ["wthrust", "wswing", "wsmash"][combo_step] + ("_l" if facing < 0.0 else "")
+			var moves: Array = MELEE_ART[melee].get("combo", ["wthrust", "wswing", "wsmash"])
+			anim = moves[combo_step] + ("_l" if facing < 0.0 else "")
 		var move := combo_move(combo_step)
 		frame = mini(int(attack_timer / move.time * 3.0), 2)
 	elif not on_ground():
@@ -2193,6 +2198,11 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	var u := 2.0 * size     # one picture pixel
 	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
 	draw_set_transform_matrix(base * Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
+	var angle := float(s[2])
+	if attacking and MELEE_ART[melee].has("angles") and anim.begins_with("w"):
+		var turn: Array = MELEE_ART[melee].angles[combo_step]
+		angle = turn[posmod(frame, turn.size())]     # swung by its own angle, not pointed along the forearm
+	draw_set_transform_matrix(base * Transform2D(angle, Vector2(u, u), 0.0, at))
 	draw_texture(tex, -MELEE_ART[melee].socket)
 	draw_set_transform_matrix(base)
 	return true
