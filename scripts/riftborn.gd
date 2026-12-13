@@ -104,7 +104,28 @@ static func is_rooted(k: String) -> bool:
 	return RIFT_KINDS.has(k) and RIFT_KINDS[k].get("rooted", false)
 
 
+## The crawler's PixelLab pictures (art/riftborn_crawler/): walk 0-8, pounce 0-8, hurt 0-4.
+## Loaded once, BEFORE any drawing (a texture first loaded inside _draw shows as a white box).
+static var crawler_art := {}
+const CRAWLER_FEET := Vector2(48.0, 75.0)   # the middle of the feet in a 96x96 frame
+const CRAWLER_SCALE := 1.35
+
+
+static func _crawler_frames() -> Dictionary:
+	if crawler_art.is_empty():
+		for a in ["walk", "pounce", "hurt"]:
+			var list := []
+			for i in 9:
+				var path := "res://art/riftborn_crawler/%s_%d.png" % [a, i]
+				if ResourceLoader.exists(path):
+					list.append(load(path))
+			crawler_art[a] = list
+	return crawler_art
+
+
 func _ready() -> void:
+	if kind == "crawler":
+		_crawler_frames()
 	stats = RIFT_KINDS[kind]
 	max_hp = maxi(1, int(round(stats.hp * hp_mult)))
 	hp = max_hp
@@ -739,6 +760,10 @@ func _windup_t() -> float:
 
 ## A low, six-legged pack critter: purple back with glowing spots, a snapping head.
 func _draw_crawler(tint: Color) -> void:
+	var art_set := _crawler_frames()
+	if art_set.get("walk", []).size() >= 9 and art_set.get("pounce", []).size() >= 9:
+		_draw_crawler_art(art_set, tint)
+		return
 	var body: Color = stats.body * tint
 	var dark: Color = stats.body.darkened(0.45) * tint
 	var glow: Color = stats.trim
@@ -774,6 +799,25 @@ func _draw_crawler(tint: Color) -> void:
 	draw_circle(h, 9.0, body.lightened(0.1))
 	draw_circle(h + Vector2(4.0, -4.0), 3.0, glow)
 	draw_circle(h + Vector2(-1.0, -5.0), 2.0, glow)
+
+
+## The PixelLab crawler: a many-legged, plum-plated rift scuttler with cyan glowing joints.
+func _draw_crawler_art(art_set: Dictionary, tint: Color) -> void:
+	var tex: Texture2D
+	if state == State.HURT or state == State.DOWN or state == State.DEAD:
+		var hurt: Array = art_set["hurt"]
+		tex = hurt[mini(hurt.size() - 1, int(state_time * 12.0))]
+	elif state == State.WINDUP:
+		tex = art_set["pounce"][mini(2, int(_windup_t() * 3.0))]   # coiling down to pounce
+	elif state == State.LEAP:
+		var air := 2.0 * 620.0 / GRAVITY
+		tex = art_set["pounce"][3 + mini(5, int(clampf(state_time / air, 0.0, 0.99) * 6.0))]
+	elif state == State.WALK:
+		tex = art_set["walk"][1 + int(walk_phase / TAU * 8.0) % 8]
+	else:
+		tex = art_set["walk"][0]
+	var glow_col := Color(1.0, 1.0, 1.0) * tint
+	draw_texture_rect(tex, Rect2(-CRAWLER_FEET * CRAWLER_SCALE, Vector2(96.0, 96.0) * CRAWLER_SCALE), false, glow_col)
 
 
 ## An armoured beetle: a tall domed shell with glowing seams, a horn on its head.

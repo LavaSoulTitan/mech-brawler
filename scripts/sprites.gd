@@ -62,7 +62,8 @@ static func draw(ci: CanvasItem, sheet: String, anim: String, i: int, tint: Colo
 	var ox: int = d.ox
 	var idx := Defs.frame_index(sheet, anim, i)
 	var src := Rect2(Vector2(Defs.frame_pos(sheet, idx)), Vector2(w, h))
-	var dst := Rect2(-ox * 2.0, -h * 2.0 + 2.0, w * 2.0, h * 2.0)
+	var u: float = d.get("unit", 2.0)
+	var dst := Rect2(-ox * u, -h * u + 2.0, w * u, h * u)
 	ci.draw_texture_rect_region(tex, dst, src, tint)
 
 

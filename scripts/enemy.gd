@@ -536,7 +536,8 @@ func _explode() -> void:
 			var d = Debris.new()
 			var src := Rect2(fx0 + gx * cw, fat.y + gy * ch, cw, ch)
 			# where this chunk sits on the robot (feet at 0, 0; 1 sprite pixel = 2 units)
-			var local := Vector2((gx * cw + cw * 0.5 - d_.ox) * 2.0 * facing, (gy * ch + ch * 0.5 - d_.h) * 2.0)
+			var unit: float = d_.get("unit", 2.0)
+			var local := Vector2((gx * cw + cw * 0.5 - d_.ox) * unit * facing, (gy * ch + ch * 0.5 - d_.h) * unit)
 			d.position = position + local
 			d.ground_y = position.y + randf_range(-4.0, 8.0)
 			d.velocity = Vector2(local.x * 3.0 + randf_range(-220.0, 220.0), randf_range(-760.0, -320.0))
@@ -544,6 +545,7 @@ func _explode() -> void:
 			d.tex = tex
 			d.src = src
 			d.flip = facing
+			d.unit = unit
 			d.color = look[0]
 			d.velocity *= look[1]
 			d.life = 1.4
