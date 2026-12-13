@@ -348,7 +348,22 @@ func gun_pivot(id: String) -> Vector2:
 func _walk_strike() -> bool:
 	if creature or dead or hurt_timer > 0.0 or dash_timer > 0.0 or not attacking or stride <= 0.3 or not on_ground():
 		return false
-	return Sprites.Defs.SHEETS.get(sheet, {}).has("waist") and _socket_table().has("waist")
+	var d: Dictionary = Sprites.Defs.SHEETS.get(sheet, {})
+	if not d.has("waist") or not _socket_table().has("waist"):
+		return false
+	# a weapon fist that hangs below the waist would be cut off (the walking legs are drawn there instead) and the
+	# weapon would float: draw that strike frame whole
+	if socket_weapon():
+		var pose := sprite_pose()
+		var list := _socket_list(pose[0])
+		if not list.is_empty():
+			var s: Array = list[posmod(int(pose[1]), list.size())]
+			if float(d.h) - 1.0 + float(s[1]) / 2.0 + FIST_BELOW > float(d.waist):
+				return false
+	return true
+
+
+const FIST_BELOW := 8.0     # sprite pixels from the socket mark down to the bottom of the fist
 
 
 func _walk_frame() -> int:
