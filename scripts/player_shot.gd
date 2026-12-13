@@ -57,6 +57,8 @@ const KINDS := {
 	# the DREAD BEAM: a huge beam of fire that reaches across the screen and the lanes next to it
 	"dreadfire": {"speed": 2000.0, "damage": 2, "life": 0.28, "pierce": true, "burn": 3.0, "beam": 280.0},
 	"dreadbeam": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
+	# the PixelLab Dreadferno's DREAD BEAM (the RIFT LANCE look, user pick 2026-12-13): same reach and damage, its own picture
+	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
 	# Dreadblaze (Dreadferno evolved): a longer, hotter breath and a bigger beam
 	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0},
 	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true},
@@ -108,6 +110,7 @@ const IMPACT := {
 	"fireslash": ["ff8a2a", 2, 6.0, 0.03, 1.8, "sizzle"],
 	"dreadfire": ["ff7a2a", 1, 1.6, 0.0, 0.5, ""],
 	"dreadbeam": ["fff0a0", 2, 4.0, 0.0, 1.6, "sizzle"],
+	"riftlance": ["fff0a0", 2, 4.0, 0.0, 1.6, "sizzle"],
 	"blazefire": ["ffa83a", 1, 2.0, 0.0, 0.7, ""],
 	"blazebeam": ["ffffff", 2, 5.0, 0.0, 2.0, "sizzle"],
 	"voidstream": ["ff4ae0", 1, 2.0, 0.0, 0.6, ""],
@@ -131,6 +134,11 @@ var age := 0.0
 var hit_ids: Array = []  # things a piercing shot has already hit
 var seed_ := 0.0
 var by = null            # the mech that fired it (for Inferno's damage boost and recharge)
+## A creature's breath (a "beam" kind fired by a creature) is carried along with it, so the fire stays in its jaws
+## while it walks or jumps instead of trailing back into its neck (user, 2026-12-13)
+var carried := false
+var carry_pos := Vector2.ZERO
+var carry_h := 0.0
 var gun := ""            # the gun it came from (a Legendary gun's kills get its own finish, kill_fx.gd)
 var target = null        # the robot the aim assist is bending this shot towards
 var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
@@ -161,6 +169,10 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	gun = _gun_of(by, kind)
 	target = null
 	assist = 0.0
+	carried = by != null and is_instance_valid(by) and by.get("creature") == true and k.has("beam")
+	if carried:
+		carry_pos = by.position
+		carry_h = by.height
 	if by != null and not k.get("lob", false):   # only a mech's shots (not test shots or grenades)
 		assist = assist_strength()
 		_pick_target()
@@ -189,6 +201,11 @@ func _stop() -> void:
 
 func _physics_process(delta: float) -> void:
 	age += delta
+	if carried and is_instance_valid(by):
+		position += by.position - carry_pos
+		lift += by.height - carry_h
+		carry_pos = by.position
+		carry_h = by.height
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
 	if not k.get("lob", false):
@@ -214,7 +231,7 @@ func _physics_process(delta: float) -> void:
 			return
 	if (kind == "rocket" or kind == "homing") and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(0.6, 0.6, 0.65), 1)   # smoke trail
-	if kind in ["lava", "dreadfire", "dreadbeam", "blazefire", "blazebeam"] and Engine.get_physics_frames() % 3 == 0:
+	if kind in ["lava", "dreadfire", "dreadbeam", "riftlance", "blazefire", "blazebeam"] and Engine.get_physics_frames() % 3 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.25, 0.6), 0.05), 1)   # molten drips
 	if kind == "firemissile" and Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position, lift, -dir, Color(1.0, randf_range(0.3, 0.75), 0.05), 1)   # fire trail
@@ -578,6 +595,8 @@ func _draw() -> void:
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
 		"dreadbeam", "blazebeam":
 			_draw_dreadbeam(c, t)
+		"riftlance":
+			_draw_riftlance(c, t)
 		"fireslash":
 			_draw_fireslash(c, t)
 		"slash":
@@ -767,3 +786,54 @@ func _draw_nuke(c: Vector2, s: float = 1.0) -> void:
 	draw_circle(c, 13.0 * pulse, Color("5aff4a"))
 	draw_circle(c + Vector2(dir * 2.0, -2.0), 7.0 * pulse, Color("f4ffb0"))
 	draw_circle(c + Vector2(dir * 3.0, -3.0), 3.0 * s, Color.WHITE)
+
+
+## The PixelLab Dreadferno's DREAD BEAM, the RIFT LANCE (the user picked concept A, 2026-12-13,
+## tools/pixellab/dreadferno/beamA.png): a white-hot core in a thick orange and red flame sheath with ragged flame
+## edges, and purple rift lightning crackling along both sides. Like the Dread Beam, each pulse draws the beam back
+## to the mouth and the pulses overlap into one solid beam (the energy ball at the mouth is player._draw_rift_ball).
+func _draw_riftlance(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var end := c - Vector2(dir * back, 0.0)
+	var x0 := minf(end.x, c.x)
+	var len := absf(c.x - end.x)
+	var a := 1.0 - t * 0.25
+	var wob := sin(seed_ * 3.0 + age * 55.0)
+	for layer in 5:     # glow, red sheath, orange, yellow, white core
+		var hw: float = [44.0, 30.0, 21.0, 12.0, 5.0][layer] * (1.0 + wob * 0.05)
+		var col: Color = [Color(0.75, 0.05, 0.08, 0.3 * a), Color(0.9, 0.12, 0.06, 0.85 * a), Color(1.0, 0.45, 0.08, 0.95 * a),
+			Color(1.0, 0.85, 0.3, a), Color(1.0, 1.0, 0.95, a)][layer]
+		draw_rect(Rect2(Vector2(x0, c.y - hw), Vector2(len, hw * 2.0)), col)
+	# ragged flame licks off the red sheath, top and bottom
+	var n := int(len / 26.0)
+	for i in n:
+		var px := x0 + (i + 0.5) * len / maxf(n, 1)
+		for side in [-1.0, 1.0]:
+			var h := 8.0 + 9.0 * absf(sin(seed_ * 7.0 + px * 0.05 + age * 60.0 * side))
+			var b := Vector2(px, c.y + side * 28.0)
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-9.0, 0.0), b + Vector2(-dir * 8.0, side * h), b + Vector2(9.0, 0.0)]),
+				Color(1.0, 0.3 + 0.25 * absf(wob), 0.06, 0.85 * a))
+	# purple rift lightning: a jagged bolt along each side that re-forms every few frames
+	var flick := int(age * 30.0 + seed_ * 10.0)
+	for side in [-1.0, 1.0]:
+		if (flick + int(side)) % 3 == 0:
+			continue
+		var pts := PackedVector2Array()
+		var steps := maxi(int(len / 34.0), 2)
+		for i in steps + 1:
+			var px := x0 + len * i / steps
+			var j := sin(float(flick * 13 + i * 7) * 1.7 + seed_) * 22.0
+			pts.append(Vector2(px, c.y + side * (40.0 + j)))
+		draw_polyline(pts, Color(0.6, 0.15, 1.0, 0.45 * a), 9.0)
+		draw_polyline(pts, Color(0.8, 0.4, 1.0, 0.95 * a), 4.0)
+		draw_polyline(pts, Color(1.0, 0.85, 1.0, a), 1.5)
+		var fork: Vector2 = pts[pts.size() / 2]     # a little branch off the middle
+		draw_line(fork, fork + Vector2(dir * 14.0, side * 18.0), Color(0.75, 0.3, 1.0, 0.8 * a), 3.0)
+	# the newest pulse still reaches the jaws: the energy ball blazing at the mouth, over the beam
+	if back < k.beam:
+		var m := c - Vector2(dir * back, 0.0)
+		var r := 22.0 + 3.0 * sin(age * 70.0 + seed_)
+		draw_circle(m, r * 1.6, Color(1.0, 0.35, 0.08, 0.3))
+		draw_circle(m, r * 1.2, Color(1.0, 0.6, 0.15, 0.75))
+		draw_circle(m, r, Color(1.0, 0.88, 0.4))
+		draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
