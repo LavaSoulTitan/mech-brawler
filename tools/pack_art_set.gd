@@ -34,6 +34,22 @@ func _mirrored(src: Image) -> Image:
 
 
 ## Makes the plain background around a picture clear: a flood from the border over colours close to the corner colour.
+## Cuts off flat grey padding rows at the bottom of a picture (some generated roads come with them).
+func _trim_flat_bottom(p: Image) -> Image:
+	var h := p.get_height()
+	while h > 8:
+		var c := p.get_pixel(0, h - 1)
+		var flat := true
+		for x in p.get_width():
+			var d := p.get_pixel(x, h - 1)
+			if absf(d.r - c.r) + absf(d.g - c.g) + absf(d.b - c.b) > 0.04:
+				flat = false
+				break
+		if not flat:
+			break
+		h -= 1
+	return p.get_region(Rect2i(0, 0, p.get_width(), h))
+
 func _clear_background(p: Image) -> void:
 	var bg := p.get_pixel(p.get_width() / 2, p.get_height() - 1)   # the bottom middle is background in these pictures
 	var seen := {}
@@ -65,7 +81,7 @@ func _process(_delta: float) -> bool:
 	var bx := int(args[2]) if args.size() > 2 else 0
 	var keyout := args.size() > 3 and args[3] == "keyout"   # the foreground picture came with a white background: make it clear
 	_save(_mirrored(_load("skyline_raw.png")), "skyline.png")
-	_save(_mirrored(_load("road_raw.png")), "road.png")
+	_save(_mirrored(_trim_flat_bottom(_load("road_raw.png"))), "road.png")
 	var a := _load("shops_a_raw.png")
 	var b := _load("shops_b_raw.png")
 	var h := a.get_height() - top
