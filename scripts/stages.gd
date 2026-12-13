@@ -292,7 +292,7 @@ const STAGES := [
 		"mix": {"crate": 2, "explosive": 3, "coral": 5, "anemone": 3, "clam": 1},
 		"specials": [["minisub", 1900.0, 478.0], ["seavent", 3000.0, 620.0], ["seavent", 4600.0, 560.0],
 			["seavent", 6400.0, 640.0]],
-		"theme": {"sky": ["02040c", "120a2a", "2a1a4a"], "sun": "d0b0ff", "far": ["1a1e3e", "0c0e22"],
+		"theme": {"art": "stage24", "art_fill": "080c14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["02040c", "120a2a", "2a1a4a"], "sun": "d0b0ff", "far": ["1a1e3e", "0c0e22"],
 			"buildings": ["22344a", "283c52", "1c2c3e"], "road": "344456", "pavement": "485a6a", "bubbles": true, "rift": true}},
 	# THE HOLLOW DEEP (the finale): through the great rift into the invaders' own world.
 	# Glowing spores drift ("spores"), rift vents throw mechs up, glow-caps bounce them.
