@@ -36,10 +36,12 @@ foreach($a in 'idle','walk','jump','hurt'){
     "{0} {1}: mark {2}  cleaned {3}" -f $a,$i,($m["$i"] -join ','),$n }
   $marks[$a]=$m }
 # the strike poses: drawn one by one from the approved picture (frame 0 = that picture); cuffs placed by eye on 8x zooms
-$order=@(@('base',125,131,1.26),@('thrust_back',44,118,0.79),@('thrust_half',89,93,0.9),@('thrust_full',150,80,0.0),@('cross',162,85,0.05),@('swing_up',27,35,-1.65),@('smash_mid',121,38,-0.75),@('swing_low',135,138,1.1),@('smash_up',117,27,-1.57))
+$ip='D:\Workspace\KyleGame\mech-brawler-leviathan\tools\pixellab\leviathan\big\inpaint'
+# fist back, half thrust, arm up and arm forward-up are inpainted (only the arm area regenerated) so the arm stays on the front shoulder
+$order=@(@('base',125,131,1.26),@("$ip\back",122,129,1.25),@("$ip\half",121,92,0.0),@('thrust_full',150,80,0.0),@('cross',162,85,0.05),@("$ip\up21",121,25,-1.08),@("$ip\mid",139,35,-0.79),@('swing_low',135,138,1.1),@('smash_up',117,27,-1.57))
 $out="$dst\poses"; Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue; New-Item -ItemType Directory $out | Out-Null
 $m=[ordered]@{};$i=0
-foreach($o in $order){$src=[System.Drawing.Bitmap]::FromFile("$poses\$($o[0]).png");$b=New-Object System.Drawing.Bitmap $src;$src.Dispose()
+foreach($o in $order){$pp= if($o[0] -like '*\*'){"$($o[0]).png"}else{"$poses\$($o[0]).png"};$src=[System.Drawing.Bitmap]::FromFile($pp);$b=New-Object System.Drawing.Bitmap $src;$src.Dispose()
   $n=Clean $b;$b.Save(("$out\frame_{0:000}.png" -f $i));$b.Dispose();$m["$i"]=@($o[1],$o[2],$o[3]);"poses $i $($o[0]) cleaned $n";$i++}
 $marks['poses']=$m
 $marks | ConvertTo-Json -Depth 5 | Set-Content -Encoding ascii "$dst\marks.json"
