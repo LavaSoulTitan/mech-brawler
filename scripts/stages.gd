@@ -321,7 +321,7 @@ const STAGES := [
 		"mix": {"crate": 1, "explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
 		"specials": [["glowcap", 1500.0, 540.0], ["riftvent", 3900.0, 640.0], ["riftvent", 5300.0, 560.0],
 			["cocoon", 6050.0, 478.0]],
-		"theme": {"sky": ["06020c", "1a0828", "34164a"], "sun": "c0ffd0", "far": ["341c48", "1e102c"],
+		"theme": {"art": "stage26", "art_fill": "0c1a1c", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["06020c", "1a0828", "34164a"], "sun": "c0ffd0", "far": ["341c48", "1e102c"],
 			"buildings": ["362244", "3e264a", "2c1e38"], "road": "2a2034", "pavement": "3c2c48", "spores": true}},
 	{"name": "HEART OF THE HOLLOW", "biome": "hollow", "long": true, "boss": "riftmother", "mini": "hollowape",
 		"hp": 4.7, "dmg": 2.8, "summon": "crawler",
