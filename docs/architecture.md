@@ -94,6 +94,7 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
    BUZZ CLEAVER (PixelLab, the parent picked the broad angular meat-cleaver blade): player.MELEE_ART "teeth" = [first x, last x, y]; the saw chain under the blade is drawn in code (player._draw_saw_teeth) and crawls faster while swinging. The Armoury icon (menu.GunIcon) shows art/melee_<id>.png for any melee weapon that has one (Shock Baton too).
+   RIFTCLEAVER (PixelLab concept A picked 2026-12-13): MELEE_ART "riftcleaver" (art/melee_riftcleaver.png, socket (4,21), tip 80), raw picture + the 3 concepts in tools/pixellab/melee/; its Armoury icon is the same picture (menu GunIcon). Check: tools/shot_melee.gd -- <dir> riftcleaver.
    WRECKING BALL (2026-12-13, the parent picked concept 1: olive cuff with an orange band, short chain, spiked iron ball; raw
    concepts in tools/pixellab/melee/wrecking_ball/): MELEE_ART entry, art/melee_wrecking_ball.png. The Armoury and loot icons now
    draw a melee weapon's art/melee_<id>.png when it exists (menu.GunIcon), else the old drawing.

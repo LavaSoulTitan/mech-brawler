@@ -96,6 +96,8 @@ const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
 	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
 	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
+	# the Riftcleaver: an olive cuff with orange bands, a short haft and a crescent blade of purple rift crystal (PixelLab concept A)
+	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
 	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
 		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(13.0, 19.0), "anchor": Vector2(40.0, 18.0)},
