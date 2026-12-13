@@ -252,7 +252,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 	var tol := Cfg.LANE_TOLERANCE * (2.1 if k.get("wide", false) else 1.0)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
 		if e.can_be_hit() and absf(e.position.y - position.y) <= tol * grace \
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
@@ -264,7 +264,9 @@ func _physics_process(delta: float) -> void:
 			if not active:
 				return
 	for c in get_tree().get_nodes_in_group("breakable"):
-		if Cfg.same_lane(c.position.y, position.y) and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
+		# (PvP cover is deep, so it shields the whole lane band a mech can hide in behind it)
+		var cover_slack: float = c.stats.half_d if c.stats.has("cover") else 0.0
+		if absf(c.position.y - position.y) < Cfg.LANE_TOLERANCE + cover_slack and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
 			var prop_top: float = c.stats.get("height", 60.0) + 20.0
 			if lift > (prop_top if k.get("lob", false) else maxf(prop_top, LEVEL_SHOT_TOP)):
 				continue
@@ -288,7 +290,7 @@ func _physics_process(delta: float) -> void:
 func _steer(delta: float) -> void:
 	var best = null
 	var best_d := 900.0
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		var dx: float = (e.position.x - position.x) * dir
 		if e.can_be_hit() and dx > 0.0 and dx < best_d:
 			best_d = dx
@@ -349,7 +351,7 @@ static func chain_zap(tree: SceneTree, from_e, jumps: int, damage: int, weapon: 
 		var best = null
 		var best_d := CHAIN_REACH
 		for e in tree.get_nodes_in_group("enemies"):
-			if e in done or not e.can_be_hit():
+			if e in done or not e.can_be_hit() or e.is_in_group("rivals"):   # (PvP: never back to the shooter)
 				continue
 			var d: float = e.position.distance_to(src.position)
 			if d < best_d:
@@ -401,7 +403,7 @@ func _pick_target() -> void:
 	var lane_win := Cfg.LANE_TOLERANCE * ASSIST_LANE * (1.3 if touch else 1.0)
 	var best = null
 	var best_score := INF
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit():
 			continue
 		if absf(e.position.y - position.y) > lane_win * e.hit_grace():
@@ -452,7 +454,7 @@ func _boom(direct = null) -> void:
 		if k.get("nuke", false):
 			game.nuke(position, direct, gun, by, k.get("weak", false))
 		else:
-			game.explode(position, false, gun)
+			game.explode(position, false, gun, by)
 	_stop()
 
 

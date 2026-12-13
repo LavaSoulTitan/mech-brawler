@@ -601,6 +601,7 @@ func _process(delta: float) -> void:
 				Audio.play("kaiju_step", 1.3 / size, -6.0)
 			else:
 				Audio.play("step", 1.15 / size, (size - 1.0) * 14.0)
+	shot_flash = maxf(shot_flash - delta, 0.0)
 	# Blink while invulnerable, tint red just after a hit, see-through while cloaked.
 	if dead:
 		modulate = Color(0.7, 0.7, 0.7)
@@ -608,6 +609,8 @@ func _process(delta: float) -> void:
 		modulate = Color(1.0, 0.55, 0.55)
 	elif cloak_timer > 0.0:
 		modulate = Color(0.7, 0.8, 1.0, 0.3 + 0.1 * sin(Time.get_ticks_msec() * 0.02))
+	elif shot_flash > 0.0:   # (PvP) a shot hit it
+		modulate = Color(1.7, 1.7, 1.7)
 	elif invuln_timer > 0.0 and shield_timer <= 0.0:
 		modulate = Color(1.0, 1.0, 1.0, 0.35 if int(invuln_timer * 16.0) % 2 == 0 else 1.0)
 	else:
@@ -880,7 +883,7 @@ func _pick_melee_target() -> void:
 	var w := melee_weapon()
 	var reach: float = move.reach * (claw_reach if creature else 1.0) + w.get("reach", 0.0) * size
 	var best_score := INF
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		if not e.can_be_hit():
 			continue
 		var grace: float = e.hit_grace() if e.has_method("hit_grace") else 1.0
@@ -1051,7 +1054,7 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	var finisher: bool = combo_step == COMBO.size() - 1 and not second_bite
 	var landed_any := false
 	var hit_list: Array = []
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and _melee_reaches(e, reach, wide):
 			if "last_weapon" in e:
 				e.last_weapon = melee if not w.is_empty() else ""
@@ -1135,7 +1138,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 			var tip := position + Vector2(facing * reach, 0.0)
 			game.shot_impact(tip, 100.0 * size, facing, col, 2, 12.0, 0.06, "piston_bang")
 			Puff.burst(parent, tip, 100.0 * size, Vector2(facing, 0.0), Color(0.8, 0.8, 0.82, 0.55), 4, 12.0, 0.5)
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Cfg.foes(get_tree(), self):
 				if e.can_be_hit() and not (e in hit_list) and e.in_reach(position, facing, reach + 90.0):
 					_mark(e); e.take_hit(punch_damage(2), facing, true)
 		"quake":
@@ -1145,7 +1148,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 			game.shake(18.0)
 			game.hit_stop(0.08)
 			Puff.burst(parent, position + Vector2(facing * 60.0, 0.0), 6.0, Vector2(facing, 0.0), Color(0.72, 0.66, 0.56, 0.6), 6, 16.0, 0.7)
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Cfg.foes(get_tree(), self):
 				if e.can_be_hit() and not (e in hit_list) and absf(e.position.x - position.x) < 300.0 \
 						and absf(e.position.y - position.y) < 110.0:
 					_mark(e); e.take_hit(punch_damage(2), signf(e.position.x - position.x + 0.01), true)
@@ -1158,7 +1161,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 				return
 			var src = hit_list[0]
 			var jumped := 0
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Cfg.foes(get_tree(), self):
 				if jumped >= 2:
 					break
 				if e.can_be_hit() and not (e in hit_list) and e.position.distance_to(src.position) < 340.0:
@@ -1175,7 +1178,7 @@ func _melee_feel(w: Dictionary, reach: float, landed: bool, hit_list: Array, fin
 		"spin":
 			# the Wrecking Ball swings right round: it also flattens robots BEHIND you
 			_fx("ring", reach, col.lightened(0.3))
-			for e in get_tree().get_nodes_in_group("enemies"):
+			for e in Cfg.foes(get_tree(), self):
 				var dx: float = (e.position.x - position.x) * facing
 				if e.can_be_hit() and not (e in hit_list) and dx < 0.0 and dx > -reach \
 						and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2:
@@ -1225,7 +1228,7 @@ func try_special() -> void:
 		special_cooldown = Mechs.SPECIAL_COOLDOWN
 	attacking = false
 	Audio.play(SPECIAL_SOUND.get(special, "shockwave"))
-	var enemies := get_tree().get_nodes_in_group("enemies")
+	var enemies := Cfg.foes(get_tree(), self)
 	match special:
 		"shockwave":
 			_fx("wave", 360.0, Color("ffd35a"))
@@ -1286,8 +1289,8 @@ func try_special() -> void:
 				if e.can_be_hit() and absf(e.position.x - position.x) < 260.0 and absf(e.position.y - position.y) < 110.0:
 					e.take_hit(2, signf(e.position.x - position.x + 0.01), true)
 		"fire_burst":
-			game.explode(position, false)
-			game.explode(position + Vector2(facing * 150.0, 0.0), false)
+			game.explode(position, false, "", self)
+			game.explode(position + Vector2(facing * 150.0, 0.0), false, "", self)
 		"cloak":
 			cloak_timer = 5.0
 		"dread_beam", "blaze_beam":
@@ -1365,7 +1368,7 @@ func _thunder_strike() -> void:
 		return
 	var reach := Mechs.DIVE_REACH
 	var hit: Array = []
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		var off: Vector2 = e.position - position
 		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
 			if "last_weapon" in e:
@@ -1436,12 +1439,13 @@ func _fire_wave(game, enemies: Array) -> void:
 func _rift_storm(game) -> void:
 	var RiftBlob = load("res://scripts/rift_blob.gd")
 	var foes: Array = []
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.RIFT_RANGE:
 			foes.append(e)
 	foes.sort_custom(func(a, b): return absf(a.position.x - position.x) < absf(b.position.x - position.x))
 	for g in Mechs.RIFT_GLOBS:
 		var blob = RiftBlob.new()
+		blob.by = self
 		blob.position = position + Vector2(facing * randf_range(-10.0, 20.0) * size, 0.0)
 		blob.lift = height + 140.0 * size
 		var fan := (g - (Mechs.RIFT_GLOBS - 1) * 0.5) / Mechs.RIFT_GLOBS   # -0.4 .. 0.4
@@ -1509,7 +1513,7 @@ func _update_beam(delta: float) -> void:
 	if beam_timer <= 0.0:
 		beam_timer = 0.0
 		if blaze:   # the Blaze Beam ends in a ring of fire bursting out all round
-			_fire_wave(game, get_tree().get_nodes_in_group("enemies"))
+			_fire_wave(game, Cfg.foes(get_tree(), self))
 
 
 ## How long the beam roars: Dreadblaze's Blaze Beam lasts half as long again.
@@ -1561,7 +1565,7 @@ func _update_dash(delta: float) -> void:
 	if ice_dash > 0.0:
 		_update_ice_dash(delta)
 		return
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and not (e in dash_hits) and Cfg.same_lane(e.position.y, position.y) \
 				and absf(e.position.x - position.x) < 60.0 * e.stats.size:
 			dash_hits.append(e)
@@ -1581,7 +1585,7 @@ func _update_ice_dash(delta: float) -> void:
 	if Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position + Vector2(-facing * 30.0, 0.0), randf_range(10.0, 90.0), -facing,
 			[Color.WHITE, Color("bfefff"), Color("6fb8ff")].pick_random(), 2)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and not (e in dash_hits) and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 2.2 \
 				and absf(e.position.x - position.x) < 80.0 * e.stats.size:
 			dash_hits.append(e)
@@ -1667,7 +1671,7 @@ func take_hit(damage: int, dir: float) -> bool:
 		invuln_timer = 2.5
 		Audio.play("revive")
 		if game != null:
-			game.explode(position, false)
+			game.explode(position, false, "", self)
 			game.show_message("REBORN FROM THE FLAMES!")
 	health_changed.emit(hp, max_hp)
 	if hp == 0:
@@ -1676,6 +1680,61 @@ func take_hit(damage: int, dir: float) -> bool:
 		knock_speed = dir * 380.0
 		died.emit()
 	return true
+
+
+## PVP ARENA (main._start_pvp): can the other mech hurt this one right now? Not while
+## knocked out, blinking, shielded, cloaked, dashing or diving (the same as for robots).
+func pvp_hittable() -> bool:
+	return not dead and invuln_timer <= 0.0 and shield_timer <= 0.0 and cloak_timer <= 0.0 \
+		and dash_timer <= 0.0 and not diving
+
+
+## PVP ARENA: hit by the other mech (its stand-in, rival.gd, passes the hit on, already
+## turned into mech damage). A punch, kick or special stuns and knocks back like a robot's
+## hit but blinks for only PVP_INVULN, so a combo still lands; `knockdown` throws the mech
+## up. A shot (`shot`) only chips health and nudges it, so guns can't stun-lock.
+const PVP_INVULN := 0.2
+var shot_flash := 0.0   # a quick white flash when a shot hits (PvP)
+
+func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool) -> void:
+	if not pvp_hittable() or damage <= 0:
+		return
+	if glacior_set():
+		damage = maxi(1, int(round(damage * 0.75)))   # the Frozen Set's ice armour
+	hp = maxi(hp - damage, 0)
+	var game = get_tree().get_first_node_in_group("game")
+	if shot:
+		knock_speed += dir * 50.0
+		shot_flash = 0.07
+		Cfg.sparks(get_parent(), position, 90.0 * size + height, dir, Color("ffd35a"), 2)
+	else:
+		hurt_timer = HURT_TIME
+		invuln_timer = PVP_INVULN
+		knock_speed = dir * (380.0 if knockdown else 240.0)
+		facing = -dir
+		attacking = false
+		queued_attack = false
+		combo_timer = 0.0
+		if knockdown:
+			launch(460.0)
+		Cfg.sparks(get_parent(), position, 100.0 * size + height, dir, Color("ffd35a"), 5)
+		Audio.play("creature_hurt" if creature else "player_hurt")
+		if game != null:
+			game.shake(6.0 if knockdown else 3.0)
+	if hp == 0 and revives_left > 0:
+		revives_left -= 1   # Phoenix Prime still rises once (once per round in the arena)
+		hp = int(max_hp * 0.5)
+		invuln_timer = 2.5
+		Audio.play("revive")
+		if game != null:
+			game.explode_fx(position)
+			game.show_message("REBORN FROM THE FLAMES!")
+	health_changed.emit(hp, max_hp)
+	if hp == 0:
+		dead = true
+		vert_speed = 520.0
+		knock_speed = dir * 420.0
+		died.emit()
 
 
 ## Co-op: back in the fight after being knocked out, dropping in from the sky at `at`

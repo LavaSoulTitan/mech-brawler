@@ -53,7 +53,7 @@ static func try_warp(enemy, shot_dir: float) -> bool:
 	if now < int(enemy.get_meta("warp_ready", 0)):
 		return false
 	var script = load("res://scripts/rift_warp.gd")
-	if not ("warp" in enemy) or enemy.get("rooted") == true:
+	if not ("warp" in enemy) or enemy.get("rooted") == true or enemy.is_in_group("rivals"):   # (a PvP rival: the flare)
 		# too big to warp (boss, kaiju) or stuck in the ground: a void flare instead
 		enemy.set_meta("warp_ready", now + cool)
 		enemy.take_shot(FLARE_DAMAGE, shot_dir, 0.0)

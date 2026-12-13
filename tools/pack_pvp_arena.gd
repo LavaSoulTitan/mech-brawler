@@ -1,0 +1,213 @@
+extends SceneTree
+## Packs the raw PixelLab pictures in tools/pixellab/pvp_arena/ into art/pvp_arena/ for the
+## PvP ARENA (main._start_pvp, pvp_arena_art.gd):
+##   stands.png             the grandstand behind the arena (a picture and its mirror, so it tiles)
+##   floor.png              two steel deck panels (they tile edge to edge)
+##   kerb.png               a hazard-striped kerb (along the foot of the grandstand)
+##   barrier_0..3.png       the low cover block, clean and then three stages of damage
+##   bunker_0..3.png        the tall cover block, the same
+## The damage stages are drawn here (not by PixelLab): scorch marks, cracks, chipped-off
+## chunks and bent rebar, each stage keeping everything from the one before, so a block
+## gets steadily more wrecked as it is hit.
+## Run: godot --headless --path . --quit-after 120 -s tools/pack_pvp_arena.gd
+
+const RAW := "res://tools/pixellab/pvp_arena/"
+const OUT := "res://art/pvp_arena/"
+const STAGES := 3   # damage stages after the clean picture
+
+const OUTLINE := Color(0.07, 0.06, 0.08)
+const CRACK := Color(0.09, 0.07, 0.07)
+const SOOT := Color(0.12, 0.09, 0.08)
+const REBAR := Color(0.62, 0.36, 0.2)
+
+
+func _load(name: String) -> Image:
+	var im := Image.load_from_file(ProjectSettings.globalize_path(RAW + name))
+	im.convert(Image.FORMAT_RGBA8)
+	return im
+
+
+func _save(im: Image, name: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	im.save_png(ProjectSettings.globalize_path(OUT + name))
+	print("saved ", name, " ", im.get_size())
+
+
+## A picture followed by its mirror image (and, with `down`, that pair mirrored upside down
+## underneath), so it repeats with no visible seam.
+func _mirrored(src: Image, down: bool) -> Image:
+	var w := src.get_width()
+	var h := src.get_height()
+	var out := Image.create(w * 2, h * (2 if down else 1), false, Image.FORMAT_RGBA8)
+	out.blit_rect(src, Rect2i(0, 0, w, h), Vector2i(0, 0))
+	var flip: Image = src.duplicate()
+	flip.flip_x()
+	out.blit_rect(flip, Rect2i(0, 0, w, h), Vector2i(w, 0))
+	if down:
+		var pair: Image = out.get_region(Rect2i(0, 0, w * 2, h))
+		pair.flip_y()
+		out.blit_rect(pair, Rect2i(0, 0, w * 2, h), Vector2i(0, h))
+	return out
+
+
+func _process(_delta: float) -> bool:
+	_save(_mirrored(_load("stands_raw.png"), false), "stands.png")
+	# the deck: two whole steel panels (they tile edge to edge), and the hazard-striped
+	# kerb from the top of the picture for the line along the foot of the grandstand
+	var deck := _load("floor_raw.png")
+	_save(deck.get_region(Rect2i(42, 26, 174, 70)), "floor.png")
+	_save(deck.get_region(Rect2i(42, 10, 174, 16)), "kerb.png")
+	for name in ["barrier", "bunker"]:
+		var raw := _load(name + "_raw.png")
+		var clean := raw.get_region(raw.get_used_rect())
+		_save(clean, name + "_0.png")
+		var marks := _plan_marks(clean, 7 if name == "barrier" else 11)
+		for s in range(1, STAGES + 1):
+			_save(_damaged(clean, marks, s), "%s_%d.png" % [name, s])
+	quit()
+	return false
+
+
+# ---------------------------------------------------------------- damage
+
+## Every mark for every stage, planned once (a fixed seed) so each stage keeps the last
+## one's damage and adds more. Each mark: {"stage", "type", ...}.
+func _plan_marks(im: Image, seed_: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var w := im.get_width()
+	var h := im.get_height()
+	var marks: Array = []
+	for s in range(1, STAGES + 1):
+		for i in 2 + s:   # scorch marks (more, and bigger, each stage)
+			marks.append({"stage": s, "type": "soot", "at": Vector2(rng.randf_range(0.1, 0.9) * w, rng.randf_range(0.15, 0.95) * h),
+				"r": rng.randf_range(3.0, 5.0) + s * 1.5})
+		for i in 1 + s:   # cracks, running in from an edge
+			var from := Vector2(rng.randf_range(0.1, 0.9) * w, 1.0) if rng.randf() < 0.6 else \
+				Vector2(1.0 if rng.randf() < 0.5 else w - 2.0, rng.randf_range(0.2, 0.8) * h)
+			marks.append({"stage": s, "type": "crack", "at": from, "len": rng.randi_range(12, 18 + s * 8), "wide": s >= 2, "seed": rng.randi()})
+		if s >= 2:   # chunks knocked out of the top edge and corners
+			for i in s - 1:
+				var corner := rng.randf() < 0.4
+				var x := (rng.randf_range(0.0, 0.15) if rng.randf() < 0.5 else rng.randf_range(0.85, 1.0)) * w if corner \
+					else rng.randf_range(0.2, 0.8) * w
+				marks.append({"stage": s, "type": "chunk", "at": Vector2(x, rng.randf_range(0.0, 0.12) * h),
+					"r": rng.randf_range(4.5, 7.0) + (s - 2) * 3.5, "seed": rng.randi()})
+	return marks
+
+
+func _damaged(clean: Image, marks: Array, stage: int) -> Image:
+	var im: Image = clean.duplicate()
+	var holes: Array = []
+	for m in marks:
+		if m.stage > stage:
+			continue
+		match m.type:
+			"soot":
+				_soot(im, m.at, m.r)
+			"crack":
+				_crack(im, m.at, m.len, m.seed, m.wide)
+			"chunk":
+				holes.append(m)
+	for m in holes:
+		_chunk(im, m.at, m.r, m.seed)
+	if not holes.is_empty():
+		_reoutline(im)
+	return im
+
+
+## A dark burn mark, soft at the edges, only on the block itself.
+func _soot(im: Image, at: Vector2, r: float) -> void:
+	for y in range(int(at.y - r), int(at.y + r) + 1):
+		for x in range(int(at.x - r), int(at.x + r) + 1):
+			if x < 0 or y < 0 or x >= im.get_width() or y >= im.get_height():
+				continue
+			var c := im.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			var d := Vector2(x, y).distance_to(at) / r
+			if d > 1.0:
+				continue
+			# stepped, not smooth (pixel art): three bands of darkness
+			var t := 0.75 if d < 0.45 else (0.5 if d < 0.75 else 0.25)
+			if d > 0.75 and (x + y) % 2 == 0:
+				continue   # a dithered rim
+			im.set_pixel(x, y, Color(c.lerp(SOOT, t), c.a))
+
+
+## A jagged crack: a dark line wandering in from the edge, lit along one side.
+func _crack(im: Image, from: Vector2, length: int, seed_: int, wide: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var w := im.get_width()
+	var h := im.get_height()
+	var p := from
+	# head inwards, roughly towards the middle
+	var dir := (Vector2(w * 0.5, h * 0.6) - from).normalized()
+	for i in length:
+		var x := int(p.x)
+		var y := int(p.y)
+		if x >= 1 and y >= 1 and x < w - 1 and y < h - 1 and im.get_pixel(x, y).a > 0.5:
+			im.set_pixel(x, y, Color(CRACK, 1.0))
+			if wide and im.get_pixel(x - 1, y).a > 0.5:   # (later cracks gape wider)
+				im.set_pixel(x - 1, y, Color(CRACK, 1.0))
+			var lit := im.get_pixel(x + 1, y + 1)
+			if lit.a > 0.5 and lit.v > 0.15:
+				im.set_pixel(x + 1, y + 1, lit.lightened(0.25))
+			if rng.randf() < 0.15 and i > 3:   # a little side branch
+				var bx := x + (1 if rng.randf() < 0.5 else -1)
+				if bx >= 0 and bx < w and im.get_pixel(bx, y + 1 if y + 1 < h else y).a > 0.5:
+					im.set_pixel(bx, mini(y + 1, h - 1), Color(CRACK, 1.0))
+		dir = dir.rotated(rng.randf_range(-0.7, 0.7)).normalized()
+		p += Vector2(signf(dir.x) if absf(dir.x) > 0.35 else 0.0, signf(dir.y) if absf(dir.y) > 0.35 else 1.0)
+
+
+## A bite knocked out of the block: a ragged hole, with a couple of bent rebar ends sticking
+## out of it.
+func _chunk(im: Image, at: Vector2, r: float, seed_: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var bumps: Array = []
+	for k in 8:
+		bumps.append(r * rng.randf_range(0.7, 1.25))
+	for y in range(int(at.y - r * 1.3), int(at.y + r * 1.3) + 1):
+		for x in range(int(at.x - r * 1.3), int(at.x + r * 1.3) + 1):
+			if x < 0 or y < 0 or x >= im.get_width() or y >= im.get_height():
+				continue
+			var off := Vector2(x, y) - at
+			var ang := fposmod(off.angle(), TAU)
+			var edge: float = bumps[int(ang / TAU * 8.0) % 8]
+			if off.length() < edge:
+				im.set_pixel(x, y, Color(0, 0, 0, 0))
+	for k in 2:   # rebar
+		var a := rng.randf_range(0.2, PI - 0.2)
+		var start := at + Vector2(cos(a), sin(a)) * r * 1.1
+		var dir := (start - at).normalized().rotated(rng.randf_range(-0.6, 0.6))
+		var sx := clampi(int(start.x), 0, im.get_width() - 1)
+		var sy := clampi(int(start.y), 0, im.get_height() - 1)
+		if im.get_pixel(sx, sy).a < 0.5:
+			continue   # (only out of solid block, never floating in the air)
+		for i in int(r * 0.8):
+			var q := start - dir * float(i)
+			var x := int(q.x)
+			var y := int(q.y)
+			if x >= 0 and y >= 0 and x < im.get_width() and y < im.get_height():
+				im.set_pixel(x, y, REBAR if i % 3 != 2 else REBAR.darkened(0.4))
+
+
+## Dark edges round the new holes (pixel art keeps its outline).
+func _reoutline(im: Image) -> void:
+	var w := im.get_width()
+	var h := im.get_height()
+	var src: Image = im.duplicate()
+	for y in h:
+		for x in w:
+			var c: Color = src.get_pixel(x, y)
+			if c.a < 0.5 or c.is_equal_approx(REBAR) or c.is_equal_approx(REBAR.darkened(0.4)):
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = Vector2i(x, y) + d
+				if n.x < 0 or n.y < 0 or n.x >= w or n.y >= h or src.get_pixel(n.x, n.y).a < 0.5:
+					if c.v > 0.12:
+						im.set_pixel(x, y, Color(OUTLINE, 1.0))
+					break

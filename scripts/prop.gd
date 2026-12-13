@@ -225,6 +225,15 @@ const KINDS := {
 	"cocoon": {"hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("5a3a6a"), Color("3a2246"), Color("c86aff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 3]]},
+
+	# ---- PvP arena cover (main.PVP_COVER): very tough, nothing inside. "art" = pictures
+	# art/pvp_arena/<art>_0..3.png (clean, then more and more wrecked, see _draw_cover).
+	"pvp_barrier": {"hp": 50, "half_w": 72.0, "half_d": 24.0, "height": 86.0, "solid": true, "cover": true, "art": "barrier",
+		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
+		"drops": []},
+	"pvp_bunker": {"hp": 60, "half_w": 48.0, "half_d": 24.0, "height": 170.0, "solid": true, "cover": true, "art": "bunker",
+		"colors": [Color("7c8a94"), Color("4e5a62"), Color("e07a3a")],
+		"drops": []},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -241,7 +250,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"lavavent": "stone", "basalt": "stone", "tiki": "wood", "hut": "wood",
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
-	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood"}
+	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
+	"pvp_barrier": "metal", "pvp_bunker": "metal"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -281,6 +291,8 @@ func _ready() -> void:
 		add_to_group("solid")
 	if not stats.get("tough", false):
 		add_to_group("breakable")
+	if stats.has("cover"):
+		_load_cover()
 	roll_home = position.x
 	clock = fmod(position.x * 0.0013, 1.0) * GEYSER_CYCLE   # geysers don't all go off together
 
@@ -305,6 +317,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if broken:
 		return
+	if stats.has("cover"):
+		_cover_smoke(delta)
 	if stats.has("geyser"):
 		_update_geyser(delta)
 	elif stats.has("roll"):
@@ -458,6 +472,8 @@ func hit(dir: float, damage: int = 1) -> void:
 	hp -= damage
 	shake = 0.18
 	queue_redraw()
+	if stats.has("cover"):
+		_cover_hit(dir)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shake(3.0 if hp > 0 else 6.0)
@@ -603,7 +619,8 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-	if hp < max_hp and not broken and not stats.get("tough", false):
+		"pvp_barrier", "pvp_bunker": _draw_cover()
+	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 
 
@@ -629,6 +646,65 @@ func _draw_hydrant() -> void:
 		var p := Vector2(side * (12.0 + phase * 46.0), top + phase * phase * 200.0)
 		draw_circle(p, 6.0 - phase * 3.0, Color(0.75, 0.9, 1.0, 0.85 - phase * 0.6))
 	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 40.0 * strength + 10.0, 9.0, 16), Color(0.5, 0.75, 1.0, 0.35))   # puddle
+
+
+# ---------------------------------------------------------------- PvP arena cover
+
+## The 4 pictures of a cover block (clean, then 3 stages of damage), loaded in _ready (a
+## picture first loaded inside _draw shows as a white box), and the stage it is showing.
+var cover_tex: Array = []
+var cover_stage := 0
+var smoke_tick := 0.0
+
+
+func _load_cover() -> void:
+	for s in 4:
+		cover_tex.append(load("res://art/pvp_arena/%s_%d.png" % [stats.art, s]))
+
+
+## Which damage picture: one more stage each time it loses another quarter of its health.
+func _cover_stage_now() -> int:
+	return clampi(int(4.0 * (1.0 - float(hp) / float(max_hp))), 0, 3)
+
+
+## A cover block takes a beating: when it gets to the next damage stage, chunks fly off and
+## it crunches, so you can tell it is giving way. The last stage smokes (_cover_smoke).
+func _cover_hit(dir: float) -> void:
+	var s := _cover_stage_now()
+	if s <= cover_stage or broken:
+		return
+	cover_stage = s
+	Audio.play("stone_break", 1.2, -4.0)
+	var half_w: float = stats.half_w
+	for i in mini(6, Cfg.debris_room(get_tree())):
+		var d = Debris.new()
+		d.position = position + Vector2(randf_range(-half_w, half_w), -stats.height * randf_range(0.6, 1.0))
+		d.ground_y = position.y + randf_range(-4.0, 8.0)
+		d.velocity = Vector2(dir * randf_range(40.0, 260.0), randf_range(-480.0, -160.0))
+		d.spin = randf_range(-12.0, 12.0)
+		d.size = Vector2(randf_range(6.0, 12.0), randf_range(4.0, 8.0))
+		d.color = stats.colors.pick_random()
+		get_parent().add_child.call_deferred(d)
+
+
+func _cover_smoke(delta: float) -> void:
+	if cover_stage < 3:
+		return
+	smoke_tick -= delta
+	if smoke_tick <= 0.0:
+		smoke_tick = 0.35
+		Cfg.sparks(get_parent(), position + Vector2(randf_range(-stats.half_w, stats.half_w) * 0.6, 0.0), stats.height,
+			0.0, Color(0.25, 0.23, 0.24, 0.8), 1)
+
+
+func _draw_cover() -> void:
+	if broken or cover_tex.is_empty():
+		return
+	var tex: Texture2D = cover_tex[cover_stage]
+	var sz := tex.get_size() * 2.0
+	draw_set_transform(Vector2(-sz.x * 0.5 + (sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0), -sz.y + 6.0), 0.0, Vector2(2.0, 2.0))
+	draw_texture(tex, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_cracks() -> void:
