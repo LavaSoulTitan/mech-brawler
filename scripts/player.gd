@@ -106,7 +106,7 @@ const MELEE_ART := {
 	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
 	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
-		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(11.0, 19.0), "anchor": Vector2(40.0, 18.0)},
+		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(13.0, 19.0), "anchor": Vector2(40.0, 18.0)},
 	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(6.0, 15.5), "tip": 88.0},
 	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
 	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
