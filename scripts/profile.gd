@@ -426,6 +426,8 @@ func redeem_code(text: String) -> String:
 	var code := text.strip_edges().to_upper().replace(" ", "").replace("-", "")
 	if code == "":
 		return "Type a code first!"
+	if code == ARSENAL_CODE:
+		return _unlock_arsenal()
 	if code in Mechs.TITAN_CODES:
 		return "Titans can't be unlocked with a code. Build one with titanium!"
 	if Mechs.RIFT_CODES.has(code):
@@ -452,6 +454,26 @@ func redeem_code(text: String) -> String:
 	data.owned.append(id)
 	save_game()
 	return "UNLOCKED: %s!" % Mechs.MECHS[id].name
+
+
+## A testing code from the parent: every loot-box gun and melee weapon at once.
+const ARSENAL_CODE := "ARSENAL"
+
+func _unlock_arsenal() -> String:
+	var added := 0
+	for g in Weapons.LOOT:
+		if not (g in data.weapons):
+			data.weapons.append(g)
+			_new_gun(g)
+			added += 1
+	for m in Weapons.MELEE_LOOT:
+		if not (m in data.melee_owned):
+			data.melee_owned.append(m)
+			added += 1
+	if added == 0:
+		return "You already have every weapon!"
+	save_game()
+	return "ARSENAL UNLOCKED: %d new weapons!" % added
 
 
 # ---------------------------------------------------------------- weapons and loot boxes
