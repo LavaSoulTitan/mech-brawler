@@ -545,3 +545,8 @@ for breath_*_walk, and saves the open jaws for every breath frame to art/mech_dr
 feet, y up). player._pixellab_mouth reads it, so the flame stays in the mouth as the head bobs and turns.
 Check with tools/shot_dreadferno.gd (the _wb / _wbu / _wbup pictures are walking breath, level and aimed up).
 Beam concepts (Rift lance / Twin helix / Inferno cannon) are in tools/pixellab/dreadferno/beamA..C.png, awaiting a pick.
+Dread Beam look for the PixelLab Dreadferno: the RIFT LANCE (user picked concept A, 2026-12-13). player._update_beam fires
+"riftlance" shots (same stats as "dreadbeam") when the sheet has "mouth"; player_shot._draw_riftlance draws the white-hot
+core in a red/orange flame sheath with flame licks and purple rift lightning on both sides, plus the energy ball at the
+mouth on the newest pulse. player._draw_rift_ball: through the charge the ball swells from a spark while purple sparks
+spiral in, then bursts (flash rings) into the beam. Dreadblaze keeps "blazebeam". Pictures: tools/shot_dreadferno.gd _beamNNN.

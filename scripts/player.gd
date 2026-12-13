@@ -1458,7 +1458,8 @@ func _update_beam(delta: float) -> void:
 		beam_tick = BEAM_RATE
 		var mo := mouth_offset("breath")
 		var mouth := position + Vector2(facing * (mo.x - 30.0), 0.0)
-		game.fire_player_shot(mouth, Vector2(facing, 0.0), "blazebeam" if blaze else "dreadbeam", mo.y + height - 8.0, 0.0)
+		var look := "blazebeam" if blaze else ("riftlance" if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth") else "dreadbeam")
+		game.fire_player_shot(mouth, Vector2(facing, 0.0), look, mo.y + height - 8.0, 0.0)
 		game.shake(3.0)
 		if game.has_method("light"):
 			game.light(mouth + Vector2(facing * 120.0, 0.0), mo.y + height, 240.0 if blaze else 200.0, Color(1.0, 0.55, 0.15, 0.8), 0.12)
@@ -2922,7 +2923,10 @@ func _draw_creature_fire(anim: String) -> void:
 	if dead:
 		return
 	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # PixelLab art: the fire is in the picture, only the jaws glow
-		_draw_jaw_glow(anim)
+		if beam_charge > 0.0 or beam_timer > 0.0:
+			_draw_rift_ball()
+		else:
+			_draw_jaw_glow(anim)
 		return
 	var t := Time.get_ticks_msec() * 0.001
 	var bob := 2.0 if anim == "hurt" else 0.0
@@ -3048,3 +3052,36 @@ func _pixellab_mouth(pose: String) -> Vector2:
 		return Sprites.Defs.SHEETS[sheet].mouth
 	var m: Array = list[posmod(int(now[1]), list.size())]
 	return Vector2(m[0], m[1])
+
+
+## The Rift Lance's energy ball in the PixelLab Dreadferno's jaws: through the charge it swells from a spark to a
+## blazing ball while purple rift sparks spiral in, then it bursts open (a flash ring) and stays at the mouth,
+## pulsing, as the beam (player_shot._draw_riftlance) roars out of it.
+func _draw_rift_ball() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var mo := mouth_offset("breath") / art_scale
+	var m := Vector2(mo.x - 4.0, -mo.y + 4.0)
+	var r := 0.0
+	if beam_charge > 0.0:
+		var q := clampf(1.0 - beam_charge / BEAM_CHARGE, 0.0, 1.0)
+		r = 5.0 + 25.0 * q * q + 2.0 * sin(t * 40.0)
+		for i in 7:     # rift sparks drawn in along a spiral
+			var f := fmod(t * 2.2 + i / 7.0, 1.0)
+			var ang := TAU * i / 7.0 + f * 4.0
+			var p := m + Vector2(cos(ang), sin(ang)) * (r + 70.0 * (1.0 - f))
+			draw_circle(p, 5.0 + 3.0 * f, Color(0.7, 0.25, 1.0, 0.95))
+			draw_circle(p, 2.5 + 1.5 * f, Color(1.0, 0.85, 1.0))
+			draw_line(p, p.lerp(m, 0.3), Color(0.85, 0.5, 1.0, 0.8), 3.0)
+	else:
+		var age := beam_length() - beam_timer
+		r = 30.0 + 4.0 * sin(t * 35.0)
+		if age < 0.25:     # the ball bursts open into the beam
+			var k := age / 0.25
+			draw_arc(m, 30.0 + 90.0 * k, 0.0, TAU, 32, Color(1.0, 0.85, 0.5, 1.0 - k), 8.0 * (1.0 - k) + 1.0)
+			draw_arc(m, 20.0 + 60.0 * k, 0.0, TAU, 32, Color(0.8, 0.35, 1.0, 1.0 - k), 4.0)
+	draw_circle(m, r * 1.7, Color(1.0, 0.35, 0.08, 0.25))
+	draw_circle(m, r * 1.25, Color(1.0, 0.55, 0.12, 0.6))
+	draw_circle(m, r, Color(1.0, 0.85, 0.35, 0.95))
+	draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
+	draw_arc(m, r * 1.35, t * 6.0, t * 6.0 + 2.2, 12, Color(0.8, 0.35, 1.0, 0.8), 2.5)     # a rift crackle round the ball
+	draw_arc(m, r * 1.45, -t * 5.0 + 3.0, -t * 5.0 + 4.6, 10, Color(0.8, 0.35, 1.0, 0.7), 2.0)

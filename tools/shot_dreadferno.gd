@@ -65,7 +65,18 @@ func _process(_delta: float) -> bool:
 		Input.action_release("aim_right")
 	if frames == 262:
 		_save("_wbup")
-	if frames == 270:
+	# the special: the Rift Lance (the energy ball swells through the charge, then the beam)
+	if frames == 266:
+		Input.action_release("aim_up")
+		Input.action_release("move_right")
+		game.player.energy = game.player.MAX_ENERGY
+		game.player.special_cooldown = 0.0
+	if frames == 272:
+		game.player.try_special()
+	for f in [280, 288, 296, 302, 306, 312, 324, 350]:
+		if frames == f:
+			_save("_beam%d" % f)
+	if frames == 360:
 		quit()
 	return false
 
