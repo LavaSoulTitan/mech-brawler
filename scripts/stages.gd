@@ -279,7 +279,7 @@ const STAGES := [
 		"mix": {"crate": 2, "barrel": 1, "explosive": 3, "coral": 5, "anemone": 4, "clam": 1},
 		"specials": [["seavent", 1500.0, 540.0], ["seavent", 3900.0, 640.0], ["minisub", 5350.0, 478.0],
 			["seavent", 6000.0, 560.0]],
-		"theme": {"sky": ["010c16", "06223a", "12405a"], "sun": "90e0ff", "far": ["10304a", "081a2a"],
+		"theme": {"art": "stage23", "art_fill": "0c2418", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["010c16", "06223a", "12405a"], "sun": "90e0ff", "far": ["10304a", "081a2a"],
 			"buildings": ["243e50", "2a4858", "1e3444"], "road": "384c5a", "pavement": "4c6270", "bubbles": true}},
 	{"name": "THE ABYSS", "biome": "deep", "long": true, "boss": "tidefang", "mini": "pressurecrusher",
 		"hp": 4.25, "dmg": 2.6, "summon": "crawler",
