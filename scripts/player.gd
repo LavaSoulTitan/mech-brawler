@@ -56,6 +56,7 @@ const CLAW_FREEZE := 1.5
 ## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
 ## values were tuned with these so a gun fires about 2.5x as long before overheating.
 const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions clicks onto it
+const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
 const PIPE_HITS := 20         # a pipe breaks after this many hits
@@ -288,6 +289,8 @@ func holding_pickup() -> bool:
 ## A shoulder gun's muzzle moves as the gun turns to aim.
 func muzzle_offset() -> Vector2:
 	if creature:
+		if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+			return mouth_offset()     # a PixelLab creature: right between its open jaws
 		return mouth_offset() + aim_local() * 10.0     # the kaiju breathes fire from its jaws
 	var m: Dictionary = GUN_MOUNTS[gun_mount]
 	if m.has("pivot"):
@@ -311,6 +314,8 @@ func breath_pose() -> String:
 ## Where Dreadferno's open jaws are in a breath pose (from the feet, x forward, y up).
 ## Matches the head painted by make_sprites._paint_dread (sprite pixels x 2).
 func mouth_offset(pose: String = "") -> Vector2:
+	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # a PixelLab creature: where the jaws are in the frame on screen
+		return _pixellab_mouth(pose) * art_scale
 	if pose == "":
 		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
 	var p := deg_to_rad(Sprites.Defs.BREATH_PITCH[pose])
@@ -487,6 +492,13 @@ func _physics_process(delta: float) -> void:
 				aim_dir.x = 0.0
 			if absf(aim_dir.x) > 0.2 and not attacking and dash_timer <= 0.0:
 				facing = signf(aim_dir.x)
+			if creature and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+				# a PixelLab creature breathes no lower than BREATH_LOW below level (user, 2026-12-13: no head
+				# picture for straight down); straight down breathes down-forward the way it faces
+				var low := -sin(deg_to_rad(BREATH_LOW))
+				if aim_dir.y < low:
+					var side := signf(aim_dir.x) if absf(aim_dir.x) > 0.01 else facing
+					aim_dir = Vector2(side * cos(deg_to_rad(BREATH_LOW)), low)
 		else:
 			aim_dir = Vector2(facing, 0.0)
 		fire_held = aiming or touch_aim or Input.is_action_pressed(act + "fire")
@@ -502,7 +514,8 @@ func _physics_process(delta: float) -> void:
 		facing = signf(dir.x)
 
 	# Move one axis at a time so the mech slides along crates instead of sticking.
-	var speed_scale := 0.25 if attacking else 1.0
+	# a mech creeps forward while it punches (its legs keep walking, _walk_strike); a creature plants its feet
+	var speed_scale := (0.0 if creature else 0.25) if attacking else 1.0
 	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
 	if dash_timer > 0.0:
 		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
@@ -653,6 +666,8 @@ func try_fire() -> void:
 	# (shots start a little behind the muzzle so a robot right in your face still gets hit)
 	var mz := muzzle_offset()
 	var back := aim_dir * 36.0
+	if creature and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+		back = Vector2.ZERO     # the fire starts in the jaws (it would show from the neck)
 	var muzzle := position + Vector2(facing * mz.x - back.x, 0.0)
 	var lift := mz.y + height - back.y
 	var shot_dir: Vector2 = aim_dir if GUN_MOUNTS[gun_mount].has("pivot") else Vector2(facing, 0.0)
@@ -903,6 +918,9 @@ func melee_weapon() -> Dictionary:
 ## A combo move, timed for the melee weapon (heavy weapons swing slower).
 func combo_move(step: int) -> Dictionary:
 	var move: Dictionary = COMBO[step].duplicate()
+	var swing: float = Sprites.Defs.SHEETS.get(sheet, {}).get("swing", 1.0)     # a heavy creature swings a little slower, so the arm can be seen
+	move.time *= swing
+	move.hit_at *= swing
 	var w := melee_weapon()
 	if not w.is_empty():
 		var sp: float = w.get("speed", 1.0)
@@ -1450,9 +1468,14 @@ func _update_beam(delta: float) -> void:
 	var blaze := special == "blaze_beam"
 	if beam_tick <= 0.0:
 		beam_tick = BEAM_RATE
-		var mo := MOUTH * art_scale
-		var mouth := position + Vector2(facing * (mo.x - 30.0), 0.0)
-		game.fire_player_shot(mouth, Vector2(facing, 0.0), "blazebeam" if blaze else "dreadbeam", mo.y + height - 8.0, 0.0)
+		var mo := mouth_offset("breath")
+		var pixellab: bool = Sprites.Defs.SHEETS.get(sheet, {}).has("mouth")
+		# a PixelLab creature's beam starts right between its jaws (mouth_offset is picked there, user 2026-12-13);
+		# the painted ones start a little back in the head
+		var pull := Vector2.ZERO if pixellab else Vector2(30.0, 8.0)
+		var mouth := position + Vector2(facing * (mo.x - pull.x), 0.0)
+		var look := "blazebeam" if blaze else ("riftlance" if pixellab else "dreadbeam")
+		game.fire_player_shot(mouth, Vector2(facing, 0.0), look, mo.y + height - pull.y, 0.0)
 		game.shake(3.0)
 		if game.has_method("light"):
 			game.light(mouth + Vector2(facing * 120.0, 0.0), mo.y + height, 240.0 if blaze else 200.0, Color(1.0, 0.55, 0.15, 0.8), 0.12)
@@ -1770,6 +1793,8 @@ func _draw() -> void:
 				_draw_creature_aura(anim)
 			_:
 				_draw_creature_fire(anim)
+		if attacking and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+			_draw_claw_slash(anim)
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
@@ -1813,7 +1838,15 @@ func sprite_pose() -> Array:
 			var moves: Array = MELEE_ART[melee].get("combo", ["wthrust", "wswing", "wsmash"])
 			anim = moves[combo_step] + ("_l" if facing < 0.0 else "")
 		var move := combo_move(combo_step)
-		frame = mini(int(attack_timer / move.time * 3.0), 2)
+		var nf := Sprites.Defs.frame_count(sheet, anim)     # 3 for most sheets, more for a smoother PixelLab creature
+		var strike: int = Sprites.Defs.SHEETS[sheet].get("strike", {}).get(anim, -1)
+		if strike > 0:     # the wind-up frames play until the hit lands, the strike frames after it
+			if attack_timer < move.hit_at:
+				frame = mini(int(attack_timer / move.hit_at * strike), strike - 1)
+			else:
+				frame = mini(strike + int((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01) * (nf - strike)), nf - 1)
+		else:
+			frame = mini(int(attack_timer / move.time * nf), nf - 1)
 	elif not on_ground():
 		anim = "jump"
 		frame = 0 if vert_speed > 0.0 else 1
@@ -2905,6 +2938,12 @@ func _blaze_tail(f: float) -> Vector2:
 func _draw_creature_fire(anim: String) -> void:
 	if dead:
 		return
+	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # PixelLab art: the fire is in the picture, only the jaws glow
+		if beam_charge > 0.0 or beam_timer > 0.0:
+			_draw_rift_ball()
+		else:
+			_draw_jaw_glow(anim)
+		return
 	var t := Time.get_ticks_msec() * 0.001
 	var bob := 2.0 if anim == "hurt" else 0.0
 	var s0 := Vector2(-60.0, -128.0 + bob)
@@ -2940,6 +2979,18 @@ func _draw_creature_fire(anim: String) -> void:
 	if anim.begins_with("breath") or beam_timer > 0.0:
 		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose()) / art_scale
 		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
+		if anim.begins_with("breath") and beam_timer <= 0.0 and beam_charge <= 0.0:
+			# a flame tongue fixed in the open jaws, pointing along the aim, so the fire's root stays in the mouth
+			# however the breath pulses (fired a moment apart) land
+			var al := aim_local()
+			var d := Vector2(al.x, -al.y).normalized() if al.length() > 0.1 else Vector2.RIGHT
+			var n := Vector2(-d.y, d.x)
+			var fl := 1.0 + 0.15 * sin(t * 45.0)
+			for layer in 3:
+				var w: float = [16.0, 11.0, 5.0][layer]
+				var l: float = [70.0, 55.0, 38.0][layer] * fl
+				var col: Color = [Color(1.0, 0.35, 0.08, 0.75), Color(1.0, 0.65, 0.15, 0.9), Color(1.0, 0.97, 0.75)][layer]
+				draw_colored_polygon(PackedVector2Array([m - d * 4.0 + n * w * 0.6, m + d * l * 0.45 + n * w, m + d * l, m + d * l * 0.45 - n * w, m - d * 4.0 - n * w * 0.6]), col)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
 
@@ -2949,3 +3000,121 @@ func _draw_creature_fire(anim: String) -> void:
 ## drawn at `size` (guns, weapon pictures) are scaled by it, not the places they attach to.
 func _attach_k() -> float:
 	return size / float(Sprites.Defs.SHEETS.get(sheet, {}).get("prescaled", 1.0))
+## The jaws glow while a PixelLab creature breathes fire or roars its beam (its flames are painted in the sprite).
+func _draw_jaw_glow(anim: String) -> void:
+	if anim.begins_with("breath") or beam_timer > 0.0 or beam_charge > 0.0:
+		var t := Time.get_ticks_msec() * 0.001
+		var mo := mouth_offset("breath") / art_scale
+		var m := Vector2(mo.x, -mo.y)     # (mouth_offset is between the jaws)
+		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
+		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
+
+## A big fiery slash that follows a PixelLab creature's claws as they strike (the picture alone was too hard to
+## read): a thick crescent per move (straight lunge, downward swipe, rising uppercut), drawn in three layers (red glow,
+## orange flame, white-hot core) with embers flying off its leading edge, growing fast and then fading.
+func _draw_claw_slash(anim: String) -> void:
+	if dead or not anim in ["jab", "jab2", "upper"]:
+		return
+	var move := combo_move(combo_step)
+	if attack_timer < move.hit_at:     # still winding up: no slash yet
+		return
+	var q := clampf((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01), 0.0, 1.0)
+	# each arc runs through where the claws are in the strike pose (game units from the feet)
+	var centre := Vector2(0.0, -160.0)
+	var radius := 190.0
+	var a0 := -40.0
+	var a1 := 30.0
+	match anim:
+		"jab2":
+			centre = Vector2(-40.0, -140.0)
+			radius = 175.0
+			a0 = -50.0
+			a1 = 45.0
+		"upper":
+			centre = Vector2(-20.0, -150.0)
+			radius = 165.0
+			a0 = 35.0
+			a1 = -65.0
+	var head := lerpf(a0, a1, minf(q / 0.25, 1.0))
+	var tail := lerpf(a0, a1, clampf((q - 0.35) / 0.65, 0.0, 0.95))
+	var fade := clampf(1.6 - q * 1.5, 0.0, 1.0)
+	var t := Time.get_ticks_msec() * 0.001
+	var layers := [[70.0, Color(0.9, 0.12, 0.05, 0.45)], [46.0, Color(1.0, 0.5, 0.1, 0.85)], [20.0, Color(1.0, 0.97, 0.75, 1.0)]]
+	for layer in layers:
+		var width: float = layer[0]
+		var col: Color = layer[1]
+		col.a *= fade
+		var pts := PackedVector2Array()
+		var steps := 14
+		for i in steps + 1:
+			var a := deg_to_rad(lerpf(tail, head, float(i) / steps))
+			pts.append(centre + Vector2(cos(a), sin(a)) * (radius + width * 0.25))
+		for i in range(steps, -1, -1):
+			var f := float(i) / steps
+			var a := deg_to_rad(lerpf(tail, head, f))
+			var w := width * pow(sin(f * PI * 0.5 + 0.0001), 0.7) + 1.0     # thickest at the leading edge
+			pts.append(centre + Vector2(cos(a), sin(a)) * (radius + width * 0.25 - w))
+		if absf(head - tail) > 2.0:
+			draw_colored_polygon(pts, col)
+	# embers flung off the claws
+	var ha := deg_to_rad(head)
+	var edge := centre + Vector2(cos(ha), sin(ha)) * radius
+	for k in 6:
+		var s := float(k) / 6.0
+		var off := Vector2(cos(ha + 1.4) * (20.0 + 40.0 * s), sin(ha + 1.4) * (20.0 + 40.0 * s)) * signf(a1 - a0)
+		var jitter := Vector2(sin(t * 23.0 + k * 3.1), cos(t * 19.0 + k * 2.3)) * 10.0
+		draw_circle(edge - off + jitter, 6.0 - k * 0.7, Color(1.0, 0.8 - s * 0.4, 0.3, fade))
+
+
+## A PixelLab creature's open jaws (art/<sheet>_mouth.json, made by tools/pack_pixellab.gd): in the breath frame on
+## screen, so the fire stays in the mouth as the head bobs on the move and turns to the aim. Away from a breath frame
+## (the beam's charge, a claw strike) it is the standing pose's.
+var _mouths := {}
+
+func _pixellab_mouth(pose: String) -> Vector2:
+	if not _mouths.has(sheet):
+		var path := "res://art/" + sheet + "_mouth.json"
+		_mouths[sheet] = load(path).data if ResourceLoader.exists(path) else {}
+	var table: Dictionary = _mouths[sheet]
+	if pose == "":
+		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
+	var now := sprite_pose()
+	var anim: String = now[0]
+	var list: Array = table.get(anim if anim.begins_with(pose) else pose, [])
+	if list.is_empty():
+		return Sprites.Defs.SHEETS[sheet].mouth
+	var m: Array = list[posmod(int(now[1]), list.size())]
+	return Vector2(m[0], m[1])
+
+
+## The Rift Lance's energy ball in the PixelLab Dreadferno's jaws: through the charge it swells from a spark to a
+## blazing ball while purple rift sparks spiral in, then it bursts open (a flash ring) and stays at the mouth,
+## pulsing, as the beam (player_shot._draw_riftlance) roars out of it.
+func _draw_rift_ball() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var mo := mouth_offset("breath") / art_scale
+	var m := Vector2(mo.x, -mo.y)     # (between the jaws, where the beam starts)
+	var r := 0.0
+	if beam_charge > 0.0:
+		var q := clampf(1.0 - beam_charge / BEAM_CHARGE, 0.0, 1.0)
+		r = 4.0 + 18.0 * q * q + 2.0 * sin(t * 40.0)
+		for i in 7:     # rift sparks drawn in along a spiral
+			var f := fmod(t * 2.2 + i / 7.0, 1.0)
+			var ang := TAU * i / 7.0 + f * 4.0
+			var p := m + Vector2(cos(ang), sin(ang)) * (r + 70.0 * (1.0 - f))
+			draw_circle(p, 5.0 + 3.0 * f, Color(0.7, 0.25, 1.0, 0.95))
+			draw_circle(p, 2.5 + 1.5 * f, Color(1.0, 0.85, 1.0))
+			draw_line(p, p.lerp(m, 0.3), Color(0.85, 0.5, 1.0, 0.8), 3.0)
+	else:
+		var age := beam_length() - beam_timer
+		r = 22.0 + 3.0 * sin(t * 35.0)
+		if age < 0.25:     # the ball bursts open into the beam
+			var k := age / 0.25
+			draw_arc(m, 30.0 + 90.0 * k, 0.0, TAU, 32, Color(1.0, 0.85, 0.5, 1.0 - k), 8.0 * (1.0 - k) + 1.0)
+			draw_arc(m, 20.0 + 60.0 * k, 0.0, TAU, 32, Color(0.8, 0.35, 1.0, 1.0 - k), 4.0)
+	draw_circle(m, r * 1.7, Color(1.0, 0.35, 0.08, 0.25))
+	draw_circle(m, r * 1.25, Color(1.0, 0.55, 0.12, 0.6))
+	draw_circle(m, r, Color(1.0, 0.85, 0.35, 0.95))
+	draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
+	draw_arc(m, r * 1.35, t * 6.0, t * 6.0 + 2.2, 12, Color(0.8, 0.35, 1.0, 0.8), 2.5)     # a rift crackle round the ball
+	draw_arc(m, r * 1.45, -t * 5.0 + 3.0, -t * 5.0 + 4.6, 10, Color(0.8, 0.35, 1.0, 0.7), 2.0)

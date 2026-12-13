@@ -527,6 +527,36 @@ prices/levels in mechs.gd.
    --fixed-fps 60 --quit-after 2400 -s tools/test_kill_fx.gd`. Not playtested.
 
 
+### Riftborn Dreadferno (PixelLab, 2026-12-13, branch riftborn-dreadferno-concept)
+Dreadferno's sheet (art/mech_dreadferno.png) is now PixelLab art from the designer-approved Riftborn concept A
+(tools/pixellab/dreadferno/, flipped to face right), packed by tools/pack_pixellab.gd (PACKS "mech_dreadferno", frames in
+tools/pixellab/mech_dreadferno/). Frame 192x168, feet at x 100. The claw strikes are PixelLab in-betweens (v3 with a start and an end pose) in tools/pixellab/mech_dreadferno/tween_lunge, tween_down, tween_up: 5-6 frames each (PIXELLAB_CREATURE_ANIMS). sprite_defs "strike" = the frame each strike lands on (player.sprite_pose plays the wind-up frames before move.hit_at and the rest after), "swing" 1.35 slows its combo so the arm reads (player.combo_move). player._draw_claw_slash sweeps a fiery crescent through the claws from the hit on. sprite_defs "mouth" (game units from the feet) is where the
+jaws are: the head does not turn, so all five breath poses reuse one roar frame and the walking breath poses reuse the walk
+(player.mouth_offset). The painted spine flames are skipped for it (they are in the picture); player._draw_jaw_glow keeps the
+jaw glow. Shivertail, Voltwing and Dreadblaze are still painted on the old skeleton. Concept B (crystal hunch) is the planned
+Dreadblaze. Check with tools/test_dreadferno.gd and tools/shot_dreadferno.gd (needs a display).
+
+Update (2026-12-13, user playtest): a creature plants its feet while it claws (player._physics_process speed_scale 0
+when `creature` and attacking; a mech still creeps forward at 0.25). Breath head angles: tools/pixellab/mech_dreadferno/heads
+holds the roar frame (frame_000) and four PixelLab edits of it with the head turned (down, up 25, up 50, up 75 degrees;
+edit_image_pro_flash, palette correction on), packed as breath_down / breath / breath_up1..3. pack_pixellab._breath_heads
+pastes each angle's head and neck (HEAD_BOX) onto the 8 walk frames, moved by the bob of the walk's own head (a head patch tracked through the walk; matching the shoulder was noisy and made the head and fire jump, fixed 2026-12-13),
+for breath_*_walk, and saves the open jaws for every breath frame to art/mech_dreadferno_mouth.json (game units from the
+feet, y up). player._pixellab_mouth reads it, so the flame stays in the mouth as the head bobs and turns.
+Check with tools/shot_dreadferno.gd (the _wb / _wbu / _wbup pictures are walking breath, level and aimed up).
+Beam concepts (Rift lance / Twin helix / Inferno cannon) are in tools/pixellab/dreadferno/beamA..C.png, awaiting a pick.
+Dread Beam look for the PixelLab Dreadferno: the RIFT LANCE (user picked concept A, 2026-12-13). player._update_beam fires
+"riftlance" shots (same stats as "dreadbeam") when the sheet has "mouth"; player_shot._draw_riftlance draws the white-hot
+core in a red/orange flame sheath with flame licks and purple rift lightning on both sides, plus the energy ball at the
+mouth on the newest pulse. player._draw_rift_ball: through the charge the ball swells from a spark while purple sparks
+spiral in, then bursts (flash rings) into the beam. Dreadblaze keeps "blazebeam". Pictures: tools/shot_dreadferno.gd _beamNNN.
+A flame tongue fixed in the open jaws along the aim (player._draw_jaw_glow) hides where the breath pulses start.
+The straight-up head (heads/frame_004) has its neck shortened by 12 px (user, 2026-12-13); a PixelLab creature aims its breath no lower than player.BREATH_LOW (60 degrees) below level, so straight down breathes down-forward with the breath_down head.
+Breath anchoring fix (user, 2026-12-13): the fire comes from between the open jaws, picked by eye per head picture
+(pack_pixellab.MOUTH_PX). A PixelLab creature's shots start right at the jaws (no muzzle push or 36-unit pull-back), and a
+creature's breath pulses are carried along with it (player_shot.carried) so on the move they no longer trail back into its neck.
+The Rift Lance starts right between the jaws too (no 30-unit pull-back for a PixelLab sheet), and its energy ball is a little smaller so the jaws show round it.
+
 ## Riftborn redesign: PixelLab crawler (2026-12-13)
 - Riftborn machines get their own design language (organic, alien, glowing rift purple, no cockpits or rivets), the opposite of the Earth mechs. The basic crawler is the pilot (concept option 2, a many-legged plum-plated scuttler with cyan joints).
 - Raw PixelLab frames: tools/pixellab/riftborn_crawler/ (concept.png, walk 0-8, pounce 0-8, hurt 0-4, 96x96). Game copies: art/riftborn_crawler/<anim>_<n>.png, loaded once by riftborn.gd `_crawler_frames()` and drawn by `_draw_crawler_art` (feet at CRAWLER_FEET, CRAWLER_SCALE 1.35). The old code-drawn crawler stays as a fallback if the pictures are missing.
