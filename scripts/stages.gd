@@ -334,7 +334,7 @@ const STAGES := [
 		"mix": {"explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
 		"specials": [["cocoon", 1900.0, 478.0], ["riftvent", 3000.0, 620.0], ["glowcap", 4600.0, 560.0],
 			["riftvent", 6400.0, 640.0]],
-		"theme": {"sky": ["040008", "200828", "4a1a5a"], "sun": "ffe08a", "far": ["40205a", "261236"],
+		"theme": {"art": "stage27", "art_fill": "140a1c", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["040008", "200828", "4a1a5a"], "sun": "ffe08a", "far": ["40205a", "261236"],
 			"buildings": ["3e2650", "462a56", "342040"], "road": "30243c", "pavement": "443452", "spores": true, "rift": true}},
 
 	# ---- DREADFERNO'S EVOLUTION QUEST (index QUEST_FIRST on, see below): five long TRIALS
