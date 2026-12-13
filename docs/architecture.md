@@ -75,6 +75,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing. The
    parent picked the baton with the olive cuff and forked electrode, and asked for a swing trail: player._draw_socket_trail
    (a ribbon swept by the weapon plus a glowing streak behind the tip; MELEE_ART "tip" = the tip's pixel x).
+   PILE LANCE (2026-12-13, concept A of 3 picked by the parent): olive cuff, orange piston, steel spike, 96x32 picture
+   (concept_a with 24 px of plain barrel cut out to shorten it; raw files tools/pixellab/melee/pile_lance/). The Armoury
+   icon (menu GunIcon) now draws art/melee_<id>.png for any melee weapon that has one (the Shock Baton too).
    RIGHT ARM ONLY (the parent, 2026-12-12; dual wielding maybe later): a socket weapon always sits on the mech's right arm.
    The game flips the picture to face left, so facing right that is the NEAR arm and facing left the FAR arm. Sockets for
    idle/walk/jump/hurt are marked by hand in pack_pixellab.gd (NEAR_ARM, FAR_ARM; far arm hidden = drawn behind the body),
