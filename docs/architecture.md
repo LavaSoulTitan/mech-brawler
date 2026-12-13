@@ -260,6 +260,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
 7h. DONE (2026-12-11, the designer's drawing): NUCLEAR CANNON (weapons.gd "nuke_cannon", Mythical gun, placeholder name),
+   REDRAWN 2026-12-13 with PixelLab (concept B4, the designer picked it): art/gun_nuke_cannon.png via player.GUN_ART + _draw_nuke_art_fx (green pulse); concepts in tools/pixellab/nuclear_cannon_concepts. The old code-drawn _draw_nuke_gun stays as a fallback.
    look "nuke" (player._draw_nuke_gun: long dark brown body with a coppery sheen, green oval window at the back, red-rimmed
    core glowing green and yellow near the front, forked two-prong muzzle; NO hand grip, guns are shoulder mounted (user)).
    Fires once every 1.5 s (rate), low heat so it never overheats. Shot "nuke" (player_shot._draw_nuke) goes off on the
@@ -631,3 +632,9 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_pvp.gd`. Tablet speed test: a build with
   extra_args "--perf-test --perf-pvp" plays the arena by itself on a throwaway profile. Not playtested: damage numbers are guesses.
+
+## Remaining canon weapons: PixelLab guns (2026-12-13, branch redesign-remaining-canon-weapons)
+- Spread Blaster (concept spread3), Rocket Launcher (rocket2) and Glacier Fang (fangB2, the picture the designer pinned in fang_round2.png) are now PixelLab pictures: tools/pixellab/guns/<id>.png -> art/gun_<id>.png, entries in player.GUN_ART (pivot, muzzle, shift). A picture pixel is 2 game units whatever the rarity, so rarer guns are drawn bigger in the picture itself.
+- Made from the concepts in docs/concepts/remaining_weapons (hand grips and trigger guards erased, a steel mount block drawn under the pivot, 8 plain barrel columns cut from the Spread so it is Common-sized). The Rocket's elbow pipe was also cut away.
+- Still code-drawn: the other Common/Rare/Legendary guns (Rapid, Twin, Machine Gun, Shotgun, Flamethrower, Grenade, Scatter, Plasma, Laser, Frost, Acid, Saw, Sonic, Rocket Pod, Storm Coil, Rail Gun, Swarm, Inferno Cannon, Inferno Beam, Inferno Rack). Check with tools/shot_guns.gd.
+- Not playtested on the tablet; shift/pivot values are first guesses. The Fang is still a plain picture with no frost glow in code.
