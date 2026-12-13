@@ -625,3 +625,9 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_pvp.gd`. Tablet speed test: a build with
   extra_args "--perf-test --perf-pvp" plays the arena by itself on a throwaway profile. Not playtested: damage numbers are guesses.
+
+## Remaining canon weapons: PixelLab guns (2026-12-13, branch redesign-remaining-canon-weapons)
+- Spread Blaster (concept spread3), Rocket Launcher (rocket2) and Glacier Fang (fangB2, the picture the designer pinned in fang_round2.png) are now PixelLab pictures: tools/pixellab/guns/<id>.png -> art/gun_<id>.png, entries in player.GUN_ART (pivot, muzzle, shift). A picture pixel is 2 game units whatever the rarity, so rarer guns are drawn bigger in the picture itself.
+- Made from the concepts in docs/concepts/remaining_weapons (hand grips and trigger guards erased, a steel mount block drawn under the pivot, 8 plain barrel columns cut from the Spread so it is Common-sized). The Rocket's elbow pipe was also cut away.
+- Still code-drawn: the other Common/Rare/Legendary guns (Rapid, Twin, Machine Gun, Shotgun, Flamethrower, Grenade, Scatter, Plasma, Laser, Frost, Acid, Saw, Sonic, Rocket Pod, Storm Coil, Rail Gun, Swarm, Inferno Cannon, Inferno Beam, Inferno Rack). Check with tools/shot_guns.gd.
+- Not playtested on the tablet; shift/pivot values are first guesses. The Fang is still a plain picture with no frost glow in code.
