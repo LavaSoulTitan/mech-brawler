@@ -25,7 +25,8 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 ## Needs a playtest (numbers are guesses)
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,
   friendly Riftborn, Evolution Quest difficulty and rewards, aim assist strength, nuke cores,
-  mythical meter length and price, co-op difficulty.
+  mythical meter length and price, co-op difficulty, PvP arena damage (rival.gd MELEE_MULT / SHOT_MULT),
+  cover toughness, round time and the Titan-vs-Common balance.
 - Ask the designer about placeholder names (see design-decisions).
 
 ## Melee follow-ups (2026-12-13)

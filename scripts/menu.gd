@@ -240,7 +240,7 @@ func _ready() -> void:
 	Main.setup_input_actions()
 	add_to_group("pad_menu")    # a controller highlight is kept on this screen (pad.gd)
 	# Hidden speed test (launched over adb with --perf-test): plays stage 1 by itself on a
-	# throwaway profile, never touching a save slot.
+	# throwaway profile, never touching a save slot. --perf-pvp plays the PvP arena instead.
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	if "--perf-test" in args and not Profile.autoplay:
 		Profile.testing = true
@@ -253,6 +253,8 @@ func _ready() -> void:
 			elif a.begins_with("--perf-mech="):
 				Profile.data.selected = a.get_slice("=", 1)
 				Profile.data.owned.append(Profile.data.selected)
+			elif a == "--perf-pvp":   # the PvP arena instead of stage 1 (player 2 just stands there)
+				Profile.pvp = true
 		Profile.autoplay = true
 		Profile.current_stage = 0
 		get_tree().change_scene_to_file.call_deferred("res://main.tscn")
@@ -461,6 +463,8 @@ func _enter_home() -> void:
 		"hangar":
 			hangar_pick = Profile.EVO_TO
 			show_hangar()
+		"team_hangar":   # (from the PvP arena's end screen)
+			show_team_hangar()
 	Profile.menu_screen = ""
 	if not Profile.daily_waiting().is_empty():
 		_show_daily()
@@ -483,7 +487,12 @@ func show_home() -> void:
 	var play := Ui.button("PLAY", show_stages, 40, 360.0)
 	play.custom_minimum_size.y = 90.0
 	col.add_child(play)
-	col.add_child(Ui.button("SURVIVAL ARENA", show_survival, 26, 360.0))
+	# the two arenas side by side (the column is full): robots, or each other
+	var arenas := HBoxContainer.new()
+	arenas.add_theme_constant_override("separation", 12)
+	arenas.add_child(Ui.button("SURVIVAL", show_survival, 24, 174.0))
+	arenas.add_child(Ui.button("PVP ARENA", show_pvp, 24, 174.0))
+	col.add_child(arenas)
 	if Profile.data.players == 2:
 		col.add_child(Ui.button("TEAM HANGAR  (2 players)", show_team_hangar, 26, 360.0))
 	else:
@@ -765,6 +774,7 @@ func _play(index: int) -> void:
 	Profile.map_stage = index
 	Profile.current_stage = index
 	Profile.survival = false
+	Profile.pvp = false
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://main.tscn")
 
@@ -1659,6 +1669,31 @@ func _start_survival() -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
 
 
+# ---------------------------------------------------------------- PvP arena
+
+## The PVP ARENA pop-up (main.gd "PvP arena"): what it is, who plays with what, FIGHT.
+func show_pvp() -> void:
+	var pads := Input.get_connected_joypads().size()
+	var lines := ["Two mechs, one arena: battle each other! Best of 3 rounds.",
+		"Hide behind the cover, but it won't last for ever.",
+		"Pick each player's mech and guns in the TEAM HANGAR.", "",
+		"Controllers: one each" if pads >= 2 else "P1: keyboard or touch.  P2: the controller" if pads == 1
+			else "Player 2 needs a controller: plug one in"]
+	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+
+
+func _pvp_hangar() -> void:
+	_close_popup()
+	show_team_hangar()
+
+
+func _start_pvp() -> void:
+	Profile.pvp = true
+	Profile.survival = false
+	Profile.save_game()
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
 # ---------------------------------------------------------------- the Evolution Quest
 
 ## DREADFERNO'S EVOLUTION QUEST (stages.gd QUEST_*): five trials, one after the other, played
@@ -1803,6 +1838,7 @@ func _pick_trial(i: int) -> void:
 func _play_trial(index: int, from_checkpoint: bool) -> void:
 	Profile.current_stage = index
 	Profile.survival = false
+	Profile.pvp = false
 	Profile.checkpoint = Profile.quest_checkpoint(index).duplicate() if from_checkpoint else {}
 	Profile.use_checkpoint = from_checkpoint
 	Profile.save_game()

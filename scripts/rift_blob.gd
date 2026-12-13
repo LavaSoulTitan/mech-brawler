@@ -27,6 +27,7 @@ var stage := "rise"
 var lift := 0.0
 var vel := Vector3.ZERO         # x along the street, y across lanes, z = lift speed
 var targets: Array = []         # rise: the robots its splodges go for (one each)
+var by = null                   # the mech that made it (PvP: it never goes for its own mech)
 var target = null               # seek / stuck: the robot it goes for (null = the street)
 var spot := Vector2.ZERO        # where it lands when it has no robot
 var stick_at := Vector2.ZERO    # stuck: offset on the robot (x, height on it)
@@ -146,7 +147,7 @@ func _detonate() -> void:
 	var stuck_to = target if target != null and is_instance_valid(target) and stage == "stuck" else null
 	if stuck_to != null and stuck_to.can_be_hit():
 		stuck_to.take_hit(damage, -signf(stick_at.x + 0.01), false)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if e == stuck_to or not e.can_be_hit():
 			continue
 		if absf(e.position.x - position.x) < Mechs.RIFT_SPLASH and absf(e.position.y - position.y) < Cfg.LANE_TOLERANCE * 1.5 \
@@ -167,7 +168,7 @@ func _detonate() -> void:
 func _nearest():
 	var best = null
 	var best_d := Mechs.RIFT_RANGE
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if e.can_be_hit():
 			var d := absf(e.position.x - position.x) + absf(e.position.y - position.y)
 			if d < best_d:

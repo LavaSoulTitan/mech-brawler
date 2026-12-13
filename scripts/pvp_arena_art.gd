@@ -1,0 +1,94 @@
+extends Node2D
+## The PVP ARENA's backdrop (main._build_pvp_backdrop): the grandstand along the back and
+## the steel deck the mechs fight on, from PixelLab pictures packed by tools/pack_pvp_arena.gd.
+## 1 picture pixel = 2 world units, like the mech sprites. It is a handful of pictures
+## drawn once (no per-frame drawing), so it costs the tablet next to nothing.
+
+const STANDS_BOTTOM := 420.0   # where the grandstand's armoured wall meets the floor
+const LEFT := -1000.0          # drawn wider than the arena, for wide screens and shake
+const RIGHT := 3600.0
+const TOP := -700.0
+const BOTTOM := 2000.0
+
+# Held here so they stay loaded (a picture first loaded inside _draw shows as a white box).
+var stands: Texture2D = preload("res://art/pvp_arena/stands.png")
+var floor_tex: Texture2D = preload("res://art/pvp_arena/floor.png")
+var kerb: Texture2D = preload("res://art/pvp_arena/kerb.png")
+
+
+func _draw() -> void:
+	var sw := stands.get_width() * 2.0
+	var sh := stands.get_height() * 2.0
+	var stands_top := STANDS_BOTTOM - sh
+	# the night sky over the stands: the colour of the picture's top edge
+	draw_rect(Rect2(LEFT, TOP, RIGHT - LEFT, stands_top - TOP + 4.0), Color("0b0d1c"))
+	# the deck: steel panels, tiled edge to edge, behind a hazard-striped kerb
+	var fw := floor_tex.get_width() * 2.0
+	var fh := floor_tex.get_height() * 2.0
+	var kh := kerb.get_height() * 2.0
+	_draw_deck(STANDS_BOTTOM + kh - 4.0, fw, fh)
+	# the grandstand
+	var x := LEFT
+	while x < RIGHT:
+		_pic(stands, Vector2(x, stands_top))
+		x += sw
+	x = LEFT
+	while x < RIGHT:
+		_pic(kerb, Vector2(x, STANDS_BOTTOM - 4.0))
+		x += kerb.get_width() * 2.0
+	# the shadow of the wall on the deck, and a strip of light along its foot
+	for k in 4:
+		draw_rect(Rect2(LEFT, STANDS_BOTTOM + kh - 4.0 + k * 10.0, RIGHT - LEFT, 10.0), Color(0.0, 0.0, 0.05, 0.4 - k * 0.1))
+	draw_rect(Rect2(LEFT, STANDS_BOTTOM - 6.0, RIGHT - LEFT, 4.0), Color(1.0, 0.55, 0.2, 0.7))
+
+
+## The deck in PERSPECTIVE (the designer's parent asked for a sense of depth): the panels
+## shrink and their seams lean in towards a vanishing point high above the middle of the
+## arena, the rows get shallower towards the back, and the far rows are darker. Each panel
+## is one textured quad (a few hundred, drawn once). `top`: where the deck starts; fw, fh:
+## one panel's size at the front of the screen (scale 1).
+const VANISH := Vector2(1280.0, -1100.0)   # where the seams would meet
+const SCALE_AT := 1440.0                   # the screen line where a panel is its full size
+const FAR_LIGHT := 0.42                    # how bright the back row is (the front is 1)
+
+func _depth_scale(y: float) -> float:
+	return (y - VANISH.y) / (SCALE_AT - VANISH.y)
+
+
+func _draw_deck(top: float, fw: float, fh: float) -> void:
+	var y := top
+	while y < BOTTOM:
+		var s_top := _depth_scale(y)
+		var bottom := y + fh * _depth_scale(y + fh * s_top * 0.5)   # (the row's height at its own depth)
+		var s_bot := _depth_scale(bottom)
+		var light_top := _light(y, top)
+		var light_bot := _light(bottom, top)
+		var cols := PackedColorArray([light_top, light_top, light_bot, light_bot])
+		var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		# panels side by side out from the middle, until they run off both edges
+		var k := -int(ceil((VANISH.x - LEFT) / (fw * s_top))) - 1
+		while true:
+			var u0 := k * fw
+			var u1 := u0 + fw
+			var x0t := VANISH.x + u0 * s_top
+			var x1t := VANISH.x + u1 * s_top
+			if x0t > RIGHT:
+				break
+			var pts := PackedVector2Array([Vector2(x0t, y), Vector2(x1t, y),
+				Vector2(VANISH.x + u1 * s_bot, bottom), Vector2(VANISH.x + u0 * s_bot, bottom)])
+			draw_polygon(pts, cols, uvs, floor_tex)
+			k += 1
+		y = bottom
+
+
+## Dark at the back of the deck, full light at the front.
+func _light(y: float, top: float) -> Color:
+	var t := clampf((y - top) / (SCALE_AT - top), 0.0, 1.0)
+	var v := lerpf(FAR_LIGHT, 1.0, sqrt(t))
+	return Color(v, v, v * 1.05)
+
+
+func _pic(tex: Texture2D, at: Vector2) -> void:
+	draw_set_transform(at, 0.0, Vector2(2.0, 2.0))
+	draw_texture(tex, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

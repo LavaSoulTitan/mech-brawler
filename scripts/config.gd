@@ -6,8 +6,12 @@ extends RefCounted
 static var stage_width := 4000.0
 const BASE_HEIGHT := 720.0      # design resolution is 1280 x 720
 const SIDEWALK_TOP := 400.0     # where the building walls meet the ground
-const LANE_TOP := 470.0         # furthest "into the screen" a mech can walk
-const LANE_BOTTOM := 680.0      # closest "to the camera" a mech can walk
+## Lanes: furthest "into the screen" and closest "to the camera" a mech can walk.
+## Static so the PvP arena (main._start_pvp) can widen them; main.gd resets them for every stage.
+const STREET_LANE_TOP := 470.0
+const STREET_LANE_BOTTOM := 680.0
+static var LANE_TOP := STREET_LANE_TOP
+static var LANE_BOTTOM := STREET_LANE_BOTTOM
 const LANE_TOLERANCE := 34.0    # how far apart (up/down) two things can be and still be "in the same lane"
 const BURN_TICK := 0.45        # a robot set on fire by lava loses 1 health this often
 ## FROZEN SOLID (the Glacier Fang, Glacior's Blizzard, Shivertail): a frozen robot can't move or
@@ -31,6 +35,16 @@ static func debris_room(tree: SceneTree) -> int:
 ## The lane rule: attacks only connect when attacker and target are in the same lane.
 static func same_lane(y_a: float, y_b: float) -> bool:
 	return absf(y_a - y_b) < LANE_TOLERANCE
+
+
+## Everything a mech's attack can hit (group "enemies"), leaving out the mech's own stand-in
+## in the PvP arena (rival.gd: each mech has one, so the other mech's attacks reach it).
+## `by` is the attacking mech (null = anyone's attack, nothing left out).
+static func foes(tree: SceneTree, by) -> Array:
+	var all := tree.get_nodes_in_group("enemies")
+	if by == null or tree.get_node_count_in_group("rivals") == 0:
+		return all
+	return all.filter(func(e): return e.get("mech") != by)
 
 
 ## A little burst of sparks where a hit lands. `lift` is how high above the ground.

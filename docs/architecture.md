@@ -599,3 +599,29 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - The hopper (sheet "hopper"), sniper ("sniper") and mortar ("mortar") are Riftborn machines too, drawn with PixelLab from the picked concepts (docs/concepts/earth_enemies/picked on the branch riftborn-hopper-sniper-mortar-concepts): hopper = a round bone-white shell with one big purple eye, a coiled violet tail and spidery hands; sniper = a three-legged walking sentry with a long barrel and a big purple scope eye; mortar = a violet and white spider-walker carrying an angled scope cannon.
 - Same pipeline as the grunt, shooter and heavy (see the section above): raw frames in tools/pixellab/riftborn_hopper|sniper|mortar/, `tools/pack_riftborn_enemies.gd` packs them, "unit" 1.3 / 1.4 / 1.4 in sprite_defs.gd. The hopper's leap uses its "strike" frames (the stretched-out leap pictures), its crouch the "windup" one. A few PixelLab frames are skipped on purpose (a flat pink blob in the sniper's fire take, scribbles in some hurt takes).
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 40000 -s tools/test_stages.gd -- 7 9` and the screenshots `tools/shot_earth_enemies.gd -- <folder> hopper,sniper,mortar`. Not playtested or tried on the tablet.
+
+## PvP arena: mech vs mech (2026-12-13, branch add-pvp-arena)
+- PVP ARENA button on the home screen (next to SURVIVAL, menu.show_pvp). The two players fight each other on one fixed screen,
+  best of 3 rounds (main.PVP_WINS_NEEDED), PVP_ROUND_TIME 90 s a round (time up: more health left, as a share, wins; equal is a draw).
+  Each round starts on full health and half energy; energy trickles back (PVP_ENERGY_RATE). Nothing is earned or saved.
+  Mechs and guns come from the Team Hangar (p2_selected etc.); player 2 needs a controller, as in co-op (main._assign_controllers).
+  The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
+- Zoom: the stage SubViewport is drawn at full resolution (main.view_shrink 1 instead of PIXEL_SCALE) with the same camera
+  zoom, so everything is half size (PVP_ZOOM) and still sharp, and the arena is one PVP_WIDTH (2560) screen. The camera is fixed
+  (PVP_CAMERA), the co-op leash is off. Cfg.LANE_TOP / LANE_BOTTOM are now static vars: the arena's deck is much deeper
+  (PVP_LANE_TOP..PVP_LANE_BOTTOM) and mechs walk up and down it PVP_DEPTH_SPEED faster; main.gd resets them for every stage.
+- Damage: every attack in the game looks for group "enemies", so each mech gets an invisible stand-in, rival.gd (extends
+  enemy.gd, also in group "rivals"), that follows it and passes hits on as Player.pvp_hit (melee x MELEE_MULT, shots x SHOT_MULT,
+  freezes become a short stun, burns keep burning). A mech's own attacks leave its own stand-in out: Cfg.foes(tree, by) replaces
+  get_nodes_in_group("enemies") in player.gd, player_shot.gd, rift_blob.gd (new `by`), rift_rip.gd and main.explode / nuke
+  (new `by` argument). Chain lightning never jumps to a stand-in; the Void Warper flares a stand-in instead of warping it.
+  A punch stuns but blinks only Player.PVP_INVULN so combos land; a shot only chips health (Player.shot_flash).
+- Cover: prop.gd kinds "pvp_barrier" (50 health) and "pvp_bunker" (60), flag "cover", laid out point-symmetric (main.PVP_COVER).
+  They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
+  last; shots are caught across the cover's whole depth (player_shot, cover_slack).
+- Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
+  packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
+  pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
+  back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
+- Check with `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_pvp.gd`. Tablet speed test: a build with
+  extra_args "--perf-test --perf-pvp" plays the arena by itself on a throwaway profile. Not playtested: damage numbers are guesses.

@@ -27,6 +27,8 @@ const Glow = preload("res://scripts/glow.gd")
 const Rain = preload("res://scripts/rain.gd")
 const StarRow = preload("res://scripts/star_row.gd")
 const HazeArt = preload("res://scripts/haze_art.gd")
+const Rival = preload("res://scripts/rival.gd")
+const PvpArenaArt = preload("res://scripts/pvp_arena_art.gd")
 
 const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
@@ -133,28 +135,35 @@ func _ready() -> void:
 	stage_index = clampi(Profile.current_stage, 0, Stages.total() - 1)
 	stage_def = Stages.STAGES[stage_index]
 	quest = Stages.is_quest(stage_index)
-	survival = Profile.survival
-	Cfg.stage_width = Stages.width(stage_index)   # (before anything is built: the long stages are longer)
-	hard = Profile.playing_hard() and not survival and not quest   # (no hard mode in the Evolution Quest)
+	pvp = Profile.pvp
+	survival = Profile.survival and not pvp
+	Cfg.stage_width = PVP_WIDTH if pvp else Stages.width(stage_index)   # (before anything is built: the long stages are longer)
+	Cfg.LANE_TOP = PVP_LANE_TOP if pvp else Cfg.STREET_LANE_TOP     # (the arena has a much deeper floor)
+	Cfg.LANE_BOTTOM = PVP_LANE_BOTTOM if pvp else Cfg.STREET_LANE_BOTTOM
+	hard = Profile.playing_hard() and not survival and not quest and not pvp   # (no hard mode in the Evolution Quest)
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
 	var wave_list: Array = Stages.hard_waves(stage_index) if hard else stage_def.waves
-	if not survival:
+	if not survival and not pvp:
 		waves = Stages.wave_plan(stage_index, wave_list)
 	coop = Profile.data.get("players", 1) == 2 and not Profile.autoplay and not quest   # (the quest is Dreadferno's alone)
+	coop = coop or pvp   # (the arena is always 2 players)
 	_setup_input_actions()
 	_build_stage_view()
 	_build_backdrop()
 	_build_world()
 	_build_ui()
 	_assign_controllers()
-	if coop and p2_has_pad:
+	if (coop and p2_has_pad) or pvp:   # (in the arena player 2 is there from the start)
 		_join_p2()
 	Input.joy_connection_changed.connect(_on_joy_changed)
 	Profile.saved.connect(hud.show_saved)
 	Audio.duck(false)
 	Audio.play_music(STAGE_MUSIC[stage_index % STAGE_MUSIC.size()])
 	Profile.save_game()   # autosave: stage start
+	if pvp:
+		_start_pvp()
+		return
 	if survival:
 		_start_survival()
 		return
@@ -191,7 +200,7 @@ func _resume_checkpoint() -> bool:
 
 func _process(delta: float) -> void:
 	_apply_bounds()
-	camera.position = Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)
+	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)   # (the arena: one fixed screen)
 	# help line: the controller buttons once a controller is used (also on the tablet)
 	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
 	if coop:
@@ -200,8 +209,8 @@ func _process(delta: float) -> void:
 	# PC: hold the right mouse button to aim at the pointer (the mech fires that way)
 	player.mouse_aim = Vector2.ZERO
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not get_tree().paused:
-		var feet: Vector2 = player.get_global_transform_with_canvas().origin * PIXEL_SCALE
-		var gun_at: Vector2 = feet - Vector2(0.0, 140.0 * player.size + player.height)
+		var feet: Vector2 = player.get_global_transform_with_canvas().origin * view_shrink
+		var gun_at: Vector2 = feet - Vector2(0.0, (140.0 * player.size + player.height) * (PVP_ZOOM if pvp else 1.0))
 		var v: Vector2 = get_viewport().get_mouse_position() - gun_at
 		if v.length() > 20.0:
 			player.mouse_aim = v.normalized()
@@ -213,19 +222,23 @@ func _process(delta: float) -> void:
 		camera.offset = Vector2.ZERO
 	# Parallax: the sky stays put, distant buildings scroll slower than the street.
 	var left := camera.get_screen_center_position().x - get_viewport_rect().size.x * 0.5
-	sky_layer.position.x = left
-	far_layer.position.x = left * 0.6
-	mid_layer.position.x = left * MID_SCROLL
+	if sky_layer != null:   # (the PvP arena has one still backdrop instead)
+		sky_layer.position.x = left
+		far_layer.position.x = left * 0.6
+		mid_layer.position.x = left * MID_SCROLL
 	if haze_layer != null:
 		haze_layer.position.x = left * HAZE_SCROLL
 	if cloud_layer != null:
 		# pinned to the camera, sliding slowly with it and drifting on the wind
 		cloud_drift += delta * CLOUD_DRIFT
 		cloud_layer.position.x = left - wrapf(left * CLOUD_SCROLL + cloud_drift, 0.0, CLOUD_W)
-	front_layer.position.x = -left * (FRONT_SCROLL - 1.0)
+	if front_layer != null:
+		front_layer.position.x = -left * (FRONT_SCROLL - 1.0)
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 	if Profile.autoplay:   # speed test: walk right, fire, punch, never die
 		player.hp = player.max_hp
+		for p in players:   # (the PvP arena: neither mech goes down, so the rounds run out as draws)
+			p.hp = p.max_hp
 		Input.action_press("move_right")
 		Input.action_press("fire")
 		var f := Engine.get_process_frames()
@@ -439,7 +452,10 @@ func _build_stage_view() -> void:
 	add_child(layer)
 	var view := SubViewportContainer.new()
 	view.stretch = true
-	view.stretch_shrink = PIXEL_SCALE
+	# The arena is zoomed out 2x (everything half size, twice the room), so it is drawn at the
+	# full resolution to keep the smaller mechs sharp: the camera zoom stays the same.
+	view_shrink = 1 if pvp else PIXEL_SCALE
+	view.stretch_shrink = view_shrink
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(view)
@@ -451,6 +467,9 @@ func _build_stage_view() -> void:
 
 
 func _build_backdrop() -> void:
+	if pvp:
+		_build_pvp_backdrop()
+		return
 	var backdrop := Node2D.new()
 	backdrop.z_index = -100
 	stage.add_child(backdrop)
@@ -550,7 +569,7 @@ func _build_world() -> void:
 	world.y_sort_enabled = true
 	stage.add_child(world)
 
-	for entry in Stages.props_for(stage_index):
+	for entry in (PVP_COVER if pvp else Stages.props_for(stage_index)):
 		var prop = Prop.new()
 		prop.kind = entry[0]
 		prop.position = Vector2(entry[1], entry[2])
@@ -635,6 +654,11 @@ func _add_player(pid: int, where: Vector2):
 	p.died.connect(_on_player_died.bind(p))
 	p.landed.connect(func(_speed): shake(3.0))
 	players.append(p)
+	if pvp:
+		p.speed_y *= PVP_DEPTH_SPEED   # (the arena floor is much deeper than a street)
+		var r = Rival.new()   # lets the other mech's attacks reach this one (rival.gd)
+		r.mech = p
+		world.add_child(r)
 	return p
 
 
@@ -683,7 +707,7 @@ func _focus_x() -> float:
 ## Keep each mech inside the screen lock, and (in co-op) close enough to its partner
 ## that both fit on the shared screen.
 func _apply_bounds() -> void:
-	var leash := get_viewport_rect().size.x - LEASH_MARGIN
+	var leash := INF if pvp else get_viewport_rect().size.x - LEASH_MARGIN   # (the arena fits on one screen)
 	for p in players:
 		var lo := lock_min
 		var hi := lock_max
@@ -900,13 +924,14 @@ func explode_fx(ground_pos: Vector2) -> void:
 
 
 ## A big boom: hurts everything close by, mech included, and sets off other barrels.
-func explode(ground_pos: Vector2, hurts_player: bool = true, weapon: String = "") -> void:
+## `by`: the mech whose attack it is (PvP: its own mech is not hurt).
+func explode(ground_pos: Vector2, hurts_player: bool = true, weapon: String = "", by = null) -> void:
 	explode_fx(ground_pos)
 	hit_stop(0.07)
 	for p in get_tree().get_nodes_in_group("players"):
 		if hurts_player and _in_blast(ground_pos, p.position) and p.height < 100.0:
 			p.take_hit(20, _away(ground_pos, p.position))
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if _in_blast(ground_pos, e.position) and e.can_be_hit() and e.height < 160.0:
 			if "last_weapon" in e:
 				e.last_weapon = weapon   # a Rocket Pod's blast gets its finish, a barrel's does not
@@ -959,7 +984,7 @@ func nuke(ground_pos: Vector2, direct, weapon: String = "", by = null, weak: boo
 			direct.take_shot(direct_dmg * mult, _away(ground_pos, direct.position), 3.0)
 		else:
 			direct.take_hit(direct_dmg * mult, _away(ground_pos, direct.position), true)
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if e == direct or not e.can_be_hit() or e.height > 300.0:
 			continue
 		if absf(e.position.x - ground_pos.x) < radius and absf(e.position.y - ground_pos.y) < depth:
@@ -1034,7 +1059,7 @@ func _challenge_progress() -> String:
 
 ## Cheer once when a challenge that can be finished early (props, secret) is done.
 func _check_challenge() -> void:
-	if challenge_shown or finished or survival or quest or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
+	if challenge_shown or finished or survival or quest or pvp or not (Stages.CHALLENGES[stage_index][0] in ["props", "secret"]):
 		return
 	if challenge_done():
 		challenge_shown = true
@@ -1059,6 +1084,9 @@ func _announce_challenge() -> void:
 # ---------------------------------------------------------------- waves and the boss
 
 func _update_waves(delta: float) -> void:
+	if pvp:
+		_update_pvp(delta)
+		return
 	if survival:
 		_update_survival(delta)
 		return
@@ -1452,6 +1480,9 @@ static func quest_track(done: int) -> Control:
 
 
 func _on_player_died(who) -> void:
+	if pvp:
+		_pvp_down(who)
+		return
 	knocked_out = true
 	if not _all_down():
 		# co-op: the partner fights on, and this mech is back in a few seconds
@@ -1529,11 +1560,12 @@ func toggle_pause() -> void:
 	get_tree().paused = true
 	controls.visible = false
 	Audio.duck(true)
-	pause_panel = Ui.panel("PAUSED", ["%s: %s%s" % [Stages.label(stage_index).capitalize(), stage_def.name, "  (HARD MODE)" if hard else ""],
-		("SURVIVAL ARENA: wave %d, score %d" % [sv_wave, sv_score]) if survival
+	pause_panel = Ui.panel("PAUSED", ["MECH VS MECH" if pvp else "%s: %s%s" % [Stages.label(stage_index).capitalize(), stage_def.name, "  (HARD MODE)" if hard else ""],
+		("PVP ARENA: round %d   P1 %d - %d P2" % [pvp_round, pvp_wins[0], pvp_wins[1]]) if pvp
+			else ("SURVIVAL ARENA: wave %d, score %d" % [sv_wave, sv_score]) if survival
 			else ("Evolution Quest: checkpoints reached %d of %d" % [Stages.QUEST_CHECKPOINTS.filter(func(w): return w <= wave_index).size(), Stages.QUEST_CHECKPOINTS.size()]) if quest
 			else "Challenge: %s   %s" % [Stages.challenge_text(stage_index, _two_players()), _challenge_progress()]],
-		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["START AGAIN" if survival else "RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
+		[["RESUME", toggle_pause], ["SETTINGS", _show_sound], ["START AGAIN" if survival or pvp else "RESTART STAGE", _go_stage.bind(stage_index)], ["HANGAR", _go_menu]])
 	ui_layer.add_child(pause_panel)
 
 
@@ -1559,6 +1591,7 @@ func _go_stage(index: int, from_checkpoint := false) -> void:
 func _go_menu() -> void:
 	get_tree().paused = false
 	Profile.survival = false
+	Profile.pvp = false
 	if quest and Profile.menu_screen == "":   # back to the Evolution Quest screen
 		Profile.menu_screen = "evolution"
 	Audio.duck(false)
@@ -1770,3 +1803,177 @@ func _survival_over() -> void:
 	ui_layer.add_child(panel)
 	if place == 0:
 		Audio.play("level_up")
+
+
+# ---------------------------------------------------------------- PvP arena
+## PVP ARENA (menu.show_pvp, asked for 2026-12-13): the two mechs fight EACH OTHER on one
+## fixed screen. Best of 3 rounds (PVP_WINS_NEEDED), full health and half energy at the
+## start of each round, PVP_ROUND_TIME seconds a round (then the mech with more health left,
+## as a share of its own, wins it). Every attack hits the other mech through its stand-in
+## (rival.gd), with the lane rule as usual. The camera is zoomed out 2x (PVP_ZOOM): the
+## world view is drawn at full resolution instead of half (view_shrink), so everything is
+## half size and sharp, and the arena is a whole PVP_WIDTH-wide screen. Cover (PVP_COVER,
+## prop.gd "cover" kinds) is very tough and shows 4 stages of damage. Nothing is won or
+## kept: no gold, no loot, no XP, so it can't change the save. Player 2 needs a controller
+## (as in co-op); with none, player 2's mech just stands there until one is plugged in.
+
+var pvp := false
+var pvp_fighting := false     # hits count (rival.can_be_hit); false between rounds
+var pvp_round := 0
+var pvp_wins := [0, 0]
+var pvp_state := ""           # "intro" (ROUND n... FIGHT!), "fight", "over" (round won), "done"
+var pvp_timer := 0.0          # intro / end-of-round countdown
+var pvp_clock := 0.0          # time left in the round
+var pvp_energy := 0.0         # energy trickles back during a round (PVP_ENERGY_RATE a second)
+var pvp_label: Label
+var view_shrink := PIXEL_SCALE   # the world view's pixel size (1 in the arena: full resolution)
+
+const PVP_ZOOM := 0.5           # everything in the arena is drawn this size
+const PVP_WIDTH := 2560.0       # the arena: one screen at PVP_ZOOM
+const PVP_CAMERA := Vector2(1280.0, 720.0)
+const PVP_LANE_TOP := 520.0     # the deck runs from the foot of the grandstand...
+const PVP_LANE_BOTTOM := 1330.0 # ...to the front of the screen
+const PVP_DEPTH_SPEED := 1.8    # mechs walk up and down the deep deck this much faster
+const PVP_SPAWN := [Vector2(260.0, 925.0), Vector2(2300.0, 925.0)]
+## Cover, point-symmetric round the middle so neither side has the better spot.
+const PVP_COVER := [["pvp_bunker", 1280.0, 925.0],
+	["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0],
+	["pvp_barrier", 1740.0, 690.0], ["pvp_barrier", 820.0, 1160.0],
+	["pvp_bunker", 520.0, 640.0], ["pvp_bunker", 2040.0, 1210.0]]
+const PVP_WINS_NEEDED := 2
+const PVP_ROUND_TIME := 90.0
+const PVP_INTRO := 2.2
+const PVP_ROUND_END := 3.0
+const PVP_START_ENERGY := 50
+const PVP_ENERGY_RATE := 3.0
+
+
+func _build_pvp_backdrop() -> void:
+	var art = PvpArenaArt.new()
+	art.z_index = -100
+	stage.add_child(art)
+
+
+func _start_pvp() -> void:
+	lock_min = 60.0
+	lock_max = PVP_WIDTH - 60.0
+	camera.limit_left = int(PVP_CAMERA.x - PVP_WIDTH)
+	camera.limit_right = int(PVP_CAMERA.x + PVP_WIDTH)
+	camera.position_smoothing_enabled = false
+	camera.position = PVP_CAMERA
+	camera.reset_smoothing()
+	pvp_label = Ui.label("", 26, Color("ffe066"))
+	pvp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pvp_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	pvp_label.offset_left = -300.0
+	pvp_label.offset_right = 300.0
+	pvp_label.offset_top = 56.0
+	pvp_label.offset_bottom = 90.0
+	ui_layer.add_child(pvp_label)
+	_pvp_new_round()
+
+
+func _pvp_new_round() -> void:
+	pvp_round += 1
+	pvp_state = "intro"
+	pvp_timer = PVP_INTRO
+	pvp_clock = PVP_ROUND_TIME
+	pvp_fighting = false
+	for r in get_tree().get_nodes_in_group("rivals"):
+		r.burn_timer = 0.0
+	for p in players:
+		p.respawn(PVP_SPAWN[p.pid])
+		p.height = 0.0   # (no drop from the sky: they line up for the round)
+		p.facing = 1.0 if p.pid == 0 else -1.0
+		p.invuln_timer = 0.0
+		p.revives_left = 1 if Mechs.MECHS[p.mech_id].get("revive", false) else 0
+		p.energy = PVP_START_ENERGY
+		p.energy_changed.emit(p.energy, p.MAX_ENERGY)
+	var last: bool = pvp_wins[0] == PVP_WINS_NEEDED - 1 and pvp_wins[1] == PVP_WINS_NEEDED - 1
+	hud.show_banner("FINAL ROUND!" if last else "ROUND %d" % pvp_round, PVP_INTRO - 0.4, last)
+	Audio.play("warning")
+	_update_pvp_label()
+
+
+func _update_pvp_label() -> void:
+	if pvp_label != null:
+		pvp_label.text = "P1  %d  -  %d  P2      ROUND %d      %d" % [pvp_wins[0], pvp_wins[1], pvp_round, ceili(maxf(pvp_clock, 0.0))]
+
+
+func _update_pvp(delta: float) -> void:
+	match pvp_state:
+		"intro":
+			pvp_timer -= delta
+			if pvp_timer <= 0.0:
+				pvp_state = "fight"
+				pvp_fighting = true
+				hud.show_banner("FIGHT!", 1.0, true)
+				Audio.play("fight")
+		"fight":
+			pvp_clock -= delta
+			pvp_energy += delta * PVP_ENERGY_RATE
+			if pvp_energy >= 1.0:
+				for p in players:
+					if not p.dead:
+						p.add_energy(int(pvp_energy))
+				pvp_energy -= floorf(pvp_energy)
+			if pvp_clock <= 0.0:
+				_pvp_time_up()
+		"over":
+			pvp_timer -= delta
+			if pvp_timer <= 0.0:
+				if pvp_wins.max() >= PVP_WINS_NEEDED:
+					_pvp_match_over()
+				else:
+					_pvp_new_round()
+	if Engine.get_physics_frames() % 15 == 0:
+		_update_pvp_label()
+
+
+## A mech is knocked out: the other one wins the round.
+func _pvp_down(who) -> void:
+	Audio.play("ko")
+	if not pvp_fighting:
+		return   # (both went down at once: the first one counted)
+	_pvp_round_won(1 - who.pid, "P%d WINS THE ROUND!" % (2 - who.pid))
+
+
+## Time up: the mech with more of its own health left wins the round (a draw counts for nobody).
+func _pvp_time_up() -> void:
+	var share: Array = players.map(func(p): return float(p.hp) / float(p.max_hp))
+	if players.size() < 2 or is_equal_approx(share[0], share[1]):
+		_pvp_round_won(-1, "TIME UP!  A DRAW")
+	else:
+		var w: int = 0 if share[0] > share[1] else 1
+		_pvp_round_won(w, "TIME UP!  P%d WINS THE ROUND!" % (w + 1))
+
+
+func _pvp_round_won(winner: int, text: String) -> void:
+	pvp_fighting = false
+	pvp_state = "over"
+	pvp_timer = PVP_ROUND_END
+	if winner >= 0:
+		pvp_wins[winner] += 1
+	hud.show_banner(text, PVP_ROUND_END - 0.3, true)
+	hit_stop(0.15)
+	shake(10.0)
+	_update_pvp_label()
+
+
+func _pvp_match_over() -> void:
+	pvp_state = "done"
+	finished = true
+	var w: int = 0 if pvp_wins[0] > pvp_wins[1] else 1
+	Audio.play("stage_clear")
+	var names: Array = players.map(func(p): return p.mech_name)
+	var panel = Ui.panel("PLAYER %d WINS!" % (w + 1),
+		["P1  %s   %d  -  %d   %s  P2" % [names[0], pvp_wins[0], pvp_wins[1], names[1] if names.size() > 1 else "?"]],
+		[["REMATCH", _go_stage.bind(stage_index)], ["TEAM HANGAR", _pvp_to_hangar], ["HOME", _go_menu]])
+	ui_layer.add_child(panel)
+	controls.visible = false
+
+
+## Back to the menu, straight to the Team Hangar (to change mechs and guns for a rematch).
+func _pvp_to_hangar() -> void:
+	Profile.menu_screen = "team_hangar"
+	_go_menu()

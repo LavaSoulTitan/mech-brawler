@@ -43,7 +43,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _pull(delta: float) -> void:
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit() or e.is_in_group("bosses") or e.get("rooted") == true:
 			continue
 		var off: Vector2 = position - e.position
@@ -62,7 +62,7 @@ func _pull(delta: float) -> void:
 func _slam() -> void:
 	slammed = true
 	var game = get_tree().get_first_node_in_group("game")
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit():
 			continue
 		var off: Vector2 = e.position - position
