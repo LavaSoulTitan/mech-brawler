@@ -124,17 +124,17 @@ const NEAR_ARM := {
 	},
 	# Leviathan: the near arm is the long one hanging from the round shoulder ball (marked by eye on gridded frames)
 	"mech_leviathan": {
-		"idle": [[100, 122, 0.8], [102, 129, 0.8], [97, 131, 0.8], [88, 127, 0.8]],
-		"walk": [[100, 124, 0.9], [98, 125, 0.9], [88, 130, 0.9], [80, 132, 0.9], [118, 105, 0.3], [120, 110, 0.3], [113, 112, 0.4], [86, 130, 0.9]],
+		"idle": [[98, 121, 0.8], [100, 129, 0.8], [96, 128, 1.0], [86, 134, 1.3]],
+		"walk": [[98, 122, 0.8], [100, 130, 0.8], [78, 134, 1.4], [104, 113, 0.2], [118, 109, 0.3], [121, 113, 0.3], [120, 114, 0.4], [72, 134, 1.4]],
 		"jump": [[30, 130, 1.7], [24, 132, 1.7]],
 		"hurt": [[97, 120, 0.9], [74, 126, 1.2], [36, 130, 1.9]],
 		"wthrust": [[120, 95, 0.1], [118, 82, 0.0], [113, 81, 0.0]],
-		"wswing": [[112, 108, 0.7], [100, 120, 0.8], [112, 106, 0.5]],
-		"wsmash": [[104, 34, -1.2], [118, 104, 0.4], [114, 108, 0.2]],
+		"wswing": [[112, 108, 0.7], [78, 133, 1.4], [112, 116, 1.5]],
+		"wsmash": [[107, 31, -1.4], [118, 104, 0.4], [114, 108, 0.2]],
 		# facing left: the far takes (the picture is flipped)
-		"wthrust_l": [[115, 108, 0.9], [120, 92, 0.3], [112, 100, 0.4]],
-		"wswing_l": [[110, 112, 0.7], [115, 97, 0.4], [106, 102, 0.5]],
-		"wsmash_l": [[107, 112, 0.8], [111, 105, 0.6], [114, 96, 0.4]],
+		"wthrust_l": [[117, 110, 0.9], [119, 107, 1.1], [119, 98, 0.6]],
+		"wswing_l": [[113, 122, 1.0], [120, 108, 1.1], [116, 105, 1.0]],
+		"wsmash_l": [[113, 117, 1.1], [119, 108, 1.0], [119, 103, 1.0]],
 	},
 }
 const FAR_ARM := {
@@ -144,7 +144,7 @@ const FAR_ARM := {
 		"walk": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true], 2: [80, 100, 0.2, true], 3: [80, 100, 0.2, true],
 			4: [80, 100, 0.2, true], 5: [80, 100, 0.2, true], 6: [80, 100, 0.2, true], 7: [80, 100, 0.2, true]},
 		"jump": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true]},
-		"hurt": {0: [80, 100, 0.2, true], 1: [115, 76, 0.0, false], 2: [122, 72, 0.0, false]},
+		"hurt": {0: [80, 100, 0.2, true], 1: [115, 76, 0.0, false], 2: [127, 74, 0.0, false]},
 	},
 	"rustback": {
 		"idle": {0: [88, 50, 0.0, true]},
@@ -359,7 +359,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 					list.append(data[anim][i])
 					continue
 				var m: Array = near[base][i % near[base].size()]
-				if base in TRACKED:     # lock the mark onto the same spot of the cuff as idle frame 0
+				if base in TRACKED and not (sheet in NO_LOCK):     # lock the mark onto the same spot of the cuff as idle frame 0
 					var r0: Array = near.idle[0]
 					var hit := _match(out, Defs.frame_pos(sheet, 0), Vector2(r0[0], r0[1]), Defs.frame_pos(sheet, Defs.frame_index(sheet, anim, i)), Vector2(m[0], m[1]), CUFF_R, CUFF_SEARCH)
 					m = [hit.x, hit.y, m[2]]
@@ -369,7 +369,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 	for a in d.anims:
 		var anim2: String = a[0]
 		var base2: String = "idle" if anim2 == "shoot" else anim2.trim_prefix("shoot_")
-		if base2 in TRACKED and data.has(anim2 + "@l") and data.has("idle@l"):
+		if base2 in TRACKED and not (sheet in NO_LOCK) and data.has(anim2 + "@l") and data.has("idle@l"):
 			var ref: Array = data["idle@l"][0]
 			var rp := Vector2(ref[0] / 2.0 + float(d.ox), ref[1] / 2.0 + float(foot_y))
 			var fixed := []
@@ -422,6 +422,8 @@ func _save_sockets(sheet: String, out: Image) -> void:
 
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
+## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
+const NO_LOCK := ["mech_leviathan"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
