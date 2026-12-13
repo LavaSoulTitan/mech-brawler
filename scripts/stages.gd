@@ -249,7 +249,7 @@ const STAGES := [
 		"mix": {"crate": 2, "barrel": 1, "explosive": 3, "cargo": 5},
 		"specials": [["lifeboat", 1900.0, 478.0], ["tesla", 2600.0, 560.0], ["windvent", 3000.0, 620.0],
 			["tesla", 4700.0, 620.0], ["windvent", 6400.0, 560.0]],
-		"theme": {"sky": ["0a0a18", "2a1a40", "5a4a80"], "sun": "e8d0ff", "far": ["3e3a60", "26243e"],
+		"theme": {"art": "stage21", "art_fill": "2a2a30", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a0a18", "2a1a40", "5a4a80"], "sun": "e8d0ff", "far": ["3e3a60", "26243e"],
 			"buildings": ["363c50", "40465c", "2e3244"], "road": "464c5a", "pavement": "5a6070", "rain": true, "storm": true, "rift": true}},
 	# ---- THE RIFT WAR, Act 3: Into the Hollow Deep.
 	# THE ABYSSAL TRENCH: a deep-sea research station on the ocean floor, above the great
