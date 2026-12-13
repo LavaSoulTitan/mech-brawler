@@ -94,7 +94,7 @@ const GUN_ART := {
 	# Spread Blaster, Rocket Launcher and Glacier Fang redrawn with PixelLab (pictures in tools/pixellab/guns, concepts in docs/concepts/remaining_weapons)
 	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(15.0, 13.5), "muzzle": Vector2(65.5, 13.5),
 		"shift": Vector2(-12.0, 24.0)},
-	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(8.0, 8.0), "muzzle": Vector2(30.5, 8.0),
+	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
 		"shift": Vector2(-8.0, 24.0)},
 	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
 	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
@@ -109,7 +109,7 @@ const GUN_ART := {
 	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23.0, 11.0), "muzzle": Vector2(64.5, 11.0),
 		"shift": Vector2(-12.0, 24.0)},
 	# Rocket Pod and Swarm Missiles redrawn with PixelLab (designer picked Pod 2 and Swarm 3 of round 8; Swarm 3 was drawn facing left and is flipped)
-	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(16.5, 7.5), "muzzle": Vector2(31.5, 7.5),
+	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(22.0, 10.0), "muzzle": Vector2(42.5, 10.0),
 		"shift": Vector2(-12.0, 24.0)},
 	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(51.0, 10.0), "muzzle": Vector2(81.5, 10.0),
 		"shift": Vector2(-12.0, 24.0)},
