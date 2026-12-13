@@ -657,4 +657,31 @@ func _draw() -> void:
 		tint = Color(1.25, 0.9, 0.9)
 	if def.has("tint") and flash <= 0.0:
 		tint *= def.tint
+	if Sprites.Defs.SHEETS[def.sheet].get("pixellab", false):
+		var pose := _pose(anim, frame)
+		draw_set_transform(Vector2(shake_x + pose.x * facing, -height), tip + pose.y * facing, Vector2(facing, pose.z))
 	Sprites.draw(self, def.sheet, anim, frame, tint)
+
+
+## A PixelLab boss only has a few real attack frames, so the attack poses are tilted in code around the feet:
+## returns (x shift, lean in radians (forward is positive), height stretch).
+func _pose(anim: String, frame: int) -> Vector3:
+	var t := Time.get_ticks_msec() * 0.001
+	match anim:
+		"windup":
+			if state == State.WINDUP and attack in ["slam", "burrow"]:
+				return Vector3(-6.0, -0.14, 1.07)        # rears up
+			return Vector3(-12.0, -0.12, 1.02)           # pulls the fist back
+		"strike":
+			return Vector3(18.0, 0.16, 1.0) if frame == 0 else Vector3(8.0, 0.08, 1.0)
+		"hurt":
+			return Vector3(-12.0, -0.18, 0.98)
+		"fire":
+			return Vector3(-6.0 if frame == 1 else 0.0, -0.06, 1.0)
+		"charge":
+			return Vector3(14.0, 0.22 + 0.03 * sin(t * 30.0), 0.97)
+		"slam":
+			if state == State.WINDUP:
+				return Vector3(-6.0, -0.14, 1.07)
+			return Vector3(14.0, 0.26, 0.86)             # crashes down
+	return Vector3(0.0, 0.0, 1.0)
