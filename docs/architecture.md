@@ -537,3 +537,20 @@ prices/levels in mechs.gd.
 - Raw frames: tools/pixellab/riftborn_grunt|shooter|heavy/<anim>/frame_NNN.png (+ concept.png). `tools/pack_riftborn_enemies.gd` picks frames, strips PixelLab's ground shadow, recolours (heavy's green eye to purple, shooter's yellow toe caps to steel), lines them up on the feet and writes art/scrapper.png, gunner.png, bruiser.png with the same animation lists as before, so enemy.gd's states are unchanged. Run it, then `godot --headless --path . --import`. Heavy: PixelLab's "windup" take is the fist thrust and its "strike" take the raised fists, so the packer swaps them.
 - New sheet key `"unit"` in sprite_defs.gd = game units per sprite pixel (default 2). These pictures are bigger than the old ones, so they are drawn at 1.4 / 1.35 / 1.3 (Sprites.draw, the break-apart chunks in enemy._explode and debris.unit use it). `"pixellab": true` makes make_sprites.gd leave the sheets alone.
 - The hopper, sniper and mortar (stages 7+) still use the old code-drawn sheets. Check with `godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_earth_enemies.gd -- <folder>` (screenshots) and `godot --headless --path . --fixed-fps 60 --quit-after 40000 -s tools/test_stages.gd -- 1 8`. Not playtested or tried on the tablet.
+
+## Leviathan redesign: PixelLab, drawn at Titan size (2026-12-13)
+- Concept A (shoulder cannon over the antenna, the dome visible behind it), redrawn natively on a bigger canvas
+  instead of scaling a Rustback-size sprite: sheet mech_leviathan 200x200, ox 68 (sprite_defs). Sources in
+  tools/pixellab/leviathan (concepts, big/ redraw, big/poses, big/inpaint) and tools/pixellab/mech_leviathan
+  (idle/walk/jump/hurt from a v3 animation, poses/ for every strike). tools/pixellab/leviathan/prep_frames.ps1
+  builds those folders and marks.json.
+- Strike poses are single edits of the redraw; the ones whose arm slipped behind the body were inpainted (only
+  the arm area regenerated) so the weapon arm always comes from the front shoulder.
+- The fist socket of every frame comes from marks.json (a magenta cuff marker and a green forearm marker painted
+  on the source, found per frame, then painted out); pack_pixellab._src_marks uses it instead of guessing.
+- "prescaled": 1.3: the pixels already have Titan size, so player._attach_k() does not scale the gun pivot and
+  weapon sockets again (weapon and gun pictures are still drawn at `size`). No "waist": strikes while walking are
+  drawn whole. "gun_pivot" sits where the antenna is (the cannon hides it).
+- Trap: pack_pixellab._copy_guns copies tools/pixellab/melee/*.png over art/melee_*.png, so those sources must
+  stay the shipped pictures (two were older drawings until this change).
+- Check in game: tools/shot_mech.gd and tools/shot_melee.gd with mech=leviathan. Not playtested on the tablet.
