@@ -1849,10 +1849,32 @@ const PVP_START_ENERGY := 50
 const PVP_ENERGY_RATE := 3.0
 
 
+## The arena backdrop is baked ONCE into a texture (like the street layers, _make_layer): drawn live,
+## its few hundred floor panels cost the tablet ~300 draw calls and a third of its frame rate.
+## Baked at half size (PVP_ZOOM), which is exactly the screen's pixel size in the arena.
+const PVP_BAKE_RECT := Rect2(-200.0, -200.0, 2960.0, 1840.0)   # the part of the arena the camera can see
+
 func _build_pvp_backdrop() -> void:
 	var art = PvpArenaArt.new()
-	art.z_index = -100
-	stage.add_child(art)
+	var bake := SubViewport.new()
+	bake.disable_3d = true
+	bake.size = Vector2i(ceili(PVP_BAKE_RECT.size.x * PVP_ZOOM), ceili(PVP_BAKE_RECT.size.y * PVP_ZOOM))
+	bake.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var holder := Node2D.new()
+	holder.scale = Vector2(PVP_ZOOM, PVP_ZOOM)
+	holder.position = -PVP_BAKE_RECT.position * PVP_ZOOM
+	holder.add_child(art)
+	bake.add_child(holder)
+	add_child(bake)   # outside the stage view; it only renders once
+	var picture := Sprite2D.new()
+	picture.texture = bake.get_texture()
+	picture.centered = false
+	picture.position = PVP_BAKE_RECT.position
+	picture.scale = Vector2.ONE / PVP_ZOOM
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.z_index = -100
+	stage.add_child(picture)
 
 
 func _start_pvp() -> void:
