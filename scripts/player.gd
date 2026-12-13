@@ -113,6 +113,13 @@ const GUN_ART := {
 		"shift": Vector2(-12.0, 24.0)},
 	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(51.0, 10.0), "muzzle": Vector2(81.5, 10.0),
 		"shift": Vector2(-12.0, 24.0)},
+	# Plasma Lance, Laser Rifle and Inferno Beam redrawn with PixelLab (designer: "go with your suggestions" = Plasma 3, Laser 3, Beam 1 of round 9)
+	"plasma": {"tex": "res://art/gun_plasma.png", "pivot": Vector2(25.0, 7.0), "muzzle": Vector2(75.5, 7.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"laser": {"tex": "res://art/gun_laser.png", "pivot": Vector2(16.0, 10.0), "muzzle": Vector2(56.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(30.0, 15.0), "muzzle": Vector2(72.5, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
