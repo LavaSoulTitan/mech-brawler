@@ -2960,45 +2960,58 @@ func _draw_jaw_glow(anim: String) -> void:
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
 
-
-## A bright fiery slash that sweeps in front of a PixelLab creature as its claws strike (the picture alone was too
-## hard to read): a crescent per move (straight lunge, diagonal swipe, rising uppercut), growing and fading over the hit.
+## A big fiery slash that follows a PixelLab creature's claws as they strike (the picture alone was too hard to
+## read): a thick crescent per move (straight lunge, downward swipe, rising uppercut), drawn in three layers (red glow,
+## orange flame, white-hot core) with embers flying off its leading edge, growing fast and then fading.
 func _draw_claw_slash(anim: String) -> void:
 	if dead or not anim in ["jab", "jab2", "upper"]:
 		return
 	var p := clampf(attack_timer / combo_move(combo_step).time, 0.0, 1.0)
-	if p < 0.04:
+	if p < 0.33:     # the wind-up frame (sprite_pose frame 0): no slash yet
 		return
-	var centre := Vector2(-20.0, -110.0)
-	var radius := 150.0
+	var q := (p - 0.33) / 0.67
+	# each arc runs through where the claws are in the strike pose (game units from the feet)
+	var centre := Vector2(0.0, -160.0)
+	var radius := 190.0
 	var a0 := -40.0
-	var a1 := 25.0
+	var a1 := 30.0
 	match anim:
 		"jab2":
-			centre = Vector2(-20.0, -170.0)
-			radius = 160.0
-			a0 = -75.0
-			a1 = 35.0
+			centre = Vector2(-20.0, -180.0)
+			radius = 232.0
+			a0 = -60.0
+			a1 = 46.0
 		"upper":
-			centre = Vector2(0.0, -60.0)
-			radius = 160.0
-			a0 = 45.0
-			a1 = -85.0
-	var head := lerpf(a0, a1, minf(p / 0.35, 1.0))
-	var tail := lerpf(a0, a1, clampf((p - 0.15) / 0.85, 0.0, 1.0)) if p > 0.5 else head - (a1 - a0) * 0.75
-	var fade := clampf(1.8 - p * 1.3, 0.0, 1.0)
-	for layer in 2:
-		var width := (44.0 if layer == 0 else 20.0)
+			centre = Vector2(-20.0, -150.0)
+			radius = 165.0
+			a0 = 35.0
+			a1 = -65.0
+	var head := lerpf(a0, a1, minf(q / 0.25, 1.0))
+	var tail := lerpf(a0, a1, clampf((q - 0.35) / 0.65, 0.0, 0.95))
+	var fade := clampf(1.6 - q * 1.5, 0.0, 1.0)
+	var t := Time.get_ticks_msec() * 0.001
+	var layers := [[70.0, Color(0.9, 0.12, 0.05, 0.45)], [46.0, Color(1.0, 0.5, 0.1, 0.85)], [20.0, Color(1.0, 0.97, 0.75, 1.0)]]
+	for layer in layers:
+		var width: float = layer[0]
+		var col: Color = layer[1]
+		col.a *= fade
 		var pts := PackedVector2Array()
-		var steps := 10
+		var steps := 14
 		for i in steps + 1:
-			var f := float(i) / steps
-			var a := deg_to_rad(lerpf(tail, head, f))
-			pts.append(centre + Vector2(cos(a), sin(a)) * radius)
+			var a := deg_to_rad(lerpf(tail, head, float(i) / steps))
+			pts.append(centre + Vector2(cos(a), sin(a)) * (radius + width * 0.25))
 		for i in range(steps, -1, -1):
 			var f := float(i) / steps
 			var a := deg_to_rad(lerpf(tail, head, f))
-			var w := width * sin(f * PI) * 0.9 + 1.0
-			pts.append(centre + Vector2(cos(a), sin(a)) * (radius - w))
-		var col := Color(1.0, 0.5, 0.1, 0.75 * fade) if layer == 0 else Color(1.0, 0.95, 0.65, 0.95 * fade)
-		draw_colored_polygon(pts, col)
+			var w := width * pow(sin(f * PI * 0.5 + 0.0001), 0.7) + 1.0     # thickest at the leading edge
+			pts.append(centre + Vector2(cos(a), sin(a)) * (radius + width * 0.25 - w))
+		if absf(head - tail) > 2.0:
+			draw_colored_polygon(pts, col)
+	# embers flung off the claws
+	var ha := deg_to_rad(head)
+	var edge := centre + Vector2(cos(ha), sin(ha)) * radius
+	for k in 6:
+		var s := float(k) / 6.0
+		var off := Vector2(cos(ha + 1.4) * (20.0 + 40.0 * s), sin(ha + 1.4) * (20.0 + 40.0 * s)) * signf(a1 - a0)
+		var jitter := Vector2(sin(t * 23.0 + k * 3.1), cos(t * 19.0 + k * 2.3)) * 10.0
+		draw_circle(edge - off + jitter, 6.0 - k * 0.7, Color(1.0, 0.8 - s * 0.4, 0.3, fade))

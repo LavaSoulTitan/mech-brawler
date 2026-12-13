@@ -1,6 +1,6 @@
 extends SceneTree
-## Screenshots of Rustback in stage 1 (to check a new sprite sheet in the game): walking,
-## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_swing.png, <out>_punch.png, <out>_fire.png.
+## Screenshots of Dreadferno in stage 1 (to check a new sprite sheet in the game): walking,
+## then punching and firing, with a Grunt MK1 alongside for scale. Saves <out>_walk.png, <out>_hit1_a.png ... <out>_hit3_b.png (the claw combo), <out>_fire.png.
 ## Optional second argument: a melee weapon to equip (e.g. shock_baton).
 ## Needs a display (not --headless), on a throwaway profile (never the real saves):
 ##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_rustback.gd -- C:/temp/rb
@@ -38,21 +38,22 @@ func _process(_delta: float) -> bool:
 		_save("_walk")
 	if frames == 80:
 		Input.action_release("move_right")
-	if frames == 90:
-		Input.action_press("attack")
-	if frames == 96:
-		Input.action_release("attack")
-	if frames == 99:
-		_save("_punch")
-	if frames == 94:
-		_save("_swing")
-	if frames == 104:
+	for k in 3:     # the 3-hit claw combo, two pictures of each hit
+		if frames == 90 + k * 16:
+			Input.action_press("attack")
+		if frames == 93 + k * 16:
+			Input.action_release("attack")
+		if frames == 95 + k * 16:
+			_save("_hit%d_a" % (k + 1))
+		if frames == (99 if k < 2 else 103) + k * 16:     # the uppercut is slower
+			_save("_hit%d_b" % (k + 1))
+	if frames == 145:
 		Input.action_press("fire")
-	if frames == 113:
+	if frames == 154:
 		_save("_fire")
-	if frames == 116:
+	if frames == 157:
 		Input.action_release("fire")
-	if frames == 130:
+	if frames == 170:
 		quit()
 	return false
 
