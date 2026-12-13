@@ -101,6 +101,13 @@ const GUN_ART := {
 		"shift": Vector2(-12.0, 24.0)},
 	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(30.0, 7.0), "muzzle": Vector2(62.5, 7.0),
 		"shift": Vector2(-8.0, 24.0)},
+	# Storm Coil, Rail Gun and Inferno Cannon redrawn with PixelLab (designer picked Storm 3, Rail 2, Cannon 2 of round 7)
+	"storm": {"tex": "res://art/gun_storm.png", "pivot": Vector2(36.0, 12.0), "muzzle": Vector2(63.5, 12.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"railgun": {"tex": "res://art/gun_railgun.png", "pivot": Vector2(28.0, 8.0), "muzzle": Vector2(77.5, 8.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23.0, 11.0), "muzzle": Vector2(64.5, 11.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
