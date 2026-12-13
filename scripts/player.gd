@@ -99,6 +99,8 @@ const GUN_ART := {
 	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
 	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
 		"shift": Vector2(-12.0, 24.0)},
+	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(30.0, 7.0), "muzzle": Vector2(62.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
@@ -712,6 +714,9 @@ func try_fire() -> void:
 		back = Vector2.ZERO     # the fire starts in the jaws (it would show from the neck)
 	var muzzle := position + Vector2(facing * mz.x - back.x, 0.0)
 	var lift := mz.y + height - back.y
+	if Cfg.free_aim:   # (PvP: the shot flies across the floor at the gun's height, from just behind the muzzle)
+		muzzle.y += back.y
+		lift += back.y
 	var shot_dir: Vector2 = aim_dir if GUN_MOUNTS[gun_mount].has("pivot") else Vector2(facing, 0.0)
 	var jitter: float = g.get("jitter", 0.0)
 	var power_snd: Array = Weapons.SOUND_POWER.get(g.rarity, [0.0, 1.0])

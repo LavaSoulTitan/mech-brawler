@@ -140,6 +140,7 @@ func _ready() -> void:
 	Cfg.stage_width = PVP_WIDTH if pvp else Stages.width(stage_index)   # (before anything is built: the long stages are longer)
 	Cfg.LANE_TOP = PVP_LANE_TOP if pvp else Cfg.STREET_LANE_TOP     # (the arena has a much deeper floor)
 	Cfg.LANE_BOTTOM = PVP_LANE_BOTTOM if pvp else Cfg.STREET_LANE_BOTTOM
+	Cfg.free_aim = pvp   # (in the arena shots fly at any angle across the floor)
 	hard = Profile.playing_hard() and not survival and not quest and not pvp   # (no hard mode in the Evolution Quest)
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg

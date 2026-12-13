@@ -605,6 +605,13 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   best of 3 rounds (main.PVP_WINS_NEEDED), PVP_ROUND_TIME 90 s a round (time up: more health left, as a share, wins; equal is a draw).
   Each round starts on full health and half energy; energy trickles back (PVP_ENERGY_RATE). Nothing is earned or saved.
   Mechs and guns come from the Team Hangar (p2_selected etc.); player 2 needs a controller, as in co-op (main._assign_controllers).
+- FREE AIM (user, 2026-12-13: "fire at opponents from all angles, not just in defined horizontal lanes"): in the arena
+  (Cfg.free_aim, set by main._ready) a mech's shots fly ACROSS THE FLOOR at any angle: aim up = into the screen,
+  aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). The shot keeps
+  its height and hits any mech its path crosses whatever the height (a flat floor fight); cover stops it by its footprint
+  on the floor (half_w x LANE_TOLERANCE + half_d), so shots can be angled round it. A spread fans out round the aim; aim
+  assist bends shots across the floor. Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
+  Street stages are unchanged (free_aim false). Checked in tools/test_pvp.gd ("free aim, diagonal").
   The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
 - Zoom: the stage SubViewport is drawn at full resolution (main.view_shrink 1 instead of PIXEL_SCALE) with the same camera
   zoom, so everything is half size (PVP_ZOOM) and still sharp, and the arena is one PVP_WIDTH (2560) screen. The camera is fixed
@@ -632,3 +639,4 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - Still code-drawn: the other Common/Rare/Legendary guns (Rapid, Twin, Machine Gun, Shotgun, Flamethrower, Grenade, Scatter, Plasma, Laser, Frost, Acid, Saw, Sonic, Rocket Pod, Storm Coil, Rail Gun, Swarm, Inferno Cannon, Inferno Beam, Inferno Rack). Check with tools/shot_guns.gd.
 - Not playtested on the tablet; shift/pivot values are first guesses. The Fang is still a plain picture with no frost glow in code.
 - INFERNO RACK (2026-12-13, round 6 concept A: Fork 1's two-prong muzzle round a flame missile, black body, rear ammo drum): player.GUN_ART "inferno_rack", tools/pixellab/guns/inferno_rack.png -> art/gun_inferno_rack.png. Edited from rack2 with edit_image_pro_flash; 10 plain columns cut to shorten it, the dangling legs erased, a mount block added. The old code-drawn rack (player._draw_rack_gun) is now unused. Not tablet tested.
+- RAPID BLASTER (2026-12-13, concept rapid1): player.GUN_ART "rapid", tools/pixellab/guns/rapid.png -> art/gun_rapid.png. Grip, trigger guard and the drawn muzzle spark erased, mount block added. Concepts in docs/concepts/remaining_weapons (rapid1-3, concepts_round3.png). Not tablet tested.
