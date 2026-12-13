@@ -16,6 +16,8 @@ func _process(_delta: float) -> bool:
 		menu = load("res://menu.tscn").instantiate()
 		root.add_child(menu)
 	if frames == 20:
+		if OS.get_cmdline_user_args().size() > 1:
+			menu.armoury_tab = OS.get_cmdline_user_args()[1]     # optional: "melee"
 		menu.show_armoury()
 	if frames == 40:
 		for p in get_nodes_in_group("pad_scope"):     # close pop-ups (the daily reward)
