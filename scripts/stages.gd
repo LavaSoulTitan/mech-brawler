@@ -352,7 +352,7 @@ const STAGES := [
 			["riftbrute", "tendrilpod", "mortar", "spitbloat", "skitterwing", "crawler"]],
 		"mix": {"crate": 3, "barrel": 2, "explosive": 2, "basalt": 4, "tiki": 2, "oildrum": 2},
 		"specials": [["lavavent", 1350.0, 600.0], ["lavavent", 4300.0, 540.0], ["lavavent", 6150.0, 640.0]],
-		"theme": {"sky": ["2a0e0e", "7a2a1e", "e07a3a"], "sun": "ffb060", "far": ["5a3432", "3a2424"],
+		"theme": {"art": "quest1", "art_fill": "241c1a", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["2a0e0e", "7a2a1e", "e07a3a"], "sun": "ffb060", "far": ["5a3432", "3a2424"],
 			"buildings": ["3e3030", "4a3836", "362828"], "road": "403434", "pavement": "524444", "ash": true}},
 	{"name": "FROZEN GAUNTLET", "quest": true, "biome": "frost", "long": true, "boss": "glacimaw", "mini": "frostwarden",
 		"hp": 2.9, "dmg": 2.0, "summon": "skitterwing",
