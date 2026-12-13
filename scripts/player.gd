@@ -127,6 +127,13 @@ const GUN_ART := {
 		"shift": Vector2(-8.0, 24.0)},
 	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(31.0, 11.0), "muzzle": Vector2(74.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
+	# Flamethrower (Flame 1), Grenade Launcher (Grenade 2), Scatter Cannon (Scatter 1) redrawn with PixelLab (round 12)
+	"flamethrower": {"tex": "res://art/gun_flamethrower.png", "pivot": Vector2(30.0, 13.0), "muzzle": Vector2(62.5, 13.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"grenade": {"tex": "res://art/gun_grenade.png", "pivot": Vector2(42.0, 10.0), "muzzle": Vector2(72.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(33.0, 15.0), "muzzle": Vector2(79.5, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
