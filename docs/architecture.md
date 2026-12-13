@@ -251,6 +251,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    wide for one strip, so they are laid out in rows: sprite_defs "cols" (25), Defs.frame_pos / sheet_size. Check with
    `godot --headless --path . --fixed-fps 60 --quit-after 2400 -s tools/test_creature_walk.gd`.
 7h. DONE (2026-12-11, the designer's drawing): NUCLEAR CANNON (weapons.gd "nuke_cannon", Mythical gun, placeholder name),
+   REDRAWN 2026-12-13 with PixelLab (concept B4, the designer picked it): art/gun_nuke_cannon.png via player.GUN_ART + _draw_nuke_art_fx (green pulse); concepts in tools/pixellab/nuclear_cannon_concepts. The old code-drawn _draw_nuke_gun stays as a fallback.
    look "nuke" (player._draw_nuke_gun: long dark brown body with a coppery sheen, green oval window at the back, red-rimmed
    core glowing green and yellow near the front, forked two-prong muzzle; NO hand grip, guns are shoulder mounted (user)).
    Fires once every 1.5 s (rate), low heat so it never overheats. Shot "nuke" (player_shot._draw_nuke) goes off on the

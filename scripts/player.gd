@@ -87,6 +87,10 @@ const GUN_ART := {
 	# the pivot is the core, so _draw_void_art_fx swirls over it
 	"void_warper": {"tex": "res://art/gun_void_warper.png", "pivot": Vector2(18.0, 15.0), "muzzle": Vector2(79.0, 15.0),
 		"shift": Vector2(-12.0, 24.0)},
+	# the designer's Nuclear Cannon, redrawn with PixelLab (concept B4: a siege mortar with a round radiation
+	# window and a red-rimmed green muzzle); the pivot is the window, so _draw_nuke_art_fx glows over it
+	"nuke_cannon": {"tex": "res://art/gun_nuke_cannon.png", "pivot": Vector2(28.0, 23.0), "muzzle": Vector2(84.0, 23.0),
+		"shift": Vector2(-12.0, 24.0)},
 }
 static var _gun_tex := {}
 ## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
@@ -1936,6 +1940,8 @@ func _draw_gun(anim: String) -> void:
 				_draw_gun_art(id, gs)
 				if id == "void_warper":
 					_draw_void_art_fx(id, gs)
+				if id == "nuke_cannon":
+					_draw_nuke_art_fx(id, gs)
 				look = "art"
 		match look:
 			"spread":
@@ -2015,6 +2021,19 @@ func _draw_gun_art(id: String, gs: float) -> void:
 	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)    # one picture pixel, before gs
 	var at: Vector2 = -a.pivot * u + Vector2(-gun_kick / gs, 0.0)       # the kick slides it back
 	draw_texture_rect(tex, Rect2(at, tex.get_size() * u), false)
+
+## The Nuclear Cannon picture comes alive: the radiation window and the muzzle pulse with a green glow
+## (brighter while firing).
+func _draw_nuke_art_fx(id: String, gs: float) -> void:
+	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
+	var a: Dictionary = GUN_ART[id]
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+	var hot := clampf(muzzle_flash * 6.0, 0.0, 1.0)
+	var kick := Vector2(-gun_kick / gs, 0.0)
+	draw_circle(kick, 11.0 * u, Color(0.45, 1.0, 0.3, 0.10 + 0.10 * pulse + 0.3 * hot))
+	var mz: Vector2 = (a.muzzle - a.pivot) * u + kick
+	draw_circle(mz, 7.0 * u, Color(0.6, 1.0, 0.4, 0.10 + 0.08 * pulse + 0.4 * hot))
+
 
 ## The Void Warper picture comes alive: the void core swirls and pulses (brighter while firing) and
 ## wisps of pink and purple energy stream back along the barrel, like the old drawn version.
