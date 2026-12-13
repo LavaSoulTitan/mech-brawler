@@ -226,13 +226,25 @@ const KINDS := {
 		"colors": [Color("5a3a6a"), Color("3a2246"), Color("c86aff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 3]]},
 
-	# ---- PvP arena cover (main.PVP_COVER): very tough, nothing inside. "art" = pictures
+	# ---- PvP arena cover (main.pvp_cover_layout): very tough, nothing inside. "art" = pictures
 	# art/pvp_arena/<art>_0..3.png (clean, then more and more wrecked, see _draw_cover).
 	"pvp_barrier": {"hp": 50, "half_w": 72.0, "half_d": 24.0, "height": 86.0, "solid": true, "cover": true, "art": "barrier",
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
 	"pvp_bunker": {"hp": 60, "half_w": 48.0, "half_d": 24.0, "height": 170.0, "solid": true, "cover": true, "art": "bunker",
 		"colors": [Color("7c8a94"), Color("4e5a62"), Color("e07a3a")],
+		"drops": []},
+	"pvp_wreck": {"hp": 55, "half_w": 86.0, "half_d": 24.0, "height": 84.0, "solid": true, "cover": true, "art": "wreck",
+		"colors": [Color("7a7e88"), Color("3e4048"), Color("e0a030")],
+		"drops": []},
+	"pvp_container": {"hp": 60, "half_w": 80.0, "half_d": 24.0, "height": 110.0, "solid": true, "cover": true, "art": "container",
+		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
+		"drops": []},
+	"pvp_pylon": {"hp": 50, "half_w": 44.0, "half_d": 24.0, "height": 172.0, "solid": true, "cover": true, "art": "pylon",
+		"colors": [Color("5a626c"), Color("30363e"), Color("5ae8ff")],
+		"drops": []},
+	"pvp_drums": {"hp": 55, "half_w": 68.0, "half_d": 24.0, "height": 144.0, "solid": true, "cover": true, "art": "drums",
+		"colors": [Color("a8304a"), Color("5a1a28"), Color("e8b320")],
 		"drops": []},
 }
 
@@ -251,7 +263,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
 	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
-	"pvp_barrier": "metal", "pvp_bunker": "metal"}
+	"pvp_barrier": "metal", "pvp_bunker": "metal", "pvp_wreck": "metal", "pvp_container": "metal",
+	"pvp_pylon": "metal", "pvp_drums": "metal"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -619,7 +632,7 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_barrier", "pvp_bunker": _draw_cover()
+		"pvp_barrier", "pvp_bunker", "pvp_wreck", "pvp_container", "pvp_pylon", "pvp_drums": _draw_cover()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 

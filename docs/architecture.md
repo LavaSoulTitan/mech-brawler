@@ -623,7 +623,12 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   get_nodes_in_group("enemies") in player.gd, player_shot.gd, rift_blob.gd (new `by`), rift_rip.gd and main.explode / nuke
   (new `by` argument). Chain lightning never jumps to a stand-in; the Void Warper flares a stand-in instead of warping it.
   A punch stuns but blinks only Player.PVP_INVULN so combos land; a shot only chips health (Player.shot_flash).
-- Cover: prop.gd kinds "pvp_barrier" (50 health) and "pvp_bunker" (60), flag "cover", laid out point-symmetric (main.PVP_COVER).
+- Cover: prop.gd kinds "pvp_barrier" (50 health), "pvp_bunker" (60), and since 2026-12-13 (user: more variety) "pvp_wreck",
+  "pvp_container", "pvp_pylon", "pvp_drums" (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
+  tools/pack_pvp_arena.gd COVER_SEEDS), flag "cover". A NEW LAYOUT EVERY BATTLE (user: "evenly but randomly placed"):
+  main.pvp_cover_layout() fills 3 or 4 random cells of a grid over the left half (PVP_COVER_COLS x ROWS, nudged by
+  PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one
+  more in the middle, each kind at most once, always a tall and a low piece. main.pvp_cover_fixed pins a layout (tests).
   They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
   last; shots are caught across the cover's whole depth (player_shot, cover_slack).
 - Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd

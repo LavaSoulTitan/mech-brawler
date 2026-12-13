@@ -6,6 +6,7 @@ extends SceneTree
 ##   kerb.png               a hazard-striped kerb (along the foot of the grandstand)
 ##   barrier_0..3.png       the low cover block, clean and then three stages of damage
 ##   bunker_0..3.png        the tall cover block, the same
+##   wreck, container, pylon, drums _0..3.png: the other cover pieces (COVER_SEEDS), the same
 ## The damage stages are drawn here (not by PixelLab): scorch marks, cracks, chipped-off
 ## chunks and bent rebar, each stage keeping everything from the one before, so a block
 ## gets steadily more wrecked as it is hit.
@@ -50,6 +51,10 @@ func _mirrored(src: Image, down: bool) -> Image:
 	return out
 
 
+## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
+const COVER_SEEDS := {"barrier": 7, "bunker": 11, "wreck": 13, "container": 17, "pylon": 19, "drums": 23}
+
+
 func _process(_delta: float) -> bool:
 	_save(_mirrored(_load("stands_raw.png"), false), "stands.png")
 	# the deck: two whole steel panels (they tile edge to edge), and the hazard-striped
@@ -57,11 +62,12 @@ func _process(_delta: float) -> bool:
 	var deck := _load("floor_raw.png")
 	_save(deck.get_region(Rect2i(42, 26, 174, 70)), "floor.png")
 	_save(deck.get_region(Rect2i(42, 10, 174, 16)), "kerb.png")
-	for name in ["barrier", "bunker"]:
+	for name in COVER_SEEDS:
 		var raw := _load(name + "_raw.png")
 		var clean := raw.get_region(raw.get_used_rect())
 		_save(clean, name + "_0.png")
-		var marks := _plan_marks(clean, 7 if name == "barrier" else 11)
+		var marks := _plan_marks(clean, COVER_SEEDS[name])
+		print(name, " ", clean.get_size())
 		for s in range(1, STAGES + 1):
 			_save(_damaged(clean, marks, s), "%s_%d.png" % [name, s])
 	quit()
