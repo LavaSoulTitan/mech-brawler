@@ -142,6 +142,10 @@ var carry_h := 0.0
 var gun := ""            # the gun it came from (a Legendary gun's kills get its own finish, kill_fx.gd)
 var target = null        # the robot the aim assist is bending this shot towards
 var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
+## FREE AIM (PvP arena, Cfg.free_aim): `aim` is then a direction across the FLOOR (x along
+## the street, y INTO the screen), not up into the air: the shot keeps its height and flies
+## at any angle over the deck. On screen "into the screen" is up, so the picture is the same.
+var floor_aim := false
 
 
 func _ready() -> void:
@@ -162,10 +166,14 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	lift = height_above_ground
 	drift = y_drift
 	speed = k.speed
+	floor_aim = Cfg.free_aim and by != null
+	if floor_aim and drift != 0.0:   # a spread fans out round the aim, not across the lanes
+		aim = aim.rotated(-atan2(drift, speed))
+		drift = 0.0
 	age = 0.0
 	hit_ids.clear()
 	seed_ = randf() * 10.0
-	lift_speed = (520.0 + maxf(aim.y, 0.0) * 500.0) if k.get("lob", false) else 0.0   # aim up = throw higher
+	lift_speed = (520.0 + (0.0 if floor_aim else maxf(aim.y, 0.0) * 500.0)) if k.get("lob", false) else 0.0   # aim up = throw higher
 	gun = _gun_of(by, kind)
 	target = null
 	assist = 0.0
@@ -208,7 +216,9 @@ func _physics_process(delta: float) -> void:
 		carry_h = by.height
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
-	if not k.get("lob", false):
+	if floor_aim:
+		position.y -= aim.y * speed * delta   # (free aim: across the floor, at the same height)
+	elif not k.get("lob", false):
 		lift += aim.y * speed * delta      # aimed up (or down)
 		if lift < 2.0 or lift > MAX_LIFT:
 			if k.get("boom", false) and lift < 2.0:
@@ -256,9 +266,11 @@ func _physics_process(delta: float) -> void:
 		var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
 		if e.can_be_hit() and absf(e.position.y - position.y) <= tol * grace \
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
-			if lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
+			# (free aim: a flat floor fight, a shot that reaches a mech hits it whatever its height)
+			var flat: bool = floor_aim and not k.get("lob", false)
+			if not flat and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
-			if e.has_method("hit_bottom") and lift < e.hit_bottom():
+			if not flat and e.has_method("hit_bottom") and lift < e.hit_bottom():
 				continue   # passes underneath a flying Riftborn (aim up to hit it)
 			_hit_enemy(e)
 			if not active:
@@ -268,7 +280,9 @@ func _physics_process(delta: float) -> void:
 		var cover_slack: float = c.stats.half_d if c.stats.has("cover") else 0.0
 		if absf(c.position.y - position.y) < Cfg.LANE_TOLERANCE + cover_slack and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
 			var prop_top: float = c.stats.get("height", 60.0) + 20.0
-			if lift > (prop_top if k.get("lob", false) else maxf(prop_top, LEVEL_SHOT_TOP)):
+			if k.get("lob", false) and lift > prop_top:
+				continue   # a grenade sails over until it comes down
+			if not floor_aim and not k.get("lob", false) and lift > maxf(prop_top, LEVEL_SHOT_TOP):
 				continue
 			if k.get("boom", false):
 				_boom()
@@ -406,9 +420,9 @@ func _pick_target() -> void:
 	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit():
 			continue
-		if absf(e.position.y - position.y) > lane_win * e.hit_grace():
+		if not floor_aim and absf(e.position.y - position.y) > lane_win * e.hit_grace():
 			continue
-		var v := Vector2(e.position.x - position.x, _want_height(e) - lift)
+		var v := _to_target(e)
 		var dist := v.length()
 		if dist > ASSIST_RANGE:
 			continue
@@ -422,10 +436,18 @@ func _pick_target() -> void:
 	target = best
 	if target != null:
 		# start off already pointing at it (the gun was a little off)
-		var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+		var v := _to_target(target)
 		if v.length() > 1.0:
 			aim = v.normalized()
 			dir = 1.0 if aim.x >= 0.0 else -1.0
+
+
+## From the shot to a target, in the shot's own aim space: along the street and up to the
+## height to hit it, or (free aim) along the street and into the screen across the floor.
+func _to_target(e) -> Vector2:
+	if floor_aim:
+		return Vector2(e.position.x - position.x, position.y - e.position.y)
+	return Vector2(e.position.x - position.x, _want_height(e) - lift)
 
 
 ## Bend the shot towards its target while it flies (the target may be moving).
@@ -433,7 +455,7 @@ func _assist(delta: float) -> void:
 	if not is_instance_valid(target) or not target.can_be_hit():
 		target = null
 		return
-	var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+	var v := _to_target(target)
 	if v.dot(aim) < -10.0:
 		target = null   # flown past it
 		return
@@ -443,7 +465,7 @@ func _assist(delta: float) -> void:
 		if absf(aim.x) > 0.05:
 			dir = signf(aim.x)
 	# slide across to its lane (a spread pellet keeps its fan, a homing missile steers itself)
-	if drift == 0.0 and not k.get("home", false):
+	if drift == 0.0 and not k.get("home", false) and not floor_aim:
 		position.y = move_toward(position.y, target.position.y, ASSIST_SLIDE * assist * delta)
 
 
