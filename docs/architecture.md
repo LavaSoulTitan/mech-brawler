@@ -89,18 +89,19 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
    as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
    which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still. Hull
-   matching is done within each move (against its first frame), which keeps the walk steady. STRIKING ON THE MOVE: sprite_defs "waist"
-   (the hip belt: row 68 on Rustback / Sparrow-X, 118 on Leviathan; row 80 cut through the thighs and showed a tear, user 2026-12-13):
-   player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
-   body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
-   The mech walks at full speed while it strikes (the legs walk, so a slower move made the feet skate; user 2026-12-13),
-   and backing off while facing ahead plays the walk backwards (player._process). Leviathan: its walk has the near arm
-   hanging over the legs, so sprite_defs "legs" = "walk_legs", the walk with that arm painted out (PixelLab inpaint,
-   tools/pixellab/mech_leviathan/walk_legs, marks borrowed from walk via pack MARKS_FROM). An arm swung down past the
-   waist (hanging fist, the hammer smash) is kept: pack _save_arms writes the part of each strike frame below the cut
-   that differs from sprite_defs "arm_ref" (a strike pose with both arms up; the poses share one leg drawing) into
-   art/mech_leviathan_arms.png, drawn over the walking legs (Sprites.draw_rows layer "_arms").
-   Check: tools/shot_melee.gd -- <dir> shock_baton walk [mech=sparrow|leviathan] (widen its crop for Leviathan).
+   matching is done within each move (against its first frame), which keeps the walk steady. STRIKING ON THE MOVE (redone 2026-12-13 after the user still saw tearing): the mech walks at full speed
+   while it strikes (a slower move made the feet skate) and backing off while facing ahead plays the walk backwards
+   (player._process, _walk_frame). player._draw draws three layers: (1) sprite_defs "legs" = a LEGS-ONLY walk frame drawn
+   whole (anim "legs": the walk with everything above the hips painted out by PixelLab inpaint, tools/pixellab/<sheet>/legs;
+   Leviathan's just erased above its hips; pack ANCHOR_FROM / MARKS_FROM borrow walk's anchor and marks, and rows above
+   waist - LEGS_OVERLAP are cleared); (2) the strike frame's rows above player._torso_cut (sprite_defs "waist": 61
+   Rustback, 64 Sparrow-X, 104 Leviathan, moved by the strike's hull offset) shifted by player._torso_shift = the
+   difference between the walk frame's and the strike frame's hull-top offsets (sockets JSON "hull"), so the top bobs
+   with the walking legs; (3) art/<sheet>_arms.png drawn whole with the same shift: the arm / hand / weapon of each strike
+   frame that hangs below the cut (pack _save_arms: Leviathan diffs against sprite_defs "arm_ref" and follows a hanging
+   arm over the legs, the others take what is outside the hip width, _side_arms; starts ARM_OVERLAP rows above the cut).
+   Gun pivot and weapon sockets add the shift.
+   Check: tools/shot_melee.gd -- <dir> <weapon|none> walk [mech=rustback|sparrow|leviathan] (widen its crop for Leviathan).
    QUAKE HAMMER (2026-12-13, parent picked concept C: olive cuff, riveted steel head, glowing yellow quake crystal): tools/pixellab/melee/quake_hammer.png -> art/melee_quake_hammer.png, MELEE_ART socket (4, 17.5). Armoury icons (menu.GunIcon) now use art/melee_<id>.png when it exists (this also gives the Shock Baton its picture). Concepts: tools/pixellab/melee/quake_hammer/.
    SWIVEL JOINT (parent, 2026-12-13): MELEE_ART "pivot" + "split": the cuff stays on the forearm and the rest of the picture (starting with the orange pivot ball) turns round the pivot, so the hammer swings from a visible joint (player._draw_socket_weapon).
    The hammer never thrusts (parent, 2026-12-13): MELEE_ART "combo" picks the arm moves per hit and "angles" sets the weapon's own angle per frame (overhead raise, then smashed down), so the picture swings instead of pointing along the forearm. PixelLab hammer takes tried first drew its own hammers into the frames, so they were not used.
