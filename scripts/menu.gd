@@ -40,7 +40,7 @@ class GunIcon extends Control:
 	var _art: Texture2D = null     # a PixelLab picture (player.GUN_ART), loaded before drawing
 
 	func _ready() -> void:
-		var path := ("res://art/melee_" if Weapons.is_melee(gun) else "res://art/gun_") + gun + ".png"
+		var path := "res://art/" + ("melee_" if Weapons.is_melee(gun) else "gun_") + gun + ".png"
 		if ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()
