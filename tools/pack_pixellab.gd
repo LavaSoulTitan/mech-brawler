@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 ## Packs mech frames made with PixelLab (from the designer's chosen concept) into a game sprite
 ## sheet with the layout in scripts/sprite_defs.gd. The raw PixelLab frames live in
 ## tools/pixellab/<sheet>/<anim>/frame_NNN.png (a .gdignore keeps Godot from importing them).
@@ -384,7 +384,15 @@ func _save_sockets(sheet: String, out: Image) -> void:
 		var gp: Vector2 = d.gun_pivot
 		var hp := Vector2(gp.x / 2.0 + float(d.ox), float(foot_y) - gp.y / 2.0 + HULL_DOWN)
 		var hull := {}
+		var dome0 := _dome_centre(out, Defs.frame_pos(sheet, 0), int(d.w))
 		for a in d.anims:
+			if d.get("hull_dome", false):     # a rigid glass dome on the hull: follow its middle (steadier than matching pictures)
+				var ds := []
+				for i in int(a[1]):
+					var c := _dome_centre(out, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), int(d.w))
+					ds.append([(c.x - dome0.x) * 2.0, -(c.y - dome0.y) * 2.0])
+				hull[a[0]] = ds
+				continue
 			# the move's first frame against idle frame 0, then each frame against the move's first frame (frames of one
 			# move look alike, so the match is steady; matching every frame to idle 0 jumped about on the walk)
 			var first_at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], 0))
@@ -544,3 +552,16 @@ func _drop_specks(img: Image) -> void:
 ## One socket in game units from the feet: [x, y, angle, behind (1 or 0)].
 func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> Array:
 	return [(px - float(d.ox)) * 2.0, (py - float(int(d.h) - 1)) * 2.0, snappedf(angle, 0.01), 1 if behind else 0]
+
+
+## The middle of the light-blue glass dome of a frame (frame pixels): the cyan pixels above the roof, left of the cockpit glass.
+func _dome_centre(img: Image, at: Vector2i, w: int) -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for y in range(5, 50):
+		for x in range(30, mini(w, 100)):
+			var c := img.get_pixel(at.x + x, at.y + y)
+			if c.a > 0.5 and c.b > 0.8 and c.g > 0.5 and c.r < 0.6:
+				sum += Vector2(x, y)
+				n += 1
+	return sum / maxi(n, 1)
