@@ -48,10 +48,14 @@ class GunIcon extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
+		if _art == null and Weapons.is_melee(gun):
+			_draw_melee()
+			return
 		if _art != null:
 			var tex := _art
 			var k := floorf(minf(size.x / tex.get_width(), size.y / tex.get_height()))
-			k = maxf(k, 1.0)
+			if k < 1.0:
+				k = minf(size.x / tex.get_width(), size.y / tex.get_height())
 			var s := tex.get_size() * k
 			draw_texture_rect(tex, Rect2((size - s) * 0.5, s), false, Color.WHITE if owned else Color(0.3, 0.3, 0.36))
 			return

@@ -97,6 +97,12 @@ const MELEE_ART := {
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
 	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
 		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(13.0, 19.0), "anchor": Vector2(40.0, 18.0)},
+	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(6.0, 15.5), "tip": 88.0},
+	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
+	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
+	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
+	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)
+	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(4.0, 16.5), "tip": 94.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
