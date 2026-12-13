@@ -529,13 +529,12 @@ func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> 
 
 
 ## A PixelLab creature breathing fire on the move (sprite_defs "mouth"): each "breath_<angle>_walk" frame is the walk
-## frame with the head and neck of the standing "breath_<angle>" pose put on its shoulders (the shoulder patch is
-## matched so the head rides the walk's bob). Also saves where the open jaws are in every breath frame,
+## frame with the head and neck of the standing "breath_<angle>" pose put on its shoulders (moved by the bob of the
+## walk's own head, so the breath head rides the same bob). Also saves where the open jaws are in every breath frame,
 ## art/<sheet>_mouth.json: anim -> [[x, y], ...] in game units from the feet (x forward, y up), so the fire comes out
 ## of the mouth however the head is turned. HEAD_BOX is in the roar picture (tools/pixellab/<sheet>/heads/frame_000).
 const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
 const HEAD_LEFT := 12
-const SHOULDER := Vector2(92.0, 104.0)  # a patch of shoulder just under the head box, matched in each walk frame
 const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 
 func _breath_heads(sheet: String, out: Image) -> void:
@@ -545,8 +544,17 @@ func _breath_heads(sheet: String, out: Image) -> void:
 	_strip_shadow(roar)
 	var shift := Vector2i(int(d.ox) - _anchor(roar).x, 0)     # where the roar picture landed in its frame
 	var box := HEAD_BOX + shift
-	var shoulder := SHOULDER + Vector2(shift)
 	var mouths := {}
+	# how far the head bobs in each walk frame: a patch of the walk's own head (frame 0) tracked through the walk
+	# (the same art in every frame, so the match is steady); the breath heads ride exactly that bob
+	var w0 := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", 0))
+	var head0 := _tip(out.get_region(Rect2i(w0, _frame)), box, Vector2.RIGHT) - Vector2(14.0, -4.0)
+	var bob := []
+	for i in Defs.frame_count(sheet, "walk"):
+		var at_w := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", i))
+		var hit := _match(out, w0, head0, at_w, head0, 7, 14)
+		bob.append(Vector2i(roundi(hit.x - head0.x), roundi(hit.y - head0.y)))
+	print("head bob ", bob)
 	for pose in PITCHES:
 		var at_h := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose, 0))
 		var head := out.get_region(Rect2i(at_h, _frame))
@@ -557,8 +565,7 @@ func _breath_heads(sheet: String, out: Image) -> void:
 		var list := []
 		for i in Defs.frame_count(sheet, pose + "_walk"):
 			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose + "_walk", i))
-			var hit := _match(out, at_h, shoulder, at, shoulder, 8, 10)
-			var off := Vector2i(roundi(hit.x - shoulder.x), roundi(hit.y - shoulder.y))
+			var off: Vector2i = bob[i % bob.size()]
 			# clear the walk's own head, then put the breath pose's head on (both boxes ride the shoulder)
 			for y in _frame.y:
 				for x in _frame.x:

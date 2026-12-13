@@ -2963,6 +2963,18 @@ func _draw_creature_fire(anim: String) -> void:
 	if anim.begins_with("breath") or beam_timer > 0.0:
 		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose()) / art_scale
 		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
+		if anim.begins_with("breath") and beam_timer <= 0.0 and beam_charge <= 0.0:
+			# a flame tongue fixed in the open jaws, pointing along the aim, so the fire's root stays in the mouth
+			# however the breath pulses (fired a moment apart) land
+			var al := aim_local()
+			var d := Vector2(al.x, -al.y).normalized() if al.length() > 0.1 else Vector2.RIGHT
+			var n := Vector2(-d.y, d.x)
+			var fl := 1.0 + 0.15 * sin(t * 45.0)
+			for layer in 3:
+				var w: float = [16.0, 11.0, 5.0][layer]
+				var l: float = [70.0, 55.0, 38.0][layer] * fl
+				var col: Color = [Color(1.0, 0.35, 0.08, 0.75), Color(1.0, 0.65, 0.15, 0.9), Color(1.0, 0.97, 0.75)][layer]
+				draw_colored_polygon(PackedVector2Array([m - d * 4.0 + n * w * 0.6, m + d * l * 0.45 + n * w, m + d * l, m + d * l * 0.45 - n * w, m - d * 4.0 - n * w * 0.6]), col)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
 
