@@ -40,21 +40,21 @@ class GunIcon extends Control:
 	var _art: Texture2D = null     # a PixelLab picture (player.GUN_ART), loaded before drawing
 
 	func _ready() -> void:
-		var path := "res://art/gun_" + gun + ".png"
-		if not Weapons.is_melee(gun) and ResourceLoader.exists(path):
+		var path := ("res://art/melee_" if Weapons.is_melee(gun) else "res://art/gun_") + gun + ".png"
+		if ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()
 
 	func _draw() -> void:
-		if Weapons.is_melee(gun):
-			_draw_melee()
-			return
 		if _art != null:
 			var tex := _art
 			var k := floorf(minf(size.x / tex.get_width(), size.y / tex.get_height()))
 			k = maxf(k, 1.0)
 			var s := tex.get_size() * k
 			draw_texture_rect(tex, Rect2((size - s) * 0.5, s), false, Color.WHITE if owned else Color(0.3, 0.3, 0.36))
+			return
+		if Weapons.is_melee(gun):
+			_draw_melee()
 			return
 		var g: Dictionary = Weapons.GUNS[gun]
 		var col := Color(g.color) if owned else Color(0.25, 0.25, 0.3)

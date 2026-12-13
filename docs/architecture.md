@@ -89,6 +89,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
+   WRECKING BALL (2026-12-13, the parent picked concept 1: olive cuff with an orange band, short chain, spiked iron ball; raw
+   concepts in tools/pixellab/melee/wrecking_ball/): MELEE_ART entry, art/melee_wrecking_ball.png. The Armoury and loot icons now
+   draw a melee weapon's art/melee_<id>.png when it exists (menu.GunIcon), else the old drawing.
    SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
    thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
    three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,
