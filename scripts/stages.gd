@@ -181,7 +181,7 @@ const STAGES := [
 		"mix": {"crate": 3, "barrel": 2, "explosive": 2, "basalt": 4, "tiki": 2, "oildrum": 2, "palm": 1},
 		"specials": [["lavavent", 1350.0, 600.0], ["hut", 2300.0, 478.0], ["lavavent", 4300.0, 540.0],
 			["lavavent", 6150.0, 640.0]],
-		"theme": {"sky": ["3a1a1a", "8a3a2a", "e8904a"], "sun": "ffc070", "far": ["5a3a36", "3a2626"],
+		"theme": {"art": "stage16", "art_fill": "1a1210", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["3a1a1a", "8a3a2a", "e8904a"], "sun": "ffc070", "far": ["5a3a36", "3a2626"],
 			"buildings": ["3e3232", "4a3a38", "362a2a"], "road": "423838", "pavement": "544646", "ash": true}},
 	{"name": "MAGMA FALLS", "biome": "ember", "long": true, "boss": "emberape", "mini": "magmawarden",
 		"hp": 3.25, "dmg": 2.1, "summon": "skitterwing",
