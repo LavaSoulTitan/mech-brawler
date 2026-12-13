@@ -94,7 +94,7 @@ const STAGES := [
 		"mix": {"rock": 2, "cactus": 3, "skull": 2, "oildrum": 3, "pot": 4},
 		"specials": [["tumbleweed", 900.0, 600.0], ["geyser", 1350.0, 560.0], ["tumbleweed", 1800.0, 520.0],
 			["geyser", 2300.0, 640.0], ["shrine", 2600.0, 478.0], ["tumbleweed", 3000.0, 580.0], ["geyser", 3250.0, 520.0]],
-		"theme": {"sky": ["2a78c8", "78b8e8", "fff0c8"], "sun": "fffbe0", "far": ["e0b070", "c8955a"],
+		"theme": {"art": "stage10", "art_fill": "4a2a14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["2a78c8", "78b8e8", "fff0c8"], "sun": "fffbe0", "far": ["e0b070", "c8955a"],
 			"buildings": ["e8c080", "d0a060", "f0d098"], "road": "d8b070", "pavement": "e0bc78", "ruins": true, "day": true}},
 	{"name": "JUNGLE RIVER", "biome": "jungle", "boss": "ape", "hp": 2.45, "dmg": 1.75, "summon": "hopper",
 		"waves": [["hopper", "hopper", "sniper", "grunt", "heavy"], ["mortar", "hopper", "heavy", "sniper", "grunt", "hopper"],
