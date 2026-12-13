@@ -51,7 +51,21 @@ func _process(_delta: float) -> bool:
 		_save("_fire")
 	if frames == 187:
 		Input.action_release("fire")
+	# breathing fire on the move, level then aimed up: the flame must stay in the open jaws
 	if frames == 200:
+		Input.action_press("move_right")
+		Input.action_press("aim_right")
+	if frames == 214 or frames == 219 or frames == 224:
+		_save("_wb%d" % frames)
+	if frames == 226:
+		Input.action_press("aim_up")
+	if frames == 240 or frames == 245:
+		_save("_wbu%d" % frames)
+	if frames == 248:
+		Input.action_release("aim_right")
+	if frames == 262:
+		_save("_wbup")
+	if frames == 270:
 		quit()
 	return false
 

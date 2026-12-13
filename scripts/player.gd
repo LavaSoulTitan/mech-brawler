@@ -311,8 +311,8 @@ func breath_pose() -> String:
 ## Where Dreadferno's open jaws are in a breath pose (from the feet, x forward, y up).
 ## Matches the head painted by make_sprites._paint_dread (sprite pixels x 2).
 func mouth_offset(pose: String = "") -> Vector2:
-	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # a PixelLab creature: the head does not turn
-		return Sprites.Defs.SHEETS[sheet].mouth * art_scale
+	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # a PixelLab creature: where the jaws are in the frame on screen
+		return _pixellab_mouth(pose) * art_scale
 	if pose == "":
 		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
 	var p := deg_to_rad(Sprites.Defs.BREATH_PITCH[pose])
@@ -504,7 +504,8 @@ func _physics_process(delta: float) -> void:
 		facing = signf(dir.x)
 
 	# Move one axis at a time so the mech slides along crates instead of sticking.
-	var speed_scale := 0.25 if attacking else 1.0
+	# a mech creeps forward while it punches (its legs keep walking, _walk_strike); a creature plants its feet
+	var speed_scale := (0.0 if creature else 0.25) if attacking else 1.0
 	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
 	if dash_timer > 0.0:
 		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
@@ -3026,3 +3027,24 @@ func _draw_claw_slash(anim: String) -> void:
 		var off := Vector2(cos(ha + 1.4) * (20.0 + 40.0 * s), sin(ha + 1.4) * (20.0 + 40.0 * s)) * signf(a1 - a0)
 		var jitter := Vector2(sin(t * 23.0 + k * 3.1), cos(t * 19.0 + k * 2.3)) * 10.0
 		draw_circle(edge - off + jitter, 6.0 - k * 0.7, Color(1.0, 0.8 - s * 0.4, 0.3, fade))
+
+
+## A PixelLab creature's open jaws (art/<sheet>_mouth.json, made by tools/pack_pixellab.gd): in the breath frame on
+## screen, so the fire stays in the mouth as the head bobs on the move and turns to the aim. Away from a breath frame
+## (the beam's charge, a claw strike) it is the standing pose's.
+var _mouths := {}
+
+func _pixellab_mouth(pose: String) -> Vector2:
+	if not _mouths.has(sheet):
+		var path := "res://art/" + sheet + "_mouth.json"
+		_mouths[sheet] = load(path).data if ResourceLoader.exists(path) else {}
+	var table: Dictionary = _mouths[sheet]
+	if pose == "":
+		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
+	var now := sprite_pose()
+	var anim: String = now[0]
+	var list: Array = table.get(anim if anim.begins_with(pose) else pose, [])
+	if list.is_empty():
+		return Sprites.Defs.SHEETS[sheet].mouth
+	var m: Array = list[posmod(int(now[1]), list.size())]
+	return Vector2(m[0], m[1])

@@ -535,3 +535,13 @@ jaws are: the head does not turn, so all five breath poses reuse one roar frame 
 (player.mouth_offset). The painted spine flames are skipped for it (they are in the picture); player._draw_jaw_glow keeps the
 jaw glow. Shivertail, Voltwing and Dreadblaze are still painted on the old skeleton. Concept B (crystal hunch) is the planned
 Dreadblaze. Check with tools/test_dreadferno.gd and tools/shot_dreadferno.gd (needs a display).
+
+Update (2026-12-13, user playtest): a creature plants its feet while it claws (player._physics_process speed_scale 0
+when `creature` and attacking; a mech still creeps forward at 0.25). Breath head angles: tools/pixellab/mech_dreadferno/heads
+holds the roar frame (frame_000) and four PixelLab edits of it with the head turned (down, up 25, up 50, up 75 degrees;
+edit_image_pro_flash, palette correction on), packed as breath_down / breath / breath_up1..3. pack_pixellab._breath_heads
+pastes each angle's head and neck (HEAD_BOX) onto the 8 walk frames, lined up by matching a patch of shoulder (SHOULDER),
+for breath_*_walk, and saves the open jaws for every breath frame to art/mech_dreadferno_mouth.json (game units from the
+feet, y up). player._pixellab_mouth reads it, so the flame stays in the mouth as the head bobs and turns.
+Check with tools/shot_dreadferno.gd (the _wb / _wbu / _wbup pictures are walking breath, level and aimed up).
+Beam concepts (Rift lance / Twin helix / Inferno cannon) are in tools/pixellab/dreadferno/beamA..C.png, awaiting a pick.

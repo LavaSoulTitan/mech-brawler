@@ -52,11 +52,13 @@ const PACKS := {
 		"jab2": ["tween_down", [0, 1, 2, 3, 4, 6]],      # from the raised arm down to a low slash
 		"upper": ["tween_up", [1, 2, 3, 4, 5, 6]],       # from the low hunch up to the claw raised overhead
 		"hurt": ["hurt", [1, 2, 3]],
-		"breath_down": ["breath", [2, 3]],
-		"breath": ["breath", [2, 3]],
-		"breath_up1": ["breath", [2, 3]],
-		"breath_up2": ["breath", [2, 3]],
-		"breath_up3": ["breath", [2, 3]],
+		# the head turned to each breath angle (jaws open; edited from the roar frame, tools/pixellab/mech_dreadferno/heads)
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		# breathing on the move: the walk, with the breath pose's head put on in _breath_heads
 		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -262,6 +264,8 @@ func _pack(sheet: String, measure: bool) -> void:
 			src.size.y = mini(src.size.y, at.y + int(d.h) - dst.y)
 			if src.size.x > 0 and src.size.y > 0:
 				out.blend_rect(img, src, dst)
+	if d.has("mouth"):
+		_breath_heads(sheet, out)
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("saved ", OUT + sheet + ".png ", size)
 	if pack.has("wthrust"):
@@ -522,3 +526,73 @@ func _drop_specks(img: Image) -> void:
 ## One socket in game units from the feet: [x, y, angle, behind (1 or 0)].
 func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> Array:
 	return [(px - float(d.ox)) * 2.0, (py - float(int(d.h) - 1)) * 2.0, snappedf(angle, 0.01), 1 if behind else 0]
+
+
+## A PixelLab creature breathing fire on the move (sprite_defs "mouth"): each "breath_<angle>_walk" frame is the walk
+## frame with the head and neck of the standing "breath_<angle>" pose put on its shoulders (the shoulder patch is
+## matched so the head rides the walk's bob). Also saves where the open jaws are in every breath frame,
+## art/<sheet>_mouth.json: anim -> [[x, y], ...] in game units from the feet (x forward, y up), so the fire comes out
+## of the mouth however the head is turned. HEAD_BOX is in the roar picture (tools/pixellab/<sheet>/heads/frame_000).
+const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
+const HEAD_LEFT := 12
+const SHOULDER := Vector2(92.0, 104.0)  # a patch of shoulder just under the head box, matched in each walk frame
+const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
+
+func _breath_heads(sheet: String, out: Image) -> void:
+	var d: Dictionary = Defs.SHEETS[sheet]
+	_frame = Vector2i(int(d.w), int(d.h))
+	var roar := _load(SRC + sheet + "/heads/frame_000.png")
+	_strip_shadow(roar)
+	var shift := Vector2i(int(d.ox) - _anchor(roar).x, 0)     # where the roar picture landed in its frame
+	var box := HEAD_BOX + shift
+	var shoulder := SHOULDER + Vector2(shift)
+	var mouths := {}
+	for pose in PITCHES:
+		var at_h := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose, 0))
+		var head := out.get_region(Rect2i(at_h, _frame))
+		var dir := Vector2.RIGHT.rotated(-deg_to_rad(PITCHES[pose]))     # frame space, y down
+		# from the tip of the snout a little back and down, into the open jaws
+		var tip := _tip(head, box, dir) - dir * 3.0 + Vector2(-dir.y, dir.x) * 4.0
+		mouths[pose] = [_units(d, tip), _units(d, tip)]
+		var list := []
+		for i in Defs.frame_count(sheet, pose + "_walk"):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose + "_walk", i))
+			var hit := _match(out, at_h, shoulder, at, shoulder, 8, 10)
+			var off := Vector2i(roundi(hit.x - shoulder.x), roundi(hit.y - shoulder.y))
+			# clear the walk's own head, then put the breath pose's head on (both boxes ride the shoulder)
+			for y in _frame.y:
+				for x in _frame.x:
+					if x >= box.x - HEAD_LEFT + off.x and y <= box.y + off.y:
+						out.set_pixel(at.x + x, at.y + y, Color(0, 0, 0, 0))
+			for y in _frame.y:
+				for x in _frame.x:
+					if x >= box.x - HEAD_LEFT and y <= box.y:
+						var c := head.get_pixel(x, y)
+						var tx := x + off.x
+						var ty := y + off.y
+						if c.a > 0.0 and tx >= 0 and ty >= 0 and tx < _frame.x and ty < _frame.y:
+							out.set_pixel(at.x + tx, at.y + ty, c)
+			list.append(_units(d, tip + Vector2(off)))
+		mouths[pose + "_walk"] = list
+	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_mouth.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(mouths, "\t"))
+	print("saved ", OUT + sheet + "_mouth.json")
+
+
+## The tip of the open jaws: the head pixel furthest along the way the head points.
+func _tip(img: Image, box: Vector2i, dir: Vector2) -> Vector2:
+	var best := Vector2(box)
+	var best_d := -INF
+	for y in range(0, box.y + 1):
+		for x in range(box.x - HEAD_LEFT, img.get_width()):
+			if img.get_pixel(x, y).a > 0.5:
+				var dd := Vector2(x, y).dot(dir)
+				if dd > best_d:
+					best_d = dd
+					best = Vector2(x, y)
+	return best
+
+
+## Frame pixels -> game units from the feet, x forward, y UP.
+func _units(d: Dictionary, p: Vector2) -> Array:
+	return [(p.x - float(d.ox)) * 2.0, (float(int(d.h) - 1) - p.y) * 2.0]
