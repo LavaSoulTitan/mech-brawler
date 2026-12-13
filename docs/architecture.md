@@ -526,3 +526,8 @@ prices/levels in mechs.gd.
    (kaiju._walk_to) and Dreadferno, whose hits growl ("creature_hurt"). Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 2400 -s tools/test_kill_fx.gd`. Not playtested.
 
+
+## Riftborn redesign: PixelLab crawler (2026-12-13)
+- Riftborn machines get their own design language (organic, alien, glowing rift purple, no cockpits or rivets), the opposite of the Earth mechs. The basic crawler is the pilot (concept option 2, a many-legged plum-plated scuttler with cyan joints).
+- Raw PixelLab frames: tools/pixellab/riftborn_crawler/ (concept.png, walk 0-8, pounce 0-8, hurt 0-4, 96x96). Game copies: art/riftborn_crawler/<anim>_<n>.png, loaded once by riftborn.gd `_crawler_frames()` and drawn by `_draw_crawler_art` (feet at CRAWLER_FEET, CRAWLER_SCALE 1.35). The old code-drawn crawler stays as a fallback if the pictures are missing.
+- Walk uses frames 1-8 by walk_phase, windup the first 3 pounce frames, the leap pounce 3-8 by air time, hurt/down/dead the hurt frames. Check with godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_riftborn_crawler.gd. Not playtested or tried on the tablet.
