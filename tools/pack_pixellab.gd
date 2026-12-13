@@ -64,26 +64,29 @@ const PACKS := {
 		"wswing_l": [["wthrust_far", 2], ["jab", 1], ["jab", 4]],
 		"wsmash_l": ["wsmash_far", [2, 1, 4]],
 	},
-	# Leviathan (Titan): concept C with long arms, every move a v3 take from that picture, then scaled 1.3x
-	# (tools/pixellab/mech_leviathan/<move>/frame_NNN.png; frame 0 of a take is the concept itself)
+	# Leviathan (Titan): concept A drawn natively at Titan size (tools/pixellab/leviathan/big). idle, walk, jump
+	# and hurt are v3 takes from that picture; every strike is a pose drawn one at a time from it ("poses":
+	# 0 the picture, 1 fist back, 2 half thrust, 3 full thrust, 4 straight punch, 5 arm up behind, 6 arm forward
+	# high, 7 arm down forward, 8 fist overhead), because the animator kept turning the big mech to face the
+	# camera. Facing left the game flips the same frames, so the weapon stays on the arm in front.
 	"mech_leviathan": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
-		"jump": ["jump", [3, 4]],
-		"jab": ["jab", [2, 3, 4]],
-		"jab2": ["cross", [2, 3, 4]],
-		"upper": ["upper", [2, 3, 4]],
-		"hurt": ["hurt", [1, 2, 4]],
+		"jump": ["jump", [1, 2]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
 		"shoot": ["idle", [0]],
 		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"shoot_idle": ["idle", [0, 1, 2, 3]],
-		"shoot_jump": ["jump", [3, 4]],
-		"wthrust": ["wthrust", [2, 3, 4]],
-		"wswing": ["wswing", [2, 3, 4]],
-		"wsmash": ["wsmash", [2, 3, 4]],
-		"wthrust_l": ["wthrust_far", [2, 3, 4]],
-		"wswing_l": ["wthrust_far", [1, 3, 4]],
-		"wsmash_l": ["wthrust_far", [2, 3, 4]],
+		"shoot_jump": ["jump", [1, 2]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
 	},
 }
 
@@ -122,30 +125,8 @@ const NEAR_ARM := {
 		"wswing_l": [[97, 72, 0.5], null, null],
 		"wsmash_l": [[95, 11, -1.4], [106, 24, -0.8], [97, 69, 0.5]],
 	},
-	# Leviathan: the near arm is the long one hanging from the round shoulder ball (marked by eye on gridded frames)
-	"mech_leviathan": {
-		"idle": [[98, 121, 0.8], [100, 129, 0.8], [96, 128, 1.0], [86, 134, 1.3]],
-		"walk": [[98, 122, 0.8], [100, 130, 0.8], [78, 134, 1.4], [104, 113, 0.2], [118, 109, 0.3], [121, 113, 0.3], [120, 114, 0.4], [72, 134, 1.4]],
-		"jump": [[30, 130, 1.7], [24, 132, 1.7]],
-		"hurt": [[97, 120, 0.9], [74, 126, 1.2], [36, 130, 1.9]],
-		"wthrust": [[120, 95, 0.1], [118, 82, 0.0], [113, 81, 0.0]],
-		"wswing": [[112, 108, 0.7], [78, 133, 1.4], [112, 116, 1.5]],
-		"wsmash": [[107, 31, -1.4], [118, 104, 0.4], [114, 108, 0.2]],
-		# facing left: the far takes (the picture is flipped)
-		"wthrust_l": [[117, 110, 0.9], [119, 107, 1.1], [119, 98, 0.6]],
-		"wswing_l": [[113, 122, 1.0], [120, 108, 1.1], [116, 105, 1.0]],
-		"wsmash_l": [[113, 117, 1.1], [119, 108, 1.0], [119, 103, 1.0]],
-	},
 }
 const FAR_ARM := {
-	# Leviathan: its far arm is tucked behind the body, so facing left the weapon comes out from behind the hull
-	"mech_leviathan": {
-		"idle": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true], 2: [80, 100, 0.2, true], 3: [80, 100, 0.2, true]},
-		"walk": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true], 2: [80, 100, 0.2, true], 3: [80, 100, 0.2, true],
-			4: [80, 100, 0.2, true], 5: [80, 100, 0.2, true], 6: [80, 100, 0.2, true], 7: [80, 100, 0.2, true]},
-		"jump": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true]},
-		"hurt": {0: [80, 100, 0.2, true], 1: [115, 76, 0.0, false], 2: [127, 74, 0.0, false]},
-	},
 	"rustback": {
 		"idle": {0: [88, 50, 0.0, true]},
 		"jump": {0: [86, 52, 0.0, true]},
@@ -245,10 +226,13 @@ func _pack(sheet: String, measure: bool) -> void:
 			if folder in FX_FOLDERS.get(sheet, []):
 				_strip_fx(img)
 			_drop_specks(img)
+			if sheet in LARGEST_ONLY:
+				_keep_largest(img)
 			var a2 := anchor
 			if anim.ends_with("jump"):
 				# the game lifts the mech itself while it jumps: stand each jump frame on its own feet
 				a2 = Vector2i(anchor.x, _anchor(img).y)
+			_src_picks[sheet + "/" + anim] = _src_picks.get(sheet + "/" + anim, []) + [[folder, i, a2]]
 			var used := img.get_used_rect()
 			var rect := Rect2i(used.position - a2, used.size)
 			union = rect if first else union.merge(rect)
@@ -379,17 +363,34 @@ func _save_sockets(sheet: String, out: Image) -> void:
 				var hit := _match(out, Defs.frame_pos(sheet, 0), rp, Defs.frame_pos(sheet, Defs.frame_index(sheet, anim2, i)), g, CUFF_R, CUFF_SEARCH)
 				fixed.append(_entry(d, hit.x, hit.y, e[2], e[3] == 1))
 			data[anim2 + "@l"] = fixed
+	# A sheet with tools/pixellab/<sheet>/marks.json: the cuff of the weapon arm in every SOURCE frame, found from a
+	# marker painted on the cuff before animating (tools/pixellab/leviathan/prep notes) or placed on a zoomed picture.
+	# It overrides everything above, both ways (facing left the picture is flipped, the same arm stays in front).
+	var marks := _src_marks(sheet)
+	if not marks.is_empty():
+		for a in d.anims:
+			var list := []
+			for pick in _src_picks.get(sheet + "/" + a[0], []):
+				var m = marks.get(pick[0], {}).get(str(pick[1]))
+				if m == null:
+					push_error("%s %s: no cuff mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
+					m = [0, 0, 0]
+				var p: Vector2 = Vector2(int(d.ox), foot_y) + Vector2(float(m[0]), float(m[1])) - Vector2(pick[2])
+				list.append(_entry(d, p.x, p.y, float(m[2]), false))
+			data[a[0]] = list
+			if not _is_weapon_move(a[0]):
+				data[a[0] + "@l"] = list.duplicate()
 	# the shoulder gun rides on the hull: how far the hull top has moved from idle frame 0 in every frame
 	if d.has("gun_pivot"):
 		var gp: Vector2 = d.gun_pivot
 		var hp := Vector2(gp.x / 2.0 + float(d.ox), float(foot_y) - gp.y / 2.0 + HULL_DOWN)
 		var hull := {}
-		var dome0 := _dome_centre(out, Defs.frame_pos(sheet, 0), int(d.w))
+		var dome0 := _dome_centre(out, Defs.frame_pos(sheet, 0), d.get("dome_box", Rect2i(30, 5, 70, 45)))
 		for a in d.anims:
 			if d.get("hull_dome", false):     # a rigid glass dome on the hull: follow its middle (steadier than matching pictures)
 				var ds := []
 				for i in int(a[1]):
-					var c := _dome_centre(out, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), int(d.w))
+					var c := _dome_centre(out, Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i)), d.get("dome_box", Rect2i(30, 5, 70, 45)))
 					ds.append([(c.x - dome0.x) * 2.0, -(c.y - dome0.y) * 2.0])
 				hull[a[0]] = ds
 				continue
@@ -418,6 +419,53 @@ func _save_sockets(sheet: String, out: Image) -> void:
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + sheet + "_sockets.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	print("saved ", OUT + sheet + "_sockets.json")
+
+
+## sheet/anim -> [[folder, source frame, anchor], ...] as packed (for the source-frame cuff marks)
+var _src_picks := {}
+## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
+const LARGEST_ONLY := ["mech_leviathan"]
+
+
+func _src_marks(sheet: String) -> Dictionary:
+	var path := ProjectSettings.globalize_path(SRC + sheet + "/marks.json")
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+func _keep_largest(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var label := PackedInt32Array()
+	label.resize(w * h)
+	label.fill(-1)
+	var sizes := []
+	for sy in h:
+		for sx in w:
+			if label[sy * w + sx] >= 0 or img.get_pixel(sx, sy).a == 0.0:
+				continue
+			var id := sizes.size()
+			var part := [Vector2i(sx, sy)]
+			label[sy * w + sx] = id
+			var i := 0
+			while i < part.size():
+				var p: Vector2i = part[i]
+				i += 1
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+					var q: Vector2i = p + o
+					if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h and label[q.y * w + q.x] < 0 and img.get_pixel(q.x, q.y).a > 0.0:
+						label[q.y * w + q.x] = id
+						part.append(q)
+			sizes.append(part.size())
+	if sizes.size() < 2:
+		return
+	var best := sizes.find(sizes.max())
+	for y in h:
+		for x in w:
+			if label[y * w + x] >= 0 and label[y * w + x] != best:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
 
 
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
@@ -557,11 +605,11 @@ func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> 
 
 
 ## The middle of the light-blue glass dome of a frame (frame pixels): the cyan pixels above the roof, left of the cockpit glass.
-func _dome_centre(img: Image, at: Vector2i, w: int) -> Vector2:
+func _dome_centre(img: Image, at: Vector2i, box: Rect2i) -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
-	for y in range(5, 50):
-		for x in range(30, mini(w, 100)):
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
 			var c := img.get_pixel(at.x + x, at.y + y)
 			if c.a > 0.5 and c.b > 0.8 and c.g > 0.5 and c.r < 0.6:
 				sum += Vector2(x, y)

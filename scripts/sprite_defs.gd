@@ -45,8 +45,8 @@ const SHEETS := {
 	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_leviathan": {"w": 144, "h": 176, "ox": 58, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(54.0, 262.0), "waist": 98, "prescaled": 1.3, "hull_dome": true},
+	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
+		"gun_pivot": Vector2(48.0, 300.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. No "waist": its long arm hangs over the legs, so a strike while walking is drawn whole
 	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
