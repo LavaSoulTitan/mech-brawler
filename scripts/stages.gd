@@ -77,7 +77,7 @@ const STAGES := [
 		"mix": {"haybale": 5, "woodfence": 3, "scarecrow": 2, "crate": 2, "barrel": 2, "explosive": 1},
 		"specials": [["beehive", 980.0, 520.0], ["tractor", 1500.0, 620.0], ["trough", 1880.0, 560.0],
 			["barn", 2240.0, 478.0], ["beehive", 2420.0, 640.0], ["trough", 2900.0, 600.0]],
-		"theme": {"sky": ["4a88d8", "88c0ec", "fff0c0"], "sun": "fff4b0", "far": ["6aa050", "4f8a40"],
+		"theme": {"art": "stage8", "art_fill": "4a3a22", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["4a88d8", "88c0ec", "fff0c0"], "sun": "fff4b0", "far": ["6aa050", "4f8a40"],
 			"buildings": ["b03a2a", "c8a060", "8a6a4a"], "grass": "7ab850", "field": "e0c060",
 			"road": "8a6a48", "pavement": "6f9a48", "day": true}},
 	{"name": "RUSTY BADLANDS", "biome": "desert", "boss": "stinger", "hp": 2.15, "dmg": 1.65, "summon": "sniper",

@@ -81,6 +81,11 @@ func _process(_delta: float) -> bool:
 			var p := _load(f + "_raw.png")
 			if keyout:
 				_clear_background(p)
+				for y in p.get_height():
+					for x in p.get_width():
+						var c := p.get_pixel(x, y)
+						if c.r > 0.95 and c.g > 0.95 and c.b > 0.95:   # leftover white patches
+							p.set_pixel(x, y, Color(0, 0, 0, 0))
 			_save(p.get_region(p.get_used_rect()), f + ".png")
 	quit()
 	return false
