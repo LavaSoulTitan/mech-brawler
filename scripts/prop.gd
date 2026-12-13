@@ -34,6 +34,13 @@ const Debris = preload("res://scripts/debris.gd")
 ## half_w / half_d = half its width and depth (for bumping into it), height = how tall
 ## (jump higher than this to pass over it). solid = blocks walking.
 ## drops: [item kind, chance 0-1, min amount, max amount]
+## Parts of a cover picture used for the faces of a box (uv rects, 0-1).
+const BOX_ALL := Rect2(0.0, 0.0, 1.0, 1.0)
+const BARRIER_END := Rect2(0.0, 0.0, 0.14, 1.0)      # the end of the barrier (its bolted edge)
+const BARRIER_TOP := Rect2(0.05, 0.0, 0.9, 0.22)     # its hazard-striped top
+const BARRIER_BODY := Rect2(0.15, 0.4, 0.7, 0.3)    # a stretch of its steel face (the top of one running into the screen)
+const CONTAINER_TOP := Rect2(0.05, 0.2, 0.62, 0.6)   # a stretch of ribbed wall (no stencil) for its corrugated roof
+
 const KINDS := {
 	"crate": {"hp": 2, "half_w": 36.0, "half_d": 14.0, "height": 66.0, "solid": true,
 		"colors": [Color("a8743a"), Color("7a4f26"), Color("c99a5b")],
@@ -228,11 +235,24 @@ const KINDS := {
 
 	# ---- PvP arena cover (main.pvp_cover_layout): very tough, nothing inside. "art" = pictures
 	# art/pvp_arena/<art>_0..3.png (clean, then more and more wrecked, see _draw_cover).
-	"pvp_barrier": {"hp": 50, "half_w": 72.0, "half_d": 24.0, "height": 86.0, "solid": true, "cover": true, "art": "barrier",
+	# "box": drawn as a 3D box in the arena floor's perspective (_draw_box, user 2026-12-13: "fit with the
+	# perspective"), each face a picture or part of one: [art, uv rect]; the roof also says which way it runs.
+	# Each comes lying along the street ("x") and running into the screen ("_v", user: vertical variants).
+	"pvp_barrier": {"hp": 50, "half_w": 78.0, "half_d": 24.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+		"box": {"front": ["barrier", BOX_ALL], "side": ["barrier", BARRIER_END], "roof": ["barrier", BARRIER_TOP, "x"]},
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
-	# (a shipping container to scale with the mechs, which have a person inside: "scale" draws it bigger)
-	"pvp_container": {"hp": 80, "half_w": 222.0, "half_d": 30.0, "height": 138.0, "scale": 2.5, "solid": true, "cover": true, "art": "container",
+	"pvp_barrier_v": {"hp": 50, "half_w": 40.0, "half_d": 46.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+		"box": {"front": ["barrier", BARRIER_END], "side": ["barrier", BOX_ALL], "roof": ["barrier", BARRIER_BODY, "y"]},
+		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
+		"drops": []},
+	# (a shipping container to scale with the mechs, which have a person inside)
+	"pvp_container": {"hp": 80, "half_w": 210.0, "half_d": 30.0, "height": 140.0, "solid": true, "cover": true, "art": "container",
+		"box": {"front": ["container", BOX_ALL], "side": ["container_end", BOX_ALL], "roof": ["container", CONTAINER_TOP, "x"]},
+		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
+		"drops": []},
+	"pvp_container_v": {"hp": 80, "half_w": 65.0, "half_d": 105.0, "height": 140.0, "solid": true, "cover": true, "art": "container_end",
+		"box": {"front": ["container_end", BOX_ALL], "side": ["container", BOX_ALL], "roof": ["container", CONTAINER_TOP, "y"]},
 		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
 		"drops": []},
 	"pvp_drums": {"hp": 55, "half_w": 68.0, "half_d": 24.0, "height": 144.0, "solid": true, "cover": true, "art": "drums",
@@ -261,7 +281,7 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
 	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
-	"pvp_barrier": "metal", "pvp_container": "metal",
+	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
 	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
@@ -630,7 +650,8 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_barrier", "pvp_container", "pvp_drums", "pvp_barrels", "pvp_crates": _draw_cover()
+		"pvp_drums", "pvp_barrels", "pvp_crates": _draw_cover()
+		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v": _draw_box()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 
@@ -664,6 +685,7 @@ func _draw_hydrant() -> void:
 ## The 4 pictures of a cover block (clean, then 3 stages of damage), loaded in _ready (a
 ## picture first loaded inside _draw shows as a white box), and the stage it is showing.
 var cover_tex: Array = []
+var box_tex := {}   # a box's pictures (each its 4 damage stages), by art name
 var cover_stage := 0
 var smoke_tick := 0.0
 
@@ -671,6 +693,12 @@ var smoke_tick := 0.0
 func _load_cover() -> void:
 	for s in 4:
 		cover_tex.append(load("res://art/pvp_arena/%s_%d.png" % [stats.art, s]))
+	if stats.has("box"):
+		for face in stats.box.values():
+			if not box_tex.has(face[0]):
+				box_tex[face[0]] = []
+				for s in 4:
+					box_tex[face[0]].append(load("res://art/pvp_arena/%s_%d.png" % [face[0], s]))
 
 
 ## Which damage picture: one more stage each time it loses another quarter of its health.
@@ -1498,3 +1526,61 @@ func _draw_pod() -> void:
 	if int(t * 2.0) % 4 == 0:
 		draw_circle(Vector2(10.0, -52.0), 2.0, Color("fff0a0"))   # a lucky twinkle
 	queue_redraw()
+
+
+# ---------------------------------------------------------------- PvP cover drawn as a box
+
+## A "box" cover piece drawn in the arena floor's perspective (the same vanishing point as the
+## floor panels, pvp_arena_art.gd), so its top and one end recede into the screen. The front
+## face is the piece's full size; the back is smaller in step with the floor. The footprint is
+## half_w x half_d round its position; the front face stands on the front edge.
+const ArenaArt = preload("res://scripts/pvp_arena_art.gd")
+const BOX_TOP_LIGHT := Color(1.3, 1.3, 1.25)
+const BOX_FRONT_LIGHT := Color(0.86, 0.86, 0.9)
+const BOX_SIDE_LIGHT := Color(0.62, 0.62, 0.7)
+
+func _draw_box() -> void:
+	if broken or box_tex.is_empty():
+		return
+	var hw: float = stats.half_w
+	var hd: float = stats.half_d
+	var h: float = stats.height
+	var jig := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
+	var ref := position.y + hd - ArenaArt.VANISH.y
+	var p := func(x: float, y: float, up: float) -> Vector2:
+		var r := (position.y + y - ArenaArt.VANISH.y) / ref
+		var gx := ArenaArt.VANISH.x + (position.x + x - ArenaArt.VANISH.x) * r
+		return Vector2(gx - position.x + jig, y - up * r)
+	var b: Dictionary = stats.box
+	# the end facing the middle of the arena shows (none when the piece is right in the middle)
+	var side_x := 0.0
+	if position.x + hw < ArenaArt.VANISH.x:
+		side_x = hw
+	elif position.x - hw > ArenaArt.VANISH.x:
+		side_x = -hw
+	if side_x != 0.0:
+		var near := side_x > 0.0   # (seen from the right of the piece: the front edge is on the left)
+		var r: Rect2 = b.side[1]
+		var u_front := r.position.x if near else r.end.x
+		var u_back := r.end.x if near else r.position.x
+		_face(b.side[0], [p.call(side_x, hd, 0.0), p.call(side_x, -hd, 0.0), p.call(side_x, -hd, h), p.call(side_x, hd, h)],
+			[Vector2(u_front, r.end.y), Vector2(u_back, r.end.y), Vector2(u_back, r.position.y), Vector2(u_front, r.position.y)],
+			BOX_SIDE_LIGHT)
+	# the roof: the picture strip runs along the piece's length
+	var rr: Rect2 = b.roof[1]
+	var roof_pts := [p.call(-hw, hd, h), p.call(hw, hd, h), p.call(hw, -hd, h), p.call(-hw, -hd, h)]
+	var roof_uv: Array
+	if b.roof[2] == "x":
+		roof_uv = [Vector2(rr.position.x, rr.end.y), Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y)]
+	else:
+		roof_uv = [Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y), Vector2(rr.position.x, rr.end.y)]
+	_face(b.roof[0], roof_pts, roof_uv, BOX_TOP_LIGHT)
+	var fr: Rect2 = b.front[1]
+	_face(b.front[0], [p.call(-hw, hd, 0.0), p.call(hw, hd, 0.0), p.call(hw, hd, h), p.call(-hw, hd, h)],
+		[Vector2(fr.position.x, fr.end.y), Vector2(fr.end.x, fr.end.y), Vector2(fr.end.x, fr.position.y), Vector2(fr.position.x, fr.position.y)],
+		BOX_FRONT_LIGHT)
+
+
+func _face(art: String, pts: Array, uvs: Array, light: Color) -> void:
+	var tex: Texture2D = box_tex[art][cover_stage]
+	draw_polygon(PackedVector2Array(pts), PackedColorArray([light, light, light, light]), PackedVector2Array(uvs), tex)

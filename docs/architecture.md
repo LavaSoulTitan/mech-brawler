@@ -626,7 +626,10 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - Cover: prop.gd kinds "pvp_barrier" (50 health), "pvp_drums", "pvp_barrels", "pvp_crates" (55) and "pvp_container" (80, drawn
   at "scale" 2.5 so it is to scale with a mech that has a person inside). User, 2026-12-13: cover should be barriers, piles of
   barrels and stacks of boxes, plus the container; NOTHING that looks like a pillar or monument (the old bunker, a pylon and a
-  robot wreck were dropped). (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
+  robot wreck were dropped). Barriers and the container come lying along the street and running into the screen ("_v" kinds) and
+  are drawn as 3D boxes in the floor's perspective (prop._draw_box: same vanishing point as the deck, pvp_arena_art.VANISH;
+  front, roof and the end facing the middle, each face a picture or part of one, KINDS "box"; the container's door end is
+  container_end, its ground patch trimmed by pack_pvp_arena._trim_base). (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
   tools/pack_pvp_arena.gd COVER_SEEDS), flag "cover". A NEW LAYOUT EVERY BATTLE (user: "evenly but randomly placed"):
   main.pvp_cover_layout() fills 3 or 4 random cells of a grid over the left half (PVP_COVER_COLS x ROWS, nudged by
   PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one

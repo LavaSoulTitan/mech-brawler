@@ -221,11 +221,11 @@ func _check_layouts() -> void:
 					problems.append("layout %d has cover on a start spot" % n)
 					return
 			for o in lay:
-				if o != e and absf(o[1] - at.x) < Prop.KINDS[o[0]].half_w + Prop.KINDS[e[0]].half_w and absf(o[2] - at.y) < 48.0:
+				if o != e and absf(o[1] - at.x) < Prop.KINDS[o[0]].half_w + Prop.KINDS[e[0]].half_w and absf(o[2] - at.y) < Prop.KINDS[o[0]].half_d + Prop.KINDS[e[0]].half_d:
 					problems.append("layout %d has pieces on top of each other" % n)
 					return
 	print("random layouts: piece counts %s, kinds used %d" % [sizes.keys(), kinds.size()])
-	if kinds.size() < 5:
+	if kinds.size() < 7:
 		problems.append("not every kind of cover turns up")
 	if Main.pvp_cover_layout(_seeded(5)) != Main.pvp_cover_layout(_seeded(5)):
 		problems.append("the same seed gave a different layout")

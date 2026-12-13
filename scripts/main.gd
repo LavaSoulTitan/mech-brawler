@@ -1849,7 +1849,8 @@ const PVP_SPAWN := [Vector2(260.0, 925.0), Vector2(2300.0, 925.0)]
 const PVP_MIDDLE := Vector2(1280.0, 925.0)   # the middle of the deck (the layout is symmetric round it)
 ## A fixed layout instead of a random one (tests set it): [[kind, x, y], ...]
 static var pvp_cover_fixed: Array = []
-const PVP_COVER_KINDS := ["pvp_barrier", "pvp_container", "pvp_drums", "pvp_barrels", "pvp_crates"]
+const PVP_COVER_KINDS := ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums",
+	"pvp_barrels", "pvp_crates"]
 const PVP_COVER_COLS := [620.0, 940.0]
 const PVP_COVER_ROWS := [665.0, 925.0, 1185.0]
 const PVP_COVER_JITTER := Vector2(90.0, 60.0)
@@ -1907,10 +1908,11 @@ static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
 
 
 static func _cover_fits(placed: Array, kind: String, at: Vector2) -> bool:
-	var hw: float = Prop.KINDS[kind].half_w
+	var me: Dictionary = Prop.KINDS[kind]
 	for e in placed:
 		var other: Dictionary = Prop.KINDS[e[0]]
-		if absf(e[1] - at.x) < hw + other.half_w + PVP_COVER_GAP and absf(e[2] - at.y) < 48.0 + 2.0 * PVP_COVER_GAP:
+		if absf(e[1] - at.x) < me.half_w + other.half_w + PVP_COVER_GAP \
+				and absf(e[2] - at.y) < me.half_d + other.half_d + PVP_COVER_GAP:
 			return false
 	return true
 

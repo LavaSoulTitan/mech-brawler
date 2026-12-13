@@ -5,7 +5,9 @@ extends SceneTree
 ##   floor.png              two steel deck panels (they tile edge to edge)
 ##   kerb.png               a hazard-striped kerb (along the foot of the grandstand)
 ##   barrier_0..3.png       the low cover block, clean and then three stages of damage
-##   drums, barrels, crates, container _0..3.png: the other cover pieces (COVER_SEEDS), the same
+##   drums, barrels, crates, container, container_end _0..3.png: the other cover pieces (COVER_SEEDS), the same
+##   (the container is drawn as a 3D box from its long side and its door end, so the patch of ground
+##   PixelLab put under it is cut off: _trim_base)
 ## The damage stages are drawn here (not by PixelLab): scorch marks, cracks, chipped-off
 ## chunks and bent rebar, each stage keeping everything from the one before, so a block
 ## gets steadily more wrecked as it is hit.
@@ -51,7 +53,7 @@ func _mirrored(src: Image, down: bool) -> Image:
 
 
 ## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
-const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37}
+const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37, "container_end": 41}
 
 
 func _process(_delta: float) -> bool:
@@ -64,6 +66,8 @@ func _process(_delta: float) -> bool:
 	for name in COVER_SEEDS:
 		var raw := _load(name + "_raw.png")
 		var clean := raw.get_region(raw.get_used_rect())
+		if name == "container":
+			clean = _trim_base(clean)
 		_save(clean, name + "_0.png")
 		var marks := _plan_marks(clean, COVER_SEEDS[name])
 		print(name, " ", clean.get_size())
@@ -216,3 +220,28 @@ func _reoutline(im: Image) -> void:
 					if c.v > 0.12:
 						im.set_pixel(x, y, Color(OUTLINE, 1.0))
 					break
+
+
+## Cut off a patch of ground drawn under a prop: the rows at the bottom that reach wider
+## than the prop itself does at half height.
+func _trim_base(im: Image) -> Image:
+	var w := im.get_width()
+	var h := im.get_height()
+	var span := func(y: int) -> Vector2i:
+		var a := -1
+		var b := -1
+		for x in w:
+			if im.get_pixel(x, y).a > 0.5:
+				if a < 0:
+					a = x
+				b = x
+		return Vector2i(a, b)
+	var mid: Vector2i = span.call(h / 2)
+	var bottom := h / 2
+	while bottom < h:
+		var s: Vector2i = span.call(bottom)
+		if s.x < 0 or s.x < mid.x - 2 or s.y > mid.y + 2:
+			break   # the first row that reaches out wider: the ground starts here
+		bottom += 1
+	var out := im.get_region(Rect2i(mid.x, 0, mid.y - mid.x + 1, bottom))
+	return out
