@@ -96,7 +96,7 @@ const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
 	# "combo" = the arm moves used for the 3 hits, "angles" = the weapon's own angle (radians, + = down and
 	# forward) in the 3 frames of each hit: a hammer is swung up and smashed down, never prodded forward
-	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0,
+	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
 		"combo": ["wsmash", "wsmash", "wsmash"],
 		"angles": [[-1.4, 0.4, 1.0], [-0.9, 0.35, 0.95], [-1.57, 0.3, 1.15]]},
 }
@@ -2197,13 +2197,25 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	var at := (Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0)) * size
 	var u := 2.0 * size     # one picture pixel
 	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
-	draw_set_transform_matrix(base * Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
-	var angle := float(s[2])
+	var forearm := float(s[2])
+	var angle := forearm
 	if attacking and MELEE_ART[melee].has("angles") and anim.begins_with("w"):
 		var turn: Array = MELEE_ART[melee].angles[combo_step]
 		angle = turn[posmod(frame, turn.size())]     # swung by its own angle, not pointed along the forearm
-	draw_set_transform_matrix(base * Transform2D(angle, Vector2(u, u), 0.0, at))
-	draw_texture(tex, -MELEE_ART[melee].socket)
+	var art: Dictionary = MELEE_ART[melee]
+	if art.has("pivot"):
+		# a swivel joint: the cuff stays on the forearm, the rest swings round the pivot (the ball)
+		var cut: float = art.split
+		var piv: Vector2 = art.pivot
+		var h := tex.get_height()
+		draw_set_transform_matrix(base * Transform2D(forearm, Vector2(u, u), 0.0, at))
+		draw_texture_rect_region(tex, Rect2(-art.socket, Vector2(cut, h)), Rect2(0, 0, cut, h))
+		var swing := Transform2D(forearm, Vector2(u, u), 0.0, at) * Transform2D(angle - forearm, Vector2.ONE, 0.0, piv - art.socket)
+		draw_set_transform_matrix(base * swing)
+		draw_texture_rect_region(tex, Rect2(Vector2(cut, 0) - piv, Vector2(tex.get_width() - cut, h)), Rect2(cut, 0, tex.get_width() - cut, h))
+	else:
+		draw_set_transform_matrix(base * Transform2D(angle, Vector2(u, u), 0.0, at))
+		draw_texture(tex, -art.socket)
 	draw_set_transform_matrix(base)
 	return true
 
