@@ -39,9 +39,9 @@ const SHEETS := {
 	# "pixellab": made with PixelLab from the designer's chosen concept and packed by tools/pack_pixellab.gd
 	# (make_sprites.gd leaves it alone)
 	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},     # waist: the row where a strike's top meets walking legs
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 68},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
 	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 68},
 	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
 	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
