@@ -96,6 +96,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    NEAR_ARM / FAR_ARM entries in pack_pixellab.gd (null = socket found automatically), FX_FOLDERS removes effects PixelLab drew
    in (a white swoosh on the hurt frames). Its facing-right 3rd baton hit is an overhead smash (PixelLab only raised the guard
    arm for an uppercut). Check: tools/shot_melee.gd -- <dir> shock_baton [walk] mech=sparrow.
+   TORQUE WRENCH (2026-12-13, design 2 of 3 PixelLab concepts, head recoloured from blue to grey steel): art/melee_torque_wrench.png,
+   MELEE_ART socket (5,15) tip 62; concepts in tools/pixellab/melee/torque_wrench_concepts. The Armoury melee tab now shows the picture
+   when art/melee_<id>.png exists (menu.GunIcon), Shock Baton included; tools/shot_armoury.gd -- <png> melee shows that tab.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your

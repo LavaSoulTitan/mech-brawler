@@ -94,6 +94,8 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
+	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
