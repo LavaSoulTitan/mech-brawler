@@ -96,6 +96,15 @@ const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
 	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
 	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
+	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
+	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
+		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(13.0, 19.0), "anchor": Vector2(40.0, 18.0)},
+	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(6.0, 15.5), "tip": 88.0},
+	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
+	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
+	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
+	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)
+	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(4.0, 16.5), "tip": 94.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -222,6 +231,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	for mid in MELEE_ART:
 		if not _melee_tex.has(mid):
 			_melee_tex[mid] = load(MELEE_ART[mid].tex)
+			if MELEE_ART[mid].has("ball"):
+				_melee_tex[mid + "_ball"] = load(MELEE_ART[mid].ball)
 	melee = melee_id if Weapons.MELEE.has(melee_id) else ""
 	var m: Dictionary = Mechs.MECHS[id]
 	mech_id = id
@@ -2199,6 +2210,8 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if not teeth.is_empty():
 		_draw_saw_teeth(teeth, MELEE_ART[melee].socket)
 	draw_set_transform_matrix(base)
+	if MELEE_ART[melee].has("ball") and not behind:
+		_draw_chain_ball(Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0), float(s[2]), u)
 	return true
 
 
@@ -2213,6 +2226,37 @@ func _draw_saw_teeth(teeth: Array, socket: Vector2) -> void:
 		draw_rect(Rect2(p, Vector2(2.0, 1.0)), Color("23252b"))
 		draw_rect(Rect2(p + Vector2(0.0, 1.0), Vector2(1.0, 1.0)), Color("23252b"))
 		x += pitch
+
+
+## The Wrecking Ball: a chain from the end of the cuff, with the spiked ball on it. Hanging, it swings a little
+## as the mech walks; in a swing it is thrown out along the arm and spins, so it flies at the robots.
+func _draw_chain_ball(sock: Vector2, ang: float, u: float) -> void:
+	var a: Dictionary = MELEE_ART[melee]
+	var rot := Transform2D(ang, Vector2.ONE, 0.0, Vector2.ZERO)
+	var start: Vector2 = (sock + rot * ((a.anchor - a.socket) * u)) * size
+	var ball: Vector2
+	var spin := 0.0
+	var link_r := 2.6 * u * size
+	if attacking:
+		var move := combo_move(combo_step)
+		var q := clampf(attack_timer / move.time, 0.0, 1.0)
+		var out := lerpf(14.0, 40.0, sin(q * PI)) * u * size
+		ball = start + Vector2.from_angle(ang) * out
+		spin = Time.get_ticks_msec() * 0.012
+	else:
+		var sway := sin(walk_phase * 0.5 + Time.get_ticks_msec() * 0.003) * 0.35
+		ball = start + Vector2(sin(sway), cos(sway)) * 20.0 * u * size
+	var edge := Color(0.08, 0.06, 0.12)
+	for i in 6:
+		var p := start.lerp(ball, (i + 0.5) / 6.0)
+		draw_circle(p, link_r + u * 0.5, edge)
+		draw_circle(p, link_r, Color("8a909a"))
+	var bt: Texture2D = _melee_tex[melee + "_ball"]
+	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
+	draw_set_transform_matrix(base * Transform2D(spin, Vector2(u, u), 0.0, ball))
+	draw_texture(bt, -a.ball_c)
+	draw_set_transform_matrix(base)
+
 
 ## The swing trail of an arm-socket weapon: a fading ribbon swept by the weapon's outer half,
 ## from where this punch started to where the fist is now (between the frames' sockets).
