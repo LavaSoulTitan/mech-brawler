@@ -266,7 +266,7 @@ const STAGES := [
 		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "coral": 4, "anemone": 3, "clam": 2},
 		"specials": [["seavent", 1350.0, 600.0], ["minisub", 2350.0, 478.0], ["seavent", 4300.0, 540.0],
 			["seavent", 6150.0, 640.0]],
-		"theme": {"sky": ["02101e", "0a2a44", "1a4a6a"], "sun": "a0e8ff", "far": ["143450", "0a1e30"],
+		"theme": {"art": "stage22", "art_fill": "0c1c24", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["02101e", "0a2a44", "1a4a6a"], "sun": "a0e8ff", "far": ["143450", "0a1e30"],
 			"buildings": ["2a4456", "30505e", "243a4a"], "road": "3e5260", "pavement": "536a78", "bubbles": true}},
 	{"name": "KELP CANYON", "biome": "deep", "long": true, "boss": "reefape", "mini": "abysswarden",
 		"hp": 4.1, "dmg": 2.5, "summon": "spitbloat",
