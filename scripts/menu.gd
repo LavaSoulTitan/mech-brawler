@@ -41,6 +41,8 @@ class GunIcon extends Control:
 
 	func _ready() -> void:
 		var path := ("res://art/melee_" if Weapons.is_melee(gun) else "res://art/gun_") + gun + ".png"
+		if Weapons.is_melee(gun) and ResourceLoader.exists("res://art/melee_" + gun + "_icon.png"):
+			path = "res://art/melee_" + gun + "_icon.png"      # a weapon in two parts (Wrecking Ball) has a whole picture for icons
 		if ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()

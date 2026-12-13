@@ -92,6 +92,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    WRECKING BALL (2026-12-13, the parent picked concept 1: olive cuff with an orange band, short chain, spiked iron ball; raw
    concepts in tools/pixellab/melee/wrecking_ball/): MELEE_ART entry, art/melee_wrecking_ball.png. The Armoury and loot icons now
    draw a melee weapon's art/melee_<id>.png when it exists (menu.GunIcon), else the old drawing.
+   The ball is its own picture (art/melee_wrecking_ball_ball.png) on a chain drawn in code from the cuff (player._draw_chain_ball,
+   MELEE_ART ball / ball_c / anchor): it sways when hanging and is thrown out along the arm, spinning, in a swing (the parent loves
+   that the ball flies out on its chain). The icon uses the whole picture art/melee_wrecking_ball_icon.png.
    SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
    thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
    three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,
