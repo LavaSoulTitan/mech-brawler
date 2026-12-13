@@ -231,20 +231,18 @@ const KINDS := {
 	"pvp_barrier": {"hp": 50, "half_w": 72.0, "half_d": 24.0, "height": 86.0, "solid": true, "cover": true, "art": "barrier",
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
-	"pvp_bunker": {"hp": 60, "half_w": 48.0, "half_d": 24.0, "height": 170.0, "solid": true, "cover": true, "art": "bunker",
-		"colors": [Color("7c8a94"), Color("4e5a62"), Color("e07a3a")],
-		"drops": []},
-	"pvp_wreck": {"hp": 55, "half_w": 86.0, "half_d": 24.0, "height": 84.0, "solid": true, "cover": true, "art": "wreck",
-		"colors": [Color("7a7e88"), Color("3e4048"), Color("e0a030")],
-		"drops": []},
-	"pvp_container": {"hp": 60, "half_w": 80.0, "half_d": 24.0, "height": 110.0, "solid": true, "cover": true, "art": "container",
+	# (a shipping container to scale with the mechs, which have a person inside: "scale" draws it bigger)
+	"pvp_container": {"hp": 80, "half_w": 222.0, "half_d": 30.0, "height": 138.0, "scale": 2.5, "solid": true, "cover": true, "art": "container",
 		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
-		"drops": []},
-	"pvp_pylon": {"hp": 50, "half_w": 44.0, "half_d": 24.0, "height": 172.0, "solid": true, "cover": true, "art": "pylon",
-		"colors": [Color("5a626c"), Color("30363e"), Color("5ae8ff")],
 		"drops": []},
 	"pvp_drums": {"hp": 55, "half_w": 68.0, "half_d": 24.0, "height": 144.0, "solid": true, "cover": true, "art": "drums",
 		"colors": [Color("a8304a"), Color("5a1a28"), Color("e8b320")],
+		"drops": []},
+	"pvp_barrels": {"hp": 55, "half_w": 86.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "barrels",
+		"colors": [Color("c8a030"), Color("6a5a40"), Color("e8b320")],
+		"drops": []},
+	"pvp_crates": {"hp": 55, "half_w": 58.0, "half_d": 24.0, "height": 142.0, "solid": true, "cover": true, "art": "crates",
+		"colors": [Color("a8743a"), Color("5a3a1e"), Color("8a929a")],
 		"drops": []},
 }
 
@@ -263,8 +261,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
 	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
-	"pvp_barrier": "metal", "pvp_bunker": "metal", "pvp_wreck": "metal", "pvp_container": "metal",
-	"pvp_pylon": "metal", "pvp_drums": "metal"}
+	"pvp_barrier": "metal", "pvp_container": "metal",
+	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -632,7 +630,7 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_barrier", "pvp_bunker", "pvp_wreck", "pvp_container", "pvp_pylon", "pvp_drums": _draw_cover()
+		"pvp_barrier", "pvp_container", "pvp_drums", "pvp_barrels", "pvp_crates": _draw_cover()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 
@@ -714,8 +712,9 @@ func _draw_cover() -> void:
 	if broken or cover_tex.is_empty():
 		return
 	var tex: Texture2D = cover_tex[cover_stage]
-	var sz := tex.get_size() * 2.0
-	draw_set_transform(Vector2(-sz.x * 0.5 + (sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0), -sz.y + 6.0), 0.0, Vector2(2.0, 2.0))
+	var k: float = stats.get("scale", 2.0)
+	var sz := tex.get_size() * k
+	draw_set_transform(Vector2(-sz.x * 0.5 + (sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0), -sz.y + 6.0), 0.0, Vector2(k, k))
 	draw_texture(tex, Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jq50gdhmpxws"
-path="res://.godot/imported/bunker_2.png-299100f42730cdccb02da3d3784e6f57.ctex"
+uid="uid://dma7wc2hb2ldl"
+path="res://.godot/imported/crates_0.png-4b0f9c7fa06e3ec5832a06df209750fe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pvp_arena/bunker_2.png"
-dest_files=["res://.godot/imported/bunker_2.png-299100f42730cdccb02da3d3784e6f57.ctex"]
+source_file="res://art/pvp_arena/crates_0.png"
+dest_files=["res://.godot/imported/crates_0.png-4b0f9c7fa06e3ec5832a06df209750fe.ctex"]
 
 [params]
 

@@ -1849,7 +1849,7 @@ const PVP_SPAWN := [Vector2(260.0, 925.0), Vector2(2300.0, 925.0)]
 const PVP_MIDDLE := Vector2(1280.0, 925.0)   # the middle of the deck (the layout is symmetric round it)
 ## A fixed layout instead of a random one (tests set it): [[kind, x, y], ...]
 static var pvp_cover_fixed: Array = []
-const PVP_COVER_KINDS := ["pvp_barrier", "pvp_bunker", "pvp_wreck", "pvp_container", "pvp_pylon", "pvp_drums"]
+const PVP_COVER_KINDS := ["pvp_barrier", "pvp_container", "pvp_drums", "pvp_barrels", "pvp_crates"]
 const PVP_COVER_COLS := [620.0, 940.0]
 const PVP_COVER_ROWS := [665.0, 925.0, 1185.0]
 const PVP_COVER_JITTER := Vector2(90.0, 60.0)
@@ -1903,7 +1903,7 @@ static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
 				low += 1
 		if out.size() >= 6 and tall > 0 and low > 0:
 			return out
-	return [["pvp_bunker", 1280.0, 925.0], ["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
+	return [["pvp_crates", 1280.0, 925.0], ["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
 
 
 static func _cover_fits(placed: Array, kind: String, at: Vector2) -> bool:

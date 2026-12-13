@@ -5,8 +5,7 @@ extends SceneTree
 ##   floor.png              two steel deck panels (they tile edge to edge)
 ##   kerb.png               a hazard-striped kerb (along the foot of the grandstand)
 ##   barrier_0..3.png       the low cover block, clean and then three stages of damage
-##   bunker_0..3.png        the tall cover block, the same
-##   wreck, container, pylon, drums _0..3.png: the other cover pieces (COVER_SEEDS), the same
+##   drums, barrels, crates, container _0..3.png: the other cover pieces (COVER_SEEDS), the same
 ## The damage stages are drawn here (not by PixelLab): scorch marks, cracks, chipped-off
 ## chunks and bent rebar, each stage keeping everything from the one before, so a block
 ## gets steadily more wrecked as it is hit.
@@ -52,7 +51,7 @@ func _mirrored(src: Image, down: bool) -> Image:
 
 
 ## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
-const COVER_SEEDS := {"barrier": 7, "bunker": 11, "wreck": 13, "container": 17, "pylon": 19, "drums": 23}
+const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37}
 
 
 func _process(_delta: float) -> bool:

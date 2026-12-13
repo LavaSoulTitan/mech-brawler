@@ -28,7 +28,7 @@ func _process(_delta: float) -> bool:
 		profile.data.p2_selected = "sparrow"
 		profile.current_stage = 0
 		profile.pvp = true
-		# a fixed cover layout (a battle normally gets a random one), with a bunker in the middle
+		# a fixed cover layout (a battle normally gets a random one), with crates in the middle
 		load("res://scripts/main.gd").pvp_cover_fixed = FIXED_COVER
 		_check_layouts()
 		gold_before = profile.data.gold
@@ -85,28 +85,28 @@ func _process(_delta: float) -> bool:
 		if p1.hp >= hp_before:
 			problems.append("P2's shots did not hurt P1 (did they fire? p2 gun %s)" % p2.current_gun())
 	elif frames == 340:
-		# cover: shots into the middle bunker wear it down through its damage stages
+		# cover: shots into the middle crates wear it down through its damage stages
 		cover = null
 		for c in get_nodes_in_group("props"):
-			if c.kind == "pvp_bunker" and is_equal_approx(c.position.x, 1280.0):
+			if c.kind == "pvp_crates" and is_equal_approx(c.position.x, 1280.0):
 				cover = c
 		p1.position = Vector2(1080.0, cover.position.y)
 		p1.facing = 1.0
 		p2.position = Vector2(1500.0, cover.position.y)
 		hp_before = p2.hp
-		for i in 40:
+		for i in 35:
 			cover.hit(1.0, 1)
-		print("bunker after 40 hits: hp %d / %d, stage %d" % [cover.hp, cover.max_hp, cover.cover_stage])
+		print("crates after 35 hits: hp %d / %d, stage %d" % [cover.hp, cover.max_hp, cover.cover_stage])
 		if cover.broken or cover.cover_stage < 2:
-			problems.append("the bunker should be badly damaged but standing after 40 hits")
+			problems.append("the crates should be badly damaged but standing after 35 hits")
 		Input.action_press("fire")
 	elif frames == 380:
 		Input.action_release("fire")
-		print("behind the bunker: P2 %d -> %d, bunker hp %d" % [hp_before, p2.hp, cover.hp])
+		print("behind the crates: P2 %d -> %d, crates hp %d" % [hp_before, p2.hp, cover.hp])
 		if p2.hp < hp_before:
-			problems.append("shots went through the bunker")
-		if cover.hp >= 20:
-			problems.append("shots at the bunker did not damage it")
+			problems.append("shots went through the crates")
+		if cover.hp >= cover.max_hp - 35:
+			problems.append("shots at the crates did not damage them")
 		_shot("cover")
 	elif frames == 410:
 		# own blast: P1's rocket-style explosion next to itself hurts P2 but never P1
@@ -192,10 +192,10 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png(shots.path_join("pvp_" + name + ".png"))
 
 
-const FIXED_COVER := [["pvp_bunker", 1280.0, 925.0],
+const FIXED_COVER := [["pvp_crates", 1280.0, 925.0],
 	["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0],
 	["pvp_barrier", 1740.0, 690.0], ["pvp_barrier", 820.0, 1160.0],
-	["pvp_wreck", 520.0, 640.0], ["pvp_drums", 2040.0, 1210.0]]
+	["pvp_barrels", 520.0, 640.0], ["pvp_barrels", 2040.0, 1210.0]]
 
 
 ## Random layouts: enough pieces, a mix of kinds, symmetric, none overlapping or near a start spot.
@@ -225,7 +225,7 @@ func _check_layouts() -> void:
 					problems.append("layout %d has pieces on top of each other" % n)
 					return
 	print("random layouts: piece counts %s, kinds used %d" % [sizes.keys(), kinds.size()])
-	if kinds.size() < 6:
+	if kinds.size() < 5:
 		problems.append("not every kind of cover turns up")
 	if Main.pvp_cover_layout(_seeded(5)) != Main.pvp_cover_layout(_seeded(5)):
 		problems.append("the same seed gave a different layout")

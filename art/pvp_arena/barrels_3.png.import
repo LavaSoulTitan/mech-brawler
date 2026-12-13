@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmayeq63ca5gl"
-path="res://.godot/imported/wreck_3.png-aeb8efa0678b114aa99c4e2b75a5c0d6.ctex"
+uid="uid://cvbmakh2c18vx"
+path="res://.godot/imported/barrels_3.png-16e6e4db42e721002558a9827fcfb089.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pvp_arena/wreck_3.png"
-dest_files=["res://.godot/imported/wreck_3.png-aeb8efa0678b114aa99c4e2b75a5c0d6.ctex"]
+source_file="res://art/pvp_arena/barrels_3.png"
+dest_files=["res://.godot/imported/barrels_3.png-16e6e4db42e721002558a9827fcfb089.ctex"]
 
 [params]
 

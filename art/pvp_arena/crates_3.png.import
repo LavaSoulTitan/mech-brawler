@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg1qlu7k30axx"
-path="res://.godot/imported/pylon_1.png-312632a251b75adf9b1b85fd26e2fba7.ctex"
+uid="uid://cp555rucdqgqf"
+path="res://.godot/imported/crates_3.png-3be07a47794935085fecd2cea14428aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pvp_arena/pylon_1.png"
-dest_files=["res://.godot/imported/pylon_1.png-312632a251b75adf9b1b85fd26e2fba7.ctex"]
+source_file="res://art/pvp_arena/crates_3.png"
+dest_files=["res://.godot/imported/crates_3.png-3be07a47794935085fecd2cea14428aa.ctex"]
 
 [params]
 
