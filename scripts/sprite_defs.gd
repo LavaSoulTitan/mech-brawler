@@ -36,7 +36,8 @@ const SHEETS := {
 	# (make_sprites.gd leaves it alone)
 	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},     # waist: the row where a strike's top meets walking legs
-	"mech_sparrow": {"w": 120, "h": 90, "ox": 38, "anims": MECH_ANIMS},
+	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": PIXELLAB_MECH_ANIMS, "pixellab": true,
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 80},
 	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
 	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},

@@ -89,6 +89,13 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
+   SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
+   thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
+   three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,
+   given longer arms first so the punches read). Same layout and frame size as Rustback (sprite_defs mech_sparrow), PACKS /
+   NEAR_ARM / FAR_ARM entries in pack_pixellab.gd (null = socket found automatically), FX_FOLDERS removes effects PixelLab drew
+   in (a white swoosh on the hurt frames). Its facing-right 3rd baton hit is an overhead smash (PixelLab only raised the guard
+   arm for an uppercut). Check: tools/shot_melee.gd -- <dir> shock_baton [walk] mech=sparrow.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your
@@ -175,6 +182,10 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    FLARE instead (FLARE_DAMAGE + purple burn). COOLDOWN (game time) before the same enemy can warp again. In loot boxes like the
    other Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_void_warper.gd`.
    Not playtested: warp chance, height, crash damage and cooldown are guesses.
+   REDRAWN WITH PIXELLAB (2026-12-13, the parent picked design 3 of four): a void core in a ring of spikes and a long violet
+   barrel, grip erased and a mount block added by hand (tools/pixellab/guns/void_warper.png, player.GUN_ART; the pivot is the
+   core). player._draw_void_art_fx keeps the core swirling and the wisps streaming over the picture. The old drawing
+   (_draw_void_gun) is unused while the picture exists.
 7e. DONE (2026-12-11, the designer's drawing): RIFT TITAN, the second Mythical mech (mechs.gd "rifttitan", sheet
    mech_rifttitan painted by make_sprites._rift_frame: tall and lean, pink armour scribbled with purple slashes, a boxy
    dark purple head with a glowing pink visor (painted into `post`), broad shoulders, slim waist, long legs, a boxy fist up

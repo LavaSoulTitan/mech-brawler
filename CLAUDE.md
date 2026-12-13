@@ -92,7 +92,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
 
-**Codes:** player types a mech's name into a Codes screen (RUSTBACK, STORMCALLER, PHOENIX...).
+**Codes:** player types a mech's name into a Codes screen (RUSTBACK, STORMCALLER, PHOENIX...). ARSENAL (the parent's testing code, 2026-12-13; Profile.ARSENAL_CODE) gives every loot-box gun and melee weapon.
 Each code unlocks that mech once per player; one special code unlocks a Legendary. Invalid or
 used codes show a friendly message. (The son wants easy early progression and a very powerful
 legendary code.)

@@ -41,6 +41,29 @@ const PACKS := {
 		"wswing_l": ["jab2", [2, 3, 4]],
 		"wsmash_l": ["wsmash_far", [2, 3, 4]],
 	},
+	# Sparrow-X: every move animated from the chosen concept picture (tools/pixellab/mech_sparrow/concept.png,
+	# frame 0 of each take); walk frame 0 is that picture, so the walk uses 1-8
+	"mech_sparrow": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [2, 4, 1]],
+		"jab2": ["cross", [1, 4, 0]],
+		"upper": ["upper", [1, 2, 4]],
+		"hurt": ["hurt", [1, 3, 4]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [3, 4]],
+		# facing right (the near arm, hanging at the hip): thrust, a low-to-high swing, and an overhead smash that
+		# raises the arm up behind the hull first (PixelLab only ever raised the GUARD arm for an uppercut)
+		"wthrust": [["wswing", 1], ["wswing", 3], ["wswing", 4]],
+		"wswing": [["wthrust", 2], ["wswing", 4], ["wswing", 3]],
+		"wsmash": [["wthrust", 3], ["wswing", 3], ["wthrust", 2]],
+		"wthrust_l": ["jab", [2, 4, 1]],
+		"wswing_l": [["wthrust_far", 2], ["jab", 1], ["jab", 4]],
+		"wsmash_l": ["wsmash_far", [2, 1, 4]],
+	},
 }
 
 
@@ -65,12 +88,30 @@ const NEAR_ARM := {
 		# the head first, so the weapon goes behind the body pointing up ([x, y, angle, behind])
 		"wsmash_l": [[61, 8, -1.57, true], [104, 63, 0.35], [101, 70, 0.45]],
 	},
+	"mech_sparrow": {
+		"idle": [[51, 81, 1.4], [48, 81, 1.4], [50, 81, 1.4], [57, 80, 1.3]],
+		"walk": [[60, 80, 1.3], [76, 72, 0.6], [86, 70, 0.4], [86, 66, 0.3], [82, 69, 0.4], [84, 72, 0.4], [52, 78, 1.3], [41, 78, 1.4]],
+		"jump": [[32, 77, 2.0], [35, 69, 2.3]],
+		"hurt": [[50, 74, 1.3], [15, 71, 2.8], [36, 76, 1.5]],
+		"wthrust": [[46, 82, 1.4], [102, 52, 0.0], [105, 52, 0.0]],
+		"wswing": [[72, 71, 0.8], [105, 52, 0.0], [102, 52, 0.0]],
+		"wsmash": [[35, 11, -2.0], [102, 52, 0.0], [72, 71, 0.8]],
+		# facing left: null = found by _save_sockets (the guard fist is the one furthest forward)
+		"wthrust_l": [[90, 72, 0.1], null, null],
+		"wswing_l": [[97, 72, 0.5], null, null],
+		"wsmash_l": [[95, 11, -1.4], [106, 24, -0.8], [97, 69, 0.5]],
+	},
 }
 const FAR_ARM := {
 	"rustback": {
 		"idle": {0: [88, 50, 0.0, true]},
 		"jump": {0: [86, 52, 0.0, true]},
 		"hurt": {0: [90, 55, 0.3, true], 1: [78, 50, 0.3, true], 2: [90, 50, 0.3, true]},
+	},
+	"mech_sparrow": {
+		"walk": {1: [98, 58, 0.2, true], 2: [98, 58, 0.2, true], 3: [98, 58, 0.2, true], 4: [98, 58, 0.2, true], 5: [98, 58, 0.2, true], 6: [98, 58, 0.2, true]},
+		"jump": {0: [72, 70, 0.5, true], 1: [92, 60, 0.3, false]},
+		"hurt": {0: [95, 62, 0.3, true], 1: [90, 60, 0.3, true], 2: [82, 65, 0.5, false]},
 	},
 }
 
@@ -158,6 +199,8 @@ func _pack(sheet: String, measure: bool) -> void:
 			var anchor := _anchor(ref)
 			var img := _load(SRC + sheet + "/" + folder + "/frame_%03d.png" % i)
 			_strip_shadow(img)
+			if folder in FX_FOLDERS.get(sheet, []):
+				_strip_fx(img)
 			_drop_specks(img)
 			var a2 := anchor
 			if anim.ends_with("jump"):
@@ -269,6 +312,9 @@ func _save_sockets(sheet: String, out: Image) -> void:
 		if near.has(base):
 			var list := []
 			for i in int(a[1]):
+				if near[base][i % near[base].size()] == null:     # null: keep the one found above
+					list.append(data[anim][i])
+					continue
 				var m: Array = near[base][i % near[base].size()]
 				if base in TRACKED:     # lock the mark onto the same spot of the cuff as idle frame 0
 					var r0: Array = near.idle[0]
@@ -384,6 +430,44 @@ func _px(img: Image, at: Vector2i, x: int, y: int) -> Color:
 ## The weapon combo's moves (and their "_l" ones for facing left).
 func _is_weapon_move(anim: String) -> bool:
 	return anim.trim_suffix("_l") in ["wthrust", "wswing", "wsmash"]
+
+
+## Takes where PixelLab drew effects into the mech (a white swoosh on a hit, a purple glow): sheet -> folders.
+const FX_FOLDERS := {"mech_sparrow": ["hurt", "wthrust"]}
+const FX_MIN := 30     # a patch of near-white pixels at least this big is a swoosh, not a highlight
+
+func _strip_fx(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	for sy in h:
+		for sx in w:
+			var c := img.get_pixel(sx, sy)
+			if c.a > 0.0 and c.b > c.g + 0.25 and c.r > c.g + 0.15:     # purple glow
+				img.set_pixel(sx, sy, Color(0, 0, 0, 0))
+	for sy in h:
+		for sx in w:
+			if seen[sy * w + sx] or not _is_white(img.get_pixel(sx, sy)):
+				continue
+			var part := [Vector2i(sx, sy)]
+			seen[sy * w + sx] = 1
+			var i := 0
+			while i < part.size():
+				var p: Vector2i = part[i]
+				i += 1
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = p + o
+					if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h and not seen[q.y * w + q.x] and _is_white(img.get_pixel(q.x, q.y)):
+						seen[q.y * w + q.x] = 1
+						part.append(q)
+			if part.size() >= FX_MIN:
+				for p in part:
+					img.set_pixel(p.x, p.y, Color(0, 0, 0, 0))
+
+
+func _is_white(c: Color) -> bool:
+	return c.a > 0.0 and c.s < 0.12 and c.v > 0.88
 
 
 ## Removes stray specks PixelLab sometimes leaves floating beside the mech (bits under MIN_SPECK
