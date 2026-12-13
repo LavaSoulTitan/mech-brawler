@@ -69,8 +69,8 @@ static func draw(ci: CanvasItem, sheet: String, anim: String, i: int, tint: Colo
 
 ## Rows y0 to y1 (frame pixels) of a frame, moved shift_x frame pixels along: the top or the legs of a frame,
 ## for a mech striking while it walks (player._walk_strike).
-static func draw_rows(ci: CanvasItem, sheet: String, anim: String, i: int, y0: int, y1: int, shift_x: float, tint: Color = Color.WHITE) -> void:
-	var tex := _texture(sheet)
+static func draw_rows(ci: CanvasItem, sheet: String, anim: String, i: int, y0: int, y1: int, shift_x: float, tint: Color = Color.WHITE, layer: String = "") -> void:
+	var tex := _texture(sheet + layer)     # layer: another PNG with the same frame layout (art/<sheet><layer>.png)
 	if tex == null:
 		return
 	var d: Dictionary = Defs.SHEETS[sheet]

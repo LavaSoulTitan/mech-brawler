@@ -94,6 +94,7 @@ const PACKS := {
 	"mech_leviathan": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"walk_legs": ["walk_legs", [1, 2, 3, 4, 5, 6, 7, 8]],     # the walk with the hanging near arm painted out (PixelLab inpaint): legs for a strike on the move
 		"jump": ["jump", [1, 2]],
 		"jab": ["poses", [1, 3, 2]],
 		"jab2": ["poses", [2, 4, 2]],
@@ -295,6 +296,8 @@ func _pack(sheet: String, measure: bool) -> void:
 		_breath_heads(sheet, out)
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("saved ", OUT + sheet + ".png ", size)
+	if d.has("legs"):
+		_save_arms(sheet, out)
 	if pack.has("wthrust"):
 		_save_sockets(sheet, out)
 
@@ -396,7 +399,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 		for a in d.anims:
 			var list := []
 			for pick in _src_picks.get(sheet + "/" + a[0], []):
-				var m = marks.get(pick[0], {}).get(str(pick[1]))
+				var m = marks.get(pick[0], marks.get(MARKS_FROM.get(pick[0], ""), {})).get(str(pick[1]))
 				if m == null:
 					push_error("%s %s: no cuff mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
 					m = [0, 0, 0]
@@ -450,6 +453,10 @@ func _save_sockets(sheet: String, out: Image) -> void:
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const LARGEST_ONLY := ["mech_leviathan"]
+
+
+## folders that are an edited copy of another take use its marks
+const MARKS_FROM := {"walk_legs": "walk"}
 
 
 func _src_marks(sheet: String) -> Dictionary:
@@ -717,3 +724,92 @@ func _tip(img: Image, box: Vector2i, dir: Vector2) -> Vector2:
 ## Frame pixels -> game units from the feet, x forward, y UP.
 func _units(d: Dictionary, p: Vector2) -> Array:
 	return [(p.x - float(d.ox)) * 2.0, (float(int(d.h) - 1) - p.y) * 2.0]
+
+
+## A strike on the move draws the strike's top over walking legs (player._walk_strike, sprite_defs "legs"
+## and "waist"). An arm that swings down past the waist would lose its lower part there, so its pixels below
+## the cut go into art/<sheet>_arms.png (same frame layout), drawn over the walking legs. The arm is what
+## differs from a strike frame whose arms stay above the waist (sprite_defs "arm_ref"; the legs of every
+## strike pose are the same drawing), with specks (tiny shading differences) opened away.
+const NOT_STRIKES := ["idle", "walk", "jump", "hurt", "shoot", "shoot_walk", "shoot_idle", "shoot_jump"]
+
+func _save_arms(sheet: String, out: Image) -> void:
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var w := int(d.w)
+	var h := int(d.h)
+	var cut := int(d.waist)
+	var ref_pick: Array = d.arm_ref
+	var ref := Defs.frame_pos(sheet, Defs.frame_index(sheet, ref_pick[0], ref_pick[1]))
+	var arms := Image.create(out.get_width(), out.get_height(), false, Image.FORMAT_RGBA8)
+	for a in d.anims:
+		if a[0] in NOT_STRIKES or a[0] == d.legs:
+			continue
+		for i in int(a[1]):
+			var at := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+			var mask := PackedByteArray()
+			mask.resize(w * h)
+			for y in range(cut, h):
+				for x in w:
+					var p := out.get_pixel(at.x + x, at.y + y)
+					var q := out.get_pixel(ref.x + x, ref.y + y)
+					if p.a > 0.5 and (q.a <= 0.5 or absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.15):
+						mask[y * w + x] = 1
+			mask = _grow(_grow(mask, w, h, false), w, h, false)     # open: shrink twice ...
+			mask = _big_parts(mask, w, h, 60)
+			for k in 3:                                             # ... grow back, plus a pixel for the outline
+				mask = _grow(mask, w, h, true)
+			for y in range(cut, h):
+				for x in w:
+					if mask[y * w + x] == 1:
+						var p := out.get_pixel(at.x + x, at.y + y)
+						if p.a > 0.5:
+							arms.set_pixel(at.x + x, at.y + y, p)
+	arms.save_png(ProjectSettings.globalize_path(OUT + sheet + "_arms.png"))
+	print("saved ", OUT + sheet + "_arms.png")
+
+
+## One step of growing (true) or shrinking (false) a 0/1 mask by its 8 neighbours.
+func _grow(m: PackedByteArray, w: int, h: int, grow: bool) -> PackedByteArray:
+	var r := m.duplicate()
+	for y in h:
+		for x in w:
+			var any := false
+			var all := true
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var xx := x + dx
+					var yy := y + dy
+					var v := 0 if xx < 0 or yy < 0 or xx >= w or yy >= h else m[yy * w + xx]
+					any = any or v == 1
+					all = all and v == 1
+			r[y * w + x] = 1 if (any if grow else all) else 0
+	return r
+
+
+## Only the 4-connected parts of a 0/1 mask with at least `least` pixels.
+func _big_parts(m: PackedByteArray, w: int, h: int, least: int) -> PackedByteArray:
+	var r := PackedByteArray()
+	r.resize(w * h)
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	for s in w * h:
+		if m[s] != 1 or seen[s] == 1:
+			continue
+		var part := [s]
+		seen[s] = 1
+		var k := 0
+		while k < part.size():
+			var c: int = part[k]
+			k += 1
+			var cx := c % w
+			var cy := c / w
+			for n in [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]:
+				if n[0] >= 0 and n[1] >= 0 and n[0] < w and n[1] < h:
+					var j: int = n[1] * w + n[0]
+					if m[j] == 1 and seen[j] == 0:
+						seen[j] = 1
+						part.append(j)
+		if part.size() >= least:
+			for j in part:
+				r[j] = 1
+	return r

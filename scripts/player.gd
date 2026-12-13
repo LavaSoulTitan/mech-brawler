@@ -360,6 +360,11 @@ func _walk_frame() -> int:
 	return floori(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 
 
+## The walk the legs of a strike on the move come from (sprite_defs "legs": a walk with the hanging arm painted out).
+func _legs_anim() -> String:
+	return Sprites.Defs.SHEETS[sheet].get("legs", "walk")
+
+
 ## Sprite pixels the strike's top moves along so its waist sits on the walking legs' hips (0 when not
 ## striking on the move).
 func _torso_shift() -> float:
@@ -368,7 +373,7 @@ func _torso_shift() -> float:
 	var waist: Dictionary = _socket_table().waist
 	var pose := sprite_pose()
 	var top: Array = waist.get(pose[0], [])
-	var legs: Array = waist.walk
+	var legs: Array = waist[_legs_anim()]
 	if top.is_empty():
 		return 0.0
 	return float(legs[posmod(_walk_frame(), legs.size())][1]) - float(top[posmod(int(pose[1]), top.size())][0])
@@ -1809,8 +1814,11 @@ func _draw() -> void:
 		if _walk_strike():
 			# striking on the move: the strike on top, the legs keep walking
 			var cut: int = Sprites.Defs.SHEETS[sheet].waist
-			Sprites.draw_rows(self, sheet, "walk", _walk_frame(), cut, int(Sprites.Defs.SHEETS[sheet].h), 0.0)
+			var bottom := int(Sprites.Defs.SHEETS[sheet].h)
+			Sprites.draw_rows(self, sheet, _legs_anim(), _walk_frame(), cut, bottom, 0.0)
 			Sprites.draw_rows(self, sheet, anim, frame, 0, cut, _torso_shift())
+			if Sprites.Defs.SHEETS[sheet].has("arm_ref"):     # an arm swung down past the waist, over the legs
+				Sprites.draw_rows(self, sheet, anim, frame, cut, bottom, _torso_shift(), Color.WHITE, "_arms")
 		else:
 			Sprites.draw(self, sheet, anim, frame)
 		if inferno_set() and not dead:
