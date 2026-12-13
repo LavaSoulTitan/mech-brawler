@@ -120,6 +120,8 @@ const GUN_ART := {
 		"shift": Vector2(-8.0, 24.0)},
 	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(30.0, 15.0), "muzzle": Vector2(72.5, 15.0),
 		"shift": Vector2(-12.0, 24.0)},
+	"shotgun": {"tex": "res://art/gun_shotgun.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(46.5, 11.0),
+		"shift": Vector2(-8.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
