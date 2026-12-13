@@ -40,12 +40,26 @@ class GunIcon extends Control:
 	var _art: Texture2D = null     # a PixelLab picture (player.GUN_ART), loaded before drawing
 
 	func _ready() -> void:
+		if Weapons.is_melee(gun):
+			# a PixelLab arm-socket weapon (player.MELEE_ART) shows its own picture, turned diagonally
+			var mpath := "res://art/melee_" + gun + ".png"
+			if ResourceLoader.exists(mpath):
+				_art = load(mpath)
+				texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				queue_redraw()
+			return
 		var path := "res://art/gun_" + gun + ".png"
 		if not Weapons.is_melee(gun) and ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()
 
 	func _draw() -> void:
+		if Weapons.is_melee(gun) and _art != null:
+			var k := maxf(floorf(minf(size.x / _art.get_width(), size.y / _art.get_height()) * 1.2), 1.0)
+			draw_set_transform(size * 0.5, -0.45, Vector2(k, k))
+			draw_texture(_art, -_art.get_size() * 0.5, Color.WHITE if owned else Color(0.3, 0.3, 0.36))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
 		if Weapons.is_melee(gun):
 			_draw_melee()
 			return
