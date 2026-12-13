@@ -16,6 +16,12 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
 - Optional: the parent's-profile FPS test (see debug-notes).
 
+- Mouse-from-touch: `pointing/emulate_mouse_from_touch=true` was removed from project.godot
+  (commit ebdeb61, 12-13), so Godot's own default applies. Check that menu buttons and the touch
+  controls still work on the tablet (touch_controls.gd ignores emulated mouse events).
+- PR 57 (Riftborn crawler) and PR 58 (Riftborn Earth robots) are merged but not playtested or
+  tried on the tablet. Check that the crawler's pounce no longer looks like rearing up on its back legs.
+
 ## Needs a playtest (numbers are guesses)
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,
   friendly Riftborn, Evolution Quest difficulty and rewards, aim assist strength, nuke cores,
@@ -26,6 +32,12 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - The merged PixelLab melee work has not been played on the tablet yet.
 - Arc Saber, Buzz Cleaver, Inferno Blade and Riftcleaver were merged with conflicts resolved by
   keeping both sides; worth a check that nothing doubled up.
+
+## Open questions (2026-12-13)
+- Concepts for the stage 7+ Riftborn robots (hopper, sniper, mortar): waiting on the designer.
+- Dreadferno redesign: same height as before or a bit bigger? New arm swings and a bigger slash sit on a
+  branch for a look, not confirmed.
+- License: art, sound and drawings need their own terms before the repo goes fully public.
 
 ## Ideas not started
 - From "make the game longer": world map side missions; more to collect (mech upgrades,

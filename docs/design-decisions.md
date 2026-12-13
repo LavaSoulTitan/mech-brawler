@@ -119,3 +119,19 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   later upgrade gun.
 - Audio brief from the parent: upbeat title tune, stronger guns sound bigger, footsteps,
   tinkling coins, a healing sound. All synthesized chiptune.
+
+## Decisions of 2026-12-13
+- Licence: GPL-3.0 for the code (PR 55, file LICENSE). It covers code only. The PixelLab art, the sound and
+  the designer's drawings are not covered and need their own terms before the repo is made fully public.
+- Mech classes scale up: Common (Rustback) is smallest, then the Titans. Leviathan (Titan) was recommended as
+  concept C (stocky fortress walker, tall glass dome), but concept A (shoulder cannon, dome visible behind it)
+  was built, at full Titan size (PR 60). Ocean-blue and ice-blue colours, Shock Baton on the right arm with a
+  combo both ways. Fixed in that work: the 1.3x Titan scale was applied twice, which made weapons float (now
+  "prescaled" in sprite_defs), and a waist cut that tore through the thigh (no "waist" for Leviathan).
+- Riftborn robots in the Earth stages (PR 58, PR 57 for the crawler): alien and organic-mechanical, no cockpits,
+  olive plates or orange joint caps, purple rift glow; the opposite of the Earth mechs. Picks: grunt =
+  mechanical option 2, heavy = mechanical option 1 (segmented shoulder dome), shooter = four-legged walking
+  turret. Hopper, sniper and mortar (stage 7+) have no concepts yet; waiting on the designer.
+- Dreadferno redesign (PR 59): the designer picked concept A. The hunched walk is kept and the breath comes
+  from the jaws. Open question for the parent: should the new Dreadferno be the same height as the old one or
+  a bit bigger?
