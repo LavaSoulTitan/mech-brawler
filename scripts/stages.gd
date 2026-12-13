@@ -194,7 +194,7 @@ const STAGES := [
 		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "basalt": 5, "tiki": 1, "oildrum": 2},
 		"specials": [["lavavent", 1500.0, 540.0], ["lavavent", 3900.0, 640.0], ["hut", 5350.0, 478.0],
 			["lavavent", 6000.0, 560.0]],
-		"theme": {"sky": ["1a0a0a", "5a1a14", "c0502a"], "sun": "ff9a50", "far": ["4a2e2a", "2e1e1c"],
+		"theme": {"art": "stage17", "art_fill": "1c0e0c", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["1a0a0a", "5a1a14", "c0502a"], "sun": "ff9a50", "far": ["4a2e2a", "2e1e1c"],
 			"buildings": ["362a2a", "42302c", "2e2424"], "road": "3a3030", "pavement": "4a3c3c", "ash": true}},
 	{"name": "THE CALDERA", "biome": "ember", "long": true, "boss": "scorchback", "mini": "slagcrusher",
 		"hp": 3.4, "dmg": 2.2, "summon": "crawler",
