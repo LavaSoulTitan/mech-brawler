@@ -71,7 +71,7 @@ const SHEETS := {
 	"boss_wrecker": {"w": 156, "h": 156, "ox": 78, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER-01 (tools/pack_boss_wrecker.gd); attack poses are tilted in code (boss._pose)
 	"boss_volt": {"w": 144, "h": 159, "ox": 68, "unit": 1.6, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT HOUND (tools/pack_boss_volt.gd), tinted for the Act 2 hounds
 	"boss_crusher": {"w": 187, "h": 159, "ox": 76, "unit": 1.7, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab CRUSHER (tools/pack_boss_crusher.gd), tinted for the Act 2 crushers
-	"boss_wrecker2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_wrecker2": {"w": 154, "h": 157, "ox": 73, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER MK2 (tools/pack_boss_wrecker2.gd)
 	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_overlord": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_mower": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
