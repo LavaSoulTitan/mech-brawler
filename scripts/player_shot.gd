@@ -134,6 +134,11 @@ var age := 0.0
 var hit_ids: Array = []  # things a piercing shot has already hit
 var seed_ := 0.0
 var by = null            # the mech that fired it (for Inferno's damage boost and recharge)
+## A creature's breath (a "beam" kind fired by a creature) is carried along with it, so the fire stays in its jaws
+## while it walks or jumps instead of trailing back into its neck (user, 2026-12-13)
+var carried := false
+var carry_pos := Vector2.ZERO
+var carry_h := 0.0
 var gun := ""            # the gun it came from (a Legendary gun's kills get its own finish, kill_fx.gd)
 var target = null        # the robot the aim assist is bending this shot towards
 var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
@@ -164,6 +169,10 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	gun = _gun_of(by, kind)
 	target = null
 	assist = 0.0
+	carried = by != null and is_instance_valid(by) and by.get("creature") == true and k.has("beam")
+	if carried:
+		carry_pos = by.position
+		carry_h = by.height
 	if by != null and not k.get("lob", false):   # only a mech's shots (not test shots or grenades)
 		assist = assist_strength()
 		_pick_target()
@@ -192,6 +201,11 @@ func _stop() -> void:
 
 func _physics_process(delta: float) -> void:
 	age += delta
+	if carried and is_instance_valid(by):
+		position += by.position - carry_pos
+		lift += by.height - carry_h
+		carry_pos = by.position
+		carry_h = by.height
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
 	if not k.get("lob", false):

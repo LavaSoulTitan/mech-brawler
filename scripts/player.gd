@@ -289,6 +289,8 @@ func holding_pickup() -> bool:
 ## A shoulder gun's muzzle moves as the gun turns to aim.
 func muzzle_offset() -> Vector2:
 	if creature:
+		if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+			return mouth_offset()     # a PixelLab creature: right between its open jaws
 		return mouth_offset() + aim_local() * 10.0     # the kaiju breathes fire from its jaws
 	var m: Dictionary = GUN_MOUNTS[gun_mount]
 	if m.has("pivot"):
@@ -664,6 +666,8 @@ func try_fire() -> void:
 	# (shots start a little behind the muzzle so a robot right in your face still gets hit)
 	var mz := muzzle_offset()
 	var back := aim_dir * 36.0
+	if creature and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+		back = Vector2.ZERO     # the fire starts in the jaws (it would show from the neck)
 	var muzzle := position + Vector2(facing * mz.x - back.x, 0.0)
 	var lift := mz.y + height - back.y
 	var shot_dir: Vector2 = aim_dir if GUN_MOUNTS[gun_mount].has("pivot") else Vector2(facing, 0.0)
@@ -2992,7 +2996,7 @@ func _draw_jaw_glow(anim: String) -> void:
 	if anim.begins_with("breath") or beam_timer > 0.0 or beam_charge > 0.0:
 		var t := Time.get_ticks_msec() * 0.001
 		var mo := mouth_offset("breath") / art_scale
-		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
+		var m := Vector2(mo.x, -mo.y)     # (mouth_offset is between the jaws)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
 

@@ -536,13 +536,17 @@ func _entry(d: Dictionary, px: float, py: float, angle: float, behind: bool) -> 
 const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
 const HEAD_LEFT := 12
 const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
+## Between the open jaws in each head picture (tools/pixellab/<sheet>/heads/frame_00N, picture pixels), picked by eye
+## (user, 2026-12-13: the fire must come out from between the jaws, not the snout tip or the neck)
+const MOUTH_PX := {"breath_down": Vector2(130, 98), "breath": Vector2(128, 83), "breath_up1": Vector2(131, 46),
+	"breath_up2": Vector2(139, 38), "breath_up3": Vector2(115, 36)}
 
 func _breath_heads(sheet: String, out: Image) -> void:
 	var d: Dictionary = Defs.SHEETS[sheet]
 	_frame = Vector2i(int(d.w), int(d.h))
 	var roar := _load(SRC + sheet + "/heads/frame_000.png")
 	_strip_shadow(roar)
-	var shift := Vector2i(int(d.ox) - _anchor(roar).x, 0)     # where the roar picture landed in its frame
+	var shift := Vector2i(int(d.ox), int(d.h) - 1) - _anchor(roar)     # where the head pictures landed in their frames (_pack)
 	var box := HEAD_BOX + shift
 	var mouths := {}
 	# how far the head bobs in each walk frame: a patch of the walk's own head (frame 0) tracked through the walk
@@ -558,9 +562,7 @@ func _breath_heads(sheet: String, out: Image) -> void:
 	for pose in PITCHES:
 		var at_h := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose, 0))
 		var head := out.get_region(Rect2i(at_h, _frame))
-		var dir := Vector2.RIGHT.rotated(-deg_to_rad(PITCHES[pose]))     # frame space, y down
-		# from the tip of the snout a little back and down, into the open jaws
-		var tip := _tip(head, box, dir) - dir * 3.0 + Vector2(-dir.y, dir.x) * 4.0
+		var tip: Vector2 = MOUTH_PX[pose] + Vector2(shift)
 		mouths[pose] = [_units(d, tip), _units(d, tip)]
 		var list := []
 		for i in Defs.frame_count(sheet, pose + "_walk"):

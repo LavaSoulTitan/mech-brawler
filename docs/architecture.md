@@ -552,3 +552,6 @@ mouth on the newest pulse. player._draw_rift_ball: through the charge the ball s
 spiral in, then bursts (flash rings) into the beam. Dreadblaze keeps "blazebeam". Pictures: tools/shot_dreadferno.gd _beamNNN.
 A flame tongue fixed in the open jaws along the aim (player._draw_jaw_glow) hides where the breath pulses start.
 The straight-up head (heads/frame_004) has its neck shortened by 12 px (user, 2026-12-13); a PixelLab creature aims its breath no lower than player.BREATH_LOW (60 degrees) below level, so straight down breathes down-forward with the breath_down head.
+Breath anchoring fix (user, 2026-12-13): the fire comes from between the open jaws, picked by eye per head picture
+(pack_pixellab.MOUTH_PX). A PixelLab creature's shots start right at the jaws (no muzzle push or 36-unit pull-back), and a
+creature's breath pulses are carried along with it (player_shot.carried) so on the move they no longer trail back into its neck.
