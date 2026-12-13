@@ -311,6 +311,8 @@ func breath_pose() -> String:
 ## Where Dreadferno's open jaws are in a breath pose (from the feet, x forward, y up).
 ## Matches the head painted by make_sprites._paint_dread (sprite pixels x 2).
 func mouth_offset(pose: String = "") -> Vector2:
+	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # a PixelLab creature: the head does not turn
+		return Sprites.Defs.SHEETS[sheet].mouth * art_scale
 	if pose == "":
 		pose = breath_pose() if beam_timer <= 0.0 and beam_charge <= 0.0 else "breath"
 	var p := deg_to_rad(Sprites.Defs.BREATH_PITCH[pose])
@@ -1450,7 +1452,7 @@ func _update_beam(delta: float) -> void:
 	var blaze := special == "blaze_beam"
 	if beam_tick <= 0.0:
 		beam_tick = BEAM_RATE
-		var mo := MOUTH * art_scale
+		var mo := mouth_offset("breath")
 		var mouth := position + Vector2(facing * (mo.x - 30.0), 0.0)
 		game.fire_player_shot(mouth, Vector2(facing, 0.0), "blazebeam" if blaze else "dreadbeam", mo.y + height - 8.0, 0.0)
 		game.shake(3.0)
@@ -2905,6 +2907,9 @@ func _blaze_tail(f: float) -> Vector2:
 func _draw_creature_fire(anim: String) -> void:
 	if dead:
 		return
+	if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):     # PixelLab art: the fire is in the picture, only the jaws glow
+		_draw_jaw_glow(anim)
+		return
 	var t := Time.get_ticks_msec() * 0.001
 	var bob := 2.0 if anim == "hurt" else 0.0
 	var s0 := Vector2(-60.0, -128.0 + bob)
@@ -2939,6 +2944,16 @@ func _draw_creature_fire(anim: String) -> void:
 			draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 4.0), tip, base + Vector2(w, 4.0)]), col)
 	if anim.begins_with("breath") or beam_timer > 0.0:
 		var mo := mouth_offset("breath" if beam_timer > 0.0 or beam_charge > 0.0 else breath_pose()) / art_scale
+		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
+		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
+		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
+
+
+## The jaws glow while a PixelLab creature breathes fire or roars its beam (its flames are painted in the sprite).
+func _draw_jaw_glow(anim: String) -> void:
+	if anim.begins_with("breath") or beam_timer > 0.0 or beam_charge > 0.0:
+		var t := Time.get_ticks_msec() * 0.001
+		var mo := mouth_offset("breath") / art_scale
 		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))

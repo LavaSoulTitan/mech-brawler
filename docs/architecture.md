@@ -526,3 +526,12 @@ prices/levels in mechs.gd.
    (kaiju._walk_to) and Dreadferno, whose hits growl ("creature_hurt"). Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 2400 -s tools/test_kill_fx.gd`. Not playtested.
 
+
+### Riftborn Dreadferno (PixelLab, 2026-12-13, branch riftborn-dreadferno-concept)
+Dreadferno's sheet (art/mech_dreadferno.png) is now PixelLab art from the designer-approved Riftborn concept A
+(tools/pixellab/dreadferno/, flipped to face right), packed by tools/pack_pixellab.gd (PACKS "mech_dreadferno", frames in
+tools/pixellab/mech_dreadferno/). Frame 144x132, feet at x 96. sprite_defs "mouth" (game units from the feet) is where the
+jaws are: the head does not turn, so all five breath poses reuse one roar frame and the walking breath poses reuse the walk
+(player.mouth_offset). The painted spine flames are skipped for it (they are in the picture); player._draw_jaw_glow keeps the
+jaw glow. Shivertail, Voltwing and Dreadblaze are still painted on the old skeleton. Concept B (crystal hunch) is the planned
+Dreadblaze. Check with tools/test_dreadferno.gd and tools/shot_dreadferno.gd (needs a display).

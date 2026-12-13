@@ -43,6 +43,26 @@ const PACKS := {
 	},
 	# Sparrow-X: every move animated from the chosen concept picture (tools/pixellab/mech_sparrow/concept.png,
 	# frame 0 of each take); walk frame 0 is that picture, so the walk uses 1-8
+	# Dreadferno, Riftborn redesign (concept A): every move animated from the concept picture
+	"mech_dreadferno": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [1, 2, 3]],
+		"jab2": ["jab2", [1, 2, 3]],
+		"upper": ["upper", [1, 2, 3]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"breath_down": ["breath", [2, 3]],
+		"breath": ["breath", [2, 3]],
+		"breath_up1": ["breath", [2, 3]],
+		"breath_up2": ["breath", [2, 3]],
+		"breath_up3": ["breath", [2, 3]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
 	"mech_sparrow": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -244,7 +264,8 @@ func _pack(sheet: String, measure: bool) -> void:
 				out.blend_rect(img, src, dst)
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("saved ", OUT + sheet + ".png ", size)
-	_save_sockets(sheet, out)
+	if pack.has("wthrust"):
+		_save_sockets(sheet, out)
 
 
 ## Where the right fist is in every frame (the socket a melee weapon fits onto, see player.MELEE_ART),

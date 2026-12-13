@@ -46,7 +46,8 @@ const SHEETS := {
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
-	"mech_dreadferno": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
+	"mech_dreadferno": {"w": 144, "h": 132, "ox": 96, "anims": CREATURE_ANIMS, "cols": 25, "pixellab": true,
+		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
 	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
 	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
