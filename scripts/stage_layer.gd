@@ -38,10 +38,16 @@ func _draw() -> void:
 		HazeArt.draw_clouds(self, biome, theme, 2600.0)
 		return
 	if kind == "front":
-		if theme.has("art") and biome == "city":
+		if theme.has("art"):
 			_draw_front_stage1()
 			return
 		DepthArt.draw_front(self, biome, theme)
+		return
+	if theme.has("art") and (kind == "far" or kind == "near"):
+		if kind == "far":
+			_draw_far_stage1()
+		else:
+			_draw_near_stage1()
 		return
 	if biome != "city":
 		match kind:
@@ -470,8 +476,9 @@ func _draw_near_stage1() -> void:
 	while x < end_x:
 		_s1_draw(shops, x, ground + 2.0)
 		x += shops.get_width() * 2.0
-	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 14.0), Color(theme.get("art_roof", ["241c2c", "5a4a66"])[0]))
-	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 3.0), Color(theme.get("art_roof", ["241c2c", "5a4a66"])[1]))
+	if theme.has("art_roof"):    # a flat roof edge on top of the buildings (not for trees and hills)
+		draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 14.0), Color(theme["art_roof"][0]))
+		draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 3.0), Color(theme["art_roof"][1]))
 	# things on the pavement
 	var names: Array = theme.get("art_props", ["prop_dumpster", "prop_boxes", "prop_bin", "prop_cabinet", "prop_barrier", "prop_busstop", "prop_bin", "prop_boxes"])
 	var px := 420.0
@@ -485,13 +492,13 @@ func _draw_near_stage1() -> void:
 
 func _draw_front_stage1() -> void:
 	var cab := _s1("cables_fg")
-	var lamp := _s1("lamp_fg")
+	var lamp = _s1("lamp_fg") if ResourceLoader.exists("res://art/%s/lamp_fg.png" % theme["art"]) else null
 	var w := Cfg.stage_width * 1.3 + 400.0
 	var x := 300.0
 	while x < w:
 		_s1_draw(cab, x, 130.0)
 		x += 1500.0
 	x = 900.0
-	while x < w:
+	while lamp != null and x < w:
 		_s1_draw(lamp, x, 790.0)
 		x += 1500.0
