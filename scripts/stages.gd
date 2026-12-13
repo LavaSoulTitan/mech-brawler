@@ -365,7 +365,7 @@ const STAGES := [
 			["rift", "riftbrute", "tendrilpod", "skitterwing", "skitterwing", "crawler"]],
 		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "iceblock": 5, "snowman": 1},
 		"specials": [["hydrant", 1500.0, 540.0], ["hydrant", 4600.0, 600.0]],
-		"theme": {"sky": ["10142a", "3a3a6a", "b08ac8"], "sun": "f0e0ff", "far": ["5a627e", "3a405a"],
+		"theme": {"art": "quest2", "art_fill": "202a40", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["10142a", "3a3a6a", "b08ac8"], "sun": "f0e0ff", "far": ["5a627e", "3a405a"],
 			"buildings": ["4a5a6a", "3a4a60", "5a5a70"], "road": "6a7484", "pavement": "8892a0", "snow": true}},
 	{"name": "STORM ASCENT", "quest": true, "biome": "sky", "long": true, "boss": "stormwing", "mini": "skywarden",
 		"hp": 3.2, "dmg": 2.2, "summon": "skitterwing",
