@@ -166,7 +166,7 @@ const STAGES := [
 			["rift", "tendrilpod", "shellback", "riftbrute", "spitbloat", "skitterwing"]],
 		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "iceblock": 5, "snowman": 1},
 		"specials": [["container", 1900.0, 478.0], ["hydrant", 4600.0, 600.0]],
-		"theme": {"sky": ["0a0a1a", "3a1a5a", "9a6ac0"], "sun": "e8d0ff", "far": ["5a5a7a", "3a3a56"],
+		"theme": {"art": "stage15", "art_fill": "141c34", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a0a1a", "3a1a5a", "9a6ac0"], "sun": "e8d0ff", "far": ["5a5a7a", "3a3a56"],
 			"buildings": ["4a5a6a", "3a4a60", "5a5a70"], "road": "6a7484", "pavement": "8892a0", "snow": true, "rift": true}},
 	# EMBER ISLES: volcanic islands. Ash drifts down ("ash"), lava vents throw mechs up and
 	# set robots on fire, and the rift glows in the crater ("rift") where SCORCHBACK waits.
