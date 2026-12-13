@@ -102,7 +102,7 @@ const STAGES := [
 		"mix": {"log": 3, "palm": 3, "pot": 3, "crate": 2, "explosive": 2},
 		"specials": [["mushroom", 820.0, 600.0], ["palm", 1250.0, 520.0], ["mushroom", 1900.0, 640.0],
 			["totem", 2350.0, 478.0], ["palm", 2700.0, 600.0], ["mushroom", 3100.0, 540.0]],
-		"theme": {"sky": ["1a4a5a", "4a9a8a", "d0f0c0"], "sun": "f8ffd0", "far": ["2a6a40", "1a5030"],
+		"theme": {"art": "stage11", "art_fill": "1a2a14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["1a4a5a", "4a9a8a", "d0f0c0"], "sun": "f8ffd0", "far": ["2a6a40", "1a5030"],
 			"buildings": ["2f7a3a", "3f8a2a", "1f6a4a"], "road": "6a4a2a", "pavement": "4a7a2a", "day": true}},
 	{"name": "LOST TEMPLE", "biome": "jungle", "boss": "idol", "hp": 2.6, "dmg": 1.8, "summon": "mortar",
 		# the first Riftborn (riftborn.gd) slip out of the rift under the temple
