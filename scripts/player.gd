@@ -2291,7 +2291,8 @@ func _draw_saw_teeth(teeth: Array, socket: Vector2) -> void:
 func _draw_chain_ball(sock: Vector2, ang: float, u: float) -> void:
 	var a: Dictionary = MELEE_ART[melee]
 	var rot := Transform2D(ang, Vector2.ONE, 0.0, Vector2.ZERO)
-	var start: Vector2 = (sock + rot * ((a.anchor - a.socket) * u)) * size
+	# the weapon is placed at sock * _attach_k() and drawn at u per picture pixel: the anchor sits there, not at sock * size
+	var start: Vector2 = sock * _attach_k() + rot * ((a.anchor - a.socket) * u)
 	var ball: Vector2
 	var spin := 0.0
 	var link_r := 2.6 * u * size
