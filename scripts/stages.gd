@@ -25,7 +25,7 @@ const STAGES := [
 	{"name": "NEON STREET", "boss": "wrecker", "hp": 1.0, "dmg": 1.0,
 		"waves": [["grunt", "grunt"], ["grunt", "shooter", "grunt"], ["heavy", "grunt", "shooter", "grunt"]],
 		"theme": {"sky": ["141838", "6b2f63", "f08a5d"], "sun": "ffcf6a", "far": ["3a2f5c", "262449"],
-			"buildings": ["6d4c5c", "4f6a7a", "7a6a4f", "5c4f7a", "4f7a62"], "road": "34343f", "pavement": "8d8a96"}},
+			"buildings": ["6d4c5c", "4f6a7a", "7a6a4f", "5c4f7a", "4f7a62"], "road": "34343f", "pavement": "8d8a96", "art": "stage1"}},
 	{"name": "DOCKLANDS", "boss": "volt", "hp": 1.15, "dmg": 1.1,
 		"waves": [["grunt", "shooter", "grunt"], ["heavy", "grunt", "grunt", "shooter"], ["shooter", "shooter", "grunt", "heavy", "grunt"]],
 		"mix": {"crate": 5, "barrel": 4, "explosive": 2, "car": 1, "sign": 1, "vending": 1},

@@ -38,6 +38,9 @@ func _draw() -> void:
 		HazeArt.draw_clouds(self, biome, theme, 2600.0)
 		return
 	if kind == "front":
+		if theme.get("art", "") == "stage1" and biome == "city":
+			_draw_front_stage1()
+			return
 		DepthArt.draw_front(self, biome, theme)
 		return
 	if biome != "city":
@@ -54,9 +57,15 @@ func _draw() -> void:
 		"sky":
 			_draw_sky()
 		"far":
-			_draw_far()
+			if theme.get("art", "") == "stage1":
+				_draw_far_stage1()
+			else:
+				_draw_far()
 		"near":
-			_draw_near()
+			if theme.get("art", "") == "stage1":
+				_draw_near_stage1()
+			else:
+				_draw_near()
 
 
 # ---------------------------------------------------------------- sky
@@ -403,3 +412,85 @@ func _wet_reflections(signs: Array, ground: float, rng: RandomNumberGenerator) -
 			draw_rect(Rect2(cx - ww * 0.5 + rng.randf_range(-6.0, 6.0), y, ww, 2.0), Color(c.r, c.g, c.b, 0.28 * (1.0 - t)))
 			y += 6.0
 	draw_rect(Rect2(-300.0, top, Cfg.stage_width + 600.0, 2.0), Color(0.7, 0.8, 1.0, 0.15))
+
+
+# ---------------------------------------------------------------- stage 1 PixelLab art
+# NEON STREET is drawn from pictures made with PixelLab (art/stage1/, packed by
+# tools/pack_stage1.gd). 1 picture pixel = 2 world units, like the mech sprites.
+
+const S1 := "res://art/stage1/"
+
+
+## The pictures are kept in `_s1_cache`: a drawing only remembers a picture's id, so a picture
+## nobody holds any more is freed before the layer is baked and is drawn as nothing.
+var _s1_cache := {}
+
+
+func _s1(name: String) -> Texture2D:
+	if not _s1_cache.has(name):
+		_s1_cache[name] = load(S1 + name + ".png")
+	return _s1_cache[name]
+
+
+## Draws a picture 2x, with its bottom-left corner at (x, bottom).
+func _s1_draw(tex: Texture2D, x: float, bottom: float) -> void:
+	var sz := tex.get_size() * 2.0
+	draw_set_transform(Vector2(x, bottom - sz.y), 0.0, Vector2(2.0, 2.0))
+	draw_texture(tex, Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_far_stage1() -> void:
+	var sky := _s1("skyline")
+	var x := -100.0
+	while x < Cfg.stage_width * 0.4 + 1900.0:
+		_s1_draw(sky, x, 470.0)
+		x += sky.get_width() * 2.0
+	# solid dark under the skyline, in case the picture does not reach the shops
+	draw_rect(Rect2(-100.0, 460.0, Cfg.stage_width * 0.4 + 2400.0, 440.0), Color("1c1830"))
+
+
+func _draw_near_stage1() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var ground := Cfg.SIDEWALK_TOP
+	var end_x := Cfg.stage_width + 300.0
+	# road and pavement (a picture followed by its mirror, repeated)
+	var road := _s1("road")
+	var x := -300.0
+	while x < end_x:
+		_s1_draw(road, x, ground - 24.0 + road.get_height() * 2.0)
+		x += road.get_width() * 2.0
+	draw_rect(Rect2(-300.0, ground - 24.0 + road.get_height() * 2.0 - 2.0, end_x + 300.0, 400.0), Color("26262f"))
+	# shop fronts, side by side, with a roof edge
+	var shops := _s1("shops")
+	var top := ground + 2.0 - shops.get_height() * 2.0
+	x = -300.0
+	while x < end_x:
+		_s1_draw(shops, x, ground + 2.0)
+		x += shops.get_width() * 2.0
+	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 14.0), Color("241c2c"))
+	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 3.0), Color("5a4a66"))
+	# things on the pavement
+	var names := ["dumpster", "boxes", "bin", "cabinet", "barrier", "busstop", "bin", "boxes"]
+	var px := 420.0
+	while px < Cfg.stage_width - 300.0:
+		var t := _s1("prop_" + names[rng.randi() % names.size()])
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(px + t.get_width(), ground + 62.0), t.get_width() * 1.1, 8.0, 14), Color(0.0, 0.0, 0.0, 0.3))
+		_s1_draw(t, px, ground + 62.0)
+		px += rng.randf_range(520.0, 900.0)
+	_draw_boss_sign()
+
+
+func _draw_front_stage1() -> void:
+	var cab := _s1("cables_fg")
+	var lamp := _s1("lamp_fg")
+	var w := Cfg.stage_width * 1.3 + 400.0
+	var x := 300.0
+	while x < w:
+		_s1_draw(cab, x, 130.0)
+		x += 1500.0
+	x = 900.0
+	while x < w:
+		_s1_draw(lamp, x, 790.0)
+		x += 1500.0
