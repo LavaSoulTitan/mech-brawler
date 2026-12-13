@@ -112,7 +112,7 @@ const STAGES := [
 		"mix": {"log": 2, "palm": 2, "pot": 4, "explosive": 3, "statue": 2},
 		"specials": [["mushroom", 760.0, 560.0], ["palm", 1500.0, 640.0], ["mushroom", 2050.0, 520.0],
 			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
-		"theme": {"sky": ["0a1a24", "2a4a4a", "e89a5a"], "sun": "ffd890", "far": ["1f4a30", "143824"],
+		"theme": {"art": "stage12", "art_fill": "101a14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a1a24", "2a4a4a", "e89a5a"], "sun": "ffd890", "far": ["1f4a30", "143824"],
 			"buildings": ["6a7a5a", "5a6a50", "7a8a6a"], "road": "5a5a48", "pavement": "6a7058", "ruins": true}},
 
 	# ---- The SECRET stage (index 12, Stages.SECRET): opened by collecting stars (STAR_REWARDS).
