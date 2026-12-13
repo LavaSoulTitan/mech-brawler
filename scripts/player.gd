@@ -94,6 +94,7 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
 	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
 	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
 	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)

@@ -82,6 +82,7 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
    with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
+   ARC SABER (2026-12-13, the parent picked design 2, the twin-prong emitter; concepts in tools/pixellab/arc_saber/): MELEE_ART entry, picture art/melee_arc_saber.png (socket 4,16, tip 94). The Armoury (menu.GunIcon) draws any melee weapon that has art/melee_<id>.png as its own picture, turned diagonally (so the Shock Baton icon follows too).
    ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
    as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
    which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still. Hull
