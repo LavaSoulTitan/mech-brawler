@@ -406,7 +406,7 @@ const STAGES := [
 		"mix": {"explosive": 3, "crystal": 6, "pod": 2, "glowcap": 1},
 		"specials": [["riftvent", 1350.0, 600.0], ["glowcap", 2250.0, 560.0], ["riftvent", 4600.0, 560.0],
 			["riftvent", 6400.0, 640.0]],
-		"theme": {"sky": ["0a0204", "3a0a14", "8a2a1a"], "sun": "ffc070", "far": ["40202a", "26121a"],
+		"theme": {"art": "quest5", "art_fill": "1a0c0a", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a0204", "3a0a14", "8a2a1a"], "sun": "ffc070", "far": ["40202a", "26121a"],
 			"buildings": ["3e2236", "46283e", "34202e"], "road": "30242c", "pavement": "443440", "spores": true, "rift": true}},
 ]
 
