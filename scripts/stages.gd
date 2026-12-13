@@ -142,7 +142,7 @@ const STAGES := [
 		"mix": {"crate": 4, "barrel": 2, "explosive": 2, "iceblock": 3, "snowman": 2, "oildrum": 1},
 		"specials": [["hydrant", 1300.0, 640.0], ["container", 2350.0, 478.0], ["hydrant", 4300.0, 520.0],
 			["hydrant", 6100.0, 620.0]],
-		"theme": {"sky": ["8aa8c8", "c8dcec", "f4f8fc"], "sun": "ffffff", "far": ["9ab4cc", "7a94b0"],
+		"theme": {"art": "stage13", "art_fill": "2a3440", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["8aa8c8", "c8dcec", "f4f8fc"], "sun": "ffffff", "far": ["9ab4cc", "7a94b0"],
 			"buildings": ["6a7a8a", "5a6a80", "7a8a9a"], "road": "8a96a4", "pavement": "a8b4c0", "day": true, "snow": true}},
 	{"name": "ICEBREAKER BAY", "biome": "frost", "long": true, "boss": "glacierape", "mini": "frostwarden",
 		"hp": 2.85, "dmg": 1.9, "summon": "skitterwing",
