@@ -207,7 +207,7 @@ const STAGES := [
 		"mix": {"crate": 3, "barrel": 1, "explosive": 3, "basalt": 6, "oildrum": 1},
 		"specials": [["hut", 1900.0, 478.0], ["lavavent", 3000.0, 620.0], ["lavavent", 4600.0, 560.0],
 			["lavavent", 6400.0, 640.0]],
-		"theme": {"sky": ["0a0410", "3a0a2a", "a03a3a"], "sun": "ffb0a0", "far": ["3e2a36", "241a22"],
+		"theme": {"art": "stage18", "art_fill": "1a0c0a", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a0410", "3a0a2a", "a03a3a"], "sun": "ffb0a0", "far": ["3e2a36", "241a22"],
 			"buildings": ["30262a", "3a2c2e", "2a2024"], "road": "362e30", "pavement": "463a3c", "ash": true, "rift": true}},
 	# STORMREACH SKYPORT: an airship port in the clouds, in a thunderstorm ("rain", "storm":
 	# lightning flashes). Lots of flyers. Wind vents throw mechs high; tesla coils zap robots.
