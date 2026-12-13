@@ -38,7 +38,7 @@ func _draw() -> void:
 		HazeArt.draw_clouds(self, biome, theme, 2600.0)
 		return
 	if kind == "front":
-		if theme.get("art", "") == "stage1" and biome == "city":
+		if theme.has("art") and biome == "city":
 			_draw_front_stage1()
 			return
 		DepthArt.draw_front(self, biome, theme)
@@ -57,12 +57,12 @@ func _draw() -> void:
 		"sky":
 			_draw_sky()
 		"far":
-			if theme.get("art", "") == "stage1":
+			if theme.has("art"):
 				_draw_far_stage1()
 			else:
 				_draw_far()
 		"near":
-			if theme.get("art", "") == "stage1":
+			if theme.has("art"):
 				_draw_near_stage1()
 			else:
 				_draw_near()
@@ -418,7 +418,7 @@ func _wet_reflections(signs: Array, ground: float, rng: RandomNumberGenerator) -
 # NEON STREET is drawn from pictures made with PixelLab (art/stage1/, packed by
 # tools/pack_stage1.gd). 1 picture pixel = 2 world units, like the mech sprites.
 
-const S1 := "res://art/stage1/"
+## the pictures of a stage with `"art"` in its theme live in art/<that name>/
 
 
 ## The pictures are kept in `_s1_cache`: a drawing only remembers a picture's id, so a picture
@@ -428,7 +428,7 @@ var _s1_cache := {}
 
 func _s1(name: String) -> Texture2D:
 	if not _s1_cache.has(name):
-		_s1_cache[name] = load(S1 + name + ".png")
+		_s1_cache[name] = load("res://art/%s/%s.png" % [theme["art"], name])
 	return _s1_cache[name]
 
 
@@ -457,11 +457,12 @@ func _draw_near_stage1() -> void:
 	var end_x := Cfg.stage_width + 300.0
 	# road and pavement (a picture followed by its mirror, repeated)
 	var road := _s1("road")
+	var road_dy: float = theme.get("art_road_dy", 24.0)
 	var x := -300.0
 	while x < end_x:
-		_s1_draw(road, x, ground - 24.0 + road.get_height() * 2.0)
+		_s1_draw(road, x, ground - road_dy + road.get_height() * 2.0)
 		x += road.get_width() * 2.0
-	draw_rect(Rect2(-300.0, ground - 24.0 + road.get_height() * 2.0 - 2.0, end_x + 300.0, 400.0), Color("26262f"))
+	draw_rect(Rect2(-300.0, ground - road_dy + road.get_height() * 2.0 - 2.0, end_x + 300.0, 400.0), Color(theme.get("art_fill", "26262f")))
 	# shop fronts, side by side, with a roof edge
 	var shops := _s1("shops")
 	var top := ground + 2.0 - shops.get_height() * 2.0
@@ -469,13 +470,13 @@ func _draw_near_stage1() -> void:
 	while x < end_x:
 		_s1_draw(shops, x, ground + 2.0)
 		x += shops.get_width() * 2.0
-	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 14.0), Color("241c2c"))
-	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 3.0), Color("5a4a66"))
+	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 14.0), Color(theme.get("art_roof", ["241c2c", "5a4a66"])[0]))
+	draw_rect(Rect2(-300.0, top - 14.0, end_x + 300.0, 3.0), Color(theme.get("art_roof", ["241c2c", "5a4a66"])[1]))
 	# things on the pavement
-	var names := ["dumpster", "boxes", "bin", "cabinet", "barrier", "busstop", "bin", "boxes"]
+	var names: Array = theme.get("art_props", ["prop_dumpster", "prop_boxes", "prop_bin", "prop_cabinet", "prop_barrier", "prop_busstop", "prop_bin", "prop_boxes"])
 	var px := 420.0
 	while px < Cfg.stage_width - 300.0:
-		var t := _s1("prop_" + names[rng.randi() % names.size()])
+		var t := _s1(names[rng.randi() % names.size()])
 		draw_colored_polygon(Cfg.ellipse_points(Vector2(px + t.get_width(), ground + 62.0), t.get_width() * 1.1, 8.0, 14), Color(0.0, 0.0, 0.0, 0.3))
 		_s1_draw(t, px, ground + 62.0)
 		px += rng.randf_range(520.0, 900.0)

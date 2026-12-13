@@ -13,6 +13,8 @@ func _process(_delta: float) -> bool:
 		profile.data = profile.defaults()
 		var args := OS.get_cmdline_user_args()
 		out = args[0] if args.size() > 0 else "user://bg"
+		if args.size() > 1:     # which stage to look at (0 = stage 1)
+			profile.current_stage = int(args[1])
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
 		return false
