@@ -584,3 +584,8 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - Trap: pack_pixellab._copy_guns copies tools/pixellab/melee/*.png over art/melee_*.png, so those sources must
   stay the shipped pictures (two were older drawings until this change).
 - Check in game: tools/shot_mech.gd and tools/shot_melee.gd with mech=leviathan. Not playtested on the tablet.
+
+## Riftborn redesign: the robots of stages 7-12 (2026-12-13)
+- The hopper (sheet "hopper"), sniper ("sniper") and mortar ("mortar") are Riftborn machines too, drawn with PixelLab from the picked concepts (docs/concepts/earth_enemies/picked on the branch riftborn-hopper-sniper-mortar-concepts): hopper = a round bone-white shell with one big purple eye, a coiled violet tail and spidery hands; sniper = a three-legged walking sentry with a long barrel and a big purple scope eye; mortar = a violet and white spider-walker carrying an angled scope cannon.
+- Same pipeline as the grunt, shooter and heavy (see the section above): raw frames in tools/pixellab/riftborn_hopper|sniper|mortar/, `tools/pack_riftborn_enemies.gd` packs them, "unit" 1.3 / 1.4 / 1.4 in sprite_defs.gd. The hopper's leap uses its "strike" frames (the stretched-out leap pictures), its crouch the "windup" one. A few PixelLab frames are skipped on purpose (a flat pink blob in the sniper's fire take, scribbles in some hurt takes).
+- Check with `godot --headless --path . --fixed-fps 60 --quit-after 40000 -s tools/test_stages.gd -- 7 9` and the screenshots `tools/shot_earth_enemies.gd -- <folder> hopper,sniper,mortar`. Not playtested or tried on the tablet.
