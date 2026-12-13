@@ -121,7 +121,7 @@ const GUN_ART := {
 	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(30.0, 15.0), "muzzle": Vector2(72.5, 15.0),
 		"shift": Vector2(-12.0, 24.0)},
 	# Twin Blaster (Twin 1, drawn facing left so flipped) and Machine Gun (concept 3) redrawn with PixelLab (round 10)
-	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(15.0, 13.0), "muzzle": Vector2(69.5, 13.0),
+	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(55.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
 	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(31.0, 11.0), "muzzle": Vector2(74.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
