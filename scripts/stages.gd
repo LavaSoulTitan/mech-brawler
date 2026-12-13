@@ -308,7 +308,7 @@ const STAGES := [
 		"mix": {"crate": 1, "explosive": 3, "crystal": 5, "pod": 2, "glowcap": 1},
 		"specials": [["riftvent", 1350.0, 600.0], ["glowcap", 2250.0, 560.0], ["cocoon", 4150.0, 478.0],
 			["riftvent", 6150.0, 640.0]],
-		"theme": {"sky": ["08020e", "1e0a2e", "3a1a52"], "sun": "e0b0ff", "far": ["3a2050", "221232"],
+		"theme": {"art": "stage25", "art_fill": "180c28", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["08020e", "1e0a2e", "3a1a52"], "sun": "e0b0ff", "far": ["3a2050", "221232"],
 			"buildings": ["3a2448", "42284e", "30203c"], "road": "2e2238", "pavement": "40304e", "spores": true}},
 	{"name": "CRYSTAL HIVE", "biome": "hollow", "long": true, "boss": "hollowape", "mini": "voidwarden",
 		"hp": 4.55, "dmg": 2.7, "summon": "skitterwing",
