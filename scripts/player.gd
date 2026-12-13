@@ -357,7 +357,7 @@ func _walk_strike() -> bool:
 
 
 func _walk_frame() -> int:
-	return int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+	return floori(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 
 
 ## Sprite pixels the strike's top moves along so its waist sits on the walking legs' hips (0 when not
@@ -514,8 +514,10 @@ func _physics_process(delta: float) -> void:
 		facing = signf(dir.x)
 
 	# Move one axis at a time so the mech slides along crates instead of sticking.
-	# a mech creeps forward while it punches (its legs keep walking, _walk_strike); a creature plants its feet
-	var speed_scale := (0.0 if creature else 0.25) if attacking else 1.0
+	# striking on the move: a mech whose sheet draws the strike over walking legs (sprite_defs "waist", _walk_strike)
+	# walks at its normal speed, so the feet do not skate (user, 2026-12-13); a mech drawn whole creeps; a creature plants its feet
+	var walks_striking: bool = Sprites.Defs.SHEETS.get(sheet, {}).has("waist")
+	var speed_scale := (0.0 if creature else (1.0 if walks_striking else 0.25)) if attacking else 1.0
 	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
 	if dash_timer > 0.0:
 		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
@@ -569,7 +571,8 @@ func _process(delta: float) -> void:
 	stride = move_toward(stride, target, delta * 8.0)
 	if stride > 0.01:
 		var before := walk_phase
-		walk_phase += delta * 11.0
+		# backing off while striking or shooting (still facing ahead): the walk plays backwards, so the feet step back
+		walk_phase += delta * 11.0 * (-1.0 if move_dir.x * facing < -0.1 else 1.0)
 		# a clank on each footstep; big heavy mechs stomp deeper and louder
 		if stride > 0.5 and floori(walk_phase / PI) != floori(before / PI):
 			if creature:   # a Riftborn: soft, heavy, squishy footfalls
@@ -1852,7 +1855,7 @@ func sprite_pose() -> Array:
 		frame = 0 if vert_speed > 0.0 else 1
 	elif stride > 0.3:
 		anim = "walk"
-		frame = int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+		frame = floori(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
 	# Gun out (and carried in the hand): the same move with the arm blaster raised.
 	if stance == "gun" and GUN_MOUNTS[gun_mount].arm_pose and anim in ["idle", "walk", "jump"]:
 		anim = "shoot_" + anim
