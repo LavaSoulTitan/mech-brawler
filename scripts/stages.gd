@@ -68,7 +68,7 @@ const STAGES := [
 		"mix": {"fence": 4, "bin": 4, "mailbox": 3, "gnome": 2, "minivan": 1, "bbq": 2, "crate": 1},
 		"specials": [["trampoline", 760.0, 600.0], ["sprinkler", 1420.0, 560.0], ["trampoline", 2050.0, 520.0],
 			["shed", 2330.0, 478.0], ["sprinkler", 2600.0, 640.0], ["trampoline", 3150.0, 620.0]],
-		"theme": {"sky": ["3a7ad0", "7ab8ec", "d8f0ff"], "sun": "fff8d0", "far": ["7aa86a", "5a8a55"],
+		"theme": {"art": "stage7", "art_fill": "3a5a2a", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["3a7ad0", "7ab8ec", "d8f0ff"], "sun": "fff8d0", "far": ["7aa86a", "5a8a55"],
 			"buildings": ["e8d8b0", "b8d0e0", "f0c0a0", "c8e0b0", "e0e0e8"], "roof": ["a04a3a", "4a5a7a", "6a4a3a"],
 			"grass": "5fae48", "road": "3f4148", "pavement": "b8b4aa", "day": true}},
 	{"name": "HAYFIELD FARM", "biome": "country", "boss": "harvester", "hp": 2.0, "dmg": 1.6, "summon": "hopper",
