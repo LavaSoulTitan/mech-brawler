@@ -75,6 +75,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    tools/pixellab/melee/, copied to art/melee_<id>.png. Sheets without sockets keep the old swing drawing. The
    parent picked the baton with the olive cuff and forked electrode, and asked for a swing trail: player._draw_socket_trail
    (a ribbon swept by the weapon plus a glowing streak behind the tip; MELEE_ART "tip" = the tip's pixel x).
+   PILE LANCE (2026-12-13, concept A of 3 picked by the parent): olive cuff, orange piston, steel spike, 96x32 picture
+   (concept_a with 24 px of plain barrel cut out to shorten it; raw files tools/pixellab/melee/pile_lance/). The Armoury
+   icon (menu GunIcon) now draws art/melee_<id>.png for any melee weapon that has one (the Shock Baton too).
    RIGHT ARM ONLY (the parent, 2026-12-12; dual wielding maybe later): a socket weapon always sits on the mech's right arm.
    The game flips the picture to face left, so facing right that is the NEAR arm and facing left the FAR arm. Sockets for
    idle/walk/jump/hurt are marked by hand in pack_pixellab.gd (NEAR_ARM, FAR_ARM; far arm hidden = drawn behind the body),
@@ -82,6 +85,7 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
    with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
+   ARC SABER (2026-12-13, the parent picked design 2, the twin-prong emitter; concepts in tools/pixellab/arc_saber/): MELEE_ART entry, picture art/melee_arc_saber.png (socket 4,16, tip 94). The Armoury (menu.GunIcon) draws any melee weapon that has art/melee_<id>.png as its own picture, turned diagonally (so the Shock Baton icon follows too).
    ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
    as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
    which player._hull_shift adds to gun_pivot so the shoulder gun rides the hull instead of floating still. Hull
@@ -90,6 +94,12 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
    RIFTCLEAVER (PixelLab concept A picked 2026-12-13): MELEE_ART "riftcleaver" (art/melee_riftcleaver.png, socket (4,21), tip 80), raw picture + the 3 concepts in tools/pixellab/melee/; its Armoury icon is the same picture (menu GunIcon). Check: tools/shot_melee.gd -- <dir> riftcleaver.
+   WRECKING BALL (2026-12-13, the parent picked concept 1: olive cuff with an orange band, short chain, spiked iron ball; raw
+   concepts in tools/pixellab/melee/wrecking_ball/): MELEE_ART entry, art/melee_wrecking_ball.png. The Armoury and loot icons now
+   draw a melee weapon's art/melee_<id>.png when it exists (menu.GunIcon), else the old drawing.
+   The ball is its own picture (art/melee_wrecking_ball_ball.png) on a chain drawn in code from the cuff (player._draw_chain_ball,
+   MELEE_ART ball / ball_c / anchor): it sways when hanging and is thrown out along the arm, spinning, in a swing (the parent loves
+   that the ball flies out on its chain). The icon uses the whole picture art/melee_wrecking_ball_icon.png.
    SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
    thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
    three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,
@@ -97,6 +107,10 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    NEAR_ARM / FAR_ARM entries in pack_pixellab.gd (null = socket found automatically), FX_FOLDERS removes effects PixelLab drew
    in (a white swoosh on the hurt frames). Its facing-right 3rd baton hit is an overhead smash (PixelLab only raised the guard
    arm for an uppercut). Check: tools/shot_melee.gd -- <dir> shock_baton [walk] mech=sparrow.
+   TORQUE WRENCH (2026-12-13, design 2 of 3 PixelLab concepts, head recoloured from blue to grey steel): art/melee_torque_wrench.png,
+   MELEE_ART socket (5,15) tip 62; concepts in tools/pixellab/melee/torque_wrench_concepts. The Armoury melee tab now shows the picture
+   when art/melee_<id>.png exists (menu.GunIcon), Shock Baton included; tools/shot_armoury.gd -- <png> melee shows that tab.
+   INFERNO BLADE (2026-12-13, the parent picked design 2, the wavy flame-blade, "longer and more impressive than most melee weapons but shorter than the lance"): player.MELEE_ART inferno_blade, art/melee_inferno_blade.png (96x34, raw tools/pixellab/melee/inferno_blade.png), reach 100. The Armoury icon (menu.GunIcon) now shows art/melee_<id>.png when it exists, else the old code drawing. Check: tools/shot_melee.gd -- <dir> inferno_blade.
 3c. Sprites, version 1 DONE (now 10 mech sheets via LOOKS and 6 boss sheets via BOSS_LOOKS
    in make_sprites.gd): Claude-painted pixel-art sheets for Rustback and the
    Scrapper/Gunner/Bruiser robots, made by tools/make_sprites.gd (user chose "start with your
