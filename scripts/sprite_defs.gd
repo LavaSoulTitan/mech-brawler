@@ -71,12 +71,13 @@ const SHEETS := {
 	"boss_warden": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_ape": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_idol": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
-	# enemy robots
-	"scrapper": {"w": 112, "h": 84, "ox": 44,
+	# enemy robots of the early Earth stages: Riftborn machines drawn with PixelLab (tools/pack_riftborn_enemies.gd).
+	# "unit" = game units per sprite pixel (default 2): the pictures are bigger than the old ones, so they are drawn smaller.
+	"scrapper": {"w": 124, "h": 115, "ox": 61, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
-	"gunner": {"w": 120, "h": 84, "ox": 44,
+	"gunner": {"w": 124, "h": 118, "ox": 64, "unit": 1.35, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
-	"bruiser": {"w": 140, "h": 112, "ox": 56,
+	"bruiser": {"w": 161, "h": 162, "ox": 80, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	# robots met beyond the city
 	"hopper": {"w": 112, "h": 96, "ox": 44,
