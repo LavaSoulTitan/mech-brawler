@@ -68,7 +68,7 @@ const SHEETS := {
 	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.
 	"mech_dreadblaze": {"w": 320, "h": 205, "ox": 160, "anims": CREATURE_ANIMS, "cols": 25, "paint": [256, 164, 128]},
 	# bosses
-	"boss_wrecker": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_wrecker": {"w": 156, "h": 156, "ox": 78, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER-01 (tools/pack_boss_wrecker.gd); attack poses are tilted in code (boss._pose)
 	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_crusher": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_wrecker2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
