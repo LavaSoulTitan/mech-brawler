@@ -89,6 +89,7 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
+   BUZZ CLEAVER (PixelLab, the parent picked the broad angular meat-cleaver blade): player.MELEE_ART "teeth" = [first x, last x, y]; the saw chain under the blade is drawn in code (player._draw_saw_teeth) and crawls faster while swinging. The Armoury icon (menu.GunIcon) shows art/melee_<id>.png for any melee weapon that has one (Shock Baton too).
    SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
    thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
    three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,

@@ -94,6 +94,8 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
+	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -2193,9 +2195,24 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	var base := Transform2D(0.0, _body_scale(), 0.0, Vector2(-facing * recoil, -height))
 	draw_set_transform_matrix(base * Transform2D(float(s[2]), Vector2(u, u), 0.0, at))
 	draw_texture(tex, -MELEE_ART[melee].socket)
+	var teeth: Array = MELEE_ART[melee].get("teeth", [])
+	if not teeth.is_empty():
+		_draw_saw_teeth(teeth, MELEE_ART[melee].socket)
 	draw_set_transform_matrix(base)
 	return true
 
+
+## The Buzz Cleaver's chain of saw teeth, in picture pixels (the weapon's transform is already set): a row of
+## little dark teeth that crawls along the bottom edge, fast while swinging.
+func _draw_saw_teeth(teeth: Array, socket: Vector2) -> void:
+	var pitch := 4.0
+	var run := fmod(Time.get_ticks_msec() * (0.03 if attacking else 0.004), pitch)
+	var x: float = teeth[0] + run
+	while x < float(teeth[1]):
+		var p := Vector2(floorf(x), teeth[2]) - socket
+		draw_rect(Rect2(p, Vector2(2.0, 1.0)), Color("23252b"))
+		draw_rect(Rect2(p + Vector2(0.0, 1.0), Vector2(1.0, 1.0)), Color("23252b"))
+		x += pitch
 
 ## The swing trail of an arm-socket weapon: a fading ribbon swept by the weapon's outer half,
 ## from where this punch started to where the fist is now (between the frames' sockets).

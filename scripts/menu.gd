@@ -40,13 +40,13 @@ class GunIcon extends Control:
 	var _art: Texture2D = null     # a PixelLab picture (player.GUN_ART), loaded before drawing
 
 	func _ready() -> void:
-		var path := "res://art/gun_" + gun + ".png"
-		if not Weapons.is_melee(gun) and ResourceLoader.exists(path):
+		var path := "res://art/" + ("melee_" if Weapons.is_melee(gun) else "gun_") + gun + ".png"     # a melee picture exists once its weapon is redone
+		if ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()
 
 	func _draw() -> void:
-		if Weapons.is_melee(gun):
+		if Weapons.is_melee(gun) and _art == null:
 			_draw_melee()
 			return
 		if _art != null:
