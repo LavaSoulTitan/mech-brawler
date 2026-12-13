@@ -96,6 +96,9 @@ const GUN_ART := {
 		"shift": Vector2(-12.0, 24.0)},
 	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
 		"shift": Vector2(-8.0, 24.0)},
+	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
+	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
