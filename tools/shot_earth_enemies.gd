@@ -1,11 +1,12 @@
 extends SceneTree
 ## Screenshots of the three Riftborn Earth robots (grunt, shooter, heavy) in stage 1 next to Rustback: standing,
 ## winding up, striking, hurt. Needs a display (not --headless), on a throwaway profile:
-##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_earth_enemies.gd -- C:/temp/earth
+##   godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_earth_enemies.gd -- C:/temp/earth [grunt,shooter,heavy or hopper,sniper,mortar]
 var frames := 0
 var game
 var out := ""
 var es := []
+var kinds := ["grunt", "shooter", "heavy"]
 
 func _process(_delta: float) -> bool:
 	frames += 1
@@ -15,12 +16,14 @@ func _process(_delta: float) -> bool:
 		profile.data = profile.defaults()
 		var args := OS.get_cmdline_user_args()
 		out = args[0] if args.size() > 0 else "user://earth"
+		if args.size() > 1:
+			kinds = Array(args[1].split(","))
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
 	if frames == 40:
 		var p = game.player.position
 		var i := 0
-		for k in ["grunt", "shooter", "heavy"]:
+		for k in kinds:
 			var e = game._spawn_enemy(k, p + Vector2(260.0 + 230.0 * i, 20.0 + 25.0 * i))
 			e.set_physics_process(false)
 			e.facing = -1.0
@@ -34,7 +37,7 @@ func _process(_delta: float) -> bool:
 			e.state_time = 0.1
 			match s[0]:
 				"windup": e.state = e.State.WINDUP
-				"strike": e.state = e.State.RECOVER; e.state_time = 0.2 if e.kind != "shooter" else 0.1
+				"strike": e.state = e.State.RECOVER; e.state_time = 0.2 if not e.kind in ["shooter", "sniper", "mortar"] else 0.1
 				"hurt": e.state = e.State.HURT
 				_: e.state = e.State.WALK; e.moving = false
 			e.queue_redraw()

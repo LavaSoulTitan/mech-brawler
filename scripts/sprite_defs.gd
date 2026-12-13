@@ -86,12 +86,12 @@ const SHEETS := {
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	"bruiser": {"w": 161, "h": 162, "ox": 80, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
-	# robots met beyond the city
-	"hopper": {"w": 112, "h": 96, "ox": 44,
+	# robots met beyond the city (stages 7-12): Riftborn machines too, same pipeline as above
+	"hopper": {"w": 116, "h": 112, "ox": 57, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
-	"sniper": {"w": 132, "h": 84, "ox": 44,
+	"sniper": {"w": 119, "h": 114, "ox": 64, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
-	"mortar": {"w": 132, "h": 112, "ox": 52,
+	"mortar": {"w": 139, "h": 128, "ox": 65, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.

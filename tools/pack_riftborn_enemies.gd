@@ -35,6 +35,26 @@ const PACKS := {
 		["windup", [["strike", 3]]],
 		["strike", [["windup", 3], ["windup", 4]]],
 		["hurt", [["hurt", 3], ["hurt", 4]]]]},
+	# stages 7-12 (PixelLab: hopper "leap" take = stretched out in the air; the sniper's and mortar's fire takes have
+	# one frame with a flat pink blob or a glow outline that is skipped / used as the charge)
+	"hopper": {"dir": "riftborn_hopper", "anims": [
+		["idle", [["walk", 0], ["walk", 0, "bob"]]],
+		["walk", [["walk", 1], ["walk", 2], ["walk", 3], ["walk", 4], ["walk", 5], ["walk", 6], ["walk", 7], ["walk", 8]]],
+		["windup", [["windup", 4]]],
+		["strike", [["leap", 3], ["leap", 4]]],
+		["hurt", [["hurt", 3], ["hurt", 4]]]]},
+	"sniper": {"dir": "riftborn_sniper", "anims": [
+		["idle", [["walk", 0], ["walk", 0, "bob"]]],
+		["walk", [["walk", 1], ["walk", 2], ["walk", 3], ["walk", 4], ["walk", 5], ["walk", 6], ["walk", 7], ["walk", 8]]],
+		["windup", [["fire", 1], ["fire", 1]]],
+		["fire", [["fire", 1], ["fire", 3], ["fire", 4]]],
+		["hurt", [["hurt", 3], ["hurt", 4]]]]},
+	"mortar": {"dir": "riftborn_mortar", "anims": [
+		["idle", [["walk", 0], ["walk", 0, "bob"]]],
+		["walk", [["walk", 1], ["walk", 2], ["walk", 3], ["walk", 4], ["walk", 5], ["walk", 6], ["walk", 7], ["walk", 8]]],
+		["windup", [["fire", 1], ["fire", 2]]],
+		["fire", [["fire", 2], ["fire", 3], ["fire", 4]]],
+		["hurt", [["hurt", 3], ["hurt", 4]]]]},
 }
 const PAD := 2
 
