@@ -624,10 +624,20 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   get_nodes_in_group("enemies") in player.gd, player_shot.gd, rift_blob.gd (new `by`), rift_rip.gd and main.explode / nuke
   (new `by` argument). Chain lightning never jumps to a stand-in; the Void Warper flares a stand-in instead of warping it.
   A punch stuns but blinks only Player.PVP_INVULN so combos land; a shot only chips health (Player.shot_flash).
-- Cover: prop.gd kinds "pvp_barrier" (50 health) and "pvp_bunker" (60), flag "cover", laid out point-symmetric (main.PVP_COVER).
+- Cover: prop.gd kinds "pvp_barrier" (50 health), "pvp_drums", "pvp_barrels", "pvp_crates" (55) and "pvp_container" (80, drawn
+  at "scale" 2.5 so it is to scale with a mech that has a person inside). User, 2026-12-13: cover should be barriers, piles of
+  barrels and stacks of boxes, plus the container; NOTHING that looks like a pillar or monument (the old bunker, a pylon and a
+  robot wreck were dropped). Barriers and the container come lying along the street and running into the screen ("_v" kinds) and
+  are drawn as 3D boxes in the floor's perspective (prop._draw_box: same vanishing point as the deck, pvp_arena_art.VANISH;
+  front, roof and the end facing the middle, each face a picture or part of one, KINDS "box"; the container's door end is
+  container_end, its ground patch trimmed by pack_pvp_arena._trim_base). (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
+  tools/pack_pvp_arena.gd COVER_SEEDS), flag "cover". A NEW LAYOUT EVERY BATTLE (user: "evenly but randomly placed"):
+  main.pvp_cover_layout() fills 3 or 4 random cells of a grid over the left half (PVP_COVER_COLS x ROWS, nudged by
+  PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one
+  more in the middle, each kind at most once, always a tall and a low piece. main.pvp_cover_fixed pins a layout (tests).
   They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
   last; shots are caught across the cover's whole depth (player_shot, cover_slack).
-- Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
+- Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
   back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).

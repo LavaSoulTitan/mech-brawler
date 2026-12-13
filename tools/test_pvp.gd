@@ -28,6 +28,9 @@ func _process(_delta: float) -> bool:
 		profile.data.p2_selected = "sparrow"
 		profile.current_stage = 0
 		profile.pvp = true
+		# a fixed cover layout (a battle normally gets a random one), with crates in the middle
+		load("res://scripts/main.gd").pvp_cover_fixed = FIXED_COVER
+		_check_layouts()
 		gold_before = profile.data.gold
 		var args := OS.get_cmdline_user_args()
 		shots = args[0] if args.size() > 0 else ""
@@ -45,7 +48,7 @@ func _process(_delta: float) -> bool:
 			problems.append("the arena view should be full resolution")
 		if get_node_count_in_group("rivals") != 2:
 			problems.append("each mech needs a stand-in")
-		if get_nodes_in_group("props").size() != game.PVP_COVER.size():
+		if get_nodes_in_group("props").size() != FIXED_COVER.size():
 			problems.append("the cover is not all there")
 	elif frames == 30:
 		# hits don't count before FIGHT!
@@ -82,28 +85,28 @@ func _process(_delta: float) -> bool:
 		if p1.hp >= hp_before:
 			problems.append("P2's shots did not hurt P1 (did they fire? p2 gun %s)" % p2.current_gun())
 	elif frames == 340:
-		# cover: shots into the middle bunker wear it down through its damage stages
+		# cover: shots into the middle crates wear it down through its damage stages
 		cover = null
 		for c in get_nodes_in_group("props"):
-			if c.kind == "pvp_bunker" and is_equal_approx(c.position.x, 1280.0):
+			if c.kind == "pvp_crates" and is_equal_approx(c.position.x, 1280.0):
 				cover = c
 		p1.position = Vector2(1080.0, cover.position.y)
 		p1.facing = 1.0
 		p2.position = Vector2(1500.0, cover.position.y)
 		hp_before = p2.hp
-		for i in 40:
+		for i in 35:
 			cover.hit(1.0, 1)
-		print("bunker after 40 hits: hp %d / %d, stage %d" % [cover.hp, cover.max_hp, cover.cover_stage])
+		print("crates after 35 hits: hp %d / %d, stage %d" % [cover.hp, cover.max_hp, cover.cover_stage])
 		if cover.broken or cover.cover_stage < 2:
-			problems.append("the bunker should be badly damaged but standing after 40 hits")
+			problems.append("the crates should be badly damaged but standing after 35 hits")
 		Input.action_press("fire")
 	elif frames == 380:
 		Input.action_release("fire")
-		print("behind the bunker: P2 %d -> %d, bunker hp %d" % [hp_before, p2.hp, cover.hp])
+		print("behind the crates: P2 %d -> %d, crates hp %d" % [hp_before, p2.hp, cover.hp])
 		if p2.hp < hp_before:
-			problems.append("shots went through the bunker")
-		if cover.hp >= 20:
-			problems.append("shots at the bunker did not damage it")
+			problems.append("shots went through the crates")
+		if cover.hp >= cover.max_hp - 35:
+			problems.append("shots at the crates did not damage them")
 		_shot("cover")
 	elif frames == 410:
 		# own blast: P1's rocket-style explosion next to itself hurts P2 but never P1
@@ -187,3 +190,50 @@ func _shot(name: String) -> void:
 	if shots == "" or DisplayServer.get_name() == "headless":
 		return
 	root.get_texture().get_image().save_png(shots.path_join("pvp_" + name + ".png"))
+
+
+const FIXED_COVER := [["pvp_crates", 1280.0, 925.0],
+	["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0],
+	["pvp_barrier", 1740.0, 690.0], ["pvp_barrier", 820.0, 1160.0],
+	["pvp_barrels", 520.0, 640.0], ["pvp_barrels", 2040.0, 1210.0]]
+
+
+## Random layouts: enough pieces, a mix of kinds, symmetric, none overlapping or near a start spot.
+func _check_layouts() -> void:
+	var Main = load("res://scripts/main.gd")
+	var Prop = load("res://scripts/prop.gd")
+	var kinds := {}
+	var sizes := {}
+	for n in 200:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = n
+		var lay: Array = Main.pvp_cover_layout(rng)
+		sizes[lay.size()] = true
+		for e in lay:
+			kinds[e[0]] = true
+			var at := Vector2(e[1], e[2])
+			var twin: Vector2 = Main.PVP_MIDDLE * 2.0 - at
+			if not lay.any(func(o): return o[0] == e[0] and Vector2(o[1], o[2]).distance_to(twin) < 1.0):
+				problems.append("layout %d is not symmetric" % n)
+				return
+			for s in Main.PVP_SPAWN:
+				if at.distance_to(s) < 250.0:
+					problems.append("layout %d has cover on a start spot" % n)
+					return
+			for o in lay:
+				if o != e and absf(o[1] - at.x) < Prop.KINDS[o[0]].half_w + Prop.KINDS[e[0]].half_w and absf(o[2] - at.y) < Prop.KINDS[o[0]].half_d + Prop.KINDS[e[0]].half_d:
+					problems.append("layout %d has pieces on top of each other" % n)
+					return
+	print("random layouts: piece counts %s, kinds used %d" % [sizes.keys(), kinds.size()])
+	if kinds.size() < 7:
+		problems.append("not every kind of cover turns up")
+	if Main.pvp_cover_layout(_seeded(5)) != Main.pvp_cover_layout(_seeded(5)):
+		problems.append("the same seed gave a different layout")
+	if Main.pvp_cover_layout(_seeded(5)) == Main.pvp_cover_layout(_seeded(6)):
+		problems.append("two seeds gave the same layout")
+
+
+func _seeded(n: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = n
+	return rng
