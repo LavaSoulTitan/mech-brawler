@@ -22,6 +22,11 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
   mythical meter length and price, co-op difficulty.
 - Ask the designer about placeholder names (see design-decisions).
 
+## Melee follow-ups (2026-12-13)
+- The merged PixelLab melee work has not been played on the tablet yet.
+- Arc Saber, Buzz Cleaver, Inferno Blade and Riftcleaver were merged with conflicts resolved by
+  keeping both sides; worth a check that nothing doubled up.
+
 ## Ideas not started
 - From "make the game longer": world map side missions; more to collect (mech upgrades,
   paint jobs, weapon mods, a collection book). Cosmetics in the shop (skins, colours,
@@ -29,7 +34,8 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Top-end gear ideas offered but not picked: Gravity Maw, Tide Cannon, Shardcaster,
   Tempest Gauntlets, Gloomshell.
 - Dual-wield melee for the new mechs; the twin-barrel pod as an upgrade gun.
-- A quick way to try every melee weapon (a test code) was offered, not answered.
+- The ARSENAL code (Profile.ARSENAL_CODE, gives every gun and melee weapon) is the parent's
+  testing code; decide whether to remove it before the son plays.
 - Controller text entry for the Codes screen.
 - A 3D "Mech Arena" mode, far future.
 - Better art from the designer's paper drawings (photo, cut out, cut-out animation).

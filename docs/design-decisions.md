@@ -101,6 +101,20 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   the web may guide words but are never fed into PixelLab.
 - Melee weapons for the new mechs are an extension of the arm (a socket on the forearm),
   always on the RIGHT arm; dual wielding maybe later. Default fists stay as they were.
+- Melee redesign (12-12 to 12-13, picks by the parent): every melee weapon is part of the arm,
+  never held, so its picture has no hand grip. The socket cuff is marked once on idle frame 0 and
+  found automatically in the other frames. Art is PixelLab-made or hand-drawn. Picks: Shock Baton
+  design 2 (olive cuff, thin rod, forked electrode, swing trail); Arc Saber design 2 (twin-prong
+  emitter); Buzz Cleaver design B (meat cleaver, spinning saw-tooth edge); Pile Lance design A
+  (olive riveted cuff, orange piston, trimmed to be no taller than the mech); Torque Wrench the
+  heavy ratchet with its head recoloured to grey steel; Wrecking Ball a spiked ball thrown out
+  on its chain (ball drawn in code); Inferno Blade the wavy flame blade, reach 100; Quake Hammer
+  a maul that only swings and smashes, with a visible pivot ball at the cuff (angles set in code
+  because PixelLab drew the hammer into the mech); Riftcleaver design A, olive cuff with a purple
+  crystal crescent blade (the parent first called it Rift Hammer). Armoury melee icons show the
+  weapon's own picture whenever one exists.
+- PixelLab's side-view character mode turned mechs into blobs, so each mech is animated from a
+  chosen front-facing picture into a rigged side view instead.
 - The twin-barrel blaster pod was judged "too good" for the basic gun; it is saved for a
   later upgrade gun.
 - Audio brief from the parent: upbeat title tune, stronger guns sound bigger, footsteps,
