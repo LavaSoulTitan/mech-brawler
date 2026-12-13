@@ -134,6 +134,15 @@ const GUN_ART := {
 		"shift": Vector2(-8.0, 24.0)},
 	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(33.0, 15.0), "muzzle": Vector2(79.5, 15.0),
 		"shift": Vector2(-12.0, 24.0)},
+	# Frost Sprayer (Frost 2), Acid Spitter (Acid 1), Saw Launcher (Saw 1), Sonic Boomer (Sonic 1 flipped) redrawn with PixelLab (round 13)
+	"frost": {"tex": "res://art/gun_frost.png", "pivot": Vector2(39.0, 10.0), "muzzle": Vector2(80.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"acid": {"tex": "res://art/gun_acid.png", "pivot": Vector2(21.0, 18.0), "muzzle": Vector2(59.5, 18.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"saw": {"tex": "res://art/gun_saw.png", "pivot": Vector2(36.0, 7.0), "muzzle": Vector2(60.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"sonic": {"tex": "res://art/gun_sonic.png", "pivot": Vector2(27.0, 14.0), "muzzle": Vector2(68.5, 14.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
