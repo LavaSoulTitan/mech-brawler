@@ -470,7 +470,13 @@ func _draw_near_stage1() -> void:
 	while x < end_x:
 		_s1_draw(road, x, ground - road_dy + road.get_height() * 2.0)
 		x += road.get_width() * 2.0
-	draw_rect(Rect2(-300.0, ground - road_dy + road.get_height() * 2.0 - 2.0, end_x + 300.0, 400.0), Color(theme.get("art_fill", "26262f")))
+	# Below the picture (taller screens show more): the average colour of its bottom rows, darkened a
+	# little further down, so the ground carries on instead of ending in a different flat band.
+	var road_bottom := ground - road_dy + road.get_height() * 2.0
+	var below := _bottom_colour(road)
+	draw_rect(Rect2(-300.0, road_bottom - 2.0, end_x + 300.0, 400.0), below)
+	for i in 8:
+		draw_rect(Rect2(-300.0, road_bottom - 2.0 + i * 50.0, end_x + 300.0, 50.0), Color(0.0, 0.0, 0.0, 0.04 + 0.03 * i))
 	# shop fronts, side by side, with a roof edge
 	var shops := _s1("shops")
 	var top := ground + 2.0 - shops.get_height() * 2.0
@@ -504,3 +510,23 @@ func _draw_front_stage1() -> void:
 	while lamp != null and x < w:
 		_s1_draw(lamp, x, 790.0)
 		x += 1500.0
+
+
+## The average colour of the bottom rows of a picture (used to carry the ground on below it).
+func _bottom_colour(tex: Texture2D) -> Color:
+	var img := tex.get_image()
+	if img == null:
+		return Color(theme.get("art_fill", "26262f"))
+	if img.is_compressed():
+		img.decompress()
+	var sum := Color(0.0, 0.0, 0.0, 0.0)
+	var n := 0
+	for y in range(maxi(img.get_height() - 6, 0), img.get_height()):
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += c
+				n += 1
+	if n == 0:
+		return Color(theme.get("art_fill", "26262f"))
+	return Color(sum.r / n, sum.g / n, sum.b / n, 1.0)
