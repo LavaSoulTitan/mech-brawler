@@ -154,7 +154,7 @@ const STAGES := [
 			["riftbrute", "tendrilpod", "heavy", "skitterwing", "skitterwing", "crawler"]],
 		"mix": {"crate": 3, "barrel": 2, "explosive": 3, "iceblock": 4, "snowman": 1, "oildrum": 2},
 		"specials": [["hydrant", 1500.0, 540.0], ["hydrant", 3900.0, 640.0], ["container", 5400.0, 478.0]],
-		"theme": {"sky": ["2a3a5a", "6a7aa0", "e8c0b0"], "sun": "ffe0c0", "far": ["6a7a98", "4a5a78"],
+		"theme": {"art": "stage14", "art_fill": "2a3a4a", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["2a3a5a", "6a7aa0", "e8c0b0"], "sun": "ffe0c0", "far": ["6a7a98", "4a5a78"],
 			"buildings": ["5a6a7a", "4a5a70", "6a6a80"], "road": "7a8696", "pavement": "98a4b0", "snow": true}},
 	{"name": "GLACIER RIFT", "biome": "frost", "long": true, "boss": "glacimaw", "mini": "icebreaker",
 		"hp": 3.0, "dmg": 2.0, "summon": "crawler",
