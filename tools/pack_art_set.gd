@@ -3,7 +3,7 @@ extends SceneTree
 ## The set's theme in stages.gd points at it with "art": "<set>". Raw files: skyline_raw.png,
 ## shops_a_raw.png, shops_b_raw.png (a strip of buildings, or of trees and fences...), road_raw.png,
 ## cables_fg_raw.png, optional lamp_fg_raw.png, and props/props_a..f.png.
-## Run: godot --headless --path . --quit-after 120 -s tools/pack_art_set.gd -- <set> [top_rows_to_cut] [b_start_x]
+## Run: godot --headless --path . --quit-after 120 -s tools/pack_art_set.gd -- <set> [top_rows_to_cut] [b_start_x] [keyout]
 ## (the top rows of a building strip are cut because the roof is drawn in code; use 0 for trees and hills)
 
 var set_name := ""
@@ -33,11 +33,37 @@ func _mirrored(src: Image) -> Image:
 	return out
 
 
+## Makes the plain background around a picture clear: a flood from the border over colours close to the corner colour.
+func _clear_background(p: Image) -> void:
+	var bg := p.get_pixel(p.get_width() / 2, p.get_height() - 1)   # the bottom middle is background in these pictures
+	var seen := {}
+	var todo: Array[Vector2i] = []
+	for x in p.get_width():
+		todo.append(Vector2i(x, 0))
+		todo.append(Vector2i(x, p.get_height() - 1))
+	for y in p.get_height():
+		todo.append(Vector2i(0, y))
+		todo.append(Vector2i(p.get_width() - 1, y))
+	while not todo.is_empty():
+		var q: Vector2i = todo.pop_back()
+		if q.x < 0 or q.y < 0 or q.x >= p.get_width() or q.y >= p.get_height() or seen.has(q):
+			continue
+		seen[q] = true
+		var c := p.get_pixel(q.x, q.y)
+		if c.a < 0.1 or (absf(c.r - bg.r) + absf(c.g - bg.g) + absf(c.b - bg.b)) < 0.25:
+			p.set_pixel(q.x, q.y, Color(0, 0, 0, 0))
+			todo.append(q + Vector2i(1, 0))
+			todo.append(q + Vector2i(-1, 0))
+			todo.append(q + Vector2i(0, 1))
+			todo.append(q + Vector2i(0, -1))
+
+
 func _process(_delta: float) -> bool:
 	var args := OS.get_cmdline_user_args()
 	set_name = args[0]
 	var top := int(args[1]) if args.size() > 1 else 40
 	var bx := int(args[2]) if args.size() > 2 else 0
+	var keyout := args.size() > 3 and args[3] == "keyout"   # the foreground picture came with a white background: make it clear
 	_save(_mirrored(_load("skyline_raw.png")), "skyline.png")
 	_save(_mirrored(_load("road_raw.png")), "road.png")
 	var a := _load("shops_a_raw.png")
@@ -53,6 +79,8 @@ func _process(_delta: float) -> bool:
 	for f in ["lamp_fg", "cables_fg"]:
 		if FileAccess.file_exists(ProjectSettings.globalize_path("res://tools/pixellab/%s/%s_raw.png" % [set_name, f])):
 			var p := _load(f + "_raw.png")
+			if keyout:
+				_clear_background(p)
 			_save(p.get_region(p.get_used_rect()), f + ".png")
 	quit()
 	return false
