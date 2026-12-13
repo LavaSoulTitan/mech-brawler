@@ -132,7 +132,6 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   olive plates or orange joint caps, purple rift glow; the opposite of the Earth mechs. Picks: grunt =
   mechanical option 2, heavy = mechanical option 1 (segmented shoulder dome), shooter = four-legged walking
   turret. Hopper, sniper and mortar (stage 7+) have no concepts yet; waiting on the designer.
-- Dreadferno redesign (PR 59): the hunched walk is kept and the breath comes from the jaws. Open question for
-  the parent: should the new Dreadferno be the same height as the old one or a bit bigger? Note: the notes
-  above call the approved concept A; the 2026-12-13 summary calls it concept B. Confirm which is meant.
-
+- Dreadferno redesign (PR 59): the designer picked concept A. The hunched walk is kept and the breath comes
+  from the jaws. Open question for the parent: should the new Dreadferno be the same height as the old one or
+  a bit bigger?
