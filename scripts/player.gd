@@ -91,6 +91,13 @@ const GUN_ART := {
 	# window and a red-rimmed green muzzle); the pivot is the window, so _draw_nuke_art_fx glows over it
 	"nuke_cannon": {"tex": "res://art/gun_nuke_cannon.png", "pivot": Vector2(28.0, 23.0), "muzzle": Vector2(84.0, 23.0),
 		"shift": Vector2(-12.0, 24.0)},
+	# Spread Blaster, Rocket Launcher and Glacier Fang redrawn with PixelLab (pictures in tools/pixellab/guns, concepts in docs/concepts/remaining_weapons)
+	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(15.0, 13.5), "muzzle": Vector2(65.5, 13.5),
+		"shift": Vector2(-12.0, 24.0)},
+	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
+		"shift": Vector2(-12.0, 24.0)},
 }
 static var _gun_tex := {}
 ## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
