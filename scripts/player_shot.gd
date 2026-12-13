@@ -832,7 +832,7 @@ func _draw_riftlance(c: Vector2, t: float) -> void:
 	# the newest pulse still reaches the jaws: the energy ball blazing at the mouth, over the beam
 	if back < k.beam:
 		var m := c - Vector2(dir * back, 0.0)
-		var r := 30.0 + 4.0 * sin(age * 70.0 + seed_)
+		var r := 22.0 + 3.0 * sin(age * 70.0 + seed_)
 		draw_circle(m, r * 1.6, Color(1.0, 0.35, 0.08, 0.3))
 		draw_circle(m, r * 1.2, Color(1.0, 0.6, 0.15, 0.75))
 		draw_circle(m, r, Color(1.0, 0.88, 0.4))

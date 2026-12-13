@@ -1469,9 +1469,13 @@ func _update_beam(delta: float) -> void:
 	if beam_tick <= 0.0:
 		beam_tick = BEAM_RATE
 		var mo := mouth_offset("breath")
-		var mouth := position + Vector2(facing * (mo.x - 30.0), 0.0)
-		var look := "blazebeam" if blaze else ("riftlance" if Sprites.Defs.SHEETS.get(sheet, {}).has("mouth") else "dreadbeam")
-		game.fire_player_shot(mouth, Vector2(facing, 0.0), look, mo.y + height - 8.0, 0.0)
+		var pixellab: bool = Sprites.Defs.SHEETS.get(sheet, {}).has("mouth")
+		# a PixelLab creature's beam starts right between its jaws (mouth_offset is picked there, user 2026-12-13);
+		# the painted ones start a little back in the head
+		var pull := Vector2.ZERO if pixellab else Vector2(30.0, 8.0)
+		var mouth := position + Vector2(facing * (mo.x - pull.x), 0.0)
+		var look := "blazebeam" if blaze else ("riftlance" if pixellab else "dreadbeam")
+		game.fire_player_shot(mouth, Vector2(facing, 0.0), look, mo.y + height - pull.y, 0.0)
 		game.shake(3.0)
 		if game.has_method("light"):
 			game.light(mouth + Vector2(facing * 120.0, 0.0), mo.y + height, 240.0 if blaze else 200.0, Color(1.0, 0.55, 0.15, 0.8), 0.12)
@@ -3084,11 +3088,11 @@ func _pixellab_mouth(pose: String) -> Vector2:
 func _draw_rift_ball() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var mo := mouth_offset("breath") / art_scale
-	var m := Vector2(mo.x - 4.0, -mo.y + 4.0)
+	var m := Vector2(mo.x, -mo.y)     # (between the jaws, where the beam starts)
 	var r := 0.0
 	if beam_charge > 0.0:
 		var q := clampf(1.0 - beam_charge / BEAM_CHARGE, 0.0, 1.0)
-		r = 5.0 + 25.0 * q * q + 2.0 * sin(t * 40.0)
+		r = 4.0 + 18.0 * q * q + 2.0 * sin(t * 40.0)
 		for i in 7:     # rift sparks drawn in along a spiral
 			var f := fmod(t * 2.2 + i / 7.0, 1.0)
 			var ang := TAU * i / 7.0 + f * 4.0
@@ -3098,7 +3102,7 @@ func _draw_rift_ball() -> void:
 			draw_line(p, p.lerp(m, 0.3), Color(0.85, 0.5, 1.0, 0.8), 3.0)
 	else:
 		var age := beam_length() - beam_timer
-		r = 30.0 + 4.0 * sin(t * 35.0)
+		r = 22.0 + 3.0 * sin(t * 35.0)
 		if age < 0.25:     # the ball bursts open into the beam
 			var k := age / 0.25
 			draw_arc(m, 30.0 + 90.0 * k, 0.0, TAU, 32, Color(1.0, 0.85, 0.5, 1.0 - k), 8.0 * (1.0 - k) + 1.0)

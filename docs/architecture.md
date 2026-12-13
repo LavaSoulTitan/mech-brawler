@@ -555,3 +555,4 @@ The straight-up head (heads/frame_004) has its neck shortened by 12 px (user, 20
 Breath anchoring fix (user, 2026-12-13): the fire comes from between the open jaws, picked by eye per head picture
 (pack_pixellab.MOUTH_PX). A PixelLab creature's shots start right at the jaws (no muzzle push or 36-unit pull-back), and a
 creature's breath pulses are carried along with it (player_shot.carried) so on the move they no longer trail back into its neck.
+The Rift Lance starts right between the jaws too (no 30-unit pull-back for a PixelLab sheet), and its energy ball is a little smaller so the jaws show round it.
