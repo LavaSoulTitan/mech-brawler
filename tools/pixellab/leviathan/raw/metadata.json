@@ -107,6 +107,15 @@
               "Idle/animations/wsmash/east/frame_004.png"
             ]
           },
+          "wsmash_far": {
+            "east": [
+              "Idle/animations/wsmash_far/east/frame_000.png",
+              "Idle/animations/wsmash_far/east/frame_001.png",
+              "Idle/animations/wsmash_far/east/frame_002.png",
+              "Idle/animations/wsmash_far/east/frame_003.png",
+              "Idle/animations/wsmash_far/east/frame_004.png"
+            ]
+          },
           "upper2": {
             "east": [
               "Idle/animations/upper2/east/frame_000.png",
@@ -116,6 +125,15 @@
               "Idle/animations/upper2/east/frame_004.png"
             ]
           },
+          "wswing_far": {
+            "east": [
+              "Idle/animations/wswing_far/east/frame_000.png",
+              "Idle/animations/wswing_far/east/frame_001.png",
+              "Idle/animations/wswing_far/east/frame_002.png",
+              "Idle/animations/wswing_far/east/frame_003.png",
+              "Idle/animations/wswing_far/east/frame_004.png"
+            ]
+          },
           "cross2": {
             "east": [
               "Idle/animations/cross2/east/frame_000.png",
@@ -123,6 +141,15 @@
               "Idle/animations/cross2/east/frame_002.png",
               "Idle/animations/cross2/east/frame_003.png",
               "Idle/animations/cross2/east/frame_004.png"
+            ]
+          },
+          "wthrust_far": {
+            "east": [
+              "Idle/animations/wthrust_far/east/frame_000.png",
+              "Idle/animations/wthrust_far/east/frame_001.png",
+              "Idle/animations/wthrust_far/east/frame_002.png",
+              "Idle/animations/wthrust_far/east/frame_003.png",
+              "Idle/animations/wthrust_far/east/frame_004.png"
             ]
           },
           "wswing2": {
@@ -215,5 +242,5 @@
     }
   ],
   "export_version": "3.1",
-  "export_date": "2026-12-13T02:01:57.231310"
+  "export_date": "2026-12-13T08:13:57.165007"
 }

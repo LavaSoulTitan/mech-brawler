@@ -61,5 +61,5 @@ func _run(start: int, tag: String) -> void:
 		# the world is drawn at low resolution and scaled up by main.PIXEL_SCALE
 		var p: Vector2 = game.player.get_global_transform_with_canvas().origin * game.PIXEL_SCALE
 		var img := root.get_texture().get_image()
-		var r := Rect2i(int(p.x) - 260, int(p.y) - 290, 520, 310).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+		var r := Rect2i(int(p.x) - 260, int(p.y) - 400, 520, 420).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 		img.get_region(r).save_png(out + "/%s_%03d.png" % [tag, t])

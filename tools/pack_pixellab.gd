@@ -81,9 +81,9 @@ const PACKS := {
 		"wthrust": ["wthrust", [2, 3, 4]],
 		"wswing": ["wswing", [2, 3, 4]],
 		"wsmash": ["wsmash", [2, 3, 4]],
-		"wthrust_l": ["wthrust", [2, 3, 4]],
-		"wswing_l": ["wswing", [2, 3, 4]],
-		"wsmash_l": ["wsmash", [2, 3, 4]],
+		"wthrust_l": ["wthrust_far", [2, 3, 4]],
+		"wswing_l": ["wthrust_far", [1, 3, 4]],
+		"wsmash_l": ["wthrust_far", [2, 3, 4]],
 	},
 }
 
@@ -122,8 +122,30 @@ const NEAR_ARM := {
 		"wswing_l": [[97, 72, 0.5], null, null],
 		"wsmash_l": [[95, 11, -1.4], [106, 24, -0.8], [97, 69, 0.5]],
 	},
+	# Leviathan: the near arm is the long one hanging from the round shoulder ball (marked by eye on gridded frames)
+	"mech_leviathan": {
+		"idle": [[100, 122, 0.8], [102, 129, 0.8], [97, 131, 0.8], [88, 127, 0.8]],
+		"walk": [[100, 124, 0.9], [98, 125, 0.9], [88, 130, 0.9], [80, 132, 0.9], [118, 105, 0.3], [120, 110, 0.3], [113, 112, 0.4], [86, 130, 0.9]],
+		"jump": [[30, 130, 1.7], [24, 132, 1.7]],
+		"hurt": [[97, 120, 0.9], [74, 126, 1.2], [36, 130, 1.9]],
+		"wthrust": [[120, 95, 0.1], [118, 82, 0.0], [113, 81, 0.0]],
+		"wswing": [[112, 108, 0.7], [100, 120, 0.8], [112, 106, 0.5]],
+		"wsmash": [[104, 34, -1.2], [118, 104, 0.4], [114, 108, 0.2]],
+		# facing left: the far takes (the picture is flipped)
+		"wthrust_l": [[115, 108, 0.9], [120, 92, 0.3], [112, 100, 0.4]],
+		"wswing_l": [[110, 112, 0.7], [115, 97, 0.4], [106, 102, 0.5]],
+		"wsmash_l": [[107, 112, 0.8], [111, 105, 0.6], [114, 96, 0.4]],
+	},
 }
 const FAR_ARM := {
+	# Leviathan: its far arm is tucked behind the body, so facing left the weapon comes out from behind the hull
+	"mech_leviathan": {
+		"idle": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true], 2: [80, 100, 0.2, true], 3: [80, 100, 0.2, true]},
+		"walk": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true], 2: [80, 100, 0.2, true], 3: [80, 100, 0.2, true],
+			4: [80, 100, 0.2, true], 5: [80, 100, 0.2, true], 6: [80, 100, 0.2, true], 7: [80, 100, 0.2, true]},
+		"jump": {0: [80, 100, 0.2, true], 1: [80, 100, 0.2, true]},
+		"hurt": {0: [80, 100, 0.2, true], 1: [115, 76, 0.0, false], 2: [122, 72, 0.0, false]},
+	},
 	"rustback": {
 		"idle": {0: [88, 50, 0.0, true]},
 		"jump": {0: [86, 52, 0.0, true]},
