@@ -285,6 +285,10 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    FLARE instead (FLARE_DAMAGE + purple burn). COOLDOWN (game time) before the same enemy can warp again. In loot boxes like the
    other Mythicals. Check with `godot --headless --path . --fixed-fps 60 --quit-after 3000 -s tools/test_void_warper.gd`.
    Not playtested: warp chance, height, crash damage and cooldown are guesses.
+   REDRAWN WITH PIXELLAB (2026-12-13, the parent picked design 3 of four): a void core in a ring of spikes and a long violet
+   barrel, grip erased and a mount block added by hand (tools/pixellab/guns/void_warper.png, player.GUN_ART; the pivot is the
+   core). player._draw_void_art_fx keeps the core swirling and the wisps streaming over the picture. The old drawing
+   (_draw_void_gun) is unused while the picture exists.
 7e. DONE (2026-12-11, the designer's drawing): RIFT TITAN, the second Mythical mech (mechs.gd "rifttitan", sheet
    mech_rifttitan painted by make_sprites._rift_frame: tall and lean, pink armour scribbled with purple slashes, a boxy
    dark purple head with a glowing pink visor (painted into `post`), broad shoulders, slim waist, long legs, a boxy fist up

@@ -82,6 +82,10 @@ const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.
 const GUN_ART := {
 	"blaster": {"tex": "res://art/gun_blaster.png", "pivot": Vector2(19.0, 12.0), "muzzle": Vector2(59.0, 12.5),
 		"shift": Vector2(-8.0, 26.0)},
+	# the designer's Void Warper, redrawn with PixelLab (design 3: a void core in a ring of spikes, a long violet barrel);
+	# the pivot is the core, so _draw_void_art_fx swirls over it
+	"void_warper": {"tex": "res://art/gun_void_warper.png", "pivot": Vector2(18.0, 15.0), "muzzle": Vector2(79.0, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
 }
 static var _gun_tex := {}
 ## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
@@ -1876,6 +1880,8 @@ func _draw_gun(anim: String) -> void:
 				_draw_mythic_aura(m)
 			if GUN_ART.has(id):
 				_draw_gun_art(id, gs)
+				if id == "void_warper":
+					_draw_void_art_fx(id, gs)
 				look = "art"
 		match look:
 			"spread":
@@ -1955,6 +1961,31 @@ func _draw_gun_art(id: String, gs: float) -> void:
 	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)    # one picture pixel, before gs
 	var at: Vector2 = -a.pivot * u + Vector2(-gun_kick / gs, 0.0)       # the kick slides it back
 	draw_texture_rect(tex, Rect2(at, tex.get_size() * u), false)
+
+## The Void Warper picture comes alive: the void core swirls and pulses (brighter while firing) and
+## wisps of pink and purple energy stream back along the barrel, like the old drawn version.
+func _draw_void_art_fx(id: String, gs: float) -> void:
+	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
+	var ms := Time.get_ticks_msec() * 0.001
+	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
+	var c := Vector2(-gun_kick / gs, 0.0)     # the core (the pivot), sliding back with the kick
+	var r := (4.0 + 0.6 * sin(ms * 9.0) + hot * 1.5) * u
+	draw_circle(c, r + 1.5 * u, Color(0.7, 0.2, 1.0, 0.25 + hot * 0.3))
+	draw_circle(c, r * 0.55, Color(0.08, 0.0, 0.14, 0.85))
+	for i in 3:     # it swirls
+		var a := ms * 5.0 + TAU * i / 3.0
+		draw_arc(c, r * 0.8, a, a + 1.6, 6, Color(1.0, 0.45, 0.95, 0.9), 1.2 * u)
+	var barrel: float = (GUN_ART[id].muzzle.x - GUN_ART[id].pivot.x) * u
+	for side in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for j in 8:
+			var x := barrel - j * barrel / 7.0
+			pts.append(c + Vector2(x, side * (7.5 + j * 0.4) * u + sin(ms * 10.0 + j * 0.9 + side) * 1.5 * u))
+		draw_polyline(pts, Color(1.0, 0.3, 0.85, 0.45 + hot * 0.45), 1.2 * u)
+		for p in pts.size():
+			pts[p] += Vector2(0.0, side * 1.6 * u)
+		draw_polyline(pts, Color(0.6, 0.25, 1.0, 0.35 + hot * 0.45), 1.0 * u)
+
 
 ## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
 func _draw_hand_weapon(anim: String, frame: int) -> void:
