@@ -1,0 +1,35 @@
+# To do and future work
+
+Open work as of 2026-12-12. Update this file when something is done or decided.
+
+## In progress
+- **PixelLab mech redo.** Rustback, Arm Blaster and Shock Baton are done (PR 42). Next:
+  Sparrow-X (option B: pointed nose, longer fins, calf boosters, white armour with red
+  trim), then the other Common mechs, then Rare and up. Rift Titan from the designer's
+  drawing later. Riftborn machines in their own organic style. Redrawn mechs are taller than
+  the old painted ones until all are redone.
+- Possible later: tidy PixelLab sheets to one frame size, an option for bolder baton trails.
+
+## Needs the tablet
+- Build and install PR 42 (PixelLab Rustback) on the tablet and PC. The tablet has v0.21,
+  versionCode 33; the next build must be 34 or higher.
+- Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
+- Optional: the parent's-profile FPS test (see debug-notes).
+
+## Needs a playtest (numbers are guesses)
+- Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,
+  friendly Riftborn, Evolution Quest difficulty and rewards, aim assist strength, nuke cores,
+  mythical meter length and price, co-op difficulty.
+- Ask the designer about placeholder names (see design-decisions).
+
+## Ideas not started
+- From "make the game longer": world map side missions; more to collect (mech upgrades,
+  paint jobs, weapon mods, a collection book). Cosmetics in the shop (skins, colours,
+  trails, emotes) are designed as free but not built.
+- Top-end gear ideas offered but not picked: Gravity Maw, Tide Cannon, Shardcaster,
+  Tempest Gauntlets, Gloomshell.
+- Dual-wield melee for the new mechs; the twin-barrel pod as an upgrade gun.
+- A quick way to try every melee weapon (a test code) was offered, not answered.
+- Controller text entry for the Codes screen.
+- A 3D "Mech Arena" mode, far future.
+- Better art from the designer's paper drawings (photo, cut out, cut-out animation).

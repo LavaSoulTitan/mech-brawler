@@ -2,6 +2,9 @@
 
 These rules apply to anyone changing this repository, human or AI agent. Game design,
 code layout and build details live in [CLAUDE.md](CLAUDE.md); read both before starting.
+The [docs/](docs/) folder holds the requirements, design decisions, architecture and
+feature notes, debug notes and the to-do list;
+[docs/overview-summary.md](docs/overview-summary.md) is a one-page digest of them.
 
 ## Git and pull requests
 - `main` is branch-protected. Never commit to it directly.
