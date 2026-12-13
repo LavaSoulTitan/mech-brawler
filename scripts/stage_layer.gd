@@ -29,7 +29,8 @@ func _c(key: String, i: int, fallback: String) -> Color:
 
 func _draw() -> void:
 	if kind == "mid":
-		DepthArt.draw_mid(self, biome, theme)
+		if not theme.has("art"):   # the picture skyline (far layer) is the backdrop; the old middle row would hide it
+			DepthArt.draw_mid(self, biome, theme)
 		return
 	if kind == "haze":
 		HazeArt.draw_haze(self, biome, theme, Cfg.stage_width * 0.7 + 1800.0)
@@ -448,12 +449,13 @@ func _s1_draw(tex: Texture2D, x: float, bottom: float) -> void:
 
 func _draw_far_stage1() -> void:
 	var sky := _s1("skyline")
+	var sky_y: float = theme.get("art_sky_y", 300.0)   # where the skyline picture ends; the shops hide its foot
 	var x := -100.0
 	while x < Cfg.stage_width * 0.4 + 1900.0:
-		_s1_draw(sky, x, 470.0)
+		_s1_draw(sky, x, sky_y)
 		x += sky.get_width() * 2.0
 	# solid dark under the skyline, in case the picture does not reach the shops
-	draw_rect(Rect2(-100.0, 460.0, Cfg.stage_width * 0.4 + 2400.0, 440.0), Color("1c1830"))
+	draw_rect(Rect2(-100.0, sky_y - 10.0, Cfg.stage_width * 0.4 + 2400.0, 640.0), Color(theme.get("art_fill", "1c1830")))
 
 
 func _draw_near_stage1() -> void:
