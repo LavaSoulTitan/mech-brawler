@@ -99,6 +99,8 @@ const MELEE_ART := {
 	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
 		"combo": ["wsmash", "wsmash", "wsmash"],
 		"angles": [[-1.4, 0.4, 1.0], [-0.9, 0.35, 0.95], [-1.57, 0.3, 1.15]]},
+	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
+	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
 	# the Riftcleaver: an olive cuff with orange bands, a short haft and a crescent blade of purple rift crystal (PixelLab concept A)
 	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
@@ -2229,10 +2231,26 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	else:
 		draw_set_transform_matrix(base * Transform2D(angle, Vector2(u, u), 0.0, at))
 		draw_texture(tex, -art.socket)
+	var teeth: Array = art.get("teeth", [])
+	if not teeth.is_empty():
+		_draw_saw_teeth(teeth, art.socket)
 	draw_set_transform_matrix(base)
 	if MELEE_ART[melee].has("ball") and not behind:
 		_draw_chain_ball(Vector2(s[0], s[1]) + Vector2(_torso_shift() * 2.0, 0.0), float(s[2]), u)
 	return true
+
+
+## The Buzz Cleaver's chain of saw teeth, in picture pixels (the weapon's transform is already set): a row of
+## little dark teeth that crawls along the bottom edge, fast while swinging.
+func _draw_saw_teeth(teeth: Array, socket: Vector2) -> void:
+	var pitch := 4.0
+	var run := fmod(Time.get_ticks_msec() * (0.03 if attacking else 0.004), pitch)
+	var x: float = teeth[0] + run
+	while x < float(teeth[1]):
+		var p := Vector2(floorf(x), teeth[2]) - socket
+		draw_rect(Rect2(p, Vector2(2.0, 1.0)), Color("23252b"))
+		draw_rect(Rect2(p + Vector2(0.0, 1.0), Vector2(1.0, 1.0)), Color("23252b"))
+		x += pitch
 
 
 ## The Wrecking Ball: a chain from the end of the cuff, with the spiked ball on it. Hanging, it swings a little
