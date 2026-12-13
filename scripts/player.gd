@@ -94,6 +94,7 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}

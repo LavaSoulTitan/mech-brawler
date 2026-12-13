@@ -41,12 +41,14 @@ class GunIcon extends Control:
 
 	func _ready() -> void:
 		var path := "res://art/gun_" + gun + ".png"
-		if not Weapons.is_melee(gun) and ResourceLoader.exists(path):
+		if Weapons.is_melee(gun):
+			path = "res://art/melee_" + gun + ".png"     # arm-socket weapons (player.MELEE_ART)
+		if ResourceLoader.exists(path):
 			_art = load(path)
 			queue_redraw()
 
 	func _draw() -> void:
-		if Weapons.is_melee(gun):
+		if Weapons.is_melee(gun) and _art == null:
 			_draw_melee()
 			return
 		if _art != null:

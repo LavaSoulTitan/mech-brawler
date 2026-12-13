@@ -89,6 +89,7 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    (row 80): player._walk_strike draws the strike frame's top over the walk frame's legs (Sprites.draw_rows), lined up by the
    body's middle either side of the cut (sockets JSON "waist", player._torso_shift); the baton and gun move with the top.
    Check: tools/shot_melee.gd -- <dir> shock_baton walk.
+   QUAKE HAMMER (2026-12-13, parent picked concept C: olive cuff, riveted steel head, glowing yellow quake crystal): tools/pixellab/melee/quake_hammer.png -> art/melee_quake_hammer.png, MELEE_ART socket (4, 17.5). Armoury icons (menu.GunIcon) now use art/melee_<id>.png when it exists (this also gives the Shock Baton its picture). Concepts: tools/pixellab/melee/quake_hammer/.
    SPARROW-X (2026-12-12, the parent picked design B: Rustback made leaner, white body, red plates, ice visor, twin back
    thrusters, calf boosters, longer fins; same size as Rustback, Common mechs match). PixelLab turned its character views to
    three-quarter, so every move is a v3 animation started from the concept picture (tools/pixellab/mech_sparrow/concept.png,
