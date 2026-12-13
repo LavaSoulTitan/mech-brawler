@@ -113,6 +113,6 @@ func _pack(sheet: String) -> void:
 	for i in frames.size():
 		var src: Image = frames[i]
 		var at := Vector2i(i * w + left - anchor.x, top - anchor.y)
-		out.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), at)
+		out.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), at)
 	out.save_png(ProjectSettings.globalize_path(OUT + sheet + ".png"))
 	print("%s: w %d, h %d, ox %d, %d frames" % [sheet, w, h, left, frames.size()])
