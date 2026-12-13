@@ -379,7 +379,7 @@ const STAGES := [
 		"mix": {"crate": 2, "barrel": 2, "explosive": 3, "cargo": 5, "windsock": 1},
 		"specials": [["windvent", 1350.0, 600.0], ["tesla", 2000.0, 520.0], ["windvent", 4300.0, 540.0],
 			["tesla", 5700.0, 640.0]],
-		"theme": {"sky": ["14182a", "30365a", "6a6a9a"], "sun": "d8e0ff", "far": ["4a5270", "2e344a"],
+		"theme": {"art": "quest3", "art_fill": "1a1c30", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["14182a", "30365a", "6a6a9a"], "sun": "d8e0ff", "far": ["4a5270", "2e344a"],
 			"buildings": ["3e4658", "4a5268", "343a4c"], "road": "4e5664", "pavement": "626a7a", "rain": true, "storm": true}},
 	{"name": "DROWNED DEPTHS", "quest": true, "biome": "deep", "long": true, "boss": "tidefang", "mini": "reefape",
 		"hp": 3.5, "dmg": 2.4, "summon": "crawler",
