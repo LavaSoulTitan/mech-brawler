@@ -26,13 +26,7 @@ func _draw() -> void:
 	var fw := floor_tex.get_width() * 2.0
 	var fh := floor_tex.get_height() * 2.0
 	var kh := kerb.get_height() * 2.0
-	var y := STANDS_BOTTOM + kh - 4.0
-	while y < BOTTOM:
-		var x := LEFT
-		while x < RIGHT:
-			_pic(floor_tex, Vector2(x, y))
-			x += fw
-		y += fh
+	_draw_deck(STANDS_BOTTOM + kh - 4.0, fw, fh)
 	# the grandstand
 	var x := LEFT
 	while x < RIGHT:
@@ -46,6 +40,52 @@ func _draw() -> void:
 	for k in 4:
 		draw_rect(Rect2(LEFT, STANDS_BOTTOM + kh - 4.0 + k * 10.0, RIGHT - LEFT, 10.0), Color(0.0, 0.0, 0.05, 0.4 - k * 0.1))
 	draw_rect(Rect2(LEFT, STANDS_BOTTOM - 6.0, RIGHT - LEFT, 4.0), Color(1.0, 0.55, 0.2, 0.7))
+
+
+## The deck in PERSPECTIVE (the designer's parent asked for a sense of depth): the panels
+## shrink and their seams lean in towards a vanishing point high above the middle of the
+## arena, the rows get shallower towards the back, and the far rows are darker. Each panel
+## is one textured quad (a few hundred, drawn once). `top`: where the deck starts; fw, fh:
+## one panel's size at the front of the screen (scale 1).
+const VANISH := Vector2(1280.0, -1100.0)   # where the seams would meet
+const SCALE_AT := 1440.0                   # the screen line where a panel is its full size
+const FAR_LIGHT := 0.42                    # how bright the back row is (the front is 1)
+
+func _depth_scale(y: float) -> float:
+	return (y - VANISH.y) / (SCALE_AT - VANISH.y)
+
+
+func _draw_deck(top: float, fw: float, fh: float) -> void:
+	var y := top
+	while y < BOTTOM:
+		var s_top := _depth_scale(y)
+		var bottom := y + fh * _depth_scale(y + fh * s_top * 0.5)   # (the row's height at its own depth)
+		var s_bot := _depth_scale(bottom)
+		var light_top := _light(y, top)
+		var light_bot := _light(bottom, top)
+		var cols := PackedColorArray([light_top, light_top, light_bot, light_bot])
+		var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		# panels side by side out from the middle, until they run off both edges
+		var k := -int(ceil((VANISH.x - LEFT) / (fw * s_top))) - 1
+		while true:
+			var u0 := k * fw
+			var u1 := u0 + fw
+			var x0t := VANISH.x + u0 * s_top
+			var x1t := VANISH.x + u1 * s_top
+			if x0t > RIGHT:
+				break
+			var pts := PackedVector2Array([Vector2(x0t, y), Vector2(x1t, y),
+				Vector2(VANISH.x + u1 * s_bot, bottom), Vector2(VANISH.x + u0 * s_bot, bottom)])
+			draw_polygon(pts, cols, uvs, floor_tex)
+			k += 1
+		y = bottom
+
+
+## Dark at the back of the deck, full light at the front.
+func _light(y: float, top: float) -> Color:
+	var t := clampf((y - top) / (SCALE_AT - top), 0.0, 1.0)
+	var v := lerpf(FAR_LIGHT, 1.0, sqrt(t))
+	return Color(v, v, v * 1.05)
 
 
 func _pic(tex: Texture2D, at: Vector2) -> void:

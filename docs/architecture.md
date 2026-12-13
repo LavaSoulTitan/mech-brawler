@@ -620,6 +620,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   last; shots are caught across the cover's whole depth (player_shot, cover_slack).
 - Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
-  pvp_arena_art.gd draws the backdrop once (a few dozen quads).
+  pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
+  back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_pvp.gd`. Tablet speed test: a build with
   extra_args "--perf-test --perf-pvp" plays the arena by itself on a throwaway profile. Not playtested: damage numbers are guesses.
