@@ -392,7 +392,7 @@ const STAGES := [
 			["rift", "broodegg", "tendrilpod", "riftbrute", "shellback", "spitbloat"]],
 		"mix": {"crate": 2, "explosive": 3, "coral": 5, "anemone": 3, "clam": 1},
 		"specials": [["seavent", 1350.0, 600.0], ["seavent", 4300.0, 540.0], ["seavent", 6150.0, 640.0]],
-		"theme": {"sky": ["020810", "0a1e3a", "1e3a5a"], "sun": "a0d8ff", "far": ["12304a", "081a2a"],
+		"theme": {"art": "quest4", "art_fill": "081820", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["020810", "0a1e3a", "1e3a5a"], "sun": "a0d8ff", "far": ["12304a", "081a2a"],
 			"buildings": ["22384a", "283e52", "1c2c3e"], "road": "364858", "pavement": "4a5e6e", "bubbles": true}},
 	{"name": "THE EVOLUTION CHAMBER", "quest": true, "biome": "hollow", "long": true, "boss": "pyraxis", "mini": "hollowape",
 		"hp": 3.8, "dmg": 2.6, "summon": "crawler",
