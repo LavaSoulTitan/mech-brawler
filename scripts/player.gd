@@ -96,6 +96,8 @@ const GUN_ART := {
 		"shift": Vector2(-12.0, 24.0)},
 	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
 		"shift": Vector2(-8.0, 24.0)},
+	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(30.0, 7.0), "muzzle": Vector2(62.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
