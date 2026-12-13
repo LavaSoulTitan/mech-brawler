@@ -35,6 +35,7 @@ class MechView extends Control:
 
 ## A weapon icon: a coloured gun shape.
 class GunIcon extends Control:
+	const ICON_MAX_SCALE := 1.3
 	var gun := "blaster"
 	var owned := true
 	var _art: Texture2D = null     # a PixelLab picture (player.GUN_ART), loaded before drawing
@@ -54,6 +55,9 @@ class GunIcon extends Control:
 		if _art != null:
 			var tex := _art
 			var k := floorf(minf(size.x / tex.get_width(), size.y / tex.get_height()))
+			if not Weapons.is_melee(gun):
+				# one pixel size for every gun, so a small picture is not blown up to fill the card (it stays in step with its size in a fight)
+				k = minf(minf((size.x - 14.0) / tex.get_width(), (size.y - 14.0) / tex.get_height()), ICON_MAX_SCALE)
 			if k < 1.0:
 				k = minf(size.x / tex.get_width(), size.y / tex.get_height())
 			var s := tex.get_size() * k
