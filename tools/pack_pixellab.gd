@@ -48,7 +48,7 @@ const PACKS := {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"jump": ["jump", [3, 4]],
-		"jab": ["jab", [1, 2, 3]],
+		"jab": ["jabB", [3, 4, 5]],
 		"jab2": ["jab2", [1, 2, 3]],
 		"upper": ["upper", [1, 2, 3]],
 		"hurt": ["hurt", [1, 2, 3]],

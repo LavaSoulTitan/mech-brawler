@@ -1772,6 +1772,8 @@ func _draw() -> void:
 				_draw_creature_aura(anim)
 			_:
 				_draw_creature_fire(anim)
+		if attacking and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+			_draw_claw_slash(anim)
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
@@ -2957,3 +2959,46 @@ func _draw_jaw_glow(anim: String) -> void:
 		var m := Vector2(mo.x - 6.0, -mo.y + 6.0)
 		draw_circle(m, 12.0 + 3.0 * sin(t * 30.0), Color(1.0, 0.55, 0.15, 0.5))
 		draw_circle(m, 6.0, Color(1.0, 0.95, 0.7, 0.9))
+
+
+## A bright fiery slash that sweeps in front of a PixelLab creature as its claws strike (the picture alone was too
+## hard to read): a crescent per move (straight lunge, diagonal swipe, rising uppercut), growing and fading over the hit.
+func _draw_claw_slash(anim: String) -> void:
+	if dead or not anim in ["jab", "jab2", "upper"]:
+		return
+	var p := clampf(attack_timer / combo_move(combo_step).time, 0.0, 1.0)
+	if p < 0.04:
+		return
+	var centre := Vector2(-20.0, -110.0)
+	var radius := 150.0
+	var a0 := -40.0
+	var a1 := 25.0
+	match anim:
+		"jab2":
+			centre = Vector2(-20.0, -170.0)
+			radius = 160.0
+			a0 = -75.0
+			a1 = 35.0
+		"upper":
+			centre = Vector2(0.0, -60.0)
+			radius = 160.0
+			a0 = 45.0
+			a1 = -85.0
+	var head := lerpf(a0, a1, minf(p / 0.35, 1.0))
+	var tail := lerpf(a0, a1, clampf((p - 0.15) / 0.85, 0.0, 1.0)) if p > 0.5 else head - (a1 - a0) * 0.75
+	var fade := clampf(1.8 - p * 1.3, 0.0, 1.0)
+	for layer in 2:
+		var width := (44.0 if layer == 0 else 20.0)
+		var pts := PackedVector2Array()
+		var steps := 10
+		for i in steps + 1:
+			var f := float(i) / steps
+			var a := deg_to_rad(lerpf(tail, head, f))
+			pts.append(centre + Vector2(cos(a), sin(a)) * radius)
+		for i in range(steps, -1, -1):
+			var f := float(i) / steps
+			var a := deg_to_rad(lerpf(tail, head, f))
+			var w := width * sin(f * PI) * 0.9 + 1.0
+			pts.append(centre + Vector2(cos(a), sin(a)) * (radius - w))
+		var col := Color(1.0, 0.5, 0.1, 0.75 * fade) if layer == 0 else Color(1.0, 0.95, 0.65, 0.95 * fade)
+		draw_colored_polygon(pts, col)
