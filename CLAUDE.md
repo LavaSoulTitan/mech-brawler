@@ -264,6 +264,7 @@ there. When you build something new, add its notes there and a line here.
   give each player its own device for co-op).
 - touch_controls.gd: floating joystick + buttons; handles touch and mouse; emits jump_pressed
   and attack_pressed signals, exposes move_vector and fire_held (FIRE is a hold button).
+- SCRAP FACTORY (stage 3, "art": "stage3", tools/pack_stage3.gd) is done the same way.
 - DOCKLANDS (stage 2, "art": "stage2") is done the same way (tools/pack_stage2.gd, theme keys art_props, art_roof, art_fill, art_road_dy). Look at any stage with `tools/shot_stage_bg.gd -- <out> <stage index>`.
 - NEON STREET (stage 1, theme "art": "stage1") is drawn from PixelLab pictures in art/stage1/ (raw files in tools/pixellab/stage1/, packed by `tools/pack_stage1.gd`): skyline, shop fronts, road, pavement props, foreground lamp and cables (stage_layer._draw_*_stage1). Keep the pictures in `_s1_cache`: a layer that only holds a picture id draws nothing once the picture is freed. Screenshot with `tools/shot_stage_bg.gd`.
 - stage_layer.gd: sky / far skyline / near street layers (parallax). biome_art.gd draws the far
