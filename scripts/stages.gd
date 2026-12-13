@@ -223,7 +223,7 @@ const STAGES := [
 		"mix": {"crate": 3, "barrel": 2, "explosive": 3, "cargo": 4, "windsock": 2},
 		"specials": [["windvent", 1350.0, 600.0], ["tesla", 2000.0, 520.0], ["lifeboat", 2450.0, 478.0],
 			["windvent", 4300.0, 540.0], ["tesla", 5700.0, 640.0], ["windvent", 6200.0, 620.0]],
-		"theme": {"sky": ["2a3048", "4a5470", "8a94b0"], "sun": "e0e8ff", "far": ["5a6480", "3a425a"],
+		"theme": {"art": "stage19", "art_fill": "2a3040", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["2a3048", "4a5470", "8a94b0"], "sun": "e0e8ff", "far": ["5a6480", "3a425a"],
 			"buildings": ["4a5466", "56607a", "3e4658"], "road": "5a6270", "pavement": "6e7686", "rain": true, "storm": true}},
 	{"name": "THE STORMFRONT", "biome": "sky", "long": true, "boss": "stormape", "mini": "skywarden",
 		"hp": 3.65, "dmg": 2.3, "summon": "spitbloat",
