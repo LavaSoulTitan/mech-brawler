@@ -64,6 +64,27 @@ const PACKS := {
 		"wswing_l": [["wthrust_far", 2], ["jab", 1], ["jab", 4]],
 		"wsmash_l": ["wsmash_far", [2, 1, 4]],
 	},
+	# Leviathan (Titan): concept C with long arms, every move a v3 take from that picture, then scaled 1.3x
+	# (tools/pixellab/mech_leviathan/<move>/frame_NNN.png; frame 0 of a take is the concept itself)
+	"mech_leviathan": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [2, 3, 4]],
+		"jab2": ["cross", [2, 3, 4]],
+		"upper": ["upper", [2, 3, 4]],
+		"hurt": ["hurt", [1, 2, 4]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [3, 4]],
+		"wthrust": ["wthrust", [2, 3, 4]],
+		"wswing": ["wswing", [2, 3, 4]],
+		"wsmash": ["wsmash", [2, 3, 4]],
+		"wthrust_l": ["wthrust", [2, 3, 4]],
+		"wswing_l": ["wswing", [2, 3, 4]],
+		"wsmash_l": ["wsmash", [2, 3, 4]],
+	},
 }
 
 
