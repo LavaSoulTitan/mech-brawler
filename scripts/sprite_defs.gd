@@ -69,7 +69,7 @@ const SHEETS := {
 	"mech_dreadblaze": {"w": 320, "h": 205, "ox": 160, "anims": CREATURE_ANIMS, "cols": 25, "paint": [256, 164, 128]},
 	# bosses
 	"boss_wrecker": {"w": 156, "h": 156, "ox": 78, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER-01 (tools/pack_boss_wrecker.gd); attack poses are tilted in code (boss._pose)
-	"boss_volt": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_volt": {"w": 144, "h": 159, "ox": 68, "unit": 1.6, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT HOUND (tools/pack_boss_volt.gd), tinted for the Act 2 hounds
 	"boss_crusher": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_wrecker2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},

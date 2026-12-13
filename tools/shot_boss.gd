@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of one stage boss in each of its poses (idle, walk, windup, strike, hurt, fire, charge, slam),
 ## next to the player's mech for size. Saves <out>/<pose>.png. Needs a display (not --headless):
-##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_boss.gd -- C:/temp/boss [boss id, default wrecker]
+##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_boss.gd -- C:/temp/boss [boss id, default wrecker] [right = faces right]
 
 var frames := 0
 var game
@@ -29,11 +29,15 @@ func _process(_delta: float) -> bool:
 		return false
 	if frames == 20:
 		game._start_boss()
+		if id != "wrecker":
+			game.boss.queue_free()
+			game.boss = game._make_boss(id)
+			game.world.add_child(game.boss)
 		boss = game.boss
 		boss.set_process(false)
 		boss.set_physics_process(false)
 		boss.position = game.player.position + Vector2(300.0, 0.0)
-		boss.facing = -1.0
+		boss.facing = 1.0 if "right" in OS.get_cmdline_user_args() else -1.0
 	if frames > 40:
 		var i := (frames - 40) / 12
 		var step := (frames - 40) % 12
