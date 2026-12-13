@@ -551,3 +551,4 @@ core in a red/orange flame sheath with flame licks and purple rift lightning on 
 mouth on the newest pulse. player._draw_rift_ball: through the charge the ball swells from a spark while purple sparks
 spiral in, then bursts (flash rings) into the beam. Dreadblaze keeps "blazebeam". Pictures: tools/shot_dreadferno.gd _beamNNN.
 A flame tongue fixed in the open jaws along the aim (player._draw_jaw_glow) hides where the breath pulses start.
+The straight-up head (heads/frame_004) has its neck shortened by 12 px (user, 2026-12-13); a PixelLab creature aims its breath no lower than player.BREATH_LOW (60 degrees) below level, so straight down breathes down-forward with the breath_down head.

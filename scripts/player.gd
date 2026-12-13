@@ -56,6 +56,7 @@ const CLAW_FREEZE := 1.5
 ## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
 ## values were tuned with these so a gun fires about 2.5x as long before overheating.
 const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions clicks onto it
+const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
 const PIPE_HITS := 20         # a pipe breaks after this many hits
@@ -489,6 +490,13 @@ func _physics_process(delta: float) -> void:
 				aim_dir.x = 0.0
 			if absf(aim_dir.x) > 0.2 and not attacking and dash_timer <= 0.0:
 				facing = signf(aim_dir.x)
+			if creature and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+				# a PixelLab creature breathes no lower than BREATH_LOW below level (user, 2026-12-13: no head
+				# picture for straight down); straight down breathes down-forward the way it faces
+				var low := -sin(deg_to_rad(BREATH_LOW))
+				if aim_dir.y < low:
+					var side := signf(aim_dir.x) if absf(aim_dir.x) > 0.01 else facing
+					aim_dir = Vector2(side * cos(deg_to_rad(BREATH_LOW)), low)
 		else:
 			aim_dir = Vector2(facing, 0.0)
 		fire_held = aiming or touch_aim or Input.is_action_pressed(act + "fire")
