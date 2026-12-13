@@ -236,3 +236,8 @@ broken fire hydrant sprays water that knocks robots over and launches your mech.
 - **Save files:** `save_1.json`, `save_2.json` and `save_3.json` in
   `%APPDATA%\Godot\app_userdata\Mech Brawler\`. Pressing F6 on `main.tscn` plays the
   slot you played last.
+
+## License
+
+The code in this repository is licensed under the GNU General Public License v3.0 (GPL-3.0).
+See the [LICENSE](LICENSE) file for the full text.
