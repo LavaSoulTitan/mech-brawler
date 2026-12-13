@@ -94,6 +94,8 @@ static var _gun_tex := {}
 ## older swing drawing.
 const MELEE_ART := {
 	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	# the Riftcleaver: an olive cuff with orange bands, a short haft and a crescent blade of purple rift crystal (PixelLab concept A)
+	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
