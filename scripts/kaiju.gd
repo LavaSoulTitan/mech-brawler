@@ -74,7 +74,8 @@ const LOOKS := {
 	# rocks crashing down from the trench walls. Angry, it glows red.
 	"tidefang": {"glow": Color("5affd0"), "angry": Color("ff4a6a"), "beam": Color(0.85, 1.0, 0.95), "hide": Color("0e1c26"),
 		"arm": Color("16262f"), "plate": Color("1e3038"), "sound": "sonic", "fall": "rock", "scale": 1.3, "lava": false,
-		"lure": true},
+		"lure": true,
+		"sheet": "kaiju_tidefang", "mouth": Vector2(88, -138), "vent": Vector2(8, -82)},
 	# THE RIFT MOTHER (the Hollow Deep, the final boss): the queen of the Riftborn. The biggest
 	# of them all, with a crown of rift crystals ("crown"), three more eyes ("eyes"), wings
 	# and purple rift breath; what falls is everything the other kaiju threw ("fall" is a list).
