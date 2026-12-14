@@ -1943,7 +1943,7 @@ func _draw() -> void:
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
-		var gun_behind := false
+		var gun_behind := left_handed() and facing > 0.0     # the left shoulder is the far one when facing right
 		if gun_behind:
 			_draw_gun(anim)
 		if _socket_behind(anim, frame):
@@ -2390,7 +2390,7 @@ func _socket_behind(anim: String, frame: int) -> bool:
 	if not socket_weapon() or dead or anim.begins_with("shoot"):
 		return false
 	var list := _socket_list(anim)
-	return not list.is_empty() and int(list[posmod(frame, list.size())][3]) == 1
+	return not list.is_empty() and _sock_behind(list[posmod(frame, list.size())])
 
 
 ## An arm-socket melee picture on the right fist of this frame (MELEE_ART), drawn in the pass it belongs
@@ -2402,7 +2402,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if list.is_empty():
 		return false
 	var s: Array = list[posmod(frame, list.size())]
-	if (int(s[3]) == 1) != behind:
+	if _sock_behind(s) != behind:
 		return true     # drawn in the other pass
 	if attacking and not behind:
 		_draw_socket_trail(list)
@@ -3284,3 +3284,15 @@ func _draw_rift_ball() -> void:
 	draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
 	draw_arc(m, r * 1.35, t * 6.0, t * 6.0 + 2.2, 12, Color(0.8, 0.35, 1.0, 0.8), 2.5)     # a rift crackle round the ball
 	draw_arc(m, r * 1.45, -t * 5.0 + 3.0, -t * 5.0 + 4.6, 10, Color(0.8, 0.35, 1.0, 0.7), 2.0)
+
+
+## A sheet whose mech carries its gun and melee weapon on its own LEFT side (Rift Titan): the far shoulder and
+## wrist when facing right, the near ones when facing left, so they are drawn behind the body facing right.
+func left_handed() -> bool:
+	return Sprites.Defs.SHEETS.get(sheet, {}).get("left_handed", false)
+
+
+func _sock_behind(s: Array) -> bool:
+	if left_handed():
+		return facing > 0.0
+	return int(s[3]) == 1
