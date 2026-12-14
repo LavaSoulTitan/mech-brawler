@@ -105,6 +105,12 @@ var waves: Array = []
 var wave_index := 0
 var in_wave := false
 var boss_started := false
+## The camera pulls back for a kaiju (it is taller than the screen): view_zoom 1 = normal, smaller = further out.
+## view_y is the height the camera looks at (a smaller y looks higher up, to fit the kaiju's head in).
+var view_zoom := 1.0
+var view_zoom_to := 1.0
+var view_y := Cfg.BASE_HEIGHT * 0.5
+var view_y_to := Cfg.BASE_HEIGHT * 0.5
 var boss = null
 var finished := false
 var to_spawn: Array = []
@@ -201,7 +207,10 @@ func _resume_checkpoint() -> bool:
 
 func _process(delta: float) -> void:
 	_apply_bounds()
-	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)   # (the arena: one fixed screen)
+	view_zoom = move_toward(view_zoom, view_zoom_to, delta * 0.35)
+	view_y = move_toward(view_y, view_y_to, delta * 220.0)
+	camera.zoom = Vector2.ONE / float(PIXEL_SCALE) * view_zoom
+	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), view_y)   # (the arena: one fixed screen)
 	# help line: the controller buttons once a controller is used (also on the tablet)
 	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
 	if coop:
@@ -708,7 +717,7 @@ func _focus_x() -> float:
 ## Keep each mech inside the screen lock, and (in co-op) close enough to its partner
 ## that both fit on the shared screen.
 func _apply_bounds() -> void:
-	var leash := INF if pvp else get_viewport_rect().size.x - LEASH_MARGIN   # (the arena fits on one screen)
+	var leash := INF if pvp else get_viewport_rect().size.x / view_zoom_to - LEASH_MARGIN   # (the arena fits on one screen)
 	for p in players:
 		var lo := lock_min
 		var hi := lock_max
@@ -1109,7 +1118,7 @@ func _update_waves(delta: float) -> void:
 
 
 func _lock_arena(left: float) -> void:
-	var width := get_viewport_rect().size.x
+	var width := get_viewport_rect().size.x / view_zoom_to
 	arena_left = clampf(left, 0.0, Cfg.stage_width - width)
 	arena_right = arena_left + width
 	camera.limit_left = int(arena_left)
@@ -1188,6 +1197,7 @@ func _start_boss() -> void:
 	boss_started = true
 	in_wave = true
 	to_spawn = []
+	_kaiju_view(stage_def.boss)
 	_lock_arena(Cfg.stage_width)   # the last screen of the street
 	boss = _make_boss(stage_def.boss)
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
@@ -1311,7 +1321,7 @@ func _on_boss_died(b) -> void:
 	if not _all_down():
 		controls.visible = false
 		lock_max = Cfg.stage_width + 1000.0
-		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5
+		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5 / view_zoom
 		for p in players:
 			p.auto_exit = true
 		waited = 0.0
@@ -2000,3 +2010,14 @@ func _pvp_match_over() -> void:
 func _pvp_to_hangar() -> void:
 	Profile.menu_screen = "team_hangar"
 	_go_menu()
+
+
+## A kaiju is taller than the screen, so the camera pulls back and looks higher for its fight (Kaiju.VIEW_HEIGHT
+## is its height in game units). Zoom is the most that fits it standing at the top lane; the arena gets wider to match.
+func _kaiju_view(id: String) -> void:
+	if not Boss.BOSSES[id].get("kaiju", false) or pvp:
+		return
+	var top: float = Cfg.LANE_TOP - Kaiju.VIEW_HEIGHT.get(id, 450.0) - 30.0   # where its head reaches (game y)
+	var bottom := Cfg.LANE_BOTTOM + 30.0
+	view_zoom_to = clampf(Cfg.BASE_HEIGHT / (bottom - top), 0.6, 1.0)
+	view_y_to = (top + bottom) * 0.5

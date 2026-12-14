@@ -41,6 +41,8 @@ const BREATH_TIME := 1.3
 const BREATH_REACH := 780.0
 const BREATH_TICK := 0.35
 const SCALE := 1.15             # the drawing (story.gd's kaiju picture) blown up to stage size
+## How tall each kaiju stands, in game units: main.gd pulls the camera back far enough to fit the head (5% bigger each time, in story order).
+const VIEW_HEIGHT := {"glacimaw": 490.0, "scorchback": 515.0, "stormwing": 540.0, "tidefang": 565.0, "riftmother": 595.0, "pyraxis": 595.0}
 const ICE := Color("8ff0ff")
 const HIDE := Color("17141f")
 const INK := Color("05040a")
