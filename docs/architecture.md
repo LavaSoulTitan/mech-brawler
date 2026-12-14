@@ -686,3 +686,6 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 ## Inferno: PixelLab body (2026-12-14)
 - Concept B (inf_r5: cockpit dome, flame mane, armoured gold-clawed fists), tools/pixellab/mech_inferno/concept.png. Same recipe as Grunt MK1: Rustback's 37 frames redrawn, `tools/prep_mech.gd -- mech_inferno keep` (keep = no orange-to-steel recolour, the mech is orange and gold), `pack_pixellab.gd -- only=mech_inferno` (ALIAS). Frame 144x128 like the Common mechs, so Inferno is not yet bigger than them: Mythicals should be larger than Common, but smaller than Leviathan; resize is still to decide.
 - NOT DONE: the lava-fist default melee (glowing cracked-lava fists on punches with a big hit effect). Special, double jump and set bonus are unchanged. Not tablet tested.
+
+## Rift Titan: PixelLab body (2026-12-14)
+- Concept A of round three (rt7, the designer's boxy cockpit sprinter), tools/pixellab/mech_rifttitan/concept.png. Same recipe as Grunt MK1 (Rustback's 37 frames redrawn; prep_mech without `keep`; pack ALIAS). Because Rustback's poses are kept, it stands hunched like the other mechs, not as upright and tall as the drawing, and it is the Common mechs' frame size (144x128). A taller, leaner Rift Titan would need its own poses (the Leviathan method). Rift Storm special and double jump unchanged. Not tablet tested.
