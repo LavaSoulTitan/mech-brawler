@@ -136,6 +136,26 @@ const PACKS := {
 		"wswing_l": ["poses", [5, 6, 7]],
 		"wsmash_l": ["poses", [8, 6, 7]],
 	},
+	"mech_inferno": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [1, 3]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [1, 3]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
 }
 
 
@@ -191,7 +211,7 @@ const FAR_ARM := {
 ## A mech made by restyling another mech's approved frames (same poses) shares that mech's frame list
 ## and hand-marked arm sockets: sheet -> the sheet whose PACKS / NEAR_ARM / FAR_ARM entries it uses.
 ## Its raw frames (tools/pixellab/<sheet>/, same folder and frame names) come from tools/prep_mech.gd.
-const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback", "mech_inferno": "rustback"}
+const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback"}
 
 
 func _initialize() -> void:
@@ -554,7 +574,7 @@ var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
 const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
-const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan"]
+const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan", "mech_inferno"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -607,7 +627,7 @@ func _keep_largest(img: Image) -> void:
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
 ## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
-const NO_LOCK := ["mech_leviathan", "mech_rifttitan"]
+const NO_LOCK := ["mech_leviathan", "mech_rifttitan", "mech_inferno"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
