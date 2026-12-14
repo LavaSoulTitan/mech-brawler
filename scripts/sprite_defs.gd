@@ -79,7 +79,7 @@ const SHEETS := {
 	"boss_stinger": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_warden": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_ape": {"w": 172, "h": 153, "ox": 74, "unit": 2.1, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab IRON APE (tools/pack_boss_ape.gd), tinted for the Act 2 apes
-	"boss_idol": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_idol": {"w": 131, "h": 156, "ox": 62, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab STONE IDOL (tools/pack_boss_idol.gd)
 	# enemy robots of the early Earth stages: Riftborn machines drawn with PixelLab (tools/pack_riftborn_enemies.gd).
 	# "unit" = game units per sprite pixel (default 2): the pictures are bigger than the old ones, so they are drawn smaller.
 	"scrapper": {"w": 124, "h": 115, "ox": 61, "unit": 1.4, "pixellab": true,
