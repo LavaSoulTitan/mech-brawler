@@ -136,6 +136,26 @@ const PACKS := {
 		"wswing_l": ["poses", [5, 6, 7]],
 		"wsmash_l": ["poses", [8, 6, 7]],
 	},
+	"mech_inferno": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [1, 3]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [1, 3]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
 }
 
 
@@ -393,11 +413,27 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			var dir := Vector2(1, 0)
 			if n > 0:
 				dir = (tip - back / n).normalized()
-			var sock := tip - dir * 4.0
+			var sock := tip - dir * (4.0 + float(d.get("cuff_back", 0.0))) + Vector2(0.0, float(d.get("cuff_down", 0.0)))     # cuff_back: a big fist puts the wrist further behind its front edge
 			list.append(_entry(d, sock.x, sock.y, dir.angle(), false))
 		data[a[0]] = list
 	# the other moves: the right arm marked by hand, for facing right (near) and left (far)
 	var near: Dictionary = NEAR_ARM.get(ALIAS.get(sheet, sheet), {})
+	# Rustback's hand marks sit on Rustback's cuff. A redraw with other arms ("cuff_shift": picture pixels, and
+	# "auto_cuff": weapon moves use the fist found in the picture, "cuff_back" behind its front edge) fixes them.
+	if d.has("cuff_shift") or d.get("auto_cuff", false):
+		var shifted := {}
+		for k in near:
+			if d.get("auto_cuff", false) and str(k).begins_with("w"):
+				continue
+			var lst := []
+			for m in near[k]:
+				if m == null:
+					lst.append(null)
+				else:
+					var sv: Vector2 = d.get("cuff_shift", Vector2.ZERO)
+					lst.append([m[0] + sv.x, m[1] + sv.y] + m.slice(2))
+			shifted[k] = lst
+		near = shifted
 	var far: Dictionary = FAR_ARM.get(ALIAS.get(sheet, sheet), {})
 	for a in d.anims:
 		var anim: String = a[0]
@@ -496,6 +532,26 @@ func _save_sockets(sheet: String, out: Image) -> void:
 				shifts.append([(hit.x - hp.x) * 2.0, -(hit.y - hp.y) * 2.0])     # game units, x forward, y up
 			hull[a[0]] = shifts
 		data["hull"] = hull
+		# "mount_top": the cannon rests ON the hull top in every frame: from the tracked pivot, the highest picture
+		# pixel in a narrow window (not above the head by more than MOUNT_UP picture pixels, so a raised arm is ignored)
+		if d.get("mount_top", false) and not FileAccess.file_exists(ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")):
+			var mt := {}
+			for a in d.anims:
+				var ml := []
+				for i in int(a[1]):
+					var at2 := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+					var sh: Array = hull[a[0]][i]
+					var cx2 := hp.x + float(sh[0]) / 2.0
+					var cy2 := hp.y - float(sh[1]) / 2.0
+					var top_y := int(cy2) + 12
+					for x2 in range(int(cx2) - MOUNT_WIN, int(cx2) + MOUNT_WIN + 1):
+						for y2 in range(maxi(0, int(cy2) - MOUNT_UP), int(cy2) + 16):
+							if x2 >= 0 and x2 < int(d.w) and out.get_pixel(at2.x + x2, at2.y + y2).a > 0.5 and not (d.get("mount_skip_fire", false) and _is_fire(out.get_pixel(at2.x + x2, at2.y + y2))):
+								top_y = mini(top_y, y2)
+								break
+					ml.append([snappedf((cx2 - float(d.ox)) * 2.0, 0.1), snappedf((float(foot_y) - float(top_y)) * 2.0, 0.1)])
+				mt[a[0]] = ml
+			data["mount"] = mt
 	# striking while walking (player._walk_strike): the top of an attack frame is drawn over the legs of a walk
 	# frame, cut at the waist row; the middle of the body just above and below the cut lines the two halves up
 	if d.has("waist"):
@@ -516,7 +572,9 @@ func _save_sockets(sheet: String, out: Image) -> void:
 ## sheet/anim -> [[folder, source frame, anchor], ...] as packed (for the source-frame cuff marks)
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
-const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan"]
+const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
+const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
+const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan", "mech_inferno"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -569,7 +627,7 @@ func _keep_largest(img: Image) -> void:
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
 ## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
-const NO_LOCK := ["mech_leviathan", "mech_rifttitan"]
+const NO_LOCK := ["mech_leviathan", "mech_rifttitan", "mech_inferno"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
@@ -951,3 +1009,7 @@ func _side_arms(sheet: String, out: Image, arms: Image) -> void:
 				for x in w:
 					if mask[y * w + x] == 1:
 						arms.set_pixel(at.x + x, at.y + y, out.get_pixel(at.x + x, at.y + y))
+
+## Flame orange (Inferno's back spikes): "mount_skip_fire" ignores it so the cannon sits on the armour under the spikes.
+func _is_fire(c: Color) -> bool:
+	return c.r > 0.42 or c.g > 0.5     # anything bright: flame, sparks, gold

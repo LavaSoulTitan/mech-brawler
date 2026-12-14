@@ -153,25 +153,25 @@ static var _gun_tex := {}
 ## per frame comes from art/<sheet>_sockets.json (tools/pack_pixellab.gd); sheets without one use the
 ## older swing drawing.
 const MELEE_ART := {
-	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(2.0, 16.0), "tip": 61.0},
 	# "combo" = the arm moves used for the 3 hits, "angles" = the weapon's own angle (radians, + = down and
 	# forward) in the 3 frames of each hit: a hammer is swung up and smashed down, never prodded forward
-	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
+	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(0.0, 18.0), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
 		"combo": ["wsmash", "wsmash", "wsmash"],
 		"angles": [[-1.4, 0.4, 1.0], [-0.9, 0.35, 0.95], [-1.57, 0.3, 1.15]]},
 	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
-	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
+	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(1.0, 16.0), "tip": 61.0, "teeth": [24, 58, 19]},
 	# the Riftcleaver: an olive cuff with orange bands, a short haft and a crescent blade of purple rift crystal (PixelLab concept A)
-	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
+	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(0.0, 21.5), "tip": 80.0},
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
-	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
+	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(0.0, 18.5), "tip": 66.0,
 		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(17.0, 19.0), "anchor": Vector2(40.0, 18.0)},
-	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(6.0, 15.5), "tip": 88.0},
-	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
+	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(2.0, 15.5), "tip": 88.0},
+	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(0.0, 17.5), "tip": 94.0},
 	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
-	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
+	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(1.0, 15.0), "tip": 62.0},
 	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)
-	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(4.0, 16.5), "tip": 94.0},
+	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(0.0, 17.0), "tip": 94.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -410,7 +410,7 @@ func gun_pivot(id: String) -> Vector2:
 		if mount != null:     # the cannon base is measured on the mount in every frame (sockets.json "mount")
 			base = mount + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)
 		else:
-			base += _hull_shift()     # riding on the hull as it bobs frame by frame
+			base += _hull_shift() + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)     # riding on the hull as it bobs frame by frame (mount_off: this mech's own head height)
 		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
 		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):
