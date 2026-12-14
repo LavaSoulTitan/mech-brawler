@@ -47,12 +47,18 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
 	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 64},
-	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
-	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
-	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
-	"mech_ironclad": {"w": 152, "h": 116, "ox": 48, "anims": MECH_ANIMS},
-	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
-	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
+	"mech_grunt": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Grunt MK1 (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_stormcaller": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Stormcaller (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_viper": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Viper Frame (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_ironclad": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Ironclad (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_phoenix": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Phoenix Prime (tools/prep_mech.gd keep, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
@@ -60,7 +66,8 @@ const SHEETS := {
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
-	"mech_inferno": {"w": 160, "h": 140, "ox": 64, "anims": MECH_ANIMS},   # drawn from the designer's own picture
+	"mech_inferno": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames redrawn as Inferno (tools/prep_mech.gd keep, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
 	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
@@ -98,12 +105,27 @@ const SHEETS := {
 	"bruiser": {"w": 161, "h": 162, "ox": 80, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	# robots met beyond the city (stages 7-12): Riftborn machines too, same pipeline as above
-	"hopper": {"w": 116, "h": 112, "ox": 57, "unit": 1.3, "pixellab": true,
+	"hopper": {"w": 116, "h": 112, "ox": 57, "unit": 1.3, "pixellab": true, "faces_left": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	"sniper": {"w": 119, "h": 114, "ox": 64, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	"mortar": {"w": 139, "h": 128, "ox": 65, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
+	# the rooted Riftborn creatures (tools/pack_riftborn_creatures.gd): drawn by riftborn.gd
+	"tendrilpod": {"w": 97, "h": 127, "ox": 48, "unit": 1.3, "pixellab": true,
+		"anims": [["idle", 8], ["lash", 9], ["spit", 9], ["hurt", 5]]},
+	"broodegg": {"w": 83, "h": 90, "ox": 41, "unit": 1.25, "pixellab": true,
+		"anims": [["idle", 8], ["hurt", 5]]},
+	"rift": {"w": 82, "h": 105, "ox": 41, "unit": 1.8, "pixellab": true,
+		"anims": [["idle", 8]]},
+	"skitterwing": {"w": 90, "h": 59, "ox": 41, "unit": 1.45, "pixellab": true,
+		"anims": [["idle", 8], ["screech", 7], ["swoop", 9], ["hurt", 5]]},
+	"spitbloat": {"w": 97, "h": 84, "ox": 49, "unit": 1.15, "pixellab": true,
+		"anims": [["idle", 8], ["windup", 9], ["spit", 9], ["hurt", 5]]},
+	"shellback": {"w": 121, "h": 86, "ox": 58, "unit": 1.3, "pixellab": true,
+		"anims": [["idle", 1], ["walk", 8], ["windup", 9], ["charge", 8], ["hurt", 5]]},
+	"riftbrute": {"w": 123, "h": 122, "ox": 58, "unit": 1.8, "pixellab": true,
+		"anims": [["idle", 1], ["walk", 8], ["windup", 9], ["slam", 6], ["throw", 9], ["hurt", 5]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},

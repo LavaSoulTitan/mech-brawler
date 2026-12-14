@@ -593,6 +593,13 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - New sheet key `"unit"` in sprite_defs.gd = game units per sprite pixel (default 2). These pictures are bigger than the old ones, so they are drawn at 1.4 / 1.35 / 1.3 (Sprites.draw, the break-apart chunks in enemy._explode and debris.unit use it). `"pixellab": true` makes make_sprites.gd leave the sheets alone.
 - The hopper, sniper and mortar (stages 7+) still use the old code-drawn sheets. Check with `godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_earth_enemies.gd -- <folder>` (screenshots) and `godot --headless --path . --fixed-fps 60 --quit-after 40000 -s tools/test_stages.gd -- 1 8`. Not playtested or tried on the tablet.
 
+## Riftborn redesign: the rooted creatures (2026-12-14)
+- TENDRILPOD (flytrap head), BROODEGG (cracked egg on tentacle roots) and RIFT (ring portal) are PixelLab pictures, picked by the designer from concept sheets in docs/concepts/riftborn_creatures/ (tendrilpod 2, broodegg 1, rift 3). Raw frames: tools/pixellab/riftborn_<kind>/<take>/frame_NNN.png (frame 0 of a take is the concept itself), made with animate_image_pixminimax (1 generation per take). `tools/pack_riftborn_creatures.gd` crops each kind to one box and writes art/tendrilpod.png, broodegg.png, rift.png (sprite_defs.gd, "unit" sets the size).
+- riftborn.gd SPRITE_KINDS draws them with Sprites.draw (texture loaded in _ready, not in _draw). Tendrilpod: idle, lash (windup frames 0-4, the whip 5-8), spit (windup 0-3, spit 4-8), hurt. Broodegg: idle (faster and pinker as the next crawler gets ready) and hurt; no separate hatch animation (the PixelLab call for it was not run). Rift: idle swirl; its opening/closing is the code scale-in/shrink (shrink in _draw) and hit flash is the tint. Health bar heights ("bar") were raised to match the new sizes. Attack timings, rooting and hatching code are unchanged.
+- Third batch: RIFTBRUTE (hunched armoured brute, designer pick: edit B of the hunch round; walk, rear-up windup, ground slam, rock throw, hurt; size via sprite_defs "unit" 1.8, health bar raised to 220). Slam, rock and target ring logic unchanged.
+- Second batch (same pipeline, own PR): SKITTERWING (bat wings + skull, variation B; idle flap, screech = the warning, swoop, hurt), SPITBLOAT (spiky acid ball; idle, windup swell, spit, hurt) and SHELLBACK (spiked horned armadillo; walk, windup = head lowering, charge, hurt). The two flyers are centred on their body point in _draw (a flyer's origin is its middle); swoop, spit and shell logic is unchanged.
+- Check with `godot --path . --rendering-driver opengl3 --quit-after 700 -s tools/shot_riftborn_creatures.gd -- C:/temp/rb` (six poses) and tools/test_organic.gd. Not tablet-tested.
+
 ## Leviathan redesign: PixelLab, drawn at Titan size (2026-12-13)
 - Concept A (shoulder cannon over the antenna, the dome visible behind it), redrawn natively on a bigger canvas
   instead of scaling a Rustback-size sprite: sheet mech_leviathan 200x200, ox 68 (sprite_defs). Sources in
@@ -638,10 +645,20 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   get_nodes_in_group("enemies") in player.gd, player_shot.gd, rift_blob.gd (new `by`), rift_rip.gd and main.explode / nuke
   (new `by` argument). Chain lightning never jumps to a stand-in; the Void Warper flares a stand-in instead of warping it.
   A punch stuns but blinks only Player.PVP_INVULN so combos land; a shot only chips health (Player.shot_flash).
-- Cover: prop.gd kinds "pvp_barrier" (50 health) and "pvp_bunker" (60), flag "cover", laid out point-symmetric (main.PVP_COVER).
+- Cover: prop.gd kinds "pvp_barrier" (50 health), "pvp_drums", "pvp_barrels", "pvp_crates" (55) and "pvp_container" (80, drawn
+  at "scale" 2.5 so it is to scale with a mech that has a person inside). User, 2026-12-13: cover should be barriers, piles of
+  barrels and stacks of boxes, plus the container; NOTHING that looks like a pillar or monument (the old bunker, a pylon and a
+  robot wreck were dropped). Barriers and the container come lying along the street and running into the screen ("_v" kinds) and
+  are drawn as 3D boxes in the floor's perspective (prop._draw_box: same vanishing point as the deck, pvp_arena_art.VANISH;
+  front, roof and the end facing the middle, each face a picture or part of one, KINDS "box"; the container's door end is
+  container_end, its ground patch trimmed by pack_pvp_arena._trim_base). (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
+  tools/pack_pvp_arena.gd COVER_SEEDS), flag "cover". A NEW LAYOUT EVERY BATTLE (user: "evenly but randomly placed"):
+  main.pvp_cover_layout() fills 3 or 4 random cells of a grid over the left half (PVP_COVER_COLS x ROWS, nudged by
+  PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one
+  more in the middle, each kind at most once, always a tall and a low piece. main.pvp_cover_fixed pins a layout (tests).
   They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
   last; shots are caught across the cover's whole depth (player_shot, cover_slack).
-- Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
+- Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
   back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
@@ -663,3 +680,30 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - SCRAP SHOTGUN (2026-12-13, blunderbuss concept 1 of blunderbuss_round11): player.GUN_ART "shotgun". Wooden stock and trigger guard erased, 8 plain barrel columns cut, mount block added. Not tablet tested.
 - TWIN BLASTER and MACHINE GUN (2026-12-13, Twin 1 and Machine Gun 3 of concepts_round10): player.GUN_ART "twin", "machine_gun". Twin 1 was drawn facing left, so its picture is flipped (twin1f.png) and 16 plain columns cut; the Machine Gun lost its pistol grip, trigger guard and 12 columns of barrel shroud. Mount blocks added; old code drawings unused. Not tablet tested.
 - FLAMETHROWER, GRENADE LAUNCHER, SCATTER CANNON (2026-12-13, Flame 1, Grenade 2, Scatter 1 of concepts_round12): player.GUN_ART "flamethrower", "grenade", "scatter". Baked-in flame, grips and trigger guards erased, plain barrel columns cut, mount blocks added. Not tablet tested.
+- FROST SPRAYER, ACID SPITTER, SAW LAUNCHER, SONIC BOOMER (2026-12-13, Frost 2, Acid 1, Saw 1, Sonic 1 of concepts_round13): player.GUN_ART "frost", "acid", "saw", "sonic". Sonic 1 was drawn facing left, so its picture is flipped (so1f.png). Acid lost its stock and grip, Frost its support leg. Sonic is the biggest (dish). This finishes the PixelLab redo of every loot-box gun. Not tablet tested.
+- ROCKET LAUNCHER redraw (2026-12-13, concept 2 of rocket_round14, still box style): player.GUN_ART "rocket". The concept had its two rockets at the back, so the picture is flipped to put them at the front; antenna erased, mount block added, scaled to 65% (49x18). Not tablet tested.
+- GUN POLISH (2026-12-13, after the armoury view): the armoury icon (menu.GunIcon) now draws every gun at one pixel scale (max 1.3, less when a picture is wider than the card) so tall-ish pictures (Rocket Launcher, Rocket Pod) no longer blow up to fill the card; they were fine in game so their pictures are unchanged; Rapid Blaster and Flamethrower got a texture pass with PixelLab edit_image_pro_flash (needs a 32px+ canvas, so the picture is padded onto 96x48, edited, then cropped back; speckle, seams and rivets like the Arm Blaster); Twin Blaster's mount block now touches the body (pivot moved to x 16). Nothing tablet tested.
+
+## Grunt MK1: PixelLab, restyled from Rustback's frames (2026-12-14)
+- The designer picked concept C of three (docs: tools/pixellab/mech_grunt/concept.png, made by editing Rustback's picture with PixelLab). Animating the new character from scratch turned it to the camera, so instead every frame the game uses from Rustback (37 frames, `edit_image_pro_flash` with the concept as the reference, one seed, one prompt, 6 generations each) was restyled: same pose, same arm sockets. Raw frames: tools/pixellab/mech_grunt/<folder>/frame_NNN.png with the SAME folder and frame names as tools/pixellab/rustback.
+- `tools/prep_mech.gd` recolours orange leftovers (Rustback's joint caps) below the head and builds the "legs" folder from the new walk cut with Rustback's legs alpha. `tools/pack_pixellab.gd -- only=mech_grunt` packs it (ALIAS "mech_grunt" -> "rustback" shares Rustback's frame lists and hand-marked arm sockets). sprite_defs mech_grunt = Rustback's layout (144x128, ox 64, waist 61, gun_pivot).
+- Check: `godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- <dir> shock_baton mech=grunt`. This restyle recipe is the plan for the other Common, Rare and Legendary mechs. Not tablet tested.
+
+## Stormcaller: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept B of three picked by the designer (tools/pixellab/mech_stormcaller/concept.png). Rustback's 37 frames restyled (see the Grunt notes), `tools/prep_mech.gd -- mech_stormcaller`, then `tools/pack_pixellab.gd -- only=mech_stormcaller`. prep_mech recolours orange to steel, which also greys a little of the gold armour; if that looks wrong, narrow its hue range. Not tablet tested.
+
+## Viper Frame: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_viper/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_viper`, `tools/pack_pixellab.gd -- only=mech_viper` (ALIAS). Not tablet tested.
+
+## Ironclad: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept C of three picked by the designer (tools/pixellab/mech_ironclad/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_ironclad`, `tools/pack_pixellab.gd -- only=mech_ironclad` (ALIAS). The restyle keeps Rustback's slim body, so it reads less bulky than the concept. Not tablet tested.
+
+## Phoenix Prime: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_phoenix/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_phoenix keep` ("keep" = do not recolour orange to steel, because Phoenix is orange and gold), `tools/pack_pixellab.gd -- only=mech_phoenix` (ALIAS). The wing blades are part of each frame (they do not flap). Not tablet tested.
+
+## Specter Zero: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_specter/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_specter`, `tools/pack_pixellab.gd -- only=mech_specter` (ALIAS). The cloak ability only fades the sprite, so it needs no art. Not tablet tested.
+
+## Inferno: PixelLab body (2026-12-14)
+- Concept B (inf_r5: cockpit dome, flame mane, armoured gold-clawed fists), tools/pixellab/mech_inferno/concept.png. Same recipe as Grunt MK1: Rustback's 37 frames redrawn, `tools/prep_mech.gd -- mech_inferno keep` (keep = no orange-to-steel recolour, the mech is orange and gold), `pack_pixellab.gd -- only=mech_inferno` (ALIAS). Frame 144x128 like the Common mechs, so Inferno is not yet bigger than them: Mythicals should be larger than Common, but smaller than Leviathan; resize is still to decide.
+- NOT DONE: the lava-fist default melee (glowing cracked-lava fists on punches with a big hit effect). Special, double jump and set bonus are unchanged. Not tablet tested.

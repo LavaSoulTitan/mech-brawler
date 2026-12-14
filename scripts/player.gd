@@ -94,7 +94,7 @@ const GUN_ART := {
 	# Spread Blaster, Rocket Launcher and Glacier Fang redrawn with PixelLab (pictures in tools/pixellab/guns, concepts in docs/concepts/remaining_weapons)
 	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(15.0, 13.5), "muzzle": Vector2(65.5, 13.5),
 		"shift": Vector2(-12.0, 24.0)},
-	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
+	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(19.0, 6.0), "muzzle": Vector2(48.5, 6.0),
 		"shift": Vector2(-8.0, 24.0)},
 	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
 	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
@@ -123,7 +123,7 @@ const GUN_ART := {
 	"shotgun": {"tex": "res://art/gun_shotgun.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(46.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
 	# Twin Blaster (Twin 1, drawn facing left so flipped) and Machine Gun (concept 3) redrawn with PixelLab (round 10)
-	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(55.5, 11.0),
+	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(16.0, 11.0), "muzzle": Vector2(55.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
 	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(31.0, 11.0), "muzzle": Vector2(74.5, 11.0),
 		"shift": Vector2(-8.0, 24.0)},
@@ -133,6 +133,15 @@ const GUN_ART := {
 	"grenade": {"tex": "res://art/gun_grenade.png", "pivot": Vector2(42.0, 10.0), "muzzle": Vector2(72.5, 10.0),
 		"shift": Vector2(-8.0, 24.0)},
 	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(33.0, 15.0), "muzzle": Vector2(79.5, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
+	# Frost Sprayer (Frost 2), Acid Spitter (Acid 1), Saw Launcher (Saw 1), Sonic Boomer (Sonic 1 flipped) redrawn with PixelLab (round 13)
+	"frost": {"tex": "res://art/gun_frost.png", "pivot": Vector2(39.0, 10.0), "muzzle": Vector2(80.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"acid": {"tex": "res://art/gun_acid.png", "pivot": Vector2(21.0, 18.0), "muzzle": Vector2(59.5, 18.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"saw": {"tex": "res://art/gun_saw.png", "pivot": Vector2(36.0, 7.0), "muzzle": Vector2(60.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"sonic": {"tex": "res://art/gun_sonic.png", "pivot": Vector2(27.0, 14.0), "muzzle": Vector2(68.5, 14.0),
 		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},

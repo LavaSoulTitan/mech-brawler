@@ -165,8 +165,23 @@ const FAR_ARM := {
 }
 
 
+## A mech made by restyling another mech's approved frames (same poses) shares that mech's frame list
+## and hand-marked arm sockets: sheet -> the sheet whose PACKS / NEAR_ARM / FAR_ARM entries it uses.
+## Its raw frames (tools/pixellab/<sheet>/, same folder and frame names) come from tools/prep_mech.gd.
+const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback", "mech_inferno": "rustback"}
+
+
 func _initialize() -> void:
-	var measure := "measure" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	var measure := "measure" in args
+	var only := ""
+	for a in args:
+		if a.begins_with("only="):
+			only = a.substr(5)
+	if only != "":     # "-- only=mech_grunt": pack one sheet and leave the others alone
+		_pack(only, measure)
+		quit()
+		return
 	for sheet in PACKS:
 		_pack(sheet, measure)
 	if not measure:
@@ -225,7 +240,7 @@ func _anchor(img: Image) -> Vector2i:
 
 func _pack(sheet: String, measure: bool) -> void:
 	var d: Dictionary = Defs.SHEETS[sheet]
-	var pack: Dictionary = PACKS[sheet]
+	var pack: Dictionary = PACKS[ALIAS.get(sheet, sheet)]
 	# every frame, shadow removed, with its offset so the animation's anchor sits at (0, 0)
 	var frames := {}
 	var union := Rect2i()
@@ -359,8 +374,8 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			list.append(_entry(d, sock.x, sock.y, dir.angle(), false))
 		data[a[0]] = list
 	# the other moves: the right arm marked by hand, for facing right (near) and left (far)
-	var near: Dictionary = NEAR_ARM.get(sheet, {})
-	var far: Dictionary = FAR_ARM.get(sheet, {})
+	var near: Dictionary = NEAR_ARM.get(ALIAS.get(sheet, sheet), {})
+	var far: Dictionary = FAR_ARM.get(ALIAS.get(sheet, sheet), {})
 	for a in d.anims:
 		var anim: String = a[0]
 		var base: String = "idle" if anim == "shoot" else anim.trim_prefix("shoot_")
