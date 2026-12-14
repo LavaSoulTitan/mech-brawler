@@ -72,12 +72,12 @@ const SHEETS := {
 	"boss_volt": {"w": 144, "h": 159, "ox": 68, "unit": 1.6, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT HOUND (tools/pack_boss_volt.gd), tinted for the Act 2 hounds
 	"boss_crusher": {"w": 187, "h": 159, "ox": 76, "unit": 1.7, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab CRUSHER (tools/pack_boss_crusher.gd), tinted for the Act 2 crushers
 	"boss_wrecker2": {"w": 154, "h": 157, "ox": 73, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER MK2 (tools/pack_boss_wrecker2.gd)
-	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
-	"boss_overlord": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_volt2": {"w": 144, "h": 158, "ox": 62, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT KING (tools/pack_boss_volt2.gd)
+	"boss_overlord": {"w": 112, "h": 161, "ox": 55, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab THE OVERLORD (tools/pack_boss_overlord.gd), tinted gold for the Scrap King
 	"boss_mower": {"w": 159, "h": 167, "ox": 69, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab LAWN TYRANT (tools/pack_boss_mower.gd)
-	"boss_harvester": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
-	"boss_stinger": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
-	"boss_warden": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_harvester": {"w": 113, "h": 152, "ox": 47, "unit": 2.1, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab THRESHER (tools/pack_boss_harvester.gd)
+	"boss_stinger": {"w": 129, "h": 155, "ox": 61, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab SAND STINGER (tools/pack_boss_stinger.gd)
+	"boss_warden": {"w": 118, "h": 163, "ox": 57, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab DUNE WARDEN (tools/pack_boss_warden.gd), tinted for the Act 2 wardens
 	"boss_ape": {"w": 172, "h": 153, "ox": 74, "unit": 2.1, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab IRON APE (tools/pack_boss_ape.gd), tinted for the Act 2 apes
 	"boss_idol": {"w": 131, "h": 156, "ox": 62, "unit": 2.0, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab STONE IDOL (tools/pack_boss_idol.gd)
 	# enemy robots of the early Earth stages: Riftborn machines drawn with PixelLab (tools/pack_riftborn_enemies.gd).
