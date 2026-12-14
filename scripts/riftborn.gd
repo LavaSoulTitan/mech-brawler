@@ -46,7 +46,7 @@ const RIFT_KINDS := {
 		"body": Color("2e5a6a"), "trim": Color("5ee8ff"),
 		"drops": [["gold", 1.0, 3, 5], ["iron", 0.6, 1, 2], ["titanium", 0.05, 1, 1]]},
 	"riftbrute": {"hp": 12, "speed": 85.0, "damage": 14, "range": 120.0, "windup": 0.85, "stand": 95.0,
-		"cooldown": [1.8, 2.8], "size": 1.35, "hurt_time": 0.18, "knock": 40.0, "bar": 200.0,
+		"cooldown": [1.8, 2.8], "size": 1.35, "hurt_time": 0.18, "knock": 40.0, "bar": 220.0,
 		"body": Color("3b3350"), "trim": Color("5ec8ff"),
 		"drops": [["gold", 1.0, 5, 7], ["iron", 0.6, 1, 3], ["repair", 0.3, 1, 1], ["titanium", 0.08, 1, 1]]},
 	# rooted (they grow out of the ground and never move)
@@ -765,64 +765,6 @@ func _draw_crawler_art(art_set: Dictionary, tint: Color) -> void:
 	draw_texture_rect(tex, Rect2(-CRAWLER_FEET * CRAWLER_SCALE, Vector2(96.0, 96.0) * CRAWLER_SCALE), false, glow_col)
 
 
-## A big hunched brute with glowing blue spines down its back and huge fists.
-func _draw_riftbrute(tint: Color) -> void:
-	var body: Color = stats.body * tint
-	var dark: Color = stats.body.darkened(0.45) * tint
-	var glow: Color = stats.trim
-	var w := _windup_t()
-	var stride := sin(walk_phase * 0.8) * (8.0 if moving else 0.0)
-	var slam_down := state == State.RECOVER and state_time < 0.25 and not throwing
-	# fists: hanging, raised for a slam, or one holding a rock overhead
-	var near_fist := Vector2(36.0, -10.0 + stride * 0.3)
-	var far_fist := Vector2(20.0, -14.0 - stride * 0.3)
-	if state == State.WINDUP and not throwing:
-		near_fist = near_fist.lerp(Vector2(30.0, -118.0), w)
-		far_fist = far_fist.lerp(Vector2(14.0, -122.0), w)
-	elif state == State.WINDUP and throwing:
-		near_fist = near_fist.lerp(Vector2(-14.0, -120.0), w)
-	elif slam_down:
-		near_fist = Vector2(52.0, -6.0)
-		far_fist = Vector2(40.0, -6.0)
-	# far arm and leg
-	_limb(Vector2(10.0, -78.0), far_fist, 15.0, dark)
-	_limb(Vector2(4.0, -38.0), Vector2(10.0 - stride, 0.0), 15.0, dark)
-	draw_circle(far_fist, 13.0, INK)
-	draw_circle(far_fist, 11.0, dark)
-	# near leg
-	_limb(Vector2(-16.0, -38.0), Vector2(-16.0 + stride, 0.0), 17.0, body.darkened(0.15))
-	# the hunched body
-	var c := Vector2(-4.0, -62.0)
-	draw_colored_polygon(Cfg.ellipse_points(c, 37.0, 32.0, 18), INK)
-	draw_colored_polygon(Cfg.ellipse_points(c, 34.0, 29.0, 18), body)
-	draw_colored_polygon(Cfg.ellipse_points(c + Vector2(4, 12), 20.0, 13.0, 12), body.lightened(0.12))   # chest
-	for k in 5:   # glowing spines along the back
-		var a := PI * 1.05 + k * 0.33
-		var base := c + Vector2(cos(a) * 33.0, sin(a) * 28.0)
-		var out := Vector2(cos(a), sin(a))
-		var spike := PackedVector2Array([base - out.orthogonal() * 6.0, base + out * (16.0 + (k % 2) * 6.0), base + out.orthogonal() * 6.0])
-		draw_colored_polygon(spike, Color(glow, 0.35))
-		draw_colored_polygon(PackedVector2Array([spike[0].lerp(spike[1], 0.2), spike[1], spike[2].lerp(spike[1], 0.2)]), glow)
-	# the head: low and forward, a toothy jaw
-	var h := Vector2(32.0, -70.0)
-	draw_circle(h, 15.0, INK)
-	draw_circle(h, 13.0, body.darkened(0.1))
-	var jaw := PackedVector2Array([h + Vector2(2, 4), h + Vector2(20, 2 + w * 6.0), h + Vector2(16, 14), h + Vector2(0, 12)])
-	draw_colored_polygon(jaw, dark)
-	for k in 3:
-		var tx := h.x + 6.0 + k * 5.0
-		draw_colored_polygon(PackedVector2Array([Vector2(tx, h.y + 4.0), Vector2(tx + 3.0, h.y + 4.0), Vector2(tx + 1.5, h.y + 9.0)]), Color("f0f0e0"))
-	draw_circle(h + Vector2(6.0, -5.0), 3.5, glow)
-	# near arm, on top
-	_limb(Vector2(14.0, -80.0), near_fist, 17.0, body)
-	draw_circle(near_fist, 15.0, INK)
-	draw_circle(near_fist, 13.0, body.lightened(0.1))
-	if state == State.WINDUP and throwing:
-		draw_circle(near_fist + Vector2(0, -16), 16.0, Color("2a241e"))
-		draw_circle(near_fist + Vector2(0, -16), 14.0, Color("6a5e52"))
-		draw_circle(near_fist + Vector2(-4, -20), 4.0, Color("9a8c7a"))
-
-
 ## A thick limb (outline, then colour) from a to b.
 func _limb(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	draw_line(a, b, INK, w + 4.0)
@@ -832,7 +774,7 @@ func _limb(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 
 
 ## These creatures are PixelLab pictures (art/<kind>.png, tools/pack_riftborn_creatures.gd).
-const SPRITE_KINDS := ["tendrilpod", "broodegg", "rift", "skitterwing", "spitbloat", "shellback"]
+const SPRITE_KINDS := ["tendrilpod", "broodegg", "rift", "skitterwing", "spitbloat", "shellback", "riftbrute"]
 
 
 ## A toothed pod on a thick stalk, rooted in the ground: sways, draws back and lashes up close,
@@ -936,3 +878,33 @@ func _draw_shellback(tint: Color) -> void:
 				anim = "walk"
 				frame = int(walk_phase / TAU * 8.0)
 	Sprites.draw(self, "shellback", anim, frame, tint)
+
+
+## A hunched, armoured brute: rears up and slams the ground up close, or hurls a rock from a distance
+## (the slam, the rock and the target ring are in _slam / _throw_rock).
+func _draw_riftbrute(tint: Color) -> void:
+	var anim := "idle"
+	var frame := 0
+	match state:
+		State.WINDUP:
+			if throwing:
+				anim = "throw"
+				frame = mini(4, int(_windup_t() * 5.0))   # lifting the rock, winding back
+			else:
+				anim = "windup"
+				frame = mini(8, int(_windup_t() * 9.0))   # rearing up, fists high
+		State.RECOVER:
+			if throwing:
+				anim = "throw"
+				frame = 5 + mini(3, int(state_time / 0.08))   # the throw
+			elif state_time < 0.5:
+				anim = "slam"
+				frame = mini(5, int(state_time / 0.07))      # fists coming down
+		State.HURT, State.DOWN, State.DEAD:
+			anim = "hurt"
+			frame = mini(4, int(state_time / 0.1))
+		_:
+			if moving:
+				anim = "walk"
+				frame = int(walk_phase / TAU * 8.0)
+	Sprites.draw(self, "riftbrute", anim, frame, tint)
