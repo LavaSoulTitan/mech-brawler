@@ -9,7 +9,13 @@ const OUT := "res://art/props/"
 const HEIGHTS := {"barrel_steel": 70.0, "barrel_chem": 70.0, "barrel_explosive": 70.0, "crate_steel": 62.0,
 	"pallet": 100.0, "tyres": 80.0, "generator": 90.0, "transformer": 140.0,
 	"dumpster": 84.0, "dumpster_neon": 84.0, "phonebooth": 150.0, "newsbox": 90.0, "wheeliebins": 76.0, "picnic": 120.0,
-	"churns": 70.0, "haywagon": 130.0, "fuelpump": 130.0, "wreck1": 78.0, "wreck2": 78.0, "wreck3": 78.0}
+	"churns": 70.0, "haywagon": 130.0, "fuelpump": 130.0, "wreck1": 78.0, "wreck2": 78.0, "wreck3": 78.0,
+	"urn1": 64.0, "urn2": 64.0, "urn3": 64.0, "lantern1": 110.0, "lantern2": 110.0, "lantern3": 110.0,
+	"frostfish1": 70.0, "frostfish2": 70.0, "frostfish3": 70.0, "icedrum": 70.0, "buoy1": 130.0, "buoy2": 70.0,
+	"obsidian1": 130.0, "obsidian2": 130.0, "obsidian3": 70.0, "brazier1": 64.0, "brazier2": 110.0, "brazier3": 64.0,
+	"sporepod1": 130.0, "sporepod2": 64.0, "sporepod3": 130.0, "bonepile1": 70.0, "bonepile2": 70.0, "bonepile3": 70.0,
+	"propane1": 70.0, "propane2": 70.0, "propane3": 70.0, "trolley1": 70.0, "trolley2": 70.0, "trolley3": 70.0,
+	"o2rack1": 70.0, "o2rack2": 70.0, "o2rack3": 70.0, "pipes1": 70.0, "pipes2": 70.0, "pipes3": 120.0}
 
 
 func _process(_delta: float) -> bool:

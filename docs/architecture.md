@@ -715,6 +715,19 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - The MEDIC code (CODES) gives the mech without the titanium, like the other Rare mechs' codes; remove it from CODES if the designer wants the 20 titanium to always be paid.
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_medic.gd` (stats, price, split, drain rules). Screenshots: `tools/shot_mech.gd -- C:/temp/m mech=medic`.
 
+  ## Rift Titan, redone Leviathan-style (2026-12-14)
+- The first Rift Titan (Rustback's frames restyled, PR closed) kept Rustback's hunched, Common-size body and did not match the designer's picked drawing (round three, rt7). This one is drawn natively at 184 px like Leviathan: tools/pixellab/mech_rifttitan/concepts/base_redraw.png is the concept redrawn on a big canvas; idle, walk, jump and hurt are v3 takes from it (custom_start_frame = that picture; the character's own side rotation comes out turned); poses/ are single edits of it (0 the picture, 1 fist back, 2 half thrust, 3 full thrust, 4 straight punch, 5 arm up behind, 6 arm forward high, 7 arm down forward, 8 fist overhead). Same takes-and-poses layout as Leviathan in pack_pixellab PACKS (jump uses takes 1 and 3).
+- Sheet 200x200, ox 84, "prescaled" 1.3 (Titan-class, a bit smaller than Leviathan's 200 px frame with a narrower body). legs/ comes from `tools/prep_legs.gd -- mech_rifttitan 100` (walk without everything more than 100 px above the feet).
+- marks.json (weapon-arm cuff per source frame, [x, y, angle]) was found by script: the right-most (arm up: top-most) opaque pixel above the hips, minus 6 px, angle from the forearm pixels behind it. Check by eye and nudge single frames if a weapon floats.
+- Weak spots: pose 7 (arm down forward) barely shows the arm; the hurt takes only lean a little; the jump takes are close to the stand. Not tablet tested.
+- Third-arm fix (2026-12-14): the first poses 1, 5, 6, 7, 8 left the guard fist showing next to the swinging arm (three arms). They were redrawn with "exactly two arms in total ... no third arm" prompts (seed 21; seed 33 gave the second-best), marks.json re-found. If a pose shows an extra fist again, redraw it that way before touching the weapon sockets.
+- Raised-arm poses 5 and 8 touched the top edge of the 184 px canvas (the fist was cut off, so the baton looked loose above the arm). Redrawn with the fist at head height / just above it, whole arm inside the picture ("..well inside the picture with empty space above it").
+- Left-handed (sprite_defs "left_handed": true, player.left_handed()): Rift Titan carries the shoulder cannon and the melee weapon on its OWN left side (designer, 2026-12-14). Facing right that is the far side, so both are drawn behind the body; facing left (picture flipped) they are the near side, drawn in front. The side-on strike poses cannot show which arm throws them (PixelLab draws the same punch for either), so the pictures are unchanged; only the draw order differs.
+- Cannon mount (designer, 2026-12-14): the cab replaces the head. The shoulder cannon is no longer left/right: it sits centred on top of the cab (gun_pivot -12, 255: the middle of the cannon base is the anchor, centred on the old head spot), drawn in front in both facings. Only the melee weapon keeps the left-handed draw order.
+- Arch mount (designer's son's drawing, 2026-12-14): Rift Titan has no head. A support arch rises from the upper back, curves over the hull and ends in a flat platform above the chest; the cannon sits on the platform (gun_pivot 20, 322; middle of the cannon base). Every frame was redrawn from tools/pixellab/mech_rifttitan/concepts/base_redraw.png (the arch picture, "ar 1"); poses and takes as above. The cab dome tracking (hull_dome) is off, so the hull shift is found by matching the picture around the pivot. marks.json: poses 1, 5, 6, 8 were set by hand (the arch platform fools the automatic cuff finder in those). The arch top touches the top of the 184 px canvas.
+- Measured cannon mount (2026-12-14): tools/pixellab/mech_rifttitan/mounts.json holds, for every source frame, the middle of the dark socket on the arch platform ([x, y] in source pixels, found by a script and checked on overlays). pack_pixellab saves it as sockets.json "mount" (game units from the feet, y up) and player._mount_point() puts the cannon base there every frame (sprite_defs "mount_off" nudges it); sheets without mounts.json keep gun_pivot + hull shift. Same idea as the cuff marks, but found from the picture instead of a painted dot (a painted dot would have meant regenerating every frame).
+- GARAGE (the parent's testing code, 2026-12-14; Profile.GARAGE_CODE): typed on the Codes screen it adds every mech to the owned list (Titans, Mythicals, Riftborn and Dreadblaze included). Like ARSENAL for weapons. Check with `godot --headless --path . --fixed-fps 60 --quit-after 300 -s tools/test_garage.gd`.
+
 ## Realistic industrial props (PixelLab pictures)
 Barrel, explosive barrel and crate now use pictures (the designer's picks B1, B4, C2 from `docs/concepts/props/`), and
 five new kinds were added: `chemdrum` (leaking drum, drops iron), `pallet` (strapped cargo stack, hp 3, extra gold),
@@ -739,3 +752,18 @@ taller), `churns` (Hayfield, hp 2), `haywagon` (hp 5, stand on the bed: height 7
 via STAGE1_PROPS, Docklands, Rainy Downtown, Robot HQ, Chrome Citadel, Maple Lane, Hayfield, Rusty Badlands, Scorched Dunes).
 Redrawn with PixelLab: dumpster D2 and newsboxes N1 (`docs/concepts/props/redraws2.png`). `tools/test_props.gd` also checks each stage places
 its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test_props.gd -- out.png <stage index> kind1,kind2,...`.
+
+### Round 3 picture props (jungle)
+`urn1` (painted), `urn2` (mossy water jar), `urn3` (carved face, slightly better drops incl. a rare titanium): hp 1, not solid, 54-64 units, break
+like the old `pot`. `lantern1` (amber flame), `lantern2` (vine-covered toro, green glow), `lantern3` (serpent brazier, blue flame): hp 3, solid (stand on it), 110 high;
+they light the street through `glow.gd` PROP_LIGHT (only with EXTRA EFFECTS). Placed in the `mix` tables of JUNGLE RIVER and LOST TEMPLE (replacing most pots; those stages only get a
+dozen random places, so the test checks "some urn and some lantern"). Pictures from the concept art, no new generations.
+
+### Round 4 picture props (frost, ember, skyport, deep sea, hollow)
+Thirty more `pic` kinds, all the concepts of those biomes (Docks/Bay/Rift + Frozen Gauntlet, Ashfall/Magma/Caldera + Ashen Trail, Skyport/Stormfront/Eye + Storm Ascent,
+Sunken Station/Kelp/Abyss + Drowned Depths, Rift Gate/Crystal Hive/Heart + Evolution Chamber): `frostfish1-3`, `icedrum`, `buoy1-2`; `obsidian1-3`, `brazier1-3`;
+`propane1-3` (1 and 3 explode like a barrel, 2 sparks), `trolley1-3`; `o2rack1-3` (heal a little, sparks), `pipes1-3`; `sporepod1-3`, `bonepile1-3` (rare titanium).
+Solid / jump-on: fish crates, drum, buoy2, slabs, braziers 1 and 3, propane racks, trolleys, oxygen racks, pipe piles 1-2; the rest (spires, buoy1, tall brazier, pods, bones, pipe bundle) are walk-through.
+Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT. The skyport and deep-sea props were redrawn with PixelLab so they share one mostly front-on view
+(`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
+`tools/test_props.gd` checks every stage of those biomes places both props.

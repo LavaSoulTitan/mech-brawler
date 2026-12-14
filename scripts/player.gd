@@ -406,7 +406,11 @@ func gun_pivot(id: String) -> Vector2:
 	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
-		base += _hull_shift()     # riding on the hull as it bobs frame by frame
+		var mount = _mount_point()
+		if mount != null:     # the cannon base is measured on the mount in every frame (sockets.json "mount")
+			base = mount + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)
+		else:
+			base += _hull_shift()     # riding on the hull as it bobs frame by frame
 		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
 		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):
@@ -2524,7 +2528,7 @@ func _socket_behind(anim: String, frame: int) -> bool:
 	if not socket_weapon() or dead or anim.begins_with("shoot"):
 		return false
 	var list := _socket_list(anim)
-	return not list.is_empty() and int(list[posmod(frame, list.size())][3]) == 1
+	return not list.is_empty() and _sock_behind(list[posmod(frame, list.size())])
 
 
 ## An arm-socket melee picture on the right fist of this frame (MELEE_ART), drawn in the pass it belongs
@@ -2536,7 +2540,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if list.is_empty():
 		return false
 	var s: Array = list[posmod(frame, list.size())]
-	if (int(s[3]) == 1) != behind:
+	if _sock_behind(s) != behind:
 		return true     # drawn in the other pass
 	if attacking and not behind:
 		_draw_socket_trail(list)
@@ -3418,3 +3422,29 @@ func _draw_rift_ball() -> void:
 	draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
 	draw_arc(m, r * 1.35, t * 6.0, t * 6.0 + 2.2, 12, Color(0.8, 0.35, 1.0, 0.8), 2.5)     # a rift crackle round the ball
 	draw_arc(m, r * 1.45, -t * 5.0 + 3.0, -t * 5.0 + 4.6, 10, Color(0.8, 0.35, 1.0, 0.7), 2.0)
+
+
+## A sheet whose mech carries its gun and melee weapon on its own LEFT side (Rift Titan): the far shoulder and
+## wrist when facing right, the near ones when facing left, so they are drawn behind the body facing right.
+func left_handed() -> bool:
+	return Sprites.Defs.SHEETS.get(sheet, {}).get("left_handed", false)
+
+
+func _sock_behind(s: Array) -> bool:
+	if left_handed():
+		return facing > 0.0
+	return int(s[3]) == 1
+
+
+## Where the cannon's base sits on the mount in the frame being drawn (art/<sheet>_sockets.json "mount", made by
+## tools/pack_pixellab.gd from tools/pixellab/<sheet>/mounts.json), game units, x forward, y up; null = none.
+func _mount_point():
+	var mount: Dictionary = _socket_table().get("mount", {})
+	if mount.is_empty():
+		return null
+	var pose := sprite_pose()
+	var list: Array = mount.get(pose[0], [])
+	if list.is_empty():
+		return null
+	var m: Array = list[posmod(int(pose[1]), list.size())]
+	return Vector2(m[0], m[1])

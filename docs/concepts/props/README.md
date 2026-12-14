@@ -66,3 +66,9 @@ tyre stack 1, generator 2 (redrawn side-on: `redraws.png` G1 chosen) and transfo
 ## Round 2 picks
 City dumpster 1 (green, redrawn front-on: `redraws2.png` D2), dumpster 2 (neon), futuristic phone booth 2, newspaper boxes 3 (redrawn
 front-on: N1), wheelie bins 1, picnic table 2, three milk churns 1, hay wagon 1, red fuel pump 1 and all three wrecked cars.
+
+## Round 3 picks
+All the jungle props: urns 1-3 and lanterns 1-3 (the designer's "2 mossy water jar" was followed by "all the jungle props").
+
+## Round 4 picks
+All frost, all ember, all hollow (as drawn); all skyport and all deep sea, redrawn in one consistent mostly front-on view (`redraws4.png`, `redraws4b.png`).
