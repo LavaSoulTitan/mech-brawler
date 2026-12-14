@@ -89,7 +89,7 @@ const SHEETS := {
 	"bruiser": {"w": 161, "h": 162, "ox": 80, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	# robots met beyond the city (stages 7-12): Riftborn machines too, same pipeline as above
-	"hopper": {"w": 116, "h": 112, "ox": 57, "unit": 1.3, "pixellab": true,
+	"hopper": {"w": 116, "h": 112, "ox": 57, "unit": 1.3, "pixellab": true, "faces_left": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 2]]},
 	"sniper": {"w": 119, "h": 114, "ox": 64, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
