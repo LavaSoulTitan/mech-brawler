@@ -65,7 +65,8 @@ const SHEETS := {
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
 	"mech_inferno": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames redrawn as Inferno (tools/prep_mech.gd keep, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_rifttitan": {"w": 160, "h": 144, "ox": 56, "anims": MECH_ANIMS},  # the designer's own picture: tall and lean
+	"mech_rifttitan": {"w": 200, "h": 200, "ox": 84, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
+		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again
 	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
 	# out of the jaws in the same place (player.mouth_offset)
