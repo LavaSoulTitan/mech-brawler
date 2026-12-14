@@ -67,7 +67,8 @@ const LOOKS := {
 	# for the eruption it flaps up into the air first ("wings"). Angry, it crackles pink.
 	"stormwing": {"glow": Color("ffe94a"), "angry": Color("ff7af0"), "beam": Color(1.0, 1.0, 0.85), "hide": Color("1a1e2c"),
 		"arm": Color("242a3a"), "plate": Color("2e3446"), "sound": "lightning", "fall": "zap", "scale": 1.2, "lava": false,
-		"wings": true},
+		"wings": true,
+		"sheet": "kaiju_stormwing", "mouth": Vector2(83, -109), "vent": Vector2(41, -86)},
 	# TIDEFANG (the Abyssal Trench): a deep-sea hunter with a glowing lure dangling over its
 	# jaws ("lure") and sea-green glowing spines. Sonic breath; its stomp and eruption bring
 	# rocks crashing down from the trench walls. Angry, it glows red.
