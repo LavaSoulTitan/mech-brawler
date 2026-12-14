@@ -673,3 +673,6 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 
 ## Viper Frame: PixelLab, same recipe as Grunt MK1 (2026-12-14)
 - Concept A of three picked by the designer (tools/pixellab/mech_viper/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_viper`, `tools/pack_pixellab.gd -- only=mech_viper` (ALIAS). Not tablet tested.
+
+## Ironclad: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept C of three picked by the designer (tools/pixellab/mech_ironclad/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_ironclad`, `tools/pack_pixellab.gd -- only=mech_ironclad` (ALIAS). The restyle keeps Rustback's slim body, so it reads less bulky than the concept. Not tablet tested.
