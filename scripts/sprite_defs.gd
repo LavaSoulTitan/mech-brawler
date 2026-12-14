@@ -74,6 +74,7 @@ const SHEETS := {
 	"kaiju_scorchback": {"w": 195, "h": 190, "ox": 92, "unit": 2.89, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab SCORCHBACK (tools/pack_kaiju_scorchback.gd), drawn by kaiju._draw_sheet
 	"kaiju_stormwing": {"w": 187, "h": 175, "ox": 94, "unit": 3.23, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab STORMWING (tools/pack_kaiju_stormwing.gd), drawn by kaiju._draw_sheet
 	"kaiju_tidefang": {"w": 190, "h": 180, "ox": 95, "unit": 3.4, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab TIDEFANG (tools/pack_kaiju_tidefang.gd), drawn by kaiju._draw_sheet
+	"kaiju_riftmother": {"w": 184, "h": 192, "ox": 92, "unit": 3.29, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab RIFT MOTHER (tools/pack_kaiju_riftmother.gd), drawn by kaiju._draw_sheet
 	"kaiju_glacimaw": {"w": 178, "h": 189, "ox": 83, "unit": 2.64, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab GLACIMAW (tools/pack_kaiju_glacimaw.gd), drawn by kaiju._draw_sheet
 	"boss_wrecker": {"w": 156, "h": 156, "ox": 78, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER-01 (tools/pack_boss_wrecker.gd); attack poses are tilted in code (boss._pose)
 	"boss_volt": {"w": 144, "h": 159, "ox": 68, "unit": 1.6, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT HOUND (tools/pack_boss_volt.gd), tinted for the Act 2 hounds

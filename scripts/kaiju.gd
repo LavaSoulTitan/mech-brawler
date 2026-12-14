@@ -82,7 +82,8 @@ const LOOKS := {
 	# Angry, she burns white-gold.
 	"riftmother": {"glow": Color("c86aff"), "angry": Color("ffe08a"), "beam": Color(1.0, 0.9, 1.0), "hide": Color("1c1024"),
 		"arm": Color("28182e"), "plate": Color("34203c"), "sound": "plasma", "fall": ["ice", "magma", "zap", "rock"],
-		"scale": 1.42, "lava": false, "wings": true, "crown": true, "eyes": true},
+		"scale": 1.42, "lava": false, "wings": true, "crown": true, "eyes": true,
+		"sheet": "kaiju_riftmother", "mouth": Vector2(84, -140), "vent": Vector2(21, -72)},
 	# PYRAXIS (the Evolution Quest's last guardian): a molten kaiju crowned with rift crystals,
 	# dripping lava; fire breath, and lava and rocks rain down. Angry, it burns white.
 	"pyraxis": {"glow": Color("ff5a1a"), "angry": Color("fff6c0"), "beam": Color(1.0, 0.95, 0.7), "hide": Color("1c0c0a"),
