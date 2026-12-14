@@ -66,7 +66,7 @@ const SHEETS := {
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
-	"mech_inferno": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "cuff_back": 13.0, "auto_cuff": true, "cuff_shift": Vector2(11.0, 8.0), "mount_top": true, "mount_off": Vector2(0.0, -40.0), "legs": "legs",     # Rustback's frames redrawn as Inferno (tools/prep_mech.gd keep, pack_pixellab ALIAS)
+	"mech_inferno": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "cuff_back": 13.0, "auto_cuff": true, "cuff_shift": Vector2(11.0, 8.0), "mount_top": true, "mount_skip_fire": true, "mount_off": Vector2(0.0, -50.0), "legs": "legs",     # Rustback's frames redrawn as Inferno (tools/prep_mech.gd keep, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_rifttitan": {"w": 200, "h": 200, "ox": 84, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(20.0, 322.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -28.0), "left_handed": true},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again

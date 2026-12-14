@@ -526,7 +526,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 					var top_y := int(cy2) + 12
 					for x2 in range(int(cx2) - MOUNT_WIN, int(cx2) + MOUNT_WIN + 1):
 						for y2 in range(maxi(0, int(cy2) - MOUNT_UP), int(cy2) + 16):
-							if x2 >= 0 and x2 < int(d.w) and out.get_pixel(at2.x + x2, at2.y + y2).a > 0.5:
+							if x2 >= 0 and x2 < int(d.w) and out.get_pixel(at2.x + x2, at2.y + y2).a > 0.5 and not (d.get("mount_skip_fire", false) and _is_fire(out.get_pixel(at2.x + x2, at2.y + y2))):
 								top_y = mini(top_y, y2)
 								break
 					ml.append([snappedf((cx2 - float(d.ox)) * 2.0, 0.1), snappedf((float(foot_y) - float(top_y)) * 2.0, 0.1)])
@@ -989,3 +989,7 @@ func _side_arms(sheet: String, out: Image, arms: Image) -> void:
 				for x in w:
 					if mask[y * w + x] == 1:
 						arms.set_pixel(at.x + x, at.y + y, out.get_pixel(at.x + x, at.y + y))
+
+## Flame orange (Inferno's back spikes): "mount_skip_fire" ignores it so the cannon sits on the armour under the spikes.
+func _is_fire(c: Color) -> bool:
+	return c.r > 0.42 or c.g > 0.5     # anything bright: flame, sparks, gold
