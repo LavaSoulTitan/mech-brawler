@@ -236,6 +236,7 @@ func _act(delta: float, target) -> void:
 				if game != null:
 					game.shake(9.0)
 			if state_time >= 0.45:
+				exposed_timer = EXPOSED_AFTER * 0.5   # vents heat after the swing
 				_set_state(State.RECOVER)
 		"stomp", "erupt":
 			if state_time >= 0.4:
@@ -250,6 +251,7 @@ func _act(delta: float, target) -> void:
 				if game != null:
 					game.shake(10.0)
 			if state_time >= 0.5:
+				exposed_timer = EXPOSED_AFTER * 0.5
 				_set_state(State.RECOVER)
 		_:
 			super(delta, target)
