@@ -42,12 +42,66 @@ const BARRIER_BODY := Rect2(0.15, 0.4, 0.7, 0.3)    # a stretch of its steel fac
 const CONTAINER_TOP := Rect2(0.05, 0.2, 0.62, 0.6)   # a stretch of ribbed wall (no stencil) for its corrugated roof
 
 const KINDS := {
-	"crate": {"hp": 2, "half_w": 36.0, "half_d": 14.0, "height": 66.0, "solid": true,
+	"crate": {"hp": 2, "half_w": 36.0, "half_d": 14.0, "height": 66.0, "solid": true, "pic": "crate_steel",
 		"colors": [Color("a8743a"), Color("7a4f26"), Color("c99a5b")],
 		"drops": [["gold", 0.7, 1, 2], ["repair", 0.12, 1, 1], ["energy", 0.12, 1, 1]]},
-	"barrel": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true,
+	"barrel": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "barrel_steel",
 		"colors": [Color("3f7a5a"), Color("2c5540"), Color("9aa3ad")],
 		"drops": [["gold", 0.6, 1, 2], ["iron", 0.3, 1, 1], ["energy", 0.15, 1, 1]]},
+	# ---- industrial props drawn from PixelLab pictures (art/props, tools/pack_props.gd): "pic" is the picture, "sparky" =
+	# showers sparks when hit, "shock" = zaps robots close by when it breaks
+	"chemdrum": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "barrel_chem",
+		"colors": [Color("5a7a2a"), Color("8a5a2a"), Color("5fd04a")],
+		"drops": [["iron", 0.9, 1, 2], ["gold", 0.4, 1, 1]]},
+	"pallet": {"hp": 3, "half_w": 46.0, "half_d": 16.0, "height": 100.0, "solid": true, "pic": "pallet",
+		"colors": [Color("c8a070"), Color("a8804a"), Color("e8b320")],
+		"drops": [["gold", 1.0, 3, 5], ["repair", 0.2, 1, 1], ["energy", 0.2, 1, 1]]},
+	"tyres": {"hp": 2, "half_w": 26.0, "half_d": 14.0, "height": 80.0, "solid": true, "pic": "tyres",
+		"colors": [Color("26262c"), Color("3a3a44"), Color("5a5a66")],
+		"drops": [["iron", 0.7, 1, 2], ["gold", 0.4, 1, 2]]},
+	"generator": {"hp": 4, "half_w": 88.0, "half_d": 18.0, "height": 90.0, "solid": true, "pic": "generator", "sparky": true,
+		"colors": [Color("e8761e"), Color("4a4a54"), Color("ffd23a")],
+		"drops": [["energy", 1.0, 1, 1], ["iron", 1.0, 2, 3], ["gold", 0.6, 2, 3]]},
+	"transformer": {"hp": 5, "half_w": 44.0, "half_d": 16.0, "height": 140.0, "solid": true, "pic": "transformer", "sparky": true, "shock": true,
+		"colors": [Color("a8aeb8"), Color("5a606a"), Color("ffd23a")],
+		"drops": [["energy", 1.0, 1, 2], ["gold", 1.0, 3, 4], ["iron", 0.6, 1, 2]]},
+	# ---- round 2: city, suburbs, farm and desert props drawn from PixelLab pictures
+	"dumpster": {"hp": 3, "half_w": 52.0, "half_d": 16.0, "height": 84.0, "solid": true, "pic": "dumpster",
+		"colors": [Color("4a8a4a"), Color("2f5a30"), Color("8a5a2a")],
+		"drops": [["gold", 0.9, 2, 3], ["iron", 0.5, 1, 2], ["energy", 0.2, 1, 1]]},
+	"dumpster_neon": {"hp": 3, "half_w": 50.0, "half_d": 16.0, "height": 84.0, "solid": true, "pic": "dumpster_neon",
+		"colors": [Color("3d6fb5"), Color("ff4fa8"), Color("2a2c36")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.2, 1, 1]]},
+	"phonebooth": {"hp": 2, "half_w": 34.0, "half_d": 12.0, "height": 150.0, "solid": false, "glass": true, "pic": "phonebooth",
+		"colors": [Color("5be3ff"), Color("2a2c36"), Color("9fd0ff")],
+		"drops": [["gold", 1.0, 3, 5]]},
+	"newsbox": {"hp": 1, "half_w": 46.0, "half_d": 10.0, "height": 90.0, "solid": false, "pic": "newsbox",
+		"colors": [Color("3d9be0"), Color("f0b020"), Color("e8e8f0")],
+		"drops": [["gold", 1.0, 2, 3]]},
+	"wheeliebins": {"hp": 2, "half_w": 48.0, "half_d": 14.0, "height": 76.0, "solid": true, "pic": "wheeliebins",
+		"colors": [Color("3f7a4a"), Color("3d6fb5"), Color("2c2f36")],
+		"drops": [["gold", 0.7, 1, 2], ["iron", 0.4, 1, 1], ["energy", 0.15, 1, 1]]},
+	"picnic": {"hp": 4, "half_w": 42.0, "half_d": 18.0, "height": 56.0, "solid": true, "pic": "picnic",
+		"colors": [Color("a8743a"), Color("7a4f26"), Color("3d6fb5")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.2, 1, 1]]},
+	"churns": {"hp": 2, "half_w": 38.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "churns",
+		"colors": [Color("e8e8f0"), Color("b8c0c8"), Color("f8f4e8")],
+		"drops": [["gold", 0.8, 1, 2], ["iron", 0.3, 1, 1], ["repair", 0.12, 1, 1]]},
+	"haywagon": {"hp": 5, "half_w": 78.0, "half_d": 22.0, "height": 76.0, "solid": true, "pic": "haywagon",
+		"colors": [Color("e8c860"), Color("c8a040"), Color("8a5a2a")],
+		"drops": [["gold", 1.0, 4, 6], ["iron", 0.6, 1, 2], ["energy", 0.3, 1, 1]]},
+	"fuelpump": {"hp": 3, "half_w": 30.0, "half_d": 12.0, "height": 130.0, "solid": true, "sparky": true, "pic": "fuelpump",
+		"colors": [Color("d6362f"), Color("f2f0e8"), Color("ffd23a")],
+		"drops": [["gold", 1.0, 2, 3], ["iron", 0.7, 1, 2], ["energy", 0.3, 1, 1]]},
+	"wreck1": {"hp": 6, "half_w": 105.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck1",
+		"colors": [Color("a8743a"), Color("6a4a2a"), Color("8a8f99")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
+	"wreck2": {"hp": 6, "half_w": 112.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck2",
+		"colors": [Color("3a3a44"), Color("8a4a2a"), Color("6e7682")],
+		"drops": [["iron", 1.0, 2, 4], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
+	"wreck3": {"hp": 6, "half_w": 92.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck3",
+		"colors": [Color("e8761e"), Color("8a3a1a"), Color("b8884a")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
 	"sign": {"hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
@@ -57,7 +111,7 @@ const KINDS := {
 	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1]]},
-	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
+	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true, "pic": "barrel_explosive",
 		"colors": [Color("d6362f"), Color("ffcf3a"), Color("2c2f36")],
 		"drops": []},
 	"hydrant": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 50.0, "solid": true, "spray": 1150.0,
@@ -281,6 +335,9 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
 	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
+	"dumpster": "metal", "dumpster_neon": "metal", "phonebooth": "metal", "newsbox": "metal", "wheeliebins": "metal", "picnic": "wood",
+	"churns": "metal", "haywagon": "wood", "fuelpump": "metal", "wreck1": "metal", "wreck2": "metal", "wreck3": "metal",
+	"chemdrum": "metal", "pallet": "wood", "tyres": "metal", "generator": "metal", "transformer": "metal",
 	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
 	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood"}
 
@@ -511,6 +568,8 @@ func hit(dir: float, damage: int = 1) -> void:
 		Cfg.sparks(get_parent(), position + Vector2(-dir * stats.half_w, 0.0), stats.height * 0.5, -dir, Color("fff2a8"), 3)
 	if hp > 0:
 		Audio.play(MATERIAL[kind] + "_hit")
+	if stats.get("sparky", false) and game != null:
+		Cfg.sparks(get_parent(), position + Vector2(randf_range(-0.5, 0.5) * stats.half_w, 0.0), stats.height * 0.6, -dir, Color("9fe8ff"), 5)
 	if stats.get("alarm", false) and hp > 0:
 		if alarm <= 0.0:
 			Audio.play("alarm")
@@ -565,6 +624,8 @@ func _break_apart(dir: float) -> void:
 	if game != null:
 		if game.has_method("prop_broken"):
 			game.prop_broken(self)   # counts towards the stage's challenge
+		if stats.get("shock", false):
+			_shock_robots()
 		if explodes:
 			game.explode(position)
 		else:
@@ -598,6 +659,11 @@ func _draw() -> void:
 		Color(0.0, 0.0, 0.0, 0.3))
 	var sx := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
 	draw_set_transform(Vector2(sx, 0.0), 0.0, Vector2.ONE)
+	if stats.has("pic"):
+		_draw_pic()
+		if hp < max_hp and not broken:
+			_draw_cracks()
+		return
 	match kind:
 		"crate": _draw_crate()
 		"barrel": _draw_barrel(Color("3f7a5a"), false)
@@ -1584,3 +1650,31 @@ func _draw_box() -> void:
 func _face(art: String, pts: Array, uvs: Array, light: Color) -> void:
 	var tex: Texture2D = box_tex[art][cover_stage]
 	draw_polygon(PackedVector2Array(pts), PackedColorArray([light, light, light, light]), PackedVector2Array(uvs), tex)
+
+
+# ---- props drawn from a PixelLab picture (art/props/<pic>.png, one art pixel = 2 game units)
+static var _pics := {}
+
+
+func _draw_pic() -> void:
+	if broken:
+		return
+	var name: String = stats.pic
+	if not _pics.has(name):
+		_pics[name] = load("res://art/props/%s.png" % name)
+	var tex: Texture2D = _pics[name]
+	if tex == null:
+		return
+	var s := tex.get_size() * 2.0
+	draw_texture_rect(tex, Rect2(Vector2(-s.x * 0.5, -s.y), s), false)
+
+
+## Props with "shock" zap the robots close to them as they burst.
+func _shock_robots() -> void:
+	var zapped_any := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(position) < 170.0 and e.can_be_hit():
+			e.take_hit(2, 1.0 if e.position.x >= position.x else -1.0, true)
+			zapped_any = true
+	if zapped_any:
+		Audio.play("zap", 1.1)

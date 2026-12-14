@@ -8,7 +8,7 @@ extends "res://scripts/boss.gd"
 ## jaws, a clawed arm reaching forward and a long tail that curls up at the tip.
 ##
 ## ARMOUR: its hide shrugs off most damage (ARMOUR). Its WEAK SPOT is the glowing core
-## in its chest: the armour plates open while it breathes ice, and it is worn out for
+## in its chest: it only opens after an attack, as it vents heat, and it is open for
 ## a moment after its breath and its stomp (exposed_timer). Hits then do WEAK_MULT.
 ## PHASES: below 2/3 health it roars and starts calling in Riftborn (summon); below
 ## 1/3 it is angry (boss.gd): faster, and its breath sweeps wider.
@@ -41,6 +41,8 @@ const BREATH_TIME := 1.3
 const BREATH_REACH := 780.0
 const BREATH_TICK := 0.35
 const SCALE := 1.15             # the drawing (story.gd's kaiju picture) blown up to stage size
+## How tall each kaiju stands, in game units: main.gd pulls the camera back far enough to fit the head (5% bigger each time, in story order).
+const VIEW_HEIGHT := {"glacimaw": 490.0, "scorchback": 515.0, "stormwing": 540.0, "tidefang": 565.0, "riftmother": 595.0, "pyraxis": 595.0}
 const ICE := Color("8ff0ff")
 const HIDE := Color("17141f")
 const INK := Color("05040a")
@@ -51,35 +53,43 @@ const INK := Color("05040a")
 ## lava: lava drips off its back. Same body (the designer's drawing), different beast.
 const LOOKS := {
 	"glacimaw": {"glow": ICE, "angry": Color("c8a0ff"), "beam": Color(0.9, 1.0, 1.0), "hide": HIDE,
-		"arm": Color("221e2c"), "plate": Color("2a2636"), "sound": "frost", "fall": "ice", "scale": SCALE, "lava": false},
+		"arm": Color("221e2c"), "plate": Color("2a2636"), "sound": "frost", "fall": "ice", "scale": SCALE, "lava": false,
+		# painted by PixelLab: the sheet (art/kaiju_glacimaw.png) replaces the body drawn in code. mouth / vent are
+		# sheet pixels from the feet (forward is +x, up is -y), see _draw_sheet.
+		"sheet": "kaiju_glacimaw", "mouth": Vector2(73, -127), "vent": Vector2(16, -106)},
 	# SCORCHBACK (Ember Isles): bigger and craggier, a back of molten spines, fire breath
 	# and lava bombs. Angry, its fire burns white-hot yellow.
 	"scorchback": {"glow": Color("ff8a2a"), "angry": Color("fff07a"), "beam": Color(1.0, 0.95, 0.6), "hide": Color("241614"),
-		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true},
+		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true,
+		"sheet": "kaiju_scorchback", "mouth": Vector2(77, -136), "vent": Vector2(9, -93)},
 	# STORMWING (Stormreach Skyport): huge storm wings on its back and crackling yellow
 	# spines. Lightning breath; its stomp and its eruption call down lightning strikes, and
 	# for the eruption it flaps up into the air first ("wings"). Angry, it crackles pink.
 	"stormwing": {"glow": Color("ffe94a"), "angry": Color("ff7af0"), "beam": Color(1.0, 1.0, 0.85), "hide": Color("1a1e2c"),
 		"arm": Color("242a3a"), "plate": Color("2e3446"), "sound": "lightning", "fall": "zap", "scale": 1.2, "lava": false,
-		"wings": true},
+		"wings": true,
+		"sheet": "kaiju_stormwing", "mouth": Vector2(83, -109), "vent": Vector2(41, -86)},
 	# TIDEFANG (the Abyssal Trench): a deep-sea hunter with a glowing lure dangling over its
 	# jaws ("lure") and sea-green glowing spines. Sonic breath; its stomp and eruption bring
 	# rocks crashing down from the trench walls. Angry, it glows red.
 	"tidefang": {"glow": Color("5affd0"), "angry": Color("ff4a6a"), "beam": Color(0.85, 1.0, 0.95), "hide": Color("0e1c26"),
 		"arm": Color("16262f"), "plate": Color("1e3038"), "sound": "sonic", "fall": "rock", "scale": 1.3, "lava": false,
-		"lure": true},
+		"lure": true,
+		"sheet": "kaiju_tidefang", "mouth": Vector2(88, -138), "vent": Vector2(8, -82)},
 	# THE RIFT MOTHER (the Hollow Deep, the final boss): the queen of the Riftborn. The biggest
 	# of them all, with a crown of rift crystals ("crown"), three more eyes ("eyes"), wings
 	# and purple rift breath; what falls is everything the other kaiju threw ("fall" is a list).
 	# Angry, she burns white-gold.
 	"riftmother": {"glow": Color("c86aff"), "angry": Color("ffe08a"), "beam": Color(1.0, 0.9, 1.0), "hide": Color("1c1024"),
 		"arm": Color("28182e"), "plate": Color("34203c"), "sound": "plasma", "fall": ["ice", "magma", "zap", "rock"],
-		"scale": 1.42, "lava": false, "wings": true, "crown": true, "eyes": true},
+		"scale": 1.42, "lava": false, "wings": true, "crown": true, "eyes": true,
+		"sheet": "kaiju_riftmother", "mouth": Vector2(84, -140), "vent": Vector2(21, -72)},
 	# PYRAXIS (the Evolution Quest's last guardian): a molten kaiju crowned with rift crystals,
 	# dripping lava; fire breath, and lava and rocks rain down. Angry, it burns white.
 	"pyraxis": {"glow": Color("ff5a1a"), "angry": Color("fff6c0"), "beam": Color(1.0, 0.95, 0.7), "hide": Color("1c0c0a"),
 		"arm": Color("2a140e"), "plate": Color("381c14"), "sound": "inferno", "fall": ["magma", "rock"],
-		"scale": 1.36, "lava": true, "crown": true},
+		"scale": 1.36, "lava": true, "crown": true,
+		"sheet": "kaiju_pyraxis", "mouth": Vector2(62, -113), "vent": Vector2(12, -81)},
 }
 
 var look: Dictionary = LOOKS.glacimaw
@@ -123,7 +133,7 @@ func _p(v: Vector2) -> Vector2:
 
 
 func _exposed() -> bool:
-	return exposed_timer > 0.0 or (attack == "breath" and (state == State.WINDUP or state == State.ACT))
+	return exposed_timer > 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -236,6 +246,7 @@ func _act(delta: float, target) -> void:
 				if game != null:
 					game.shake(9.0)
 			if state_time >= 0.45:
+				exposed_timer = EXPOSED_AFTER * 0.5   # vents heat after the swing
 				_set_state(State.RECOVER)
 		"stomp", "erupt":
 			if state_time >= 0.4:
@@ -250,6 +261,7 @@ func _act(delta: float, target) -> void:
 				if game != null:
 					game.shake(10.0)
 			if state_time >= 0.5:
+				exposed_timer = EXPOSED_AFTER * 0.5
 				_set_state(State.RECOVER)
 		_:
 			super(delta, target)
@@ -365,6 +377,9 @@ func _draw() -> void:
 	var tip := -0.12 * rear   # rears its head up before a stomp
 	if state == State.DEAD:
 		tip = 0.25 * clampf(state_time, 0.0, 1.0)
+	if look.has("sheet"):
+		_draw_sheet(t, tint, shake_x, bob, tip)
+		return
 	# facing left in the picture: flip when facing right
 	draw_set_transform(Vector2(shake_x, -height - hover + bob), tip * -facing, Vector2(-facing, 1.0))
 	var glow := 0.6 + 0.4 * sin(t * 4.0)
@@ -510,6 +525,84 @@ func _draw() -> void:
 	if open_core and state != State.DEAD and int(t * 3.0) % 2 == 0:
 		var sx := -_p(CORE).x * facing   # (the core, flipped like the drawing)
 		draw_string(ThemeDB.fallback_font, Vector2(sx - 70.0, -height + _p(CORE).y - 50.0), "WEAK SPOT!",
+			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))
+
+
+## A kaiju painted by PixelLab: one frame of its sheet, tilted in code for the attacks (the sheet has no
+## real attack frames), then the breath and the "WEAK SPOT!" label on top. The sheet faces right.
+func _draw_sheet(t: float, tint: Color, shake_x: float, bob: float, tip: float) -> void:
+	var sheet: String = look.sheet
+	var unit: float = Sprites.Defs.SHEETS[sheet].get("unit", 2.0)
+	var anim := "idle"
+	var frame := int(t * 2.0)
+	var lean := 0.0     # forward is positive
+	var shift := 0.0
+	match state:
+		State.WINDUP:
+			if attack == "breath":
+				anim = "fire"
+				lean = -0.05 - 0.06 * clampf(state_time, 0.0, 1.0)
+			else:
+				anim = "windup"
+				frame = 0
+				lean = -0.12
+				shift = -16.0
+				if attack == "stomp":
+					lean = -0.2 * rear
+		State.ACT:
+			match attack:
+				"breath":
+					anim = "fire"
+					lean = 0.05
+				"claw", "tail":
+					anim = "strike"
+					frame = 0 if lunge > 0.5 else 1
+					lean = 0.2 * lunge
+					shift = 26.0 * lunge
+				_:
+					anim = "slam"
+					frame = 0 if state_time < 0.25 else 1
+					lean = 0.12
+		_:
+			if moving:
+				anim = "walk"
+				frame = int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+			elif _exposed():
+				anim = "vent"
+	var vent_at: Vector2 = look.vent * unit
+	if state == State.DEAD or (flash > 0.0 and state != State.ACT):
+		anim = "hurt"
+		frame = 0
+		lean = -0.1
+		shift = -14.0
+	draw_set_transform(Vector2(shake_x + shift * facing, -height - hover + bob), (tip + lean) * facing, Vector2(facing, 1.0))
+	Sprites.draw(self, sheet, anim, frame, tint)
+	var open_core := _exposed() and state != State.DEAD
+	var glow := 0.6 + 0.4 * sin(t * 4.0)
+	if open_core:   # heat pours out of the vent
+		draw_circle(vent_at, 30.0, Color(look.glow, 0.12 + 0.1 * glow))
+		draw_circle(vent_at, 14.0, Color(look.glow, 0.18 + 0.12 * glow))
+	var mouth: Vector2 = look.mouth * unit
+	var charge := 0.0
+	if attack == "breath" and state == State.WINDUP:
+		charge = clampf(state_time / 1.0, 0.0, 1.0)
+		draw_circle(mouth, 10.0 + 22.0 * charge, Color(look.glow, 0.35 * charge))
+	if attack == "breath" and state == State.ACT:
+		var front := mouth
+		var far := Vector2(BREATH_REACH, -60.0 + height - bob)   # (at a mech's chest height, far along the lane)
+		var wob := sin(t * 30.0) * 4.0
+		var w0 := 18.0 + wob
+		var w1 := 46.0 * (2.0 if angry else 1.0) + wob
+		var cone := PackedVector2Array([front + Vector2(0, -w0), far + Vector2(0, -w1), far + Vector2(0, w1 * 0.6), front + Vector2(0, w0)])
+		draw_colored_polygon(cone, Color(look.glow, 0.35))
+		var core_beam := PackedVector2Array([front + Vector2(0, -w0 * 0.5), far + Vector2(0, -w1 * 0.4), far + Vector2(0, w1 * 0.2), front + Vector2(0, w0 * 0.5)])
+		draw_colored_polygon(core_beam, Color(look.beam, 0.85))
+		for k in 6:   # sparkling ice in the beam
+			var f := fmod(t * 2.5 + k * 0.17, 1.0)
+			draw_circle(front.lerp(far, f) + Vector2(0, sin(k * 3.1 + t * 9.0) * w1 * 0.5 * f), 4.0, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if open_core and int(t * 3.0) % 2 == 0:
+		draw_string(ThemeDB.fallback_font, Vector2(vent_at.x * facing - 70.0, -height + vent_at.y - 60.0), "WEAK SPOT!",
 			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))
 
 

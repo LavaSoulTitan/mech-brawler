@@ -45,7 +45,10 @@ static func eye_point(sheet: String):
 				n += 1
 	if n > 0 and n <= 40:
 		var p := sum / n
-		_eyes[sheet] = Vector2((p.x - d.ox) * 2.0, (p.y - d.h) * 2.0 + 2.0)
+		var ex: float = (p.x - d.ox) * 2.0
+		if d.get("faces_left", false):
+			ex = -ex   # the picture is mirrored when drawn
+		_eyes[sheet] = Vector2(ex, (p.y - d.h) * 2.0 + 2.0)
 	return _eyes[sheet]
 
 

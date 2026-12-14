@@ -1,0 +1,9 @@
+COMMON - BARRELS AND CRATES (true size next to Rustback)
+barrel_a.png|B1 Steel drum, hazard stripe|70
+barrel_b.png|B2 Chemical drum, leaking|70
+barrel_c.png|B3 Wooden cask|70
+barrel_d.png|B4 EXPLOSIVE barrel|70
+crate_a.png|C1 Wooden shipping crate|66
+crate_b.png|C2 Steel supply crate|60
+crate_c.png|C3 Strapped cargo pallet|100
+crate_d.png|C4 Ammo / parts case|36

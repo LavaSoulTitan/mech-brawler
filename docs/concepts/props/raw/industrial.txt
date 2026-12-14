@@ -1,0 +1,7 @@
+INDUSTRIAL - tyre stack, server rack / generator
+ind_tyres_1.png|1 Truck tyre stack|80
+ind_tyres_2.png|2 Tractor tyre pyramid|80
+ind_tyres_3.png|3 Leaning tyres, oil|80
+ind_rack_1.png|1 Server rack|140
+ind_rack_2.png|2 Diesel generator|90
+ind_rack_3.png|3 Transformer cabinet|140
