@@ -393,11 +393,27 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			var dir := Vector2(1, 0)
 			if n > 0:
 				dir = (tip - back / n).normalized()
-			var sock := tip - dir * 4.0
+			var sock := tip - dir * (4.0 + float(d.get("cuff_back", 0.0))) + Vector2(0.0, float(d.get("cuff_down", 0.0)))     # cuff_back: a big fist puts the wrist further behind its front edge
 			list.append(_entry(d, sock.x, sock.y, dir.angle(), false))
 		data[a[0]] = list
 	# the other moves: the right arm marked by hand, for facing right (near) and left (far)
 	var near: Dictionary = NEAR_ARM.get(ALIAS.get(sheet, sheet), {})
+	# Rustback's hand marks sit on Rustback's cuff. A redraw with other arms ("cuff_shift": picture pixels, and
+	# "auto_cuff": weapon moves use the fist found in the picture, "cuff_back" behind its front edge) fixes them.
+	if d.has("cuff_shift") or d.get("auto_cuff", false):
+		var shifted := {}
+		for k in near:
+			if d.get("auto_cuff", false) and str(k).begins_with("w"):
+				continue
+			var lst := []
+			for m in near[k]:
+				if m == null:
+					lst.append(null)
+				else:
+					var sv: Vector2 = d.get("cuff_shift", Vector2.ZERO)
+					lst.append([m[0] + sv.x, m[1] + sv.y] + m.slice(2))
+			shifted[k] = lst
+		near = shifted
 	var far: Dictionary = FAR_ARM.get(ALIAS.get(sheet, sheet), {})
 	for a in d.anims:
 		var anim: String = a[0]
