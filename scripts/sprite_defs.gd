@@ -115,6 +115,8 @@ const SHEETS := {
 		"anims": [["idle", 8], ["windup", 9], ["spit", 9], ["hurt", 5]]},
 	"shellback": {"w": 121, "h": 86, "ox": 58, "unit": 1.3, "pixellab": true,
 		"anims": [["idle", 1], ["walk", 8], ["windup", 9], ["charge", 8], ["hurt", 5]]},
+	"riftbrute": {"w": 123, "h": 122, "ox": 58, "unit": 1.8, "pixellab": true,
+		"anims": [["idle", 1], ["walk", 8], ["windup", 9], ["slam", 6], ["throw", 9], ["hurt", 5]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},

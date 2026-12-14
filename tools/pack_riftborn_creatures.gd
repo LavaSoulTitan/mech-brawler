@@ -1,5 +1,5 @@
 extends SceneTree
-## Packs the PixelLab pictures of the Riftborn creatures (tendrilpod, broodegg, rift, skitterwing, spitbloat, shellback) into sprite sheets
+## Packs the PixelLab pictures of the Riftborn creatures (tendrilpod, broodegg, rift, skitterwing, spitbloat, shellback, riftbrute) into sprite sheets
 ## art/<kind>.png (layout in scripts/sprite_defs.gd).
 ## Raw frames: tools/pixellab/riftborn_<kind>/<anim>/frame_NNN.png (frame 0 of a take is the concept picture itself).
 ## All frames of a sheet are cropped to one common box around the creature; ox = the middle of the base.
@@ -26,6 +26,9 @@ const PACKS := {
 		["idle", "idle", 1, 8], ["windup", "windup", 0, 8], ["spit", "spit", 0, 8], ["hurt", "hurt", 0, 4]]},
 	"shellback": {"dir": "riftborn_shellback", "anims": [
 		["idle", "walk", 0, 0], ["walk", "walk", 1, 8], ["windup", "windup", 0, 8], ["charge", "charge", 1, 8], ["hurt", "hurt", 0, 4]]},
+	"riftbrute": {"dir": "riftborn_riftbrute", "anims": [
+		["idle", "walk", 0, 0], ["walk", "walk", 1, 8], ["windup", "windup", 0, 8], ["slam", "slam", 0, 5],
+		["throw", "throw", 0, 8], ["hurt", "hurt", 0, 4]]},
 }
 const PAD := 1
 
