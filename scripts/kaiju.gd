@@ -60,7 +60,8 @@ const LOOKS := {
 	# SCORCHBACK (Ember Isles): bigger and craggier, a back of molten spines, fire breath
 	# and lava bombs. Angry, its fire burns white-hot yellow.
 	"scorchback": {"glow": Color("ff8a2a"), "angry": Color("fff07a"), "beam": Color(1.0, 0.95, 0.6), "hide": Color("241614"),
-		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true},
+		"arm": Color("301e18"), "plate": Color("3e2a22"), "sound": "inferno", "fall": "magma", "scale": 1.28, "lava": true,
+		"sheet": "kaiju_scorchback", "mouth": Vector2(77, -136), "vent": Vector2(9, -93)},
 	# STORMWING (Stormreach Skyport): huge storm wings on its back and crackling yellow
 	# spines. Lightning breath; its stomp and its eruption call down lightning strikes, and
 	# for the eruption it flaps up into the air first ("wings"). Angry, it crackles pink.
