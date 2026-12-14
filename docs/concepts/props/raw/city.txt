@@ -1,0 +1,7 @@
+CITY STREETS - dumpster, phone booth, newspaper box
+city_dumpster_1.png|1 Dumpster, green|84
+city_dumpster_2.png|2 Dumpster, neon overflow|84
+city_dumpster_3.png|3 Wheeled bin|84
+city_phone_1.png|1 Phone booth, classic|150
+city_phone_2.png|2 Phone booth, futuristic|150
+city_phone_3.png|3 Newspaper boxes|90

@@ -1,0 +1,7 @@
+SKYPORT - propane rack, luggage / cargo trolley
+sky_gas_1.png|1 Propane cage rack|70
+sky_gas_2.png|2 Gas bottles, wall rack|70
+sky_gas_3.png|3 Red tank pallet rack|70
+sky_trolley_1.png|1 Baggage trolley|70
+sky_trolley_2.png|2 Brass cargo trolley|70
+sky_trolley_3.png|3 Tow cart train|70

@@ -1,0 +1,7 @@
+EMBER - obsidian spires, lava-rock brazier
+ember_spire_1.png|1 Obsidian spires, lava|130
+ember_spire_2.png|2 Obsidian glass cluster|130
+ember_spire_3.png|3 Low obsidian slabs|70
+ember_brazier_1.png|1 Basalt brazier|64
+ember_brazier_2.png|2 Tall lava pedestal|110
+ember_brazier_3.png|3 Caged coal pit|64

@@ -1,0 +1,7 @@
+THE HOLLOW - spore pod stalk, bone / rib-cage pile
+hol_pod_1.png|1 Tall spore stalk|130
+hol_pod_2.png|2 Short pod cluster|64
+hol_pod_3.png|3 Hanging spore sac|130
+hol_bones_1.png|1 Giant rib arch + bones|70
+hol_bones_2.png|2 Bone pile, crystals|70
+hol_bones_3.png|3 Standing rib cage|70

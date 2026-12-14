@@ -1,0 +1,7 @@
+SUBURBS - wheelie bin pair, picnic table with umbrella
+sub_bins_1.png|1 Bins, green+blue|76
+sub_bins_2.png|2 Bins, lid open|76
+sub_bins_3.png|3 Bins, one tipped|76
+sub_picnic_1.png|1 Picnic table, red/white|120
+sub_picnic_2.png|2 Picnic table, blue|120
+sub_picnic_3.png|3 Picnic table, white|120
