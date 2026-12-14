@@ -751,3 +751,12 @@ its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test
 like the old `pot`. `lantern1` (amber flame), `lantern2` (vine-covered toro, green glow), `lantern3` (serpent brazier, blue flame): hp 3, solid (stand on it), 110 high;
 they light the street through `glow.gd` PROP_LIGHT (only with EXTRA EFFECTS). Placed in the `mix` tables of JUNGLE RIVER and LOST TEMPLE (replacing most pots; those stages only get a
 dozen random places, so the test checks "some urn and some lantern"). Pictures from the concept art, no new generations.
+
+### Round 4 picture props (frost, ember, skyport, deep sea, hollow)
+Thirty more `pic` kinds, all the concepts of those biomes (Docks/Bay/Rift + Frozen Gauntlet, Ashfall/Magma/Caldera + Ashen Trail, Skyport/Stormfront/Eye + Storm Ascent,
+Sunken Station/Kelp/Abyss + Drowned Depths, Rift Gate/Crystal Hive/Heart + Evolution Chamber): `frostfish1-3`, `icedrum`, `buoy1-2`; `obsidian1-3`, `brazier1-3`;
+`propane1-3` (1 and 3 explode like a barrel, 2 sparks), `trolley1-3`; `o2rack1-3` (heal a little, sparks), `pipes1-3`; `sporepod1-3`, `bonepile1-3` (rare titanium).
+Solid / jump-on: fish crates, drum, buoy2, slabs, braziers 1 and 3, propane racks, trolleys, oxygen racks, pipe piles 1-2; the rest (spires, buoy1, tall brazier, pods, bones, pipe bundle) are walk-through.
+Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT. The skyport and deep-sea props were redrawn with PixelLab so they share one mostly front-on view
+(`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
+`tools/test_props.gd` checks every stage of those biomes places both props.

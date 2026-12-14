@@ -1,0 +1,13 @@
+REDRAWS 4 - skyport and deep sea, consistent front-on (OLD then NEW)
+sky_gas_1.png|OLD propane 1|70
+sky_gas_f1.png|NEW propane 1|70
+sky_gas_2.png|OLD gas 2|70
+sky_gas_f2.png|NEW gas 2|70
+sky_gas_3.png|OLD tanks 3|70
+sky_gas_f3.png|NEW tanks 3|70
+sky_trolley_1.png|OLD trolley 1|70
+sky_trolley_f1.png|NEW trolley 1|70
+sky_trolley_2.png|OLD trolley 2|70
+sky_trolley_f2.png|NEW trolley 2|70
+sky_trolley_3.png|OLD trolley 3|70
+sky_trolley_f3.png|NEW trolley 3|70
