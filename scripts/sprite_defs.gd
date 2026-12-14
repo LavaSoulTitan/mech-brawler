@@ -74,7 +74,7 @@ const SHEETS := {
 	"boss_wrecker2": {"w": 154, "h": 157, "ox": 73, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER MK2 (tools/pack_boss_wrecker2.gd)
 	"boss_volt2": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_overlord": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
-	"boss_mower": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
+	"boss_mower": {"w": 159, "h": 167, "ox": 69, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab LAWN TYRANT (tools/pack_boss_mower.gd)
 	"boss_harvester": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_stinger": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
 	"boss_warden": {"w": 200, "h": 176, "ox": 70, "anims": BOSS_ANIMS},
