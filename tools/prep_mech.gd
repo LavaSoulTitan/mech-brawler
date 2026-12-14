@@ -6,17 +6,21 @@ extends SceneTree
 ##    walk frame cut with the alpha of Rustback's legs frame (grown by MASK_GROW pixels).
 ## Run: godot --headless --path . --quit-after 300 -s tools/prep_mech.gd -- mech_<id>
 var DIR := "res://tools/pixellab/mech_grunt/"
+var keep_orange := false     # "-- mech_x keep": the mech itself is orange / gold, so leave its colours alone
 const RUST := "res://tools/pixellab/rustback/"
 const MASK_GROW := 3
 
 func _initialize() -> void:
-	for a in OS.get_cmdline_user_args():     # "-- mech_stormcaller": the folder under tools/pixellab/ (default mech_grunt)
+	for a in OS.get_cmdline_user_args():     # "-- mech_stormcaller [keep]": the folder under tools/pixellab/ (default mech_grunt)
+		if a == "keep":
+			keep_orange = true
+			continue
 		DIR = "res://tools/pixellab/" + a + "/"
 	for folder in DirAccess.get_directories_at(DIR):
 		for f in DirAccess.get_files_at(DIR + folder):
 			if f.begins_with("frame_") and f.ends_with(".png"):
 				var img := _load(DIR + folder + "/" + f)
-				var n := _recolour(img)
+				var n := 0 if keep_orange else _recolour(img)
 				img.save_png(ProjectSettings.globalize_path(DIR + folder + "/" + f))
 				if n > 0:
 					print(folder, "/", f, ": ", n, " orange pixels recoloured")
