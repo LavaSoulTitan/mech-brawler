@@ -1,0 +1,7 @@
+JUNGLE - clay urn, carved stone lantern
+jun_urn_1.png|1 Painted clay urn|64
+jun_urn_2.png|2 Mossy water jar|64
+jun_urn_3.png|3 Carved face urn|64
+jun_lantern_1.png|1 Stone lantern, amber|110
+jun_lantern_2.png|2 Vine toro lantern|110
+jun_lantern_3.png|3 Serpent brazier|110

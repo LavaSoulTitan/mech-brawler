@@ -1,0 +1,7 @@
+FARM - milk churns, hay wagon
+farm_churn_1.png|1 Three churns|70
+farm_churn_2.png|2 Two churns + bottle crate|70
+farm_churn_3.png|3 Churn on cart|70
+farm_wagon_1.png|1 Hay wagon, golden|130
+farm_wagon_2.png|2 Red farm cart|130
+farm_wagon_3.png|3 Grey wagon, tall bales|130

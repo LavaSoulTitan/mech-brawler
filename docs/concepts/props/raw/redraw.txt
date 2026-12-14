@@ -1,0 +1,7 @@
+REDRAWS - generator (side-on) and transformer (front-on)
+ind_rack_2.png|OLD generator|90
+gen_redraw_1.png|G1 Generator side-on|90
+gen_redraw_2.png|G2 Generator side-on|90
+ind_rack_3.png|OLD transformer|140
+trans_redraw_1.png|T1 Transformer front|140
+trans_redraw_2.png|T2 Transformer front|140

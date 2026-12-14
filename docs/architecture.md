@@ -714,3 +714,28 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - LIFE DRAIN (special "life_drain", normal special meter and cooldown; player.gd `life_drain_pulse`, `split_heal`, `_update_life_drain`): 3 pulses a second apart. Each pulse takes DRAIN_HP (3) from up to DRAIN_COUNT (4) of the nearest robots within DRAIN_RANGE_X (300) along the street and DRAIN_RANGE_Y (110) across the lanes (a boss gives half, 1; a robot is never drained below 1 health; PvP stand-ins are skipped). Every point drained is healing: with another living mech within SHARE_RANGE (400) it is split evenly (the Medic takes the odd point; a full mech gives its share to the other one); alone, the Medic keeps it all. The last pulse tops the Medic up to DRAIN_SELF_MIN (5) for the use even if no robot was near. Pictures: a red beam from each drained robot to the Medic and a green glow while it lasts (player._draw_overlays), a green ring at the start, green "+N" floaters over each mech that was healed, the "heal" sound. All numbers are guesses (not playtested).
 - The MEDIC code (CODES) gives the mech without the titanium, like the other Rare mechs' codes; remove it from CODES if the designer wants the 20 titanium to always be paid.
 - Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_medic.gd` (stats, price, split, drain rules). Screenshots: `tools/shot_mech.gd -- C:/temp/m mech=medic`.
+
+## Realistic industrial props (PixelLab pictures)
+Barrel, explosive barrel and crate now use pictures (the designer's picks B1, B4, C2 from `docs/concepts/props/`), and
+five new kinds were added: `chemdrum` (leaking drum, drops iron), `pallet` (strapped cargo stack, hp 3, extra gold),
+`tyres` (tyre stack, hp 2), `generator` (side-on diesel generator, 184 units wide, hp 4, can be stood on, drops an
+energy cell) and `transformer` (front-on cabinet, 140 high, hp 5, showers sparks and zaps robots within 170 units when
+it breaks: flag `shock`). The kind's `pic` key in `prop.gd` KINDS names a picture in `art/props/` (`prop._draw_pic`, bottom centre
+on the ground, one art pixel = 2 game units like the rest of the half-resolution world); `sparky` = blue sparks on each hit.
+Raw PixelLab frames: `tools/pixellab/props/`; pack them with `godot --headless --path . --quit-after 120 -s tools/pack_props.gd`
+(trims, scales to the game height in `HEIGHTS`, hard alpha). Redrawn for this: the generator (side-on) and transformer
+(front-on); the other six are the original concept picks. Placed through the `mix` tables of DOCKLANDS, SCRAP FACTORY,
+ROBOT HQ and CHROME CITADEL (stages.gd); every stage using crate/barrel/explosive just gets the new art. Not wanted by
+the designer and so not built: wooden cask, wooden crate, ammo case and the themed props of the other places.
+Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd` (add a PNG path after `--`,
+without --headless and with --rendering-driver opengl3, for the screenshot `docs/props_in_game.png`).
+
+### Round 2 picture props (city, suburbs, farm, desert)
+Same pattern (`pic` in `prop.gd` KINDS, `tools/pack_props.gd`, raw frames in `tools/pixellab/props/`): `dumpster` (green, redrawn
+front-on) and `dumpster_neon` (hp 3, solid, jump-on), `phonebooth` (futuristic, not solid, glass) and `newsbox` (front-on, not solid,
+hp 1), both on the back row (stages.gd BACK_ROW); `wheeliebins` (Maple Lane, hp 2), `picnic` (hp 4, stand on the table: height 56 although the umbrella is
+taller), `churns` (Hayfield, hp 2), `haywagon` (hp 5, stand on the bed: height 76), `fuelpump` (hp 3, sparks) and `wreck1/2/3`
+(stripped shell, burnt-out wreck, buried pickup: hp 6, solid, jump-on like the car, drops iron). Placed through the `mix` tables (Neon Street
+via STAGE1_PROPS, Docklands, Rainy Downtown, Robot HQ, Chrome Citadel, Maple Lane, Hayfield, Rusty Badlands, Scorched Dunes).
+Redrawn with PixelLab: dumpster D2 and newsboxes N1 (`docs/concepts/props/redraws2.png`). `tools/test_props.gd` also checks each stage places
+its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test_props.gd -- out.png <stage index> kind1,kind2,...`.
