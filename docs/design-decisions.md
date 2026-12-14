@@ -147,3 +147,32 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   platform that holds the cannon; the cannon mounts centrally, so there is no left or right shoulder. Melee weapon on
   the mech's own left side.
 - GARAGE code: unlocks every mech for testing (like ARSENAL for weapons).
+
+## Decisions of 2026-12-14 (knowledge sweep)
+Rejected ideas are listed so they are not retried.
+- **Anchors (cuff, cannon):** measured per frame (`marks.json`, `mounts.json` -> `art/<sheet>_sockets.json`), checked on
+  overlays. Rejected: fixed gun_pivot + hull shift (cannons drifted/floated), painted marker dots in final art (would
+  mean regenerating every frame; for the cannon the mount is found from the picture instead), guessed offsets. An
+  anchor pin placed by the parent on a sheet is the exact spot; use it as given. PR 139 extends the measured cannon
+  seat (`mount_top`/`mount_off`) to the redrawn mechs and adds a wrist anchor for melee (check its state on GitHub).
+- **Rift Titan arch mount:** no head; a support arch from the back ends in a platform that holds the cannon
+  centrally (the designer's drawing). Rejected: the head-and-shoulder cannon of other mechs, and the first body redo
+  (PR 130, closed unmerged; PR 132 replaced it at Titan size). Rift Titan weapons need a re-check after the forward-anchor change.
+- **PixelLab for everything:** all mechs, the 14 enemies, all bosses and kaiju (PR 133), props and guns are PixelLab
+  art from concepts the parent picked. Rustback is the design base for new walkers: shared mechanical style,
+  Common = Rustback size, Titans above (classes scale up; Rare/Legendary are skipped to reach Titan scale).
+- **Melee sockets:** on the forearm cuff/wrist, never in hands; Shock Baton always on the RIGHT arm. Inferno uses
+  Rust-style gold-claw fists for melee (three-hands bug fixed in PR 139).
+- **Props:** every stage's smashables are picture props (`prop.gd` "pic"), with stage-level prop sets (PRs 134 to 137:
+  barrels, crates, tyres, generator, transformer, city, suburbs, farm, desert, jungle, frost, ember, skyport, deep,
+  hollow). Perspective must be consistent per set (side-on or front-on). Behaviours (no goo, fire or tyre bounce) are
+  guesses. Concepts: `docs/concepts/props/`.
+- **Kaiju camera:** the camera zooms out and up during kaiju fights (`main._kaiju_view`, Kaiju.VIEW_HEIGHT) so the head
+  fits; mini-bosses are not zoomed.
+- **Codes:** GARAGE unlocks every mech (like ARSENAL for weapons); both are testing codes, decide before the designer
+  plays. MEDIC unlocks the Medic without titanium.
+- **Medic (Rare, PR 138):** the designer's sketch, concept 2. Life Drain = 3 pulses, 3 hp from up to 4 robots in range
+  300, split evenly with a partner within 400 (alone it keeps all), self top-up of 5. Numbers are unplayed guesses.
+- **Rewards and progress:** pity meters for rare loot; Mythicals buyable. Keep rewards reachable and visible.
+- **Process:** versionCode always goes up; one worktree per parallel thread; merges only on the parent's go-ahead;
+  say when a build is unmerged or unplaytested.

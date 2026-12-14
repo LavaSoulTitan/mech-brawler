@@ -55,7 +55,9 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_ironclad": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Ironclad (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_phoenix": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Phoenix Prime (tools/prep_mech.gd keep, pack_pixellab ALIAS)
+	"mech_medic": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Medic (tools/prep_mech.gd keep, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_phoenix": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Phoenix Prime (tools/prep_mech.gd keep, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
