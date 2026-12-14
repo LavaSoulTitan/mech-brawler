@@ -54,7 +54,8 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_phoenix": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Phoenix Prime (tools/prep_mech.gd keep, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
+	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
 	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30)},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
