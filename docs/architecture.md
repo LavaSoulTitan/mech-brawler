@@ -670,3 +670,6 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 
 ## Stormcaller: PixelLab, same recipe as Grunt MK1 (2026-12-14)
 - Concept B of three picked by the designer (tools/pixellab/mech_stormcaller/concept.png). Rustback's 37 frames restyled (see the Grunt notes), `tools/prep_mech.gd -- mech_stormcaller`, then `tools/pack_pixellab.gd -- only=mech_stormcaller`. prep_mech recolours orange to steel, which also greys a little of the gold armour; if that looks wrong, narrow its hue range. Not tablet tested.
+
+## Viper Frame: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_viper/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_viper`, `tools/pack_pixellab.gd -- only=mech_viper` (ALIAS). Not tablet tested.

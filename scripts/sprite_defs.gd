@@ -48,7 +48,8 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_stormcaller": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Stormcaller (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
+	"mech_viper": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Viper Frame (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_ironclad": {"w": 152, "h": 116, "ox": 48, "anims": MECH_ANIMS},
 	"mech_phoenix": {"w": 146, "h": 110, "ox": 50, "anims": MECH_ANIMS},
 	"mech_specter": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
