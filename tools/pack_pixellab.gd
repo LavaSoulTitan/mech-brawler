@@ -168,7 +168,7 @@ const FAR_ARM := {
 ## A mech made by restyling another mech's approved frames (same poses) shares that mech's frame list
 ## and hand-marked arm sockets: sheet -> the sheet whose PACKS / NEAR_ARM / FAR_ARM entries it uses.
 ## Its raw frames (tools/pixellab/<sheet>/, same folder and frame names) come from tools/prep_mech.gd.
-const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback"}
+const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback", "mech_inferno": "rustback"}
 
 
 func _initialize() -> void:

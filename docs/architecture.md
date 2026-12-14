@@ -688,3 +688,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 
 ## Specter Zero: PixelLab, same recipe as Grunt MK1 (2026-12-14)
 - Concept A of three picked by the designer (tools/pixellab/mech_specter/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_specter`, `tools/pack_pixellab.gd -- only=mech_specter` (ALIAS). The cloak ability only fades the sprite, so it needs no art. Not tablet tested.
+
+## Inferno: PixelLab body (2026-12-14)
+- Concept B (inf_r5: cockpit dome, flame mane, armoured gold-clawed fists), tools/pixellab/mech_inferno/concept.png. Same recipe as Grunt MK1: Rustback's 37 frames redrawn, `tools/prep_mech.gd -- mech_inferno keep` (keep = no orange-to-steel recolour, the mech is orange and gold), `pack_pixellab.gd -- only=mech_inferno` (ALIAS). Frame 144x128 like the Common mechs, so Inferno is not yet bigger than them: Mythicals should be larger than Common, but smaller than Leviathan; resize is still to decide.
+- NOT DONE: the lava-fist default melee (glowing cracked-lava fists on punches with a big hit effect). Special, double jump and set bonus are unchanged. Not tablet tested.
