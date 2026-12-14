@@ -648,6 +648,9 @@ func _draw() -> void:
 	else:
 		art *= shrink
 	var lift := 30.0 * size if flyer else 0.0
+	if flyer and kind in SPRITE_KINDS:
+		var sd: Dictionary = Sprites.Defs.SHEETS[kind]
+		lift -= float(sd.h) * float(sd.get("unit", 2.0)) * 0.5   # the picture is drawn up from its base: put its middle on the body point
 	var k := _jiggle()
 	draw_set_transform(Vector2(0.0, -height - lift), tip, Vector2(facing * art * (1.0 + k), art * (1.0 - k)))
 	match kind:
@@ -671,38 +674,6 @@ func _draw() -> void:
 		draw_rect(Rect2(-w * 0.5, top, w * frac, 6.0), col)
 
 
-## A bat-winged swarmer facing right: dark body, glowing green eyes, fangs, spiked tail.
-func _draw_skitterwing(tint: Color) -> void:
-	var body: Color = stats.body * tint
-	var dark: Color = stats.body.darkened(0.45) * tint
-	var glow: Color = stats.trim
-	var beat := sin(flap)
-	if state == State.LEAP:
-		beat = -0.6   # wings swept back in the dive
-	# far wing (behind the body)
-	_wing(Vector2(-4, -6), beat * 0.8, dark, 0.8)
-	# tail with a barb
-	var tail := PackedVector2Array([Vector2(-18, 2), Vector2(-34, 6 + sin(flap * 0.5) * 4.0), Vector2(-48, 2)])
-	draw_polyline(tail, Color(0.05, 0.03, 0.08), 6.0)
-	draw_polyline(tail, body, 3.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(-46, -4), Vector2(-58, 2), Vector2(-46, 8)]), glow * tint)
-	# body and head
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, 0), 24.0, 15.0, 14), Color(0.05, 0.03, 0.08))
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, 0), 21.0, 12.0, 14), body)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(-4, -4), 12.0, 5.0, 10), body.lightened(0.15))
-	draw_circle(Vector2(22, -4), 13.0, Color(0.05, 0.03, 0.08))
-	draw_circle(Vector2(22, -4), 11.0, body)
-	draw_colored_polygon(PackedVector2Array([Vector2(18, -12), Vector2(14, -24), Vector2(24, -14)]), dark)   # ears
-	draw_circle(Vector2(27, -7), 7.0, Color(glow, 0.25))
-	draw_circle(Vector2(27, -7), 3.0, glow)
-	draw_circle(Vector2(20, -8), 2.5, glow)
-	for k in 2:   # fangs
-		var x := 26.0 + k * 5.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x, 2), Vector2(x + 3, 2), Vector2(x + 1.5, 9)]), Color("f0f0f8"))
-	# near wing (in front)
-	_wing(Vector2(2, -4), beat, body, 1.0)
-
-
 func _wing(root: Vector2, beat: float, col: Color, scale_: float) -> void:
 	var up := -beat * 44.0 * scale_
 	var pts := PackedVector2Array([root, root + Vector2(-20, up * 0.5 - 10), root + Vector2(-62, up - 6) * scale_,
@@ -713,39 +684,6 @@ func _wing(root: Vector2, beat: float, col: Color, scale_: float) -> void:
 	edge.append(pts[0])
 	draw_polyline(edge, Color(0.05, 0.03, 0.08), 2.0)
 	draw_line(root, root + Vector2(-62, up - 6) * scale_, col.lightened(0.25), 2.0)   # wing bone
-
-
-## A floating sac of acid: see-through green with veins and bubbles, a fleshy cap
-## with three eyes on top, tendrils dangling underneath. It swells before it spits.
-func _draw_spitbloat(tint: Color) -> void:
-	var swell := 1.0
-	if state == State.WINDUP:
-		swell = 1.0 + 0.18 * clampf(state_time / (stats.windup * windup_mult), 0.0, 1.0)
-	var r := 32.0 * swell
-	var body: Color = stats.body * tint
-	var glow: Color = stats.trim
-	for k in 4:   # tendrils
-		var x := -18.0 + k * 12.0
-		var pts := PackedVector2Array()
-		for s in 5:
-			pts.append(Vector2(x + sin(flap + k + s * 0.8) * 5.0, r * 0.7 + s * 9.0))
-		draw_polyline(pts, Color(0.05, 0.05, 0.04), 5.0)
-		draw_polyline(pts, body.darkened(0.2), 3.0)
-	draw_circle(Vector2.ZERO, r + 3.0, Color(0.05, 0.05, 0.04))
-	draw_circle(Vector2.ZERO, r, Color(body, 0.95))
-	draw_circle(Vector2(0, 4), r * 0.75, Color(glow, 0.35) * tint)
-	for k in 5:   # bubbles rising inside
-		var t := fmod(flap * 0.3 + k * 0.37, 1.0)
-		draw_circle(Vector2(sin(k * 2.3) * r * 0.45, r * 0.5 - t * r), 3.0 + k % 2, Color(glow, 0.8 - t * 0.6))
-	for k in 3:   # veins
-		var a := -0.6 + k * 0.6
-		draw_line(Vector2.ZERO, Vector2(cos(a), sin(a)) * r * 0.95, Color(0.15, 0.3, 0.1, 0.6), 2.0)
-	draw_circle(Vector2(-10, -12), r * 0.22, Color(1, 1, 1, 0.35))   # shine
-	# the cap with three eyes, and the mouth underneath
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -r * 0.85), r * 0.7, r * 0.32, 14), body.darkened(0.35))
-	for k in 3:
-		draw_circle(Vector2(-10 + k * 10, -r * 0.85), 3.5, glow * tint)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(4, r * 0.85), 8.0 * swell, 5.0 * swell, 10), Color(0.15, 0.05, 0.05))
 
 
 const INK := Color(0.05, 0.03, 0.08)   # the dark outline round every creature
@@ -827,45 +765,6 @@ func _draw_crawler_art(art_set: Dictionary, tint: Color) -> void:
 	draw_texture_rect(tex, Rect2(-CRAWLER_FEET * CRAWLER_SCALE, Vector2(96.0, 96.0) * CRAWLER_SCALE), false, glow_col)
 
 
-## An armoured beetle: a tall domed shell with glowing seams, a horn on its head.
-func _draw_shellback(tint: Color) -> void:
-	var body: Color = stats.body * tint
-	var dark: Color = stats.body.darkened(0.5) * tint
-	var glow: Color = stats.trim
-	var charging := state == State.LEAP
-	var duck := 8.0 * _windup_t() + (6.0 if charging else 0.0)   # head lowered to charge
-	var legs_fast := 3.0 if charging else 1.0
-	for pass_ in 2:
-		for k in 3:
-			var hx := -26.0 + k * 22.0 + pass_ * 6.0
-			var swing := sin(walk_phase * legs_fast + k * 2.0 + pass_ * PI) * (9.0 if moving or charging else 0.0)
-			var pts := PackedVector2Array([Vector2(hx, -14.0), Vector2(hx + 6.0 + swing * 0.5, -10.0), Vector2(hx + 4.0 + swing, 0.0)])
-			draw_polyline(pts, INK, 8.0)
-			draw_polyline(pts, dark if pass_ == 0 else body.darkened(0.3), 5.0)
-	# belly
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -14), 42.0, 9.0, 16), dark)
-	# the shell: a dome
-	var dome := PackedVector2Array()
-	for i in 15:
-		var a := PI + PI * i / 14.0
-		dome.append(Vector2(cos(a) * 46.0, -16.0 + sin(a) * 40.0))
-	draw_colored_polygon(dome, body)
-	_edge(dome, INK, 3.0)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(-12, -40), 16.0, 7.0, 12), body.lightened(0.25))
-	for x in [-18.0, 4.0, 24.0]:   # glowing seams between the plates
-		var top_y := -16.0 - sqrt(maxf(0.0, 1.0 - pow(x / 46.0, 2.0))) * 40.0
-		draw_line(Vector2(x, top_y + 3.0), Vector2(x * 1.15, -18.0), Color(glow, 0.8), 2.5)
-	draw_line(Vector2(-44, -18), Vector2(44, -18), INK, 3.0)
-	# the head and its horn
-	var h := Vector2(48.0, -18.0 + duck * 0.6)
-	draw_colored_polygon(Cfg.ellipse_points(h, 14.0, 11.0, 12), INK)
-	draw_colored_polygon(Cfg.ellipse_points(h, 12.0, 9.0, 12), body.darkened(0.15))
-	var horn := PackedVector2Array([h + Vector2(4, -8), h + Vector2(30, -26 + duck * 2.0), h + Vector2(12, 2)])
-	draw_colored_polygon(horn, Color("d8e8f0") * tint)
-	_edge(horn, INK, 2.0)
-	draw_circle(h + Vector2(6.0, -2.0), 3.0, glow)
-
-
 ## A big hunched brute with glowing blue spines down its back and huge fists.
 func _draw_riftbrute(tint: Color) -> void:
 	var body: Color = stats.body * tint
@@ -932,8 +831,8 @@ func _limb(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	draw_circle(a, w * 0.5, col)
 
 
-## The rooted creatures are PixelLab pictures (art/<kind>.png, tools/pack_riftborn_creatures.gd).
-const SPRITE_KINDS := ["tendrilpod", "broodegg", "rift"]
+## These creatures are PixelLab pictures (art/<kind>.png, tools/pack_riftborn_creatures.gd).
+const SPRITE_KINDS := ["tendrilpod", "broodegg", "rift", "skitterwing", "spitbloat", "shellback"]
 
 
 ## A toothed pod on a thick stalk, rooted in the ground: sways, draws back and lashes up close,
@@ -981,3 +880,59 @@ func _draw_broodegg(tint: Color) -> void:
 ## A small rift: a swirling ring of violet light round a black core.
 func _draw_rift(tint: Color) -> void:
 	Sprites.draw(self, "rift", "idle", int(flap * 3.0), tint)
+
+
+## A small bat-winged skull pest: flaps, screeches (the warning), then dives. The picture is centred on
+## the body (a flyer's origin is its middle, see _draw).
+func _draw_skitterwing(tint: Color) -> void:
+	var anim := "idle"
+	var frame := int(flap / TAU * 8.0)
+	match state:
+		State.WINDUP:
+			anim = "screech"
+			frame = mini(6, int(_windup_t() * 7.0))
+		State.LEAP:
+			anim = "swoop"
+			frame = mini(8, int(clampf(state_time / SWOOP_TIME, 0.0, 1.0) * 9.0))
+		State.HURT, State.DOWN, State.DEAD:
+			anim = "hurt"
+			frame = mini(4, int(state_time / 0.1))
+	Sprites.draw(self, "skitterwing", anim, frame, tint)
+
+
+## A floating spiky acid ball with a steel nozzle: swells before it spits, the glob drops on a ring.
+func _draw_spitbloat(tint: Color) -> void:
+	var anim := "idle"
+	var frame := int(flap * 1.6)
+	match state:
+		State.WINDUP:
+			anim = "windup"
+			frame = mini(8, int(_windup_t() * 9.0))
+		State.RECOVER:
+			anim = "spit"
+			frame = mini(8, int(state_time / 0.07))
+		State.HURT, State.DOWN, State.DEAD:
+			anim = "hurt"
+			frame = mini(4, int(state_time / 0.1))
+	Sprites.draw(self, "spitbloat", anim, frame, tint)
+
+
+## An armoured, spiked beetle: its front shell bounces shots (take_shot), it lowers its horn and charges.
+func _draw_shellback(tint: Color) -> void:
+	var anim := "idle"
+	var frame := 0
+	match state:
+		State.WINDUP:
+			anim = "windup"
+			frame = mini(8, int(_windup_t() * 9.0))
+		State.LEAP:
+			anim = "charge"
+			frame = int(state_time * 24.0)
+		State.HURT, State.DOWN, State.DEAD:
+			anim = "hurt"
+			frame = mini(4, int(state_time / 0.1))
+		_:
+			if moving:
+				anim = "walk"
+				frame = int(walk_phase / TAU * 8.0)
+	Sprites.draw(self, "shellback", anim, frame, tint)

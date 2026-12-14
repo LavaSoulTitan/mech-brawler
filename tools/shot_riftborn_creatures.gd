@@ -6,7 +6,7 @@ var frames := 0
 var game
 var out := ""
 var es := []
-var kinds := ["tendrilpod", "broodegg", "rift"]
+var kinds := ["tendrilpod", "broodegg", "rift"]   # also skitterwing, spitbloat, shellback
 const POSES := ["idle", "lash_windup", "lash", "spit_windup", "spit", "hurt"]
 
 func _process(_delta: float) -> bool:
