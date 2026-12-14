@@ -722,3 +722,13 @@ ROBOT HQ and CHROME CITADEL (stages.gd); every stage using crate/barrel/explosiv
 the designer and so not built: wooden cask, wooden crate, ammo case and the themed props of the other places.
 Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd` (add a PNG path after `--`,
 without --headless and with --rendering-driver opengl3, for the screenshot `docs/props_in_game.png`).
+
+### Round 2 picture props (city, suburbs, farm, desert)
+Same pattern (`pic` in `prop.gd` KINDS, `tools/pack_props.gd`, raw frames in `tools/pixellab/props/`): `dumpster` (green, redrawn
+front-on) and `dumpster_neon` (hp 3, solid, jump-on), `phonebooth` (futuristic, not solid, glass) and `newsbox` (front-on, not solid,
+hp 1), both on the back row (stages.gd BACK_ROW); `wheeliebins` (Maple Lane, hp 2), `picnic` (hp 4, stand on the table: height 56 although the umbrella is
+taller), `churns` (Hayfield, hp 2), `haywagon` (hp 5, stand on the bed: height 76), `fuelpump` (hp 3, sparks) and `wreck1/2/3`
+(stripped shell, burnt-out wreck, buried pickup: hp 6, solid, jump-on like the car, drops iron). Placed through the `mix` tables (Neon Street
+via STAGE1_PROPS, Docklands, Rainy Downtown, Robot HQ, Chrome Citadel, Maple Lane, Hayfield, Rusty Badlands, Scorched Dunes).
+Redrawn with PixelLab: dumpster D2 and newsboxes N1 (`docs/concepts/props/redraws2.png`). `tools/test_props.gd` also checks each stage places
+its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test_props.gd -- out.png <stage index> kind1,kind2,...`.
