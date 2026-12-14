@@ -745,3 +745,9 @@ taller), `churns` (Hayfield, hp 2), `haywagon` (hp 5, stand on the bed: height 7
 via STAGE1_PROPS, Docklands, Rainy Downtown, Robot HQ, Chrome Citadel, Maple Lane, Hayfield, Rusty Badlands, Scorched Dunes).
 Redrawn with PixelLab: dumpster D2 and newsboxes N1 (`docs/concepts/props/redraws2.png`). `tools/test_props.gd` also checks each stage places
 its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test_props.gd -- out.png <stage index> kind1,kind2,...`.
+
+### Round 3 picture props (jungle)
+`urn1` (painted), `urn2` (mossy water jar), `urn3` (carved face, slightly better drops incl. a rare titanium): hp 1, not solid, 54-64 units, break
+like the old `pot`. `lantern1` (amber flame), `lantern2` (vine-covered toro, green glow), `lantern3` (serpent brazier, blue flame): hp 3, solid (stand on it), 110 high;
+they light the street through `glow.gd` PROP_LIGHT (only with EXTRA EFFECTS). Placed in the `mix` tables of JUNGLE RIVER and LOST TEMPLE (replacing most pots; those stages only get a
+dozen random places, so the test checks "some urn and some lantern"). Pictures from the concept art, no new generations.
