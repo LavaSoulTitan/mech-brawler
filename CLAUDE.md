@@ -67,7 +67,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
+**Mech tiers (3 Common, 4 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -77,6 +77,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Rare | Stormcaller | Electric, long range | Level 3, gold + iron |
 | Rare | Viper Frame | Quick, high damage | Level 3, gold + iron |
 | Rare | Ironclad | Heavy armour | Level 3, gold + iron |
+| Rare | Medic | White and red healer: Life Drain steals health from robots and shares it with a partner | Level 3, 10000 gold + 1000 iron + 20 titanium |
 | Legendary | Phoenix Prime | Fire, revives once per stage | Level 6, lots of gold or a code |
 | Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |

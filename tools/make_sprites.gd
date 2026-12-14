@@ -309,6 +309,7 @@ const LOOKS := {
 	"stormcaller": {"sheet": "mech_stormcaller", "body": BLUE, "plate": GOLD, "frame": STEEL, "visor": ICE, "size": 1.05, "extra": "coils"},
 	"viper": {"sheet": "mech_viper", "body": TEAL, "plate": LIME, "frame": STEEL, "visor": RED, "size": 1.0, "extra": "fin"},
 	"ironclad": {"sheet": "mech_ironclad", "body": STEEL, "plate": RED, "frame": STEEL_DARK, "visor": GOLD, "size": 1.15, "extra": "pads"},
+	"medic": {"sheet": "mech_medic", "body": WHITE, "plate": RED, "frame": STEEL, "visor": ICE, "size": 1.1, "extra": ""},
 	"phoenix": {"sheet": "mech_phoenix", "body": RED, "plate": GOLD, "frame": STEEL, "visor": FIRE, "size": 1.1, "extra": "flame"},
 	"specter": {"sheet": "mech_specter", "body": BLACK, "plate": PURPLE, "frame": STEEL_DARK, "visor": PINK, "size": 1.05, "extra": "fin"},
 	"colossus": {"sheet": "mech_colossus", "body": BRONZE, "plate": STEEL, "frame": STEEL_DARK, "visor": RED, "size": 1.3, "extra": "cannons"},

@@ -8,7 +8,7 @@ extends RefCounted
 ## cost: [gold, iron, titanium]. level: player level needed to buy it.
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
-const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
+const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic",
 	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "glacior",
 	"dreadferno", "dreadblaze", "shivertail", "voltwing"]
 
@@ -31,6 +31,10 @@ const MECHS := {
 	"ironclad": {"name": "IRONCLAD", "tier": "Rare", "level": 3, "cost": [600, 30, 0],
 		"hp": 180, "speed": 0.85, "power": 1.2, "jump": 0.9, "size": 1.15,
 		"special": "iron_wall", "info": "Heavy armour. Its special makes it unhittable."},
+	# MEDIC: the designer's healer (white and red). Its LIFE DRAIN steals health from robots and shares it with a partner.
+	"medic": {"name": "MEDIC", "tier": "Rare", "level": 3, "cost": [10000, 1000, 20],
+		"hp": 200, "speed": 1.0, "power": 0.9, "jump": 1.0, "size": 1.1,
+		"special": "life_drain", "info": "Steals health from robots and shares it with its partner."},
 	"phoenix": {"name": "PHOENIX PRIME", "tier": "Legendary", "level": 6, "cost": [3000, 50, 0],
 		"hp": 150, "speed": 1.15, "power": 1.6, "jump": 1.15, "size": 1.1, "revive": true,
 		"special": "fire_burst", "info": "Fire! Comes back to life once per stage."},
@@ -161,6 +165,7 @@ const SPECIALS := {
 	"fang": "FANG STRIKE: a huge hit in front",
 	"iron_wall": "IRON WALL: nothing can hurt you for 5 s",
 	"fire_burst": "FIRE BURST: an explosion that only hurts robots",
+	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots and shares it between you and your partner",
 	"cloak": "CLOAK: robots can't see you for 5 s, double damage",
 	"ground_pound": "GROUND POUND: a massive quake",
 	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
@@ -179,7 +184,7 @@ const SPECIALS := {
 const CODES := {
 	"RUSTBACK": "rustback", "SPARROW": "sparrow", "SPARROWX": "sparrow",
 	"GRUNT": "grunt", "GRUNTMK1": "grunt", "STORMCALLER": "stormcaller",
-	"VIPER": "viper", "VIPERFRAME": "viper", "IRONCLAD": "ironclad",
+	"VIPER": "viper", "VIPERFRAME": "viper", "IRONCLAD": "ironclad", "MEDIC": "medic",
 	"PHOENIX": "phoenix", "PHOENIXPRIME": "phoenix",
 }
 const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]
