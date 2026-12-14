@@ -135,3 +135,15 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
 - Dreadferno redesign (PR 59): the designer picked concept A. The hunched walk is kept and the breath comes
   from the jaws. Open question for the parent: should the new Dreadferno be the same height as the old one or
   a bit bigger?
+
+## Decisions of 2026-12-14
+- Weapon attachment technique for ALL mechs (designer, after Rift Titan): a weapon never sits at a guessed fixed
+  offset. Every frame has a measured attachment point. Melee weapons use the cuff marks (`marks.json`), cannons use a
+  measured mount point (`mounts.json`, saved as `sockets.json` "mount"), both found from the pictures with a script
+  or a painted marker and checked on overlays. Mechs that still use a fixed gun_pivot plus hull shift (the other
+  PixelLab redraws) should be moved to this when they are next touched. Why: floating weapons, a cannon drifting off
+  its mount and weapons that jumped sides were the most common faults in the first PixelLab mechs.
+- Rift Titan (designer's son's idea): no head. A support arch rises from the back over the hull and ends in a
+  platform that holds the cannon; the cannon mounts centrally, so there is no left or right shoulder. Melee weapon on
+  the mech's own left side.
+- GARAGE code: unlocks every mech for testing (like ARSENAL for weapons).

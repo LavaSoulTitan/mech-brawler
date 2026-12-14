@@ -113,6 +113,29 @@ const PACKS := {
 		"wswing_l": ["poses", [5, 6, 7]],
 		"wsmash_l": ["poses", [8, 6, 7]],
 	},
+	# Rift Titan (Mythical, 2026-12-14): drawn natively at 184 px like Leviathan; same layout of takes and poses.
+	# poses: 0 the picture, 1 fist back, 2 half thrust, 3 full thrust, 4 straight punch, 5 arm up behind, 6 arm
+	# forward high, 7 arm down forward, 8 fist overhead. legs = tools/prep_legs.gd on the walk.
+	"mech_rifttitan": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [1, 3]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [1, 3]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
 }
 
 
@@ -431,6 +454,24 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			data[a[0]] = list
 			if not _is_weapon_move(a[0]):
 				data[a[0] + "@l"] = list.duplicate()
+	# A sheet with tools/pixellab/<sheet>/mounts.json (same layout as marks.json, [x, y] per source frame): where the
+	# shoulder cannon's base sits in every frame, found by tools (the dark socket of Rift Titan's arch platform).
+	# Saved as data["mount"][anim] -> [[x, y], ...] in game units from the feet (x forward, y UP).
+	var mpath := ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")
+	if FileAccess.file_exists(mpath):
+		var mounts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(mpath))
+		var mount := {}
+		for a in d.anims:
+			var mlist := []
+			for pick in _src_picks.get(sheet + "/" + a[0], []):
+				var mm = mounts.get(pick[0], mounts.get(MARKS_FROM.get(pick[0], ""), {})).get(str(pick[1]))
+				if mm == null:
+					push_error("%s %s: no mount mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
+					mm = [0, 0]
+				var mp: Vector2 = Vector2(int(d.ox), foot_y) + Vector2(float(mm[0]), float(mm[1])) - Vector2(pick[2])
+				mlist.append([snappedf((mp.x - float(d.ox)) * 2.0, 0.1), snappedf(-(mp.y - float(foot_y)) * 2.0, 0.1)])
+			mount[a[0]] = mlist
+		data["mount"] = mount
 	# the shoulder gun rides on the hull: how far the hull top has moved from idle frame 0 in every frame
 	if d.has("gun_pivot"):
 		var gp: Vector2 = d.gun_pivot
@@ -475,7 +516,7 @@ func _save_sockets(sheet: String, out: Image) -> void:
 ## sheet/anim -> [[folder, source frame, anchor], ...] as packed (for the source-frame cuff marks)
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
-const LARGEST_ONLY := ["mech_leviathan"]
+const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -528,7 +569,7 @@ func _keep_largest(img: Image) -> void:
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
 ## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
-const NO_LOCK := ["mech_leviathan"]
+const NO_LOCK := ["mech_leviathan", "mech_rifttitan"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun

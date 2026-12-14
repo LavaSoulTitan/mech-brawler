@@ -41,6 +41,13 @@ feature notes, debug notes and the to-do list;
   the designer or the parent chose (from the designer's drawings or from concepts they picked). Keep the raw PixelLab frames in
   `tools/pixellab/<sheet>/` and pack them with `tools/pack_pixellab.gd`; never feed someone
   else's artwork (a web picture used as a style reference) into PixelLab.
+- Weapon attachment on PixelLab mechs (decision 2026-12-14, designer): never guess where a weapon sits. Every
+  mech gets a MEASURED point in every frame: the melee weapon from `tools/pixellab/<sheet>/marks.json` (the cuff
+  of the weapon arm per source frame: a painted dot found per frame, or placed on a zoomed picture) and the
+  shoulder/roof cannon from `tools/pixellab/<sheet>/mounts.json` (the cannon base per source frame, found on a
+  distinct mount part such as Rift Titan's platform socket). `pack_pixellab.gd` turns them into
+  `art/<sheet>_sockets.json` and the game pins the weapon there. Check every frame on overlays and on an in-game
+  contact sheet (both facings) before a PR. See docs/architecture.md (Rift Titan arch mount).
 - Never copy assets (art, sound, music, names, characters, levels) from existing games.
   Outside assets are only allowed if they are original work by the project's own designer
   (for example photos of drawings) or clearly licensed for this use.
