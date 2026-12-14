@@ -18,6 +18,7 @@ const Sprites = preload("res://scripts/sprites.gd")
 const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
+const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
 const BASE_SPEED_Y := 180.0
@@ -256,6 +257,12 @@ var knock_speed := 0.0
 var special_cooldown := 0.0
 var shield_timer := 0.0        # Iron Wall / Shield Dome: nothing hurts the mech
 var cloak_timer := 0.0         # Cloak: robots can't see it, punches do double damage
+# Medic's LIFE DRAIN (special "life_drain"): DRAIN_TICKS pulses a second apart steal health from the nearest robots
+var drain_ticks_left := 0
+var drain_next := 0.0          # seconds until the next pulse
+var drain_timer := 0.0         # how long the beams stay drawn
+var drain_self := 0            # health the Medic has taken for itself in this use
+var drain_targets: Array = []  # the robots the last pulse drained (beams are drawn to them)
 var dash_timer := 0.0          # Air Dash in progress
 var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
 var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
@@ -523,6 +530,7 @@ func _physics_process(delta: float) -> void:
 	special_cooldown = maxf(special_cooldown - delta, 0.0)
 	shield_timer = maxf(shield_timer - delta, 0.0)
 	cloak_timer = maxf(cloak_timer - delta, 0.0)
+	_update_life_drain(delta)
 	_update_gun(delta)
 	breath_show = maxf(breath_show - delta, 0.0)
 	if beaming():
@@ -1354,6 +1362,12 @@ func try_special() -> void:
 			game.explode(position + Vector2(facing * 150.0, 0.0), false, "", self)
 		"cloak":
 			cloak_timer = 5.0
+		"life_drain":
+			drain_ticks_left = DRAIN_TICKS
+			drain_next = 0.0              # the first pulse is at once
+			drain_timer = DRAIN_TICKS * DRAIN_GAP
+			drain_self = 0
+			_fx("ring", 200.0, Color("ff4d5a"))
 		"dread_beam", "blaze_beam":
 			# Dreadferno roars, its spine lights up from the tail to the head, then the beam
 			# (Dreadblaze's BLAZE BEAM roars for longer and ends in a wave of fire)
@@ -1523,7 +1537,7 @@ func _rift_storm(game) -> void:
 
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
-	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion", "rift_storm": "plasma",
+	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "life_drain": "heal", "inferno_burst": "explosion", "rift_storm": "plasma",
 	"dread_beam": "boss_angry", "blaze_beam": "boss_angry", "blizzard": "shockwave", "blizzard_dash": "dash", "thunder_dive": "jump2"}
 
 
@@ -1693,6 +1707,111 @@ func heal(amount: int) -> void:
 		return
 	hp = mini(hp + amount, max_hp)
 	health_changed.emit(hp, max_hp)
+
+
+## LIFE DRAIN (Medic): 3 pulses a second apart. Each pulse takes DRAIN_HP from up to DRAIN_COUNT of the nearest robots
+## (a boss gives half, and a robot is never drained below 1 health) and turns every point into healing, shared
+## evenly with the nearest other living mech within SHARE_RANGE. The Medic gets at least DRAIN_SELF_MIN back per use.
+const DRAIN_TICKS := 3
+const DRAIN_GAP := 1.0
+const DRAIN_HP := 3
+const DRAIN_COUNT := 4
+const DRAIN_RANGE_X := 300.0
+const DRAIN_RANGE_Y := 110.0
+const DRAIN_SELF_MIN := 5
+const SHARE_RANGE := 400.0
+
+
+func _update_life_drain(delta: float) -> void:
+	drain_timer = maxf(drain_timer - delta, 0.0)
+	if drain_ticks_left <= 0:
+		return
+	if dead:
+		drain_ticks_left = 0
+		drain_targets.clear()
+		return
+	drain_next -= delta
+	if drain_next <= 0.0:
+		drain_next += DRAIN_GAP
+		drain_ticks_left -= 1
+		life_drain_pulse(drain_ticks_left == 0)
+
+
+## One pulse. Returns the health that was drained from robots (the last pulse also tops the Medic up to the minimum).
+func life_drain_pulse(last: bool) -> int:
+	var found: Array = []
+	for e in Cfg.foes(get_tree(), self):
+		if e.is_in_group("rivals") or not e.can_be_hit():
+			continue
+		var dx := absf(e.position.x - position.x)
+		var dy := absf(e.position.y - position.y)
+		if dx <= DRAIN_RANGE_X and dy <= DRAIN_RANGE_Y:
+			found.append([dx + dy * 2.0, e])
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	var total := 0
+	drain_targets.clear()
+	for i in mini(found.size(), DRAIN_COUNT):
+		var e = found[i][1]
+		var take: int = DRAIN_HP / 2 if e.is_in_group("bosses") else DRAIN_HP
+		take = mini(take, e.hp - 1)
+		if take <= 0:
+			continue
+		e.hp -= take
+		e.flash = 0.1
+		total += take
+		drain_targets.append(e)
+	var partner = _drain_partner()
+	var gain := split_heal(total, max_hp - hp, (partner.max_hp - partner.hp) if partner != null else 0, partner != null)
+	var mine: int = gain[0]
+	if last and drain_self + mine < DRAIN_SELF_MIN:
+		mine += mini(DRAIN_SELF_MIN - drain_self - mine, max_hp - hp - mine)
+	if mine > 0:
+		heal(mine)
+		drain_self += mine
+		_drain_floater(self, mine)
+	if partner != null and gain[1] > 0:
+		partner.heal(gain[1])
+		_drain_floater(partner, gain[1])
+	return total
+
+
+## How drained health is shared: [for the Medic, for the partner]. An even split (the Medic takes the odd point);
+## a mech that is full gives its share to the other one; with no partner the Medic gets it all.
+static func split_heal(pool: int, self_room: int, partner_room: int, has_partner: bool) -> Array:
+	self_room = maxi(self_room, 0)
+	partner_room = maxi(partner_room, 0)
+	if not has_partner:
+		return [mini(pool, self_room), 0]
+	var s := mini(pool - pool / 2, self_room)
+	var p := mini(pool / 2, partner_room)
+	var left := pool - s - p
+	var s_extra := mini(left, self_room - s)
+	s += s_extra
+	left -= s_extra
+	p += mini(left, partner_room - p)
+	return [s, p]
+
+
+## The nearest other living mech within SHARE_RANGE (co-op), or null.
+func _drain_partner():
+	var best = null
+	var best_d := SHARE_RANGE
+	for p in get_tree().get_nodes_in_group("players"):
+		if p == self or p.dead:
+			continue
+		var d := Vector2(p.position.x - position.x, (p.position.y - position.y) * 2.0).length()
+		if d <= best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _drain_floater(who: Node2D, amount: int) -> void:
+	var f = Floater.new()
+	f.text = "+%d" % amount
+	f.color = Color("6dff8a")
+	f.position = who.position + Vector2(0.0, -who.height - 170.0 * who.size)
+	get_parent().add_child(f)
 
 
 ## Energy fills the special-ability meter.
@@ -2031,6 +2150,21 @@ func _draw_overlays() -> void:
 			var r := 110.0 * size
 			draw_circle(Vector2(0.0, -r * 0.8), r, Color(col.r, col.g, col.b, 0.18))
 			draw_arc(Vector2(0.0, -r * 0.8), r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.8), 4.0)
+
+	# Medic's Life Drain: a red beam from each drained robot into the mech and a soft green glow while it lasts
+	if drain_timer > 0.0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var fade := minf(drain_timer, 0.5) * 2.0
+		var chest := Vector2(0.0, -height - 90.0 * size)
+		draw_circle(chest, 70.0 * size, Color(0.3, 1.0, 0.45, 0.12 * fade))
+		draw_arc(chest, 70.0 * size, 0.0, TAU, 28, Color(0.4, 1.0, 0.55, 0.6 * fade), 3.0)
+		for t in drain_targets:
+			if is_instance_valid(t) and t.hp > 0:
+				var th = t.get("height")
+				var from: Vector2 = t.position - position + Vector2(0.0, -(float(th) if th != null else 0.0) - 60.0)
+				var wob := sin(Time.get_ticks_msec() * 0.03) * 6.0
+				draw_line(from, chest, Color(1.0, 0.2, 0.3, 0.35 * fade), 9.0)
+				draw_line(from + Vector2(0.0, wob), chest, Color(1.0, 0.55, 0.6, 0.9 * fade), 3.0)
 
 	# Co-op: "P1" / "P2" over the head (and the countdown while knocked out)
 	if tag != "":
