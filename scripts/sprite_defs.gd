@@ -44,7 +44,8 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
 	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 64},
-	"mech_grunt": {"w": 146, "h": 110, "ox": 46, "anims": MECH_ANIMS},
+	"mech_grunt": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Grunt MK1 (tools/prep_grunt.gd, pack_pixellab ALIAS)
+		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_stormcaller": {"w": 140, "h": 106, "ox": 44, "anims": MECH_ANIMS},
 	"mech_viper": {"w": 132, "h": 100, "ox": 42, "anims": MECH_ANIMS},
 	"mech_ironclad": {"w": 152, "h": 116, "ox": 48, "anims": MECH_ANIMS},
