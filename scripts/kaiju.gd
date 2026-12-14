@@ -8,7 +8,7 @@ extends "res://scripts/boss.gd"
 ## jaws, a clawed arm reaching forward and a long tail that curls up at the tip.
 ##
 ## ARMOUR: its hide shrugs off most damage (ARMOUR). Its WEAK SPOT is the glowing core
-## in its chest: the armour plates open while it breathes ice, and it is worn out for
+## in its chest: it only opens after an attack, as it vents heat, and it is open for
 ## a moment after its breath and its stomp (exposed_timer). Hits then do WEAK_MULT.
 ## PHASES: below 2/3 health it roars and starts calling in Riftborn (summon); below
 ## 1/3 it is angry (boss.gd): faster, and its breath sweeps wider.
@@ -123,7 +123,7 @@ func _p(v: Vector2) -> Vector2:
 
 
 func _exposed() -> bool:
-	return exposed_timer > 0.0 or (attack == "breath" and (state == State.WINDUP or state == State.ACT))
+	return exposed_timer > 0.0
 
 
 func _physics_process(delta: float) -> void:
