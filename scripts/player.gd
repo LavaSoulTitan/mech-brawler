@@ -1943,7 +1943,7 @@ func _draw() -> void:
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
-		var gun_behind := left_handed() and facing > 0.0     # the left shoulder is the far one when facing right
+		var gun_behind := false
 		if gun_behind:
 			_draw_gun(anim)
 		if _socket_behind(anim, frame):
