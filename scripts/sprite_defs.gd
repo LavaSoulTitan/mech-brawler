@@ -101,6 +101,13 @@ const SHEETS := {
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
 	"mortar": {"w": 139, "h": 128, "ox": 65, "unit": 1.4, "pixellab": true,
 		"anims": [["idle", 2], ["walk", 8], ["windup", 2], ["fire", 3], ["hurt", 2]]},
+	# the rooted Riftborn creatures (tools/pack_riftborn_creatures.gd): drawn by riftborn.gd
+	"tendrilpod": {"w": 97, "h": 127, "ox": 48, "unit": 1.3, "pixellab": true,
+		"anims": [["idle", 8], ["lash", 9], ["spit", 9], ["hurt", 5]]},
+	"broodegg": {"w": 83, "h": 90, "ox": 41, "unit": 1.25, "pixellab": true,
+		"anims": [["idle", 8], ["hurt", 5]]},
+	"rift": {"w": 82, "h": 105, "ox": 41, "unit": 1.8, "pixellab": true,
+		"anims": [["idle", 8]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},
