@@ -108,6 +108,12 @@ const SHEETS := {
 		"anims": [["idle", 8], ["hurt", 5]]},
 	"rift": {"w": 82, "h": 105, "ox": 41, "unit": 1.8, "pixellab": true,
 		"anims": [["idle", 8]]},
+	"skitterwing": {"w": 90, "h": 59, "ox": 41, "unit": 1.45, "pixellab": true,
+		"anims": [["idle", 8], ["screech", 7], ["swoop", 9], ["hurt", 5]]},
+	"spitbloat": {"w": 97, "h": 84, "ox": 49, "unit": 1.15, "pixellab": true,
+		"anims": [["idle", 8], ["windup", 9], ["spit", 9], ["hurt", 5]]},
+	"shellback": {"w": 121, "h": 86, "ox": 58, "unit": 1.3, "pixellab": true,
+		"anims": [["idle", 1], ["walk", 8], ["windup", 9], ["charge", 8], ["hurt", 5]]},
 	# the loot box: a futuristic treasure chest (menu.gd ChestView). "glow" = seams lit up,
 	# "open" = the lid swinging up, last frame fully open with light pouring out.
 	"chest": {"w": 72, "h": 64, "ox": 36, "anims": [["closed", 1], ["glow", 2], ["open", 4]]},
