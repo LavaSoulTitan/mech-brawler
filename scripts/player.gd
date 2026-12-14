@@ -403,7 +403,7 @@ func gun_pivot(id: String) -> Vector2:
 		if mount != null:     # the cannon base is measured on the mount in every frame (sockets.json "mount")
 			base = mount + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)
 		else:
-			base += _hull_shift()     # riding on the hull as it bobs frame by frame
+			base += _hull_shift() + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)     # riding on the hull as it bobs frame by frame (mount_off: this mech's own head height)
 		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
 		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):

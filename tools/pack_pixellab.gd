@@ -496,6 +496,26 @@ func _save_sockets(sheet: String, out: Image) -> void:
 				shifts.append([(hit.x - hp.x) * 2.0, -(hit.y - hp.y) * 2.0])     # game units, x forward, y up
 			hull[a[0]] = shifts
 		data["hull"] = hull
+		# "mount_top": the cannon rests ON the hull top in every frame: from the tracked pivot, the highest picture
+		# pixel in a narrow window (not above the head by more than MOUNT_UP picture pixels, so a raised arm is ignored)
+		if d.get("mount_top", false) and not FileAccess.file_exists(ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")):
+			var mt := {}
+			for a in d.anims:
+				var ml := []
+				for i in int(a[1]):
+					var at2 := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+					var sh: Array = hull[a[0]][i]
+					var cx2 := hp.x + float(sh[0]) / 2.0
+					var cy2 := hp.y - float(sh[1]) / 2.0
+					var top_y := int(cy2) + 12
+					for x2 in range(int(cx2) - MOUNT_WIN, int(cx2) + MOUNT_WIN + 1):
+						for y2 in range(maxi(0, int(cy2) - MOUNT_UP), int(cy2) + 16):
+							if x2 >= 0 and x2 < int(d.w) and out.get_pixel(at2.x + x2, at2.y + y2).a > 0.5:
+								top_y = mini(top_y, y2)
+								break
+					ml.append([snappedf((cx2 - float(d.ox)) * 2.0, 0.1), snappedf((float(foot_y) - float(top_y)) * 2.0, 0.1)])
+				mt[a[0]] = ml
+			data["mount"] = mt
 	# striking while walking (player._walk_strike): the top of an attack frame is drawn over the legs of a walk
 	# frame, cut at the waist row; the middle of the body just above and below the cut lines the two halves up
 	if d.has("waist"):
@@ -516,6 +536,8 @@ func _save_sockets(sheet: String, out: Image) -> void:
 ## sheet/anim -> [[folder, source frame, anchor], ...] as packed (for the source-frame cuff marks)
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
+const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
+const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
 const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan"]
 
 
