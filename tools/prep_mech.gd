@@ -1,15 +1,17 @@
 extends SceneTree
-## Prepares tools/pixellab/mech_grunt/ for tools/pack_pixellab.gd:
+## Prepares tools/pixellab/mech_<id>/ (default mech_grunt) for tools/pack_pixellab.gd:
 ##  - every frame was made by restyling the approved Rustback frame (same pose) with PixelLab, so a few
 ##    orange leftovers (Rustback's joint caps) are recoloured to steel grey below the head;
 ##  - the "legs" folder (the walk without anything above the hips and without the hanging arm) is the new
 ##    walk frame cut with the alpha of Rustback's legs frame (grown by MASK_GROW pixels).
-## Run: godot --headless --path . --quit-after 300 -s tools/prep_grunt.gd
-const DIR := "res://tools/pixellab/mech_grunt/"
+## Run: godot --headless --path . --quit-after 300 -s tools/prep_mech.gd -- mech_<id>
+var DIR := "res://tools/pixellab/mech_grunt/"
 const RUST := "res://tools/pixellab/rustback/"
 const MASK_GROW := 3
 
 func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():     # "-- mech_stormcaller": the folder under tools/pixellab/ (default mech_grunt)
+		DIR = "res://tools/pixellab/" + a + "/"
 	for folder in DirAccess.get_directories_at(DIR):
 		for f in DirAccess.get_files_at(DIR + folder):
 			if f.begins_with("frame_") and f.ends_with(".png"):
