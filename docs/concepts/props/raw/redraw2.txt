@@ -1,0 +1,7 @@
+REDRAWS 2 - dumpster and newspaper boxes, front-on
+city_dumpster_1.png|OLD dumpster|84
+dump_front_1.png|D1 Dumpster front|84
+dump_front_2.png|D2 Dumpster front|84
+city_phone_3.png|OLD news boxes|90
+news_front_1.png|N1 Newsboxes front|90
+news_front_2.png|N2 Newsboxes front|90

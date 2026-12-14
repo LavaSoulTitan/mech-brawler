@@ -252,7 +252,7 @@ there. When you build something new, add its notes there and a line here.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).
   Groups "breakable" (and "solid" if it blocks walking).
 - Props with pictures (barrel, explosive, crate, chemdrum, pallet, tyres, generator, transformer): `prop.gd` KINDS "pic" -> `art/props/*.png`,
-  packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
+  packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Round 2 adds dumpster, dumpster_neon, phonebooth, newsbox, wheeliebins, picnic, churns, haywagon, fuelpump, wreck1-3. Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
 - pickup.gd: dropped item (pops out, bounces, magnet, 15 s lifetime). Group "pickups".
 - explosion.gd / floater.gd / impact.gd: explosion picture (damage is in main.explode),
   "+1 GOLD" text, and the hit star.
