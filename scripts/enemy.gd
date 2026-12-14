@@ -594,7 +594,9 @@ func _draw() -> void:
 			fall = clampf((1.1 - state_time) / 0.25, 0.0, 1.0)   # getting back up
 		tip = -facing * PI * 0.5 * fall
 		lying = 36.0 * size * fall
-	draw_set_transform(Vector2(0.0, -height - lying), tip, Vector2(facing, 1.0))
+	# (a sheet whose pictures face LEFT, the hopper's, is mirrored: "faces_left" in sprite_defs.gd)
+	var mirror := -1.0 if Sprites.Defs.SHEETS[SHEET_FOR_KIND[kind]].get("faces_left", false) else 1.0
+	draw_set_transform(Vector2(0.0, -height - lying), tip, Vector2(facing * mirror, 1.0))
 
 	var anim := "idle"
 	var frame := int(Time.get_ticks_msec() * 0.003)
