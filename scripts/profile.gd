@@ -429,6 +429,8 @@ func redeem_code(text: String) -> String:
 		return "Type a code first!"
 	if code == ARSENAL_CODE:
 		return _unlock_arsenal()
+	if code == GARAGE_CODE:
+		return _unlock_garage()
 	if code in Mechs.TITAN_CODES:
 		return "Titans can't be unlocked with a code. Build one with titanium!"
 	if Mechs.RIFT_CODES.has(code):
@@ -455,6 +457,21 @@ func redeem_code(text: String) -> String:
 	data.owned.append(id)
 	save_game()
 	return "UNLOCKED: %s!" % Mechs.MECHS[id].name
+
+
+## A testing code from the parent: every mech at once (Titans, Mythicals, Riftborn and Dreadblaze too).
+const GARAGE_CODE := "GARAGE"
+
+func _unlock_garage() -> String:
+	var added := 0
+	for id in Mechs.MECHS:
+		if not owns(id):
+			data.owned.append(id)
+			added += 1
+	if added == 0:
+		return "You already have every mech!"
+	save_game()
+	return "GARAGE UNLOCKED: %d new mechs!" % added
 
 
 ## A testing code from the parent: every loot-box gun and melee weapon at once.
