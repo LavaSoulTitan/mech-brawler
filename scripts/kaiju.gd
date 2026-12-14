@@ -51,7 +51,10 @@ const INK := Color("05040a")
 ## lava: lava drips off its back. Same body (the designer's drawing), different beast.
 const LOOKS := {
 	"glacimaw": {"glow": ICE, "angry": Color("c8a0ff"), "beam": Color(0.9, 1.0, 1.0), "hide": HIDE,
-		"arm": Color("221e2c"), "plate": Color("2a2636"), "sound": "frost", "fall": "ice", "scale": SCALE, "lava": false},
+		"arm": Color("221e2c"), "plate": Color("2a2636"), "sound": "frost", "fall": "ice", "scale": SCALE, "lava": false,
+		# painted by PixelLab: the sheet (art/kaiju_glacimaw.png) replaces the body drawn in code. mouth / vent are
+		# sheet pixels from the feet (forward is +x, up is -y), see _draw_sheet.
+		"sheet": "kaiju_glacimaw", "mouth": Vector2(73, -127), "vent": Vector2(16, -106)},
 	# SCORCHBACK (Ember Isles): bigger and craggier, a back of molten spines, fire breath
 	# and lava bombs. Angry, its fire burns white-hot yellow.
 	"scorchback": {"glow": Color("ff8a2a"), "angry": Color("fff07a"), "beam": Color(1.0, 0.95, 0.6), "hide": Color("241614"),
@@ -367,6 +370,9 @@ func _draw() -> void:
 	var tip := -0.12 * rear   # rears its head up before a stomp
 	if state == State.DEAD:
 		tip = 0.25 * clampf(state_time, 0.0, 1.0)
+	if look.has("sheet"):
+		_draw_sheet(t, tint, shake_x, bob, tip)
+		return
 	# facing left in the picture: flip when facing right
 	draw_set_transform(Vector2(shake_x, -height - hover + bob), tip * -facing, Vector2(-facing, 1.0))
 	var glow := 0.6 + 0.4 * sin(t * 4.0)
@@ -512,6 +518,84 @@ func _draw() -> void:
 	if open_core and state != State.DEAD and int(t * 3.0) % 2 == 0:
 		var sx := -_p(CORE).x * facing   # (the core, flipped like the drawing)
 		draw_string(ThemeDB.fallback_font, Vector2(sx - 70.0, -height + _p(CORE).y - 50.0), "WEAK SPOT!",
+			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))
+
+
+## A kaiju painted by PixelLab: one frame of its sheet, tilted in code for the attacks (the sheet has no
+## real attack frames), then the breath and the "WEAK SPOT!" label on top. The sheet faces right.
+func _draw_sheet(t: float, tint: Color, shake_x: float, bob: float, tip: float) -> void:
+	var sheet: String = look.sheet
+	var unit: float = Sprites.Defs.SHEETS[sheet].get("unit", 2.0)
+	var anim := "idle"
+	var frame := int(t * 2.0)
+	var lean := 0.0     # forward is positive
+	var shift := 0.0
+	match state:
+		State.WINDUP:
+			if attack == "breath":
+				anim = "fire"
+				lean = -0.05 - 0.06 * clampf(state_time, 0.0, 1.0)
+			else:
+				anim = "windup"
+				frame = 0
+				lean = -0.12
+				shift = -16.0
+				if attack == "stomp":
+					lean = -0.2 * rear
+		State.ACT:
+			match attack:
+				"breath":
+					anim = "fire"
+					lean = 0.05
+				"claw", "tail":
+					anim = "strike"
+					frame = 0 if lunge > 0.5 else 1
+					lean = 0.2 * lunge
+					shift = 26.0 * lunge
+				_:
+					anim = "slam"
+					frame = 0 if state_time < 0.25 else 1
+					lean = 0.12
+		_:
+			if moving:
+				anim = "walk"
+				frame = int(walk_phase / TAU * Sprites.Defs.frame_count(sheet, "walk"))
+			elif _exposed():
+				anim = "vent"
+	var vent_at: Vector2 = look.vent * unit
+	if state == State.DEAD or (flash > 0.0 and state != State.ACT):
+		anim = "hurt"
+		frame = 0
+		lean = -0.1
+		shift = -14.0
+	draw_set_transform(Vector2(shake_x + shift * facing, -height - hover + bob), (tip + lean) * facing, Vector2(facing, 1.0))
+	Sprites.draw(self, sheet, anim, frame, tint)
+	var open_core := _exposed() and state != State.DEAD
+	var glow := 0.6 + 0.4 * sin(t * 4.0)
+	if open_core:   # heat pours out of the vent
+		draw_circle(vent_at, 30.0, Color(look.glow, 0.12 + 0.1 * glow))
+		draw_circle(vent_at, 14.0, Color(look.glow, 0.18 + 0.12 * glow))
+	var mouth: Vector2 = look.mouth * unit
+	var charge := 0.0
+	if attack == "breath" and state == State.WINDUP:
+		charge = clampf(state_time / 1.0, 0.0, 1.0)
+		draw_circle(mouth, 10.0 + 22.0 * charge, Color(look.glow, 0.35 * charge))
+	if attack == "breath" and state == State.ACT:
+		var front := mouth
+		var far := Vector2(BREATH_REACH, -60.0 + height - bob)   # (at a mech's chest height, far along the lane)
+		var wob := sin(t * 30.0) * 4.0
+		var w0 := 18.0 + wob
+		var w1 := 46.0 * (2.0 if angry else 1.0) + wob
+		var cone := PackedVector2Array([front + Vector2(0, -w0), far + Vector2(0, -w1), far + Vector2(0, w1 * 0.6), front + Vector2(0, w0)])
+		draw_colored_polygon(cone, Color(look.glow, 0.35))
+		var core_beam := PackedVector2Array([front + Vector2(0, -w0 * 0.5), far + Vector2(0, -w1 * 0.4), far + Vector2(0, w1 * 0.2), front + Vector2(0, w0 * 0.5)])
+		draw_colored_polygon(core_beam, Color(look.beam, 0.85))
+		for k in 6:   # sparkling ice in the beam
+			var f := fmod(t * 2.5 + k * 0.17, 1.0)
+			draw_circle(front.lerp(far, f) + Vector2(0, sin(k * 3.1 + t * 9.0) * w1 * 0.5 * f), 4.0, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if open_core and int(t * 3.0) % 2 == 0:
+		draw_string(ThemeDB.fallback_font, Vector2(vent_at.x * facing - 70.0, -height + vent_at.y - 60.0), "WEAK SPOT!",
 			HORIZONTAL_ALIGNMENT_CENTER, 140.0, 22, Color("fff26a"))
 
 

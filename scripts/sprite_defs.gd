@@ -36,6 +36,9 @@ const PIXELLAB_CREATURE_ANIMS := [["idle", 4], ["walk", 8], ["jump", 2], ["jab",
 const BREATH_PITCH := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 const BOSS_ANIMS := [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2]]
 
+## A kaiju sheet is the boss frames plus "vent": the chest open, venting heat (kaiju.gd draws it after an attack).
+const KAIJU_ANIMS := [["idle", 2], ["walk", 8], ["windup", 1], ["strike", 2], ["hurt", 1], ["fire", 2], ["charge", 2], ["slam", 2], ["vent", 2]]
+
 const SHEETS := {
 	# the player's mechs (all share the same animations; bigger mechs have bigger frames)
 	# "pixellab": made with PixelLab from the designer's chosen concept and packed by tools/pack_pixellab.gd
@@ -68,6 +71,7 @@ const SHEETS := {
 	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.
 	"mech_dreadblaze": {"w": 320, "h": 205, "ox": 160, "anims": CREATURE_ANIMS, "cols": 25, "paint": [256, 164, 128]},
 	# bosses
+	"kaiju_glacimaw": {"w": 178, "h": 189, "ox": 83, "unit": 2.4, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab GLACIMAW (tools/pack_kaiju_glacimaw.gd), drawn by kaiju._draw_sheet
 	"boss_wrecker": {"w": 156, "h": 156, "ox": 78, "unit": 1.9, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab WRECKER-01 (tools/pack_boss_wrecker.gd); attack poses are tilted in code (boss._pose)
 	"boss_volt": {"w": 144, "h": 159, "ox": 68, "unit": 1.6, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab VOLT HOUND (tools/pack_boss_volt.gd), tinted for the Act 2 hounds
 	"boss_crusher": {"w": 187, "h": 159, "ox": 76, "unit": 1.7, "pixellab": true, "anims": BOSS_ANIMS},   # PixelLab CRUSHER (tools/pack_boss_crusher.gd), tinted for the Act 2 crushers
