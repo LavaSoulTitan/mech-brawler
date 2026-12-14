@@ -51,11 +51,11 @@ const RIFT_KINDS := {
 		"drops": [["gold", 1.0, 5, 7], ["iron", 0.6, 1, 3], ["repair", 0.3, 1, 1], ["titanium", 0.08, 1, 1]]},
 	# rooted (they grow out of the ground and never move)
 	"tendrilpod": {"hp": 6, "speed": 0.0, "damage": 8, "range": 150.0, "windup": 0.7, "rooted": true,
-		"cooldown": [1.8, 2.6], "size": 1.0, "hurt_time": 0.2, "knock": 0.0, "bar": 135.0,
+		"cooldown": [1.8, 2.6], "size": 1.0, "hurt_time": 0.2, "knock": 0.0, "bar": 175.0,
 		"body": Color("5a6e2a"), "trim": Color("d0ff4a"),
 		"drops": [["gold", 1.0, 2, 4], ["energy", 0.3, 1, 1], ["iron", 0.3, 1, 1]]},
 	"broodegg": {"hp": 5, "speed": 0.0, "damage": 0, "range": 0.0, "windup": 1.0, "rooted": true,
-		"cooldown": [9.0, 9.0], "size": 1.0, "hurt_time": 0.2, "knock": 0.0, "bar": 95.0,
+		"cooldown": [9.0, 9.0], "size": 1.0, "hurt_time": 0.2, "knock": 0.0, "bar": 120.0,
 		"body": Color("6a4a5a"), "trim": Color("ff8ae0"),
 		"drops": [["gold", 1.0, 2, 3], ["repair", 0.2, 1, 1]]},
 	"rift": {"hp": 9, "speed": 0.0, "damage": 0, "range": 0.0, "windup": 1.0, "rooted": true,
@@ -126,6 +126,8 @@ static func _crawler_frames() -> Dictionary:
 func _ready() -> void:
 	if kind == "crawler":
 		_crawler_frames()
+	if kind in SPRITE_KINDS:
+		Sprites._texture(kind)   # load it BEFORE the first _draw (a texture first loaded inside _draw shows as a white box)
 	stats = RIFT_KINDS[kind]
 	max_hp = maxi(1, int(round(stats.hp * hp_mult)))
 	hp = max_hp
@@ -634,12 +636,17 @@ func _draw() -> void:
 	if state == State.DOWN or state == State.DEAD:
 		tip = -facing * PI * 0.5 * clampf(state_time / 0.3, 0.0, 1.0) * (1.0 if height <= 0.0 else 0.4)
 	var art := size * DRAW_SCALE   # drawn bigger than its numbers: the world is shown at half resolution
+	var shrink := 1.0
 	if rooted:
 		tip = 0.0
 		if state == State.DEAD:
-			art *= maxf(0.2, 1.0 - state_time)   # shrivels away
+			shrink *= maxf(0.2, 1.0 - state_time)   # shrivels away
 		if closing >= 0.0:
-			art *= maxf(0.05, closing / 1.2)    # a rift shrinking shut
+			shrink *= maxf(0.05, closing / 1.2)    # a rift shrinking shut
+	if kind in SPRITE_KINDS:
+		art = shrink    # a PixelLab picture: its size is in sprite_defs ("unit")
+	else:
+		art *= shrink
 	var lift := 30.0 * size if flyer else 0.0
 	var k := _jiggle()
 	draw_set_transform(Vector2(0.0, -height - lift), tip, Vector2(facing * art * (1.0 + k), art * (1.0 - k)))
@@ -925,103 +932,52 @@ func _limb(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	draw_circle(a, w * 0.5, col)
 
 
-## A fleshy pod on a stalk, rooted in a mound, with three whipping tendrils.
+## The rooted creatures are PixelLab pictures (art/<kind>.png, tools/pack_riftborn_creatures.gd).
+const SPRITE_KINDS := ["tendrilpod", "broodegg", "rift"]
+
+
+## A toothed pod on a thick stalk, rooted in the ground: sways, draws back and lashes up close,
+## rears its head and spits acid from further away.
 func _draw_tendrilpod(tint: Color) -> void:
-	var body: Color = stats.body * tint
-	var dark: Color = stats.body.darkened(0.5) * tint
-	var glow: Color = stats.trim
 	var w := _windup_t()
-	# the mound and roots
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -3), 36.0, 10.0, 16), INK)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -3), 33.0, 8.0, 16), Color("3a2a1e") * tint)
-	for k in 4:
-		var rx := -26.0 + k * 17.0
-		draw_line(Vector2(rx * 0.3, -6.0), Vector2(rx, 2.0), dark, 4.0)
-	# stalk
-	var sway := sin(bob) * 3.0
-	draw_line(Vector2(0, -6), Vector2(sway, -40), INK, 16.0)
-	draw_line(Vector2(0, -6), Vector2(sway, -40), body.darkened(0.25), 11.0)
-	var c := Vector2(sway, -60.0)
-	# tendrils: pulled back while winding up a lash, whipped forward just after
-	var whip := state == State.RECOVER and state_time < 0.3 and lashing
-	for k in 3:
-		var root := c + Vector2(-6.0 + k * 6.0, 8.0 - k * 6.0)
-		var pts := PackedVector2Array()
-		for s in 7:
-			var t := s / 6.0
-			var p: Vector2
-			if whip:
-				p = root + Vector2(t * 100.0, sin(t * 5.0 + k) * 6.0 + t * 30.0 - k * 6.0)
-			elif state == State.WINDUP and lashing:
-				p = root + Vector2(-t * 40.0 * w - t * 10.0, -t * 30.0 + sin(flap * 3.0 + t * 4.0 + k) * 5.0)
+	var anim := "idle"
+	var frame := int(bob * 1.5)
+	match state:
+		State.WINDUP:
+			if lashing:
+				anim = "lash"
+				frame = mini(4, int(w * 5.0))   # drawing back
 			else:
-				p = root + Vector2(t * 24.0 + sin(flap * 2.0 + t * 4.0 + k * 2.0) * 8.0, t * 30.0 - 6.0 + k * 4.0)
-			pts.append(p)
-		draw_polyline(pts, INK, 7.0)
-		draw_polyline(pts, body.lightened(0.1), 4.0)
-		draw_circle(pts[pts.size() - 1], 4.0, glow)
-	# the pod
-	draw_colored_polygon(Cfg.ellipse_points(c, 25.0, 29.0, 16), INK)
-	draw_colored_polygon(Cfg.ellipse_points(c, 22.0, 26.0, 16), body)
-	draw_colored_polygon(Cfg.ellipse_points(c + Vector2(-7, -9), 8.0, 11.0, 10), body.lightened(0.25))
-	for k in 4:   # petals on top
-		var a := -PI * 0.5 + (k - 1.5) * 0.45
-		var b := c + Vector2(cos(a), sin(a)) * 22.0
-		draw_colored_polygon(PackedVector2Array([b + Vector2(-6, 2), c + Vector2(cos(a), sin(a)) * 40.0, b + Vector2(6, 2)]), dark)
-	# its mouth (opens to spit) and glowing veins
-	var open := 3.0 + (10.0 * w if not lashing else 0.0)
-	draw_colored_polygon(Cfg.ellipse_points(c + Vector2(16, 2), 7.0, open, 10), Color(0.12, 0.02, 0.04))
-	draw_circle(c + Vector2(16, 2), open * 0.4, Color(glow, 0.8))
-	for k in 3:
-		draw_line(c + Vector2(-10, 12), c + Vector2(-14 + k * 9.0, -18.0), Color(glow, 0.5), 2.0)
+				anim = "spit"
+				frame = mini(3, int(w * 4.0))   # rearing up, jaws opening
+		State.RECOVER:
+			if lashing and state_time < 0.5:
+				anim = "lash"
+				frame = 5 + mini(3, int(state_time / 0.1))   # the whip
+			elif not lashing and state_time < 0.6:
+				anim = "spit"
+				frame = 4 + mini(4, int(state_time / 0.12))   # the spit
+		State.HURT, State.DOWN, State.DEAD:
+			anim = "hurt"
+			frame = mini(4, int(state_time / 0.1))
+	Sprites.draw(self, "tendrilpod", anim, frame, tint)
 
 
-## A clutch of leathery eggs that throbs faster as the next crawler gets ready.
+## A cracked egg on tentacle roots that throbs and glows brighter as the next crawler gets ready.
 func _draw_broodegg(tint: Color) -> void:
-	var body: Color = stats.body * tint
-	var glow: Color = stats.trim
 	var ready := 1.0 - clampf(hatch_timer / HATCH_TIME, 0.0, 1.0)
-	var throb := 1.0 + (0.03 + 0.05 * ready) * sin(bob * (2.0 + ready * 6.0))
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -2), 34.0, 8.0, 16), Color(glow, 0.25))   # slime
-	for e in [[Vector2(-18, -18), 13.0, 16.0], [Vector2(18, -16), 12.0, 14.0]]:
-		draw_colored_polygon(Cfg.ellipse_points(e[0], e[1] + 2.0, e[2] + 2.0, 14), INK)
-		draw_colored_polygon(Cfg.ellipse_points(e[0], e[1], e[2], 14), body.darkened(0.2))
-	var c := Vector2(0.0, -30.0)
-	draw_colored_polygon(Cfg.ellipse_points(c, 24.0 * throb, 31.0 * throb, 18), INK)
-	draw_colored_polygon(Cfg.ellipse_points(c, 21.5 * throb, 28.5 * throb, 18), body)
-	draw_colored_polygon(Cfg.ellipse_points(c, 14.0 * throb, 20.0 * throb, 14), Color(glow, 0.15 + 0.35 * ready))   # glow inside
-	draw_colored_polygon(Cfg.ellipse_points(c + Vector2(-8, -12), 6.0, 9.0, 10), body.lightened(0.3))
-	for k in 4:   # veins
-		var a := 0.6 + k * 0.7
-		var tip := c + Vector2(cos(a) * 20.0, sin(a) * 26.0 - 30.0) * throb
-		draw_line(c + Vector2(0, 12), tip, Color(glow, 0.3 + 0.5 * ready), 2.0)
-	if ready > 0.7:   # cracking open
-		draw_polyline(PackedVector2Array([c + Vector2(-4, -26), c + Vector2(2, -18), c + Vector2(-3, -10), c + Vector2(4, -4)]), Color("fff0ff"), 2.0)
+	var anim := "idle"
+	var frame := int(bob * (1.0 + ready * 2.0))
+	var col := tint
+	if state == State.HURT or state == State.DOWN or state == State.DEAD:
+		anim = "hurt"
+		frame = mini(4, int(state_time / 0.1))
+	elif flash <= 0.0 and ready > 0.6:
+		var pulse := 0.5 + 0.5 * sin(bob * 9.0)
+		col = tint * Color(1.0 + 0.5 * ready * pulse, 1.0, 1.0 + 0.4 * ready * pulse)   # glows pink as it gets ready to hatch
+	Sprites.draw(self, "broodegg", anim, frame, col)
 
 
-## A small rift: a jagged, swirling tear in the air, purple light round a black core.
-func _draw_rift(_tint: Color) -> void:
-	var glow: Color = stats.trim
-	var c := Vector2(0.0, -62.0)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -2), 40.0, 9.0, 16), Color(glow, 0.3))   # light on the ground
-	draw_colored_polygon(Cfg.ellipse_points(c, 46.0, 68.0, 20), Color(glow, 0.18))
-	var tear := PackedVector2Array()
-	for i in 20:
-		var a := TAU * i / 20.0
-		var r := 1.0 + 0.12 * sin(i * 3.0 + flap * 5.0)
-		tear.append(c + Vector2(cos(a) * 34.0 * r, sin(a) * 58.0 * r))
-	draw_colored_polygon(tear, Color("1a0838"))
-	_edge(tear, glow, 3.0)
-	for arm in 2:   # two swirling arms
-		var pts := PackedVector2Array()
-		for t in 30:
-			var f := t / 30.0
-			var a := flap * 2.5 + f * 7.0 + arm * PI
-			pts.append(c + Vector2(cos(a) * 30.0 * (1.0 - f), sin(a) * 52.0 * (1.0 - f)))
-		draw_polyline(pts, glow if arm == 0 else Color("6ad8ff"), 3.0)
-	draw_colored_polygon(Cfg.ellipse_points(c, 9.0, 16.0, 12), Color(0.0, 0.0, 0.02))
-	if flash > 0.0:
-		draw_colored_polygon(tear, Color(1, 1, 1, 0.6))
-	for k in 4:   # sparks circling it
-		var a := flap * 1.7 + k * TAU / 4.0
-		draw_circle(c + Vector2(cos(a) * 40.0, sin(a) * 64.0), 2.5, Color("f0e0ff"))
+## A small rift: a swirling ring of violet light round a black core.
+func _draw_rift(tint: Color) -> void:
+	Sprites.draw(self, "rift", "idle", int(flap * 3.0), tint)
