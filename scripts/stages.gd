@@ -99,7 +99,7 @@ const STAGES := [
 	{"name": "JUNGLE RIVER", "biome": "jungle", "boss": "ape", "hp": 2.45, "dmg": 1.75, "summon": "hopper",
 		"waves": [["hopper", "hopper", "sniper", "grunt", "heavy"], ["mortar", "hopper", "heavy", "sniper", "grunt", "hopper"],
 			["heavy", "heavy", "mortar", "sniper", "hopper", "hopper", "grunt"]],
-		"mix": {"log": 3, "palm": 3, "pot": 3, "crate": 2, "explosive": 2},
+		"mix": {"log": 3, "palm": 3, "pot": 1, "urn1": 2, "urn2": 3, "urn3": 2, "lantern1": 2, "lantern2": 3, "lantern3": 2, "crate": 2, "explosive": 2},
 		"specials": [["mushroom", 820.0, 600.0], ["palm", 1250.0, 520.0], ["mushroom", 1900.0, 640.0],
 			["totem", 2350.0, 478.0], ["palm", 2700.0, 600.0], ["mushroom", 3100.0, 540.0]],
 		"theme": {"art": "stage11", "art_fill": "1a2a14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["1a4a5a", "4a9a8a", "d0f0c0"], "sun": "f8ffd0", "far": ["2a6a40", "1a5030"],
@@ -109,7 +109,7 @@ const STAGES := [
 		# (crawlers scurry out first, and in the last fight a rift tears open: smash it quick)
 		"waves": [["heavy", "hopper", "sniper", "skitterwing", "crawler", "crawler"], ["heavy", "heavy", "hopper", "sniper", "skitterwing", "spitbloat"],
 			["heavy", "heavy", "mortar", "mortar", "skitterwing", "skitterwing", "spitbloat", "rift"]],
-		"mix": {"log": 2, "palm": 2, "pot": 4, "explosive": 3, "statue": 2},
+		"mix": {"log": 2, "palm": 2, "pot": 1, "urn1": 2, "urn2": 2, "urn3": 3, "lantern1": 3, "lantern2": 2, "lantern3": 3, "explosive": 3, "statue": 1},
 		"specials": [["mushroom", 760.0, 560.0], ["palm", 1500.0, 640.0], ["mushroom", 2050.0, 520.0],
 			["totem", 2500.0, 478.0], ["mushroom", 2900.0, 640.0], ["palm", 3200.0, 540.0]],
 		"theme": {"art": "stage12", "art_fill": "101a14", "art_road_dy": 44.0, "art_props": ["props_a", "props_b", "props_c", "props_d", "props_e", "props_f"], "sky": ["0a1a24", "2a4a4a", "e89a5a"], "sun": "ffd890", "far": ["1f4a30", "143824"],

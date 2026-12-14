@@ -5,8 +5,9 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd
 ## Without --headless (and with --rendering-driver opengl3) pass a PNG path after "--" for a screenshot of the props.
 const KINDS := ["barrel", "explosive", "crate", "chemdrum", "pallet", "tyres", "generator", "transformer",
-	"dumpster", "dumpster_neon", "phonebooth", "newsbox", "wheeliebins", "picnic", "churns", "haywagon", "fuelpump", "wreck1", "wreck2", "wreck3"]
-const ROUND2 := ["dumpster", "dumpster_neon", "phonebooth", "newsbox", "wheeliebins", "picnic", "churns", "haywagon", "fuelpump", "wreck1", "wreck2", "wreck3"]
+	"dumpster", "dumpster_neon", "phonebooth", "newsbox", "wheeliebins", "picnic", "churns", "haywagon", "fuelpump", "wreck1", "wreck2", "wreck3",
+	"urn1", "urn2", "urn3", "lantern1", "lantern2", "lantern3"]
+const ROUND2 := ["urn1", "urn2", "urn3", "lantern1", "lantern2", "lantern3", "dumpster", "dumpster_neon", "phonebooth", "newsbox", "wheeliebins", "picnic", "churns", "haywagon", "fuelpump", "wreck1", "wreck2", "wreck3"]
 var frames := 0
 var game
 var props := {}
@@ -39,13 +40,17 @@ func _process(_delta: float) -> bool:
 			if not seen.has("generator") and not seen.has("transformer") and not seen.has("pallet"):
 				problems.append("stage %d has none of the new props" % s)
 		# round 2: city stages (0 hand-placed, 3, 4), Maple Lane 6, Hayfield 7, the desert 8 and 9
-		var want := {0: ["dumpster", "phonebooth", "newsbox", "dumpster_neon"], 3: ["dumpster", "phonebooth", "newsbox"], 6: ["wheeliebins", "picnic"], 7: ["churns", "haywagon"], 8: ["fuelpump", "wreck1", "wreck2", "wreck3"], 9: ["fuelpump", "wreck2"]}
+		var want := {0: ["dumpster", "phonebooth", "newsbox", "dumpster_neon"], 3: ["dumpster", "phonebooth", "newsbox"], 6: ["wheeliebins", "picnic"], 7: ["churns", "haywagon"], 8: ["fuelpump", "wreck1", "wreck2", "wreck3"], 9: ["fuelpump", "wreck2"], 10: ["urn*", "lantern*"], 11: ["urn*", "lantern*"]}
 		for s in want:
 			var seen2 := {}
 			for p in stages.props_for(s):
 				seen2[p[0]] = true
 			for k in want[s]:
-				if not seen2.has(k):
+				var found: bool = seen2.has(k)
+				if k.ends_with("*"):   # any kind of that family (the jungle has only a dozen random places)
+					for key in seen2:
+						found = found or key.begins_with(k.trim_suffix("*"))
+				if not found:
 					problems.append("stage %d never places %s" % [s, k])
 		var parent: Node = get_first_node_in_group("props").get_parent()
 		var Prop = load("res://scripts/prop.gd")

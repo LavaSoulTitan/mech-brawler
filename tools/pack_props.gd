@@ -9,7 +9,8 @@ const OUT := "res://art/props/"
 const HEIGHTS := {"barrel_steel": 70.0, "barrel_chem": 70.0, "barrel_explosive": 70.0, "crate_steel": 62.0,
 	"pallet": 100.0, "tyres": 80.0, "generator": 90.0, "transformer": 140.0,
 	"dumpster": 84.0, "dumpster_neon": 84.0, "phonebooth": 150.0, "newsbox": 90.0, "wheeliebins": 76.0, "picnic": 120.0,
-	"churns": 70.0, "haywagon": 130.0, "fuelpump": 130.0, "wreck1": 78.0, "wreck2": 78.0, "wreck3": 78.0}
+	"churns": 70.0, "haywagon": 130.0, "fuelpump": 130.0, "wreck1": 78.0, "wreck2": 78.0, "wreck3": 78.0,
+	"urn1": 64.0, "urn2": 64.0, "urn3": 64.0, "lantern1": 110.0, "lantern2": 110.0, "lantern3": 110.0}
 
 
 func _process(_delta: float) -> bool:
