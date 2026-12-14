@@ -454,6 +454,24 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			data[a[0]] = list
 			if not _is_weapon_move(a[0]):
 				data[a[0] + "@l"] = list.duplicate()
+	# A sheet with tools/pixellab/<sheet>/mounts.json (same layout as marks.json, [x, y] per source frame): where the
+	# shoulder cannon's base sits in every frame, found by tools (the dark socket of Rift Titan's arch platform).
+	# Saved as data["mount"][anim] -> [[x, y], ...] in game units from the feet (x forward, y UP).
+	var mpath := ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")
+	if FileAccess.file_exists(mpath):
+		var mounts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(mpath))
+		var mount := {}
+		for a in d.anims:
+			var mlist := []
+			for pick in _src_picks.get(sheet + "/" + a[0], []):
+				var mm = mounts.get(pick[0], mounts.get(MARKS_FROM.get(pick[0], ""), {})).get(str(pick[1]))
+				if mm == null:
+					push_error("%s %s: no mount mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
+					mm = [0, 0]
+				var mp: Vector2 = Vector2(int(d.ox), foot_y) + Vector2(float(mm[0]), float(mm[1])) - Vector2(pick[2])
+				mlist.append([snappedf((mp.x - float(d.ox)) * 2.0, 0.1), snappedf(-(mp.y - float(foot_y)) * 2.0, 0.1)])
+			mount[a[0]] = mlist
+		data["mount"] = mount
 	# the shoulder gun rides on the hull: how far the hull top has moved from idle frame 0 in every frame
 	if d.has("gun_pivot"):
 		var gp: Vector2 = d.gun_pivot

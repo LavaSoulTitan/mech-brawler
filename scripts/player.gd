@@ -399,7 +399,11 @@ func gun_pivot(id: String) -> Vector2:
 	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
-		base += _hull_shift()     # riding on the hull as it bobs frame by frame
+		var mount = _mount_point()
+		if mount != null:     # the cannon base is measured on the mount in every frame (sockets.json "mount")
+			base = mount + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)
+		else:
+			base += _hull_shift()     # riding on the hull as it bobs frame by frame
 		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
 		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):
@@ -3296,3 +3300,17 @@ func _sock_behind(s: Array) -> bool:
 	if left_handed():
 		return facing > 0.0
 	return int(s[3]) == 1
+
+
+## Where the cannon's base sits on the mount in the frame being drawn (art/<sheet>_sockets.json "mount", made by
+## tools/pack_pixellab.gd from tools/pixellab/<sheet>/mounts.json), game units, x forward, y up; null = none.
+func _mount_point():
+	var mount: Dictionary = _socket_table().get("mount", {})
+	if mount.is_empty():
+		return null
+	var pose := sprite_pose()
+	var list: Array = mount.get(pose[0], [])
+	if list.is_empty():
+		return null
+	var m: Array = list[posmod(int(pose[1]), list.size())]
+	return Vector2(m[0], m[1])
