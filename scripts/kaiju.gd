@@ -88,7 +88,8 @@ const LOOKS := {
 	# dripping lava; fire breath, and lava and rocks rain down. Angry, it burns white.
 	"pyraxis": {"glow": Color("ff5a1a"), "angry": Color("fff6c0"), "beam": Color(1.0, 0.95, 0.7), "hide": Color("1c0c0a"),
 		"arm": Color("2a140e"), "plate": Color("381c14"), "sound": "inferno", "fall": ["magma", "rock"],
-		"scale": 1.36, "lava": true, "crown": true},
+		"scale": 1.36, "lava": true, "crown": true,
+		"sheet": "kaiju_pyraxis", "mouth": Vector2(62, -113), "vent": Vector2(12, -81)},
 }
 
 var look: Dictionary = LOOKS.glacimaw
