@@ -67,7 +67,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
+**Mech tiers (3 Common, 4 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -77,6 +77,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Rare | Stormcaller | Electric, long range | Level 3, gold + iron |
 | Rare | Viper Frame | Quick, high damage | Level 3, gold + iron |
 | Rare | Ironclad | Heavy armour | Level 3, gold + iron |
+| Rare | Medic | White and red healer: Life Drain steals health from robots and shares it with a partner | Level 3, 10000 gold + 1000 iron + 20 titanium |
 | Legendary | Phoenix Prime | Fire, revives once per stage | Level 6, lots of gold or a code |
 | Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
@@ -147,6 +148,18 @@ In progress: PixelLab redo of the other mechs (Sparrow-X next).
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
 there. When you build something new, add its notes there and a line here.
+
+## Current state and next steps (2026-12-14)
+Read docs/design-decisions.md ("Decisions of 2026-12-14") for the why. Check GitHub before trusting this list.
+- Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
+  134 to 137 (props), 138 (Medic). PR 117 closed. PR 139 (cannon seat for redrawn mechs, Inferno fix, wrist
+  anchor for melee) was OPEN at last check. Branch props-concepts holds unbuilt wooden cask / extra crate concepts.
+- Main is versionCode 39 (0.23). Nothing from PRs 132 on is on the tablet or PC yet: build with a higher versionCode.
+- Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
+  Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the
+  forward-anchor change; build tablet and PC; playtest Life Drain, prop sizes/crowding and the kaiju fights.
+- Parent's workflow: concepts before builds, picks by sheet letter or number, review by pinned comments, redraw
+  in the thread, merge on his go-ahead. Working rules for art are in AGENTS.md (Assets).
 
 ## Project docs
 - [docs/overview-summary.md](docs/overview-summary.md): one-page digest of decisions, constraints and open work.
@@ -252,7 +265,7 @@ there. When you build something new, add its notes there and a line here.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).
   Groups "breakable" (and "solid" if it blocks walking).
 - Props with pictures (barrel, explosive, crate, chemdrum, pallet, tyres, generator, transformer): `prop.gd` KINDS "pic" -> `art/props/*.png`,
-  packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Round 2 adds dumpster, dumpster_neon, phonebooth, newsbox, wheeliebins, picnic, churns, haywagon, fuelpump, wreck1-3. Round 3: urn1-3, lantern1-3 (jungle). Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
+  packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Round 2 adds dumpster, dumpster_neon, phonebooth, newsbox, wheeliebins, picnic, churns, haywagon, fuelpump, wreck1-3. Round 3: urn1-3, lantern1-3 (jungle). Round 4: frost, ember, skyport, deep and hollow props (30 kinds, see architecture.md). Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
 - pickup.gd: dropped item (pops out, bounces, magnet, 15 s lifetime). Group "pickups".
 - explosion.gd / floater.gd / impact.gd: explosion picture (damage is in main.explode),
   "+1 GOLD" text, and the hit star.

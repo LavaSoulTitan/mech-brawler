@@ -1,0 +1,13 @@
+REDRAWS 4b - deep sea, consistent front-on (OLD then NEW)
+deep_oxy_1.png|OLD oxygen 1|70
+deep_oxy_f1.png|NEW oxygen 1|70
+deep_oxy_2.png|OLD oxygen 2|70
+deep_oxy_f2.png|NEW oxygen 2|70
+deep_oxy_3.png|OLD air tank 3|70
+deep_oxy_f3.png|NEW air tank 3|70
+deep_pipes_1.png|OLD pipes 1|70
+deep_pipes_f1.png|NEW pipes 1|70
+deep_pipes_2.png|OLD pipes 2|70
+deep_pipes_f2.png|NEW pipes 2|70
+deep_pipes_3.png|OLD pipes 3|120
+deep_pipes_f3.png|NEW pipes 3|120
