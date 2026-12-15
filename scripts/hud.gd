@@ -126,7 +126,7 @@ func _draw() -> void:
 			draw_string_outline(font, sp, "SPECIAL READY!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
 			draw_string(font, sp, "SPECIAL READY!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("6fb6ff"))
 
-	# weapon panel: gun name with ammo or heat bar, the other gun, and the pipe if held
+	# weapon panel: gun name with ammo or heat bar, the other gun
 	if player != null:
 		var wy := pos.y + 92.0
 		var gid: String = player.current_gun()
@@ -162,9 +162,7 @@ func _draw() -> void:
 		var line2 := ""
 		if other != "":
 			line2 = "SWAP TO: " + Weapons.GUNS[other].name
-		if player.pipe_hits > 0:
-			line2 += ("    " if line2 != "" else "") + "PIPE  x" + str(player.pipe_hits)
-		elif player.melee != "":
+		if player.melee != "":
 			line2 += ("    " if line2 != "" else "") + "MELEE: " + Weapons.MELEE[player.melee].name
 		if line2 != "":
 			draw_string_outline(font, Vector2(pos.x, wy + 20.0), line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)

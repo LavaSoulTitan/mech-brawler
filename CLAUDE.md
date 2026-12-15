@@ -244,7 +244,7 @@ Read docs/design-decisions.md ("Decisions of 2026-12-14") for the why. Check Git
 - bullet.gd: pooled enemy bolt, flies along its lane, can be jumped over.
 - player_shot.gd: pooled player shot (main.fire_player_shot), KINDS bolt/spread/rocket;
   `drift` moves a spread pellet across lanes; hits enemies (lane rule) and breakables.
-  Player guns: GUNS table, heat, gun_ammo, give_weapon(), pipe_hits in player.gd.
+  Player guns: GUNS table, heat, gun_ammo, give_weapon().
   Guns are on a SHOULDER MOUNT (player.gun_mount = "shoulder", GUN_MOUNTS pivot/barrel) and turn
   to the aim, so the arms stay free for punches. Twin-stick aiming (user, 2026-12-09): aim_dir is
   in the side view (x along the street, y UP), snapped to 8 directions; aimed shots climb/fall
