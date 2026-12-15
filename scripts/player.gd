@@ -11,7 +11,7 @@ signal health_changed(hp: int, max_hp: int)
 signal died
 signal energy_changed(energy: int, max_energy: int)
 signal landed(fall_speed: float)   # a heavy landing (main.gd shakes the screen)
-signal weapon_changed              # gun, ammo, heat or pipe changed (for the HUD)
+signal weapon_changed              # gun, ammo, heat or melee weapon changed (for the HUD)
 
 const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
@@ -60,8 +60,6 @@ const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions cli
 const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
-const PIPE_HITS := 20         # a pipe breaks after this many hits
-const PIPE_REACH := 55.0      # extra reach with the pipe
 const STREET_AMMO := {"spread": 30, "rocket": 6}   # a street gun's ammo (no street guns are placed now)
 # Where a gun is carried (sizes for a size-1 mech; x forward, y up from the feet).
 #   "shoulder": the gun sits on a mount on top of the shoulder, turns to the aim direction, and
@@ -212,7 +210,6 @@ var pickup_away := false       # the street gun is put away (SWAP / LB / RB): yo
 var gun_ammo := 0
 var heat := {}                 # gun id -> heat 0..100
 var overheated := {}           # gun id -> true while cooling down from an overheat
-var pipe_hits := 0             # > 0 while holding a pipe
 var melee := ""                # equipped melee weapon (a key of Weapons.MELEE), "" = fists
 var fire_cooldown := 0.0
 var muzzle_flash := 0.0        # counts down while the muzzle flash shows
@@ -878,21 +875,17 @@ func try_swap() -> void:
 	weapon_changed.emit()
 
 
-## Picked up a weapon: a pipe (melee) or a gun (used until its ammo runs out).
+## Picked up a weapon: a gun (used until its ammo runs out).
 ## Nothing in the stages places or drops these any more (2026-12-10: the Spread Blaster
 ## and Rockets are loot-box guns now); kept so the street-gun code still works if a
 ## weapon pickup ever comes back. A Riftborn kaiju never picks weapons up.
 func give_weapon(kind: String) -> void:
 	if not takes_weapons():
 		return
-	if kind == "pipe":
-		pipe_hits = PIPE_HITS
-		stance = "melee"      # hold up the new pipe
-	else:
-		pickup_gun = kind
-		pickup_away = false
-		gun_ammo = STREET_AMMO.get(kind, 20)
-		stance = "gun"        # show off the new gun
+	pickup_gun = kind
+	pickup_away = false
+	gun_ammo = STREET_AMMO.get(kind, 20)
+	stance = "gun"        # show off the new gun
 	weapon_changed.emit()
 
 
@@ -1008,10 +1001,9 @@ func _assist_strength() -> float:
 	return 0.8
 
 
-## The melee weapon in use: the equipped one (a pipe picked up in the street takes
-## over until it breaks). Empty = bare fists or the pipe.
+## The melee weapon in use: the equipped one. Empty = bare fists.
 func melee_weapon() -> Dictionary:
-	if melee == "" or pipe_hits > 0:
+	if melee == "":
 		return {}
 	return Weapons.MELEE[melee]
 
@@ -1053,13 +1045,10 @@ func _update_attack(delta: float) -> void:
 			combo_timer = COMBO_WINDOW if combo_step < COMBO.size() - 1 else 0.0
 
 
-## How hard a punch hits with this mech (power), a pipe and the cloak bonus.
+## How hard a punch hits with this mech (power), and the cloak bonus.
 func punch_damage(base: int) -> int:
 	var d := maxi(1, int(round(base * power)))
-	if pipe_hits > 0:
-		d += 1
-	else:
-		d += int(melee_weapon().get("damage", 0))
+	d += int(melee_weapon().get("damage", 0))
 	if cloak_timer > 0.0:
 		d *= 2
 	return d * set_mult()
@@ -1113,10 +1102,9 @@ func add_inferno_fuel(amount: int) -> void:
 func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	if height > 90.0 * size:
 		return   # too high up to reach anything on the ground
-	# Holding a pipe: longer reach and +1 damage, but it wears out.
 	# A melee weapon from the Armoury adds its own reach and damage (Weapons.MELEE).
 	var w := melee_weapon()
-	var reach: float = move.reach * (0.85 + size * 0.15) + (PIPE_REACH if pipe_hits > 0 else w.get("reach", 0.0) * size)
+	var reach: float = move.reach * (0.85 + size * 0.15) + w.get("reach", 0.0) * size
 	if creature:
 		reach = move.reach * claw_reach     # Dreadferno's long arms: about twice a mech's reach
 	var damage := punch_damage(move.damage)
@@ -1136,7 +1124,7 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 				e.burn(w.burn)   # the Inferno Blade sets robots on fire
 			if creature:
 				_claw_effect(e)     # Dreadferno's claws burn, Shivertail's freeze, Voltwing's shock
-			if melee == "inferno_blade" and pipe_hits == 0:
+			if melee == "inferno_blade":
 				add_inferno_fuel(damage)
 			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
 				e.knock_speed *= push
@@ -1151,14 +1139,6 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 		_melee_feel(w, reach, landed_any, hit_list, finisher)
 	if creature:
 		_claw_feel(reach, landed_any, hit_list, finisher)
-	if landed_any and pipe_hits > 0:
-		pipe_hits -= 1
-		if pipe_hits == 0:
-			var game = get_tree().get_first_node_in_group("game")
-			if game != null:
-				game.show_message("PIPE BROKE!")
-			Audio.play("metal_break")
-		weapon_changed.emit()
 
 
 ## The lane rule for melee: same lane and in front, or (wide weapons, like the
@@ -2344,34 +2324,11 @@ func _draw_void_art_fx(id: String, gs: float) -> void:
 		draw_polyline(pts, Color(0.6, 0.25, 1.0, 0.35 + hot * 0.45), 1.0 * u)
 
 
-## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
+## A melee weapon in the mech's fist, drawn over the sprite.
 func _draw_hand_weapon(anim: String, frame: int) -> void:
 	var outline := Color(0.08, 0.06, 0.12)
 	if not melee_weapon().is_empty() and not dead and not anim.begins_with("shoot"):
 		_draw_melee_weapon(anim, frame)
-	elif pipe_hits > 0 and not anim.begins_with("shoot"):
-		# where the near fist is in this frame (sprite pixels x2), then the pipe sticks out of it
-		var fist := Vector2(68.0, -104.0)
-		var tip_dir := Vector2(1.0, -0.15)
-		match anim:
-			"jab":
-				fist = Vector2(70.0 + [5, 22, 10][frame % 3] * 2.0, -104.0)
-			"upper":
-				var r: int = [3, 26, 14][frame % 3]
-				fist = Vector2(66.0 + r * 2.0, -114.0 - r * 1.4)
-				tip_dir = Vector2(0.7, -0.7)
-			"jab2":
-				fist = Vector2(56.0, -110.0)
-				tip_dir = Vector2(0.6, -0.8)
-			"hurt":
-				fist = Vector2(36.0, -130.0)
-				tip_dir = Vector2(0.3, -0.95)
-		fist *= size
-		var a := fist - tip_dir * 10.0
-		var b := fist + tip_dir * 64.0
-		draw_line(a, b, outline, 14.0)
-		draw_line(a, b, Color("9aa3ad"), 10.0)
-		draw_line(a + Vector2(0.0, -3.0), b + Vector2(0.0, -3.0), Color("d0d6de"), 3.0)
 
 
 ## The muzzle flash, in the gun's own style (Weapons.FEEL "flash"). Drawn in the gun's
