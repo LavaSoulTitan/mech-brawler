@@ -432,6 +432,9 @@ func _wet_reflections(signs: Array, ground: float, rng: RandomNumberGenerator) -
 ## nobody holds any more is freed before the layer is baked and is drawn as nothing.
 var _s1_cache := {}
 
+## How many rows of the road picture (from its bottom) are repeated below it on tall screens.
+const BELOW_BAND := 24
+
 
 func _s1(name: String) -> Texture2D:
 	if not _s1_cache.has(name):
@@ -470,13 +473,33 @@ func _draw_near_stage1() -> void:
 	while x < end_x:
 		_s1_draw(road, x, ground - road_dy + road.get_height() * 2.0)
 		x += road.get_width() * 2.0
-	# Below the picture (taller screens show more): the average colour of its bottom rows, darkened a
-	# little further down, so the ground carries on instead of ending in a different flat band.
+	# Below the picture (taller screens show more): the bottom band of the road picture, flipped
+	# upside down, then the right way up, and so on. Each join meets the same row of pixels, so
+	# the ground carries on with its own texture. It gets a little darker further down.
 	var road_bottom := ground - road_dy + road.get_height() * 2.0
-	var below := _bottom_colour(road)
-	draw_rect(Rect2(-300.0, road_bottom - 2.0, end_x + 300.0, 400.0), below)
+	draw_rect(Rect2(-300.0, road_bottom - 2.0, end_x + 300.0, 400.0), _bottom_colour(road))
+	# A stage can have its own filler picture (art/<set>/below.png), for roads with objects on their bottom edge.
+	var below_path := "res://art/%s/below.png" % theme["art"]
+	var below_tex: Texture2D = _s1("below") if ResourceLoader.exists(below_path) else null
+	var filler: Texture2D = below_tex if below_tex != null else road
+	var band := mini(BELOW_BAND, filler.get_height()) if below_tex == null else below_tex.get_height() - 4   # skips its bright top rows
+	var src := Rect2(0.0, filler.get_height() - band if below_tex == null else 4.0, filler.get_width(), band)
+	var y := road_bottom
+	var flip := below_tex == null
+	while y < road_bottom + 400.0:
+		x = -300.0
+		while x < end_x:
+			if flip:
+				draw_set_transform(Vector2(x, y + band * 2.0), 0.0, Vector2(2.0, -2.0))
+			else:
+				draw_set_transform(Vector2(x, y), 0.0, Vector2(2.0, 2.0))
+			draw_texture_rect_region(filler, Rect2(0.0, 0.0, src.size.x, src.size.y), src)
+			x += filler.get_width() * 2.0
+		y += band * 2.0
+		flip = not flip
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in 8:
-		draw_rect(Rect2(-300.0, road_bottom - 2.0 + i * 50.0, end_x + 300.0, 50.0), Color(0.0, 0.0, 0.0, 0.04 + 0.03 * i))
+		draw_rect(Rect2(-300.0, road_bottom + i * 50.0, end_x + 300.0, 50.0), Color(0.0, 0.0, 0.0, 0.03 * i))
 	# shop fronts, side by side, with a roof edge
 	var shops := _s1("shops")
 	var top := ground + 2.0 - shops.get_height() * 2.0
