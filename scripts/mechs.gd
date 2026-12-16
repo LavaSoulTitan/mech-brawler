@@ -191,7 +191,7 @@ const SPECIALS := {
 	"ground_pound": "TITANFALL: smashes a molten crater, throws up a ring of road slabs and hurls robots into the air",
 	"shield_dome": "AEGIS: a shield that hugs the hull for 6 s and bursts out when it deploys, blasting robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
-	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",
+	"blaze_beam": "BLAZE LANCE: a beam as thick as its head sets the road alight, then ends in a SUPERNOVA of fire all round",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "ERUPTION: a pillar of fire and a wall of flame in all directions that leaves the road burning. 2 uses, then deal damage with Inferno weapons to recharge it",
 	"blizzard": "ABSOLUTE ZERO: frost races over the road and locks every robot on screen in a crystal of ice",

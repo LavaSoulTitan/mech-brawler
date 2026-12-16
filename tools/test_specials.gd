@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd -- C:/temp/specials
 
 const MECHS := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter",
-	"leviathan", "rifttitan", "inferno", "colossus", "glacior"]
+	"leviathan", "rifttitan", "inferno", "colossus", "glacior", "dreadblaze"]
 const SPOTS := [Vector2(120.0, 0.0), Vector2(220.0, 0.0), Vector2(350.0, 0.0), Vector2(450.0, 0.0), Vector2(-130.0, 0.0), Vector2(-250.0, 30.0)]
 const HP := 60
 const PER := 110       # frames per mech
@@ -90,6 +90,14 @@ func _process(_delta: float) -> bool:
 		p.cloak_timer = 0.05       # skip to the end of the cloak: the blade flash
 	if f == 44 and id == "specter":
 		_shot("%02d_%s_flash" % [idx + 1, id])
+	if id == "dreadblaze":
+		# the beam roars for longer than this test waits: picture it, then skip to its end (the Supernova)
+		if f == 70:
+			_shot("%02d_%s_beam" % [idx + 1, id])
+			_expect(p.beam_timer > 0.0, "the Blaze Lance is not roaring")
+			p.beam_timer = 0.02
+		if f == 76:
+			_shot("%02d_%s_nova" % [idx + 1, id])
 	if f == 80:
 		_check(id)
 	return false
@@ -160,6 +168,17 @@ func _check(id: String) -> void:
 					crystals += 1
 			_expect(crystals == foes.size() * 2, "wrong number of crystal pictures: %d" % crystals)
 			_expect(load("res://scripts/ice_art.gd").shards().size() == 6, "no crystal pictures")
+		"dreadblaze":
+			_expect(hurt[3] > Mechs.INFERNO_BURST_DAMAGE, "the Blaze Lance did not burn the robot ahead")
+			_expect(hurt[4] >= Mechs.INFERNO_BURST_DAMAGE, "the Supernova did not hit the robot behind")
+			_expect(p.scorch_timer > 0.0, "the road is not burning after the Supernova")
+			var nova := 0
+			for n in game.world.get_children():
+				if str(n.get("kind")).begins_with("supernova"):
+					nova += 1
+			_expect(nova == 2, "wrong number of Supernova layers: %d" % nova)
+			var FlameArt = load("res://scripts/flame_art.gd")
+			_expect(FlameArt.tongues().size() == 6 and FlameArt.beam().get_width() == 128, "no flame pictures")
 		"inferno":
 			_expect(hurt[3] >= Mechs.INFERNO_BURST_DAMAGE, "Eruption did not reach")
 			_expect(p.scorch_timer > 0.0, "the road is not burning after Eruption")
