@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd -- C:/temp/specials
 
 const MECHS := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter",
-	"leviathan", "rifttitan", "inferno", "colossus", "glacior", "dreadblaze"]
+	"leviathan", "rifttitan", "inferno", "colossus", "glacior", "dreadblaze", "shivertail"]
 const SPOTS := [Vector2(120.0, 0.0), Vector2(220.0, 0.0), Vector2(350.0, 0.0), Vector2(450.0, 0.0), Vector2(-130.0, 0.0), Vector2(-250.0, 30.0)]
 const HP := 60
 const PER := 110       # frames per mech
@@ -180,6 +180,15 @@ func _check(id: String) -> void:
 			_expect(load("res://scripts/player_shot.gd").lance_reach(game) >= game.arena_right - game.arena_left, "the Blaze Lance does not reach across the playing area")
 			var FlameArt = load("res://scripts/flame_art.gd")
 			_expect(FlameArt.tongues().size() == 6 and FlameArt.beam().get_width() == 128, "no flame pictures")
+		"shivertail":
+			_expect(hurt[0] == Mechs.ICE_DASH_DAMAGE and hurt[2] == Mechs.ICE_DASH_DAMAGE, "Glacier Rush did not hit the robots it passed: %s" % [hurt])
+			_expect(hurt[4] == 0, "Glacier Rush hit a robot behind")
+			_expect(foes[0].frozen > 0.0 and foes[0].ice_crystal, "a robot it passed is not locked in a crystal")
+			var ridge := 0
+			for n in game.world.get_children():
+				if n.get("kind") == "glacier_ridge":
+					ridge += 1
+			_expect(ridge == 2, "wrong number of ridge layers: %d" % ridge)
 		"inferno":
 			_expect(hurt[3] >= Mechs.INFERNO_BURST_DAMAGE, "Eruption did not reach")
 			_expect(p.scorch_timer > 0.0, "the road is not burning after Eruption")

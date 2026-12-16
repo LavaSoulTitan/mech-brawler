@@ -20,6 +20,8 @@ extends Node2D
 ##     mech, the crystal flare and frost walls over it, and a crystal locked round each frozen robot
 ##   supernova (+ supernova_back behind the creature) / roadfire - Dreadblaze SUPERNOVA and the road burning
 ##     under its BLAZE LANCE (flame_art.gd)
+##   glacier_ridge / rush_bow - Shivertail GLACIER RUSH (ice_art.gd): the ridge of ice spikes bursting up along
+##     its dash (two layers, behind and in front of the lane) and the bow wave of frost at its nose
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
@@ -162,6 +164,10 @@ func _draw() -> void:
 			_draw_titanfall_ground()
 		"frost_ground":
 			_draw_frost_ground()
+		"glacier_ridge":
+			_draw_glacier_ridge()
+		"rush_bow":
+			_draw_rush_bow()
 		"supernova_back":
 			_draw_supernova(0)
 		"supernova":
@@ -739,3 +745,37 @@ func _draw_roadfire() -> void:
 			continue
 		var h := (40.0 + 70.0 * _h(i + 80)) * _ease(t / 0.15) * fade * (0.8 + 0.2 * sin(age * 17.0 + i))
 		_tongue(i, Vector2(dir * fx, (_h(i + 20) - 0.5) * 2.0 * depth), h, dir * 0.12, fade)
+
+
+## Shivertail's GLACIER RUSH: a ridge of ice spikes bursts up along the dash, each as the creature passes it.
+## Two of these: `sort_shift` below zero is the taller back row (behind the creature and the robots), above zero
+## the shorter front row. `reach` is the length of the dash, `dir` its direction.
+func _draw_glacier_ridge() -> void:
+	var sink := clampf((life - age) / 0.4, 0.0, 1.0)
+	var back := sort_shift < 0.0
+	var n := 26
+	for i in n:
+		if (i % 2 == 0) != back:
+			continue
+		var fx := (i + 0.3 + 0.5 * _h(i)) / n * reach
+		var t := age - fx / 1300.0
+		if t <= 0.0:
+			continue
+		var big := (0.75 + 0.5 * _h(i + 30) + (0.35 if i % 6 == 0 else 0.0)) * (1.0 if back else 0.6)
+		_shard(i * 3 + (2 if back else 0), Vector2(dir * fx, -8.0 if back else 10.0), _ease(t / 0.1) * sink, (_h(i + 60) - 0.5) * 0.5 - dir * 0.12, 0.95 if back else 0.8, big)
+
+
+## The bow wave at Shivertail's nose while it rushes: curved walls of frost pushed ahead of it, streaks of cold
+## air and snow torn back along its body. Follows the creature.
+func _draw_rush_bow() -> void:
+	var a := clampf((life - age) / 0.12, 0.0, 1.0)
+	var mid := 0.0 if dir > 0.0 else PI
+	for k in 3:
+		draw_arc(Vector2(dir * (tall * 0.25 + k * 26.0), -tall * 0.3), tall * 0.34, mid - 1.0, mid + 1.0, 14, Color(0.9, 0.97, 1.0, a * (1.0 - k * 0.28)), 6.0 - k * 1.5)
+	for i in 12:
+		var y := -tall * (0.06 + 0.05 * i)
+		var x0 := -dir * (tall * 0.3 + 60.0 * _h(i))
+		draw_line(Vector2(x0, y), Vector2(x0 - dir * (120.0 + 160.0 * _h(i + 20)), y), Color(0.82, 0.94, 1.0, 0.6 * a), 3.0)
+	for i in 24:
+		var p := Vector2(-dir * (tall * 0.2 + fmod(_h(i + 50) * 400.0 + age * 900.0, 420.0)), -tall * 0.7 * _h(i + 80))
+		draw_rect(Rect2(p, Vector2(4.0, 4.0)), Color(1.0, 1.0, 1.0, a))

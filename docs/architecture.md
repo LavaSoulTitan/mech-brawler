@@ -897,6 +897,15 @@ Dreadblaze's special (id still "blaze_beam", same numbers) redrawn once its Pixe
   (z_index -1, under it). Damage, reach and burn are Inferno's Eruption numbers, as before.
 - `tools/test_specials.gd` skips to the end of the beam for the Supernova. Not playtested or measured on the tablet.
 
+### Glacier Rush (Shivertail, 2026-12-16)
+Shivertail's special (id still "blizzard_dash", same ICE_DASH numbers) redrawn once its PixelLab sheet was in.
+`player.try_special` and `_update_ice_dash`. Uses ice_art.gd, like Absolute Zero.
+- `special_art.gd`: "frost_ground" along the dash (under everything), "glacier_ridge" twice (taller back row of ice
+  spikes behind the lane, shorter front row before it; each spike springs up as the creature passes), "rush_bow"
+  (frost arcs at its nose, streaks and snow; follows it), and an "icecrystal" pair round every robot it freezes.
+- Frosty after-images of the running creature (player.dash_ghosts, drawn in the pose it is in).
+- Not playtested or measured on the tablet.
+
 ### Absolute Zero (Glacior, 2026-12-16)
 Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
 its PixelLab sheet was in. `player._blizzard`.
