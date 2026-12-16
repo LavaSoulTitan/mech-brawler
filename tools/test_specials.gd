@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd -- C:/temp/specials
 
 const MECHS := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter",
-	"leviathan", "rifttitan", "inferno", "colossus", "glacior", "dreadblaze", "shivertail"]
+	"leviathan", "rifttitan", "inferno", "colossus", "glacior", "dreadblaze", "shivertail", "voltwing"]
 const SPOTS := [Vector2(120.0, 0.0), Vector2(220.0, 0.0), Vector2(350.0, 0.0), Vector2(450.0, 0.0), Vector2(-130.0, 0.0), Vector2(-250.0, 30.0)]
 const HP := 60
 const PER := 110       # frames per mech
@@ -98,6 +98,14 @@ func _process(_delta: float) -> bool:
 			p.beam_timer = 0.02
 		if f == 76:
 			_shot("%02d_%s_nova" % [idx + 1, id])
+	if id == "voltwing":
+		# the dive is in the air for longer than this test waits: bring it down, then picture the strike
+		if f == 64:
+			_expect(p.diving, "Voltwing is not diving")
+			p.height = 10.0
+			p.vert_speed = -900.0
+		if f == 70:
+			_shot("%02d_%s_strike" % [idx + 1, id])
 	if f == 80:
 		_check(id)
 	return false
@@ -189,6 +197,13 @@ func _check(id: String) -> void:
 				if n.get("kind") == "glacier_ridge":
 					ridge += 1
 			_expect(ridge == 2, "wrong number of ridge layers: %d" % ridge)
+		"voltwing":
+			_expect(hurt[0] >= Mechs.DIVE_DAMAGE and hurt[4] >= Mechs.DIVE_DAMAGE, "Thunder Dive did not strike the robots round it: %s" % [hurt])
+			var layers := 0
+			for n in game.world.get_children():
+				if str(n.get("kind")).begins_with("thunder"):
+					layers += 1
+			_expect(layers >= 1, "no Thunder Dive picture")
 		"inferno":
 			_expect(hurt[3] >= Mechs.INFERNO_BURST_DAMAGE, "Eruption did not reach")
 			_expect(p.scorch_timer > 0.0, "the road is not burning after Eruption")

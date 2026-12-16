@@ -897,6 +897,13 @@ Dreadblaze's special (id still "blaze_beam", same numbers) redrawn once its Pixe
   (z_index -1, under it). Damage, reach and burn are Inferno's Eruption numbers, as before.
 - `tools/test_specials.gd` skips to the end of the beam for the Supernova. Not playtested or measured on the tablet.
 
+### Thunder Dive redrawn (Voltwing, 2026-12-16)
+Voltwing's special (id "thunder_dive", same DIVE numbers) redrawn once its PixelLab sheet was in. `player._thunder_strike`.
+- `special_art.gd`: "thunder_ground" (rings and a web of arcs crawling through the road, z_index -1, under the
+  creature), "thunder_back" (the pillar's wide glow, behind it) and "thunder" (see-through core, bolts down the
+  pillar, shock arcs off both wings, sparks, and an arc to every robot it struck, passed in `points`; over it).
+- `tools/test_specials.gd` brings the dive down early to check and picture the strike. Not playtested.
+
 ### Glacier Rush (Shivertail, 2026-12-16)
 Shivertail's special (id still "blizzard_dash", same ICE_DASH numbers) redrawn once its PixelLab sheet was in.
 `player.try_special` and `_update_ice_dash`. Uses ice_art.gd, like Absolute Zero.

@@ -22,6 +22,8 @@ extends Node2D
 ##     under its BLAZE LANCE (flame_art.gd)
 ##   glacier_ridge / rush_bow - Shivertail GLACIER RUSH (ice_art.gd): the ridge of ice spikes bursting up along
 ##     its dash (two layers, behind and in front of the lane) and the bow wave of frost at its nose
+##   thunder_ground / thunder_back / thunder - Voltwing THUNDER DIVE: a web of arcs crawling through the road
+##     (under the creature), the pillar's glow behind it, and the bolts, wing shock and chain arcs over it
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
@@ -53,7 +55,7 @@ func _ready() -> void:
 	position.y += sort_shift
 	if kind == "decoy":
 		add_to_group("decoys")
-	if kind == "scorch" or kind == "titanfall_ground" or kind == "frost_ground":
+	if kind == "scorch" or kind == "titanfall_ground" or kind == "frost_ground" or kind == "thunder_ground":
 		z_index = -1
 
 
@@ -164,6 +166,12 @@ func _draw() -> void:
 			_draw_titanfall_ground()
 		"frost_ground":
 			_draw_frost_ground()
+		"thunder_ground":
+			_draw_thunder_ground()
+		"thunder_back":
+			_draw_thunder(0)
+		"thunder":
+			_draw_thunder(1)
 		"glacier_ridge":
 			_draw_glacier_ridge()
 		"rush_bow":
@@ -779,3 +787,51 @@ func _draw_rush_bow() -> void:
 	for i in 24:
 		var p := Vector2(-dir * (tall * 0.2 + fmod(_h(i + 50) * 400.0 + age * 900.0, 420.0)), -tall * 0.7 * _h(i + 80))
 		draw_rect(Rect2(p, Vector2(4.0, 4.0)), Color(1.0, 1.0, 1.0, a))
+
+
+## Voltwing's THUNDER DIVE, on the road (under the creature and the robots): the strike spreads out as a web
+## of crawling arcs inside widening rings.
+func _draw_thunder_ground() -> void:
+	var t := age / life
+	var a := clampf((1.0 - t) * 1.8, 0.0, 1.0)
+	var out := _ease(t * 2.5)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, reach * out, depth * out), Color(1.0, 0.95, 0.5, 0.14 * a))
+	for k in 3:
+		var rr := out * (1.0 - k * 0.2)
+		_ellipse(Vector2.ZERO, reach * rr, depth * rr, Color(1.0, 0.94, 0.54, a * (1.0 - k * 0.25)), 5.0 - k * 1.5)
+	for i in 14:
+		var ang := TAU * (i + _h(i) * 0.5) / 14.0
+		var rr := out * (0.8 + 0.35 * _h(i + 20))
+		_bolt(Vector2.ZERO, Vector2(cos(ang) * reach * rr, sin(ang) * depth * rr), Color(0.75, 0.94, 1.0, a), 2.5, 9.0, i)
+	draw_circle(Vector2.ZERO, 26.0 * a, Color(1.0, 1.0, 0.92, a))
+
+
+## THUNDER DIVE, standing up. `side` 0 = the pillar's wide glow (behind the creature); 1 = the see-through core,
+## the bolts running down it, the shock arcs off both wings, sparks, and the arcs that jump to each robot
+## it struck (`points`: where they are from the landing spot).
+func _draw_thunder(side: int) -> void:
+	var t := age / life
+	var a := clampf((1.0 - t) * 1.6, 0.0, 1.0)
+	var top := -900.0
+	var wide := tall * 0.34
+	if side == 0:
+		draw_colored_polygon(PackedVector2Array([Vector2(-wide * 1.3, top), Vector2(wide * 1.3, top), Vector2(wide, 0.0), Vector2(-wide, 0.0)]), Color(1.0, 0.94, 0.55, 0.4 * a))
+		draw_colored_polygon(PackedVector2Array([Vector2(-wide * 0.6, top), Vector2(wide * 0.6, top), Vector2(wide * 0.4, 0.0), Vector2(-wide * 0.4, 0.0)]), Color(1.0, 1.0, 0.86, 0.6 * a))
+		return
+	draw_colored_polygon(PackedVector2Array([Vector2(-wide * 0.5, top), Vector2(wide * 0.5, top), Vector2(wide * 0.34, 0.0), Vector2(-wide * 0.34, 0.0)]), Color(1.0, 1.0, 0.9, 0.22 * a))
+	for k in 5:
+		_bolt(Vector2((_h(k) - 0.5) * wide * 2.0, top), Vector2((_h(k + 9) - 0.5) * wide * 1.6, 0.0), Color(1.0, 0.94, 0.54, a), 3.5, 26.0, k + 40, 2)
+	# the shock off both wings: see-through arcs racing outwards
+	var out := _ease(t * 2.0)
+	for sgn in [-1.0, 1.0]:
+		var mid := 0.0 if sgn > 0.0 else PI
+		for k in 3:
+			draw_arc(Vector2(sgn * (tall * 0.2 + (60.0 + k * 34.0) * out), -tall * 0.45), tall * 0.3, mid - 1.0, mid + 1.0, 14, Color(1.0, 0.98, 0.78, a * (0.9 - k * 0.25)), 5.0 - k)
+	# lightning jumping to every robot it struck
+	for i in points.size():
+		var q: Vector2 = points[i]
+		_bolt(Vector2(signf(q.x) * tall * 0.2, -tall * 0.35), q + Vector2(0.0, -90.0), Color(1.0, 0.94, 0.54, a), 3.5, 16.0, i + 70, 1)
+		draw_circle(q + Vector2(0.0, -90.0), 20.0 * a, Color(1.0, 0.98, 0.7, 0.45 * a))
+	for i in 30:
+		var p := Vector2((_h(i + 100) - 0.5) * reach * 2.2, -_h(i + 140) * tall * 1.1 - age * 60.0)
+		draw_rect(Rect2(p, Vector2(4.0, 4.0)), Color(1.0, 0.98, 0.75, a))

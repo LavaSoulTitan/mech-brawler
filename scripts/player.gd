@@ -1529,18 +1529,17 @@ func _thunder_strike() -> void:
 	if not hit.is_empty():
 		var PlayerShot = load("res://scripts/player_shot.gd")
 		PlayerShot.chain_zap(get_tree(), hit[0], Mechs.DIVE_CHAIN, 4 * set_mult())
-	# bolts from the sky round the landing spot
-	for k in 4:
-		var fx = SpecialFx.new()
-		fx.kind = "bolt"
-		fx.color = Color("fff08a") if k % 2 == 0 else Color("b8f4ff")
-		var spot := position + Vector2(randf_range(-reach.x, reach.x) * 0.7, randf_range(-reach.y, reach.y) * 0.5)
-		fx.from = spot + Vector2(randf_range(-40.0, 40.0), -700.0)
-		fx.to = spot
-		get_parent().add_child(fx)
-	_fx("ring", reach.x, Color("fff08a"))
+	# THUNDER DIVE redrawn: a web of arcs crawling through the road under the creature, the pillar of lightning
+	# it came down in (glow behind it, bolts and wing shock over it) and an arc to every robot it struck
+	var struck: Array = []
+	for e in hit:
+		if is_instance_valid(e):
+			struck.append(e.position - position)
+	_art("thunder_ground", {"reach": reach.x, "depth": reach.y, "life": 0.9})
+	_art("thunder_back", {"reach": reach.x, "life": 0.5, "sort_shift": -2.0})
+	_art("thunder", {"reach": reach.x, "life": 0.5, "sort_shift": 2.0, "points": struck})
 	if game.has_method("light"):
-		game.light(position, 60.0, reach.x * 1.4, Color(1.0, 0.95, 0.5, 1.0), 0.4)
+		game.light(position, 60.0, reach.x * 0.9, Color(1.0, 0.95, 0.5, 0.7), 0.3)
 	Audio.play("lightning")
 	Audio.play("quake", 1.2, -2.0)
 	game.shake(22.0)
