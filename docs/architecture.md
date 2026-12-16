@@ -861,6 +861,16 @@ wait for the sheets, and asked for the erupting rock to be textured like PixelLa
 - Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
   bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.
 
+### Dreadblaze (PixelLab, 2026-12-16, branch build-dreadblaze-pixellab)
+Dreadblaze's sheet (art/mech_dreadblaze.png) is now PixelLab art from the approved concept A recolour 2 (tools/pixellab/dreadblaze/concept_a_recolour.png,
+Dreadferno's colours with purple rift veins). Pipeline: concept padded to 256 (concepts/padded256.png) -> edit_image_pro_flash redraw (concepts/base_redraw2.png,
+the base for every take) -> animate_image_pixminimax takes (tools/pixellab/mech_dreadblaze/{idle,walk,jump,hurt,jab,jab2,upper}, originals in raw/) -> four head
+edits of a roar frame (heads/: 0 level, 1 down, 2/3/4 up 25/50/75) -> pack_pixellab.gd PACKS "mech_dreadblaze" (same creature layout as Dreadferno, frame 256x236, feet at x 141).
+Strike swoosh frames are skipped (the game draws its own claw slash), so jab/jab2/upper pick clean frames and repeat the last. HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF
+hold Dreadblaze's head box and per-angle mouth points; its walk head bob is clamped (the tracked patch slipped by 14 px). mechs.gd: no "art" scale any more (the sheet is drawn at full size), size 1.6 = about 1.5x Dreadferno.
+The old painted sheet (make_sprites _blaze_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=dreadblaze) and tools/test_evolution.gd.
+Not redrawn: the Blaze Beam / Blazing Breath effects (unchanged, code-drawn); evolution_show.gd draws the new sheet at its own zoom (not re-checked by eye).
+
 ### Absolute Zero (Glacior, 2026-12-16)
 Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
 its PixelLab sheet was in. `player._blizzard`.
