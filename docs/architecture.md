@@ -977,5 +977,6 @@ that use them and `_draw_textured` flips the canvas for a shot flying left and t
 bolt, bullet, shell, rocket and homing (2 exhaust frames), plasma and acid (2 frames), rail, laser (a
 repeating strip plus a tip flare, so the node's texture_repeat is on for it), and flame / inferno / frost as
 `PUFFS` stages from white-hot to smoke that each puff steps through over its life (frost carries ice shards).
-Spread, sonic, saw, zap, the Mythical guns and the breaths still use the older code drawings.
+Round 2 (concepts 11 to 15, `weapon_fx_concepts_2.png`): spread, sonic (grows as it travels), saw (3 spin frames), zap
+(3 lightning frames) and grenade (tumbles, 2 fuse frames). The Mythical guns and the breaths keep their own code drawings.
 Look at them with `godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 400 -s tools/shot_weapon_fx.gd -- out.png`.

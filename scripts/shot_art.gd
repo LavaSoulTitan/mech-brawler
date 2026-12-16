@@ -19,7 +19,8 @@ static var _cache := {}   # name -> [ImageTexture, anchor Vector2]
 ## Paint everything now (main.gd calls this while the stage is being built, so the first shot
 ## of a fight does not stutter on the tablet).
 static func warm() -> void:
-	for name in ["bolt", "bullet", "shell", "rocket0", "rocket1", "plasma0", "plasma1", "rail", "acid0", "acid1", "laser", "laser_tip"]:
+	for name in ["bolt", "bullet", "shell", "rocket0", "rocket1", "plasma0", "plasma1", "rail", "acid0", "acid1", "laser", "laser_tip",
+			"spread", "sonic", "saw0", "saw1", "saw2", "zap0", "zap1", "zap2", "grenade0", "grenade1"]:
 		get_art(name)
 	for i in PUFFS:
 		get_art("flame%d" % i)
@@ -63,6 +64,16 @@ static func _paint(name: String) -> Array:
 			return _laser_tip()
 		"shard":
 			return _shard()
+		"spread":
+			return _spread()
+		"sonic":
+			return _sonic()
+		"saw0", "saw1", "saw2":
+			return _saw(int(name.right(1)))
+		"zap0", "zap1", "zap2":
+			return _zap(int(name.right(1)))
+		"grenade0", "grenade1":
+			return _grenade(int(name.right(1)))
 	if name.begins_with("flame"):
 		return _puff(int(name.right(1)), false)
 	return _puff(int(name.right(1)), true)
@@ -321,3 +332,119 @@ static func _acid(frame: int) -> Array:
 		_px(img, p.x, p.y, _c(125, 230, 60))
 		_px(img, p.x, p.y + 1, _c(64, 160, 24))
 	return _done(img, Vector2(42, 11))
+
+
+# ---------------------------------------------------------------- round 2 (concepts 11 to 15, weapon_fx_concepts_2.png)
+
+## Spread Blaster / Scatter Cannon: a green pellet with a white heart and a dithered trail.
+static func _spread() -> Array:
+	var img := _img(46, 13)
+	_streak(img, 2, 34, 6.0, 2.6, [_c(30, 80, 20), _c(70, 150, 30), _c(130, 220, 60), _c(200, 255, 140)])
+	_blob(img, 37.0, 6.0, 5.5, 4.5, [_c(70, 160, 30), _c(157, 255, 90), _c(230, 255, 190), Color.WHITE], 0.15, 3)
+	_outline(img, _c(16, 50, 10))
+	_px(img, 14, 2, _c(230, 255, 190))
+	_px(img, 22, 11, _c(230, 255, 190))
+	return _done(img, Vector2(37, 6))
+
+
+## Sonic Boomer: four sound-wave arcs, the front one tallest and brightest, the back ones breaking up.
+static func _sonic() -> Array:
+	var img := _img(72, 50)
+	for i in 4:
+		var cx := 56.0 - i * 15.0
+		var r := 20.0 - i * 3.5
+		for step in 235:
+			var deg := -58.0 + step * 0.5
+			var a := deg_to_rad(deg)
+			var edge := absf(deg) / 58.0
+			for t in (3 if i < 2 else 2):
+				var x := cx + cos(a) * (r - t) * 0.55
+				var y := 25.0 + sin(a) * (r - t) * 1.15
+				var col: Color = [_c(255, 250, 210), _c(255, 224, 102), _c(214, 150, 40)][mini(2, t + (1 if i > 1 else 0))]
+				if i < 3 or _dith(int(x), int(y), 0.6 - edge * 0.3):
+					_px(img, x, y, col)
+	_outline(img, _c(96, 60, 10))
+	return _done(img, Vector2(60, 25))
+
+
+## Saw Launcher: a toothed steel disc with a dark hub and a bright rim (3 frames = one tooth of spin),
+## trailing a thin streak of filings.
+static func _saw(frame: int) -> Array:
+	var img := _img(72, 34)
+	var mid := Vector2(54, 17)
+	_streak(img, 4, 42, 17.0, 2.2, [_c(60, 62, 70), _c(120, 124, 134), _c(200, 204, 214)])
+	var teeth := 10
+	var spin := frame * TAU / teeth / 3.0
+	for y in 34:
+		for x in range(36, 72):
+			var v := Vector2(x, y) - mid
+			var d := v.length()
+			var saw_edge := 11.0 + 4.5 * fposmod((v.angle() + spin) * teeth / TAU, 1.0)   # sawtooth rim
+			if d > saw_edge:
+				continue
+			var col := _c(160, 166, 178)
+			if d > 11.0:
+				col = _c(226, 230, 238)          # teeth
+			elif d > 9.0:
+				col = _c(110, 116, 128)          # dark ring under the teeth
+			elif d < 3.5:
+				col = _c(50, 54, 64)             # hub
+			elif d < 5.0:
+				col = _c(96, 100, 112)
+			elif v.y < -2.0 and _dith(x, y, 0.5):
+				col = _c(200, 204, 214)          # light from above
+			_px(img, x, y, col)
+	_px(img, 50, 11, Color.WHITE)
+	_px(img, 51, 10, Color.WHITE)
+	_outline(img, _c(26, 28, 36))
+	return _done(img, mid)
+
+
+## Storm Coil: a forked lightning bolt with a white core and a ball of sparks at its head (3 frames).
+static func _zap(frame: int) -> Array:
+	var img := _img(100, 36)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31 + frame * 17
+	var pts: Array = []
+	for i in 13:
+		pts.append(Vector2(4.0 + i * 7.0, 18.0 + (rng.randf_range(-6.0, 6.0) if i > 0 and i < 12 else 0.0)))
+	var forks: Array = []
+	for i in [4, 7, 9]:
+		var up := -1.0 if rng.randf() < 0.5 else 1.0
+		forks.append([pts[i], pts[i] + Vector2(7.0, 6.0 * up), pts[i] + Vector2(13.0, 11.0 * up)])
+	for layer in 3:   # glow, blue, white core
+		var col: Color = [_c(40, 90, 160), _c(120, 200, 255), Color.WHITE][layer]
+		var half: float = [2.0, 1.0, 0.0][layer]
+		for i in 12:
+			_line(img, pts[i], pts[i + 1], half, col)
+		for f in forks:
+			_line(img, f[0], f[1], maxf(half - 1.0, 0.0), col if layer < 2 else _c(220, 245, 255))
+			_line(img, f[1], f[2], maxf(half - 1.0, 0.0), col if layer < 2 else _c(220, 245, 255))
+	_blob(img, 90.0, 18.0, 6.0, 6.0, [_c(60, 130, 210), _c(160, 225, 255), Color.WHITE], 0.5, 4 + frame)
+	_outline(img, _c(14, 36, 80))
+	return _done(img, Vector2(90, 18))
+
+
+## A line `half` pixels thick either side.
+static func _line(img: Image, a: Vector2, b: Vector2, half: float, col: Color) -> void:
+	var n := int(a.distance_to(b) * 2.0) + 1
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		for dy in range(-int(half), int(half) + 1):
+			for dx in range(-int(half), int(half) + 1):
+				_px(img, p.x + dx, p.y + dy, col)
+
+
+## Grenade: a ribbed olive bomb with a steel cap and a fuse that sparks (2 frames).
+static func _grenade(frame: int) -> Array:
+	var img := _img(26, 26)
+	_blob(img, 12.0, 15.0, 9.0, 8.0, [_c(28, 40, 22), _c(52, 72, 36), _c(84, 112, 56), _c(130, 160, 90)], 0.05, 1)
+	_rect(img, 5, 14, 19, 15, _c(28, 40, 22))
+	_rect(img, 11, 5, 14, 7, _c(120, 124, 134))
+	_rect(img, 14, 4, 17, 5, _c(170, 174, 184))
+	_outline(img, _c(12, 18, 10))
+	_blob(img, 19.0, 3.5, 2.5 + frame * 0.8, 2.5 + frame * 0.8, [_c(255, 60, 40), _c(255, 160, 90), _c(255, 255, 220)], 0.3, 2 + frame)
+	_px(img, 8, 10, _c(200, 225, 160))
+	_px(img, 9, 10, _c(200, 225, 160))
+	_px(img, 8, 11, _c(200, 225, 160))
+	return _done(img, Vector2(12, 15))
