@@ -1896,6 +1896,15 @@ const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7}   # (
 const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]
 const PVP_GEYSER_CLEAR := Vector2(150.0, 90.0)   # cover this close to a vent (x, y) is moved elsewhere
 const PVP_GEYSER_PHASE := [3.0, 0.0, 0.0]        # where in their cycle each vent starts (the sides erupt together, the middle in between)
+## The volcanic floor's glowing cracks hurt (user, 2026-12-16): a mech standing on the ground on lava takes PVP_LAVA_DAMAGE every
+## PVP_LAVA_TICK seconds, unless it is jumping (or dashing or diving) or standing on cover. Both players the same, no stun or
+## knock-back, not counted in the match stats. The feet cover PVP_LAVA_FOOT units (5 points) so thin cracks are fair. Guesses, untested.
+const PVP_LAVA_DAMAGE := 3
+const PVP_LAVA_TICK := 0.3
+const PVP_LAVA_FOOT := 18.0
+const PVP_LAVA_AIR := 6.0   # higher than this above the ground = jumping, safe
+var pvp_lava_img: Image = null
+var pvp_lava_timer := [0.0, 0.0]
 
 ## [[kind, x, y], ...] for one battle. rng: pass a seeded one for a fixed layout (tests).
 static func pvp_cover_layout(rng: RandomNumberGenerator, arena := "steel") -> Array:
@@ -1994,6 +2003,9 @@ const PVP_BAKE_RECT := Rect2(-200.0, -200.0, 2960.0, 1840.0)   # the part of the
 func _build_pvp_backdrop() -> void:
 	var art = PvpArenaArt.new()
 	art.arena = pvp_arena
+	if pvp_arena == "volcanic":
+		pvp_lava_img = (load("res://art/pvp_arena/volcanic_floor.png") as Texture2D).get_image()
+		pvp_lava_img.convert(Image.FORMAT_RGBA8)
 	var bake := SubViewport.new()
 	bake.disable_3d = true
 	bake.size = Vector2i(ceili(PVP_BAKE_RECT.size.x * PVP_ZOOM), ceili(PVP_BAKE_RECT.size.y * PVP_ZOOM))
@@ -2013,6 +2025,39 @@ func _build_pvp_backdrop() -> void:
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.z_index = -100
 	stage.add_child(picture)
+
+
+## Is this floor position on glowing lava (any of the 5 points under a mech's feet)? Only the volcanic arena has lava.
+func pvp_lava_at(pos: Vector2) -> bool:
+	if pvp_lava_img == null:
+		return false
+	for off in [Vector2.ZERO, Vector2(PVP_LAVA_FOOT, 0.0), Vector2(-PVP_LAVA_FOOT, 0.0), Vector2(0.0, PVP_LAVA_FOOT * 0.6), Vector2(0.0, -PVP_LAVA_FOOT * 0.6)]:
+		var px: Vector2i = PvpArenaArt.floor_pixel(pos + off, pvp_lava_img.get_width(), pvp_lava_img.get_height())
+		if PvpArenaArt.is_lava_pixel(pvp_lava_img.get_pixelv(px)):
+			return true
+	return false
+
+
+## Does the lava burn this mech right now? (on the ground, on lava, not on cover, not dashing or diving)
+func pvp_lava_burns(p) -> bool:
+	return pvp_lava_img != null and not p.dead and p.floor_h <= 1.0 and p.height <= p.floor_h + PVP_LAVA_AIR \
+		and p.dash_timer <= 0.0 and not p.diving and pvp_lava_at(p.position)
+
+
+func _update_pvp_lava(delta: float) -> void:
+	if pvp_lava_img == null:
+		return
+	for p in players:
+		if not pvp_lava_burns(p):
+			pvp_lava_timer[p.pid] = 0.0
+			continue
+		pvp_lava_timer[p.pid] -= delta
+		if pvp_lava_timer[p.pid] <= 0.0:
+			pvp_lava_timer[p.pid] = PVP_LAVA_TICK
+			if p.pvp_hittable():
+				p.pvp_hit(PVP_LAVA_DAMAGE, 0.0, false, true, true)
+				Cfg.sparks(world, p.position, 20.0, 0.0, Color("ff7a1a"), 3)
+				Audio.play("sizzle", 1.0, -4.0)
 
 
 ## The volcanic arena's three lava geysers (pvp_geyser.gd), staggered, point-symmetric round the middle.
@@ -2090,6 +2135,7 @@ func _update_pvp(delta: float) -> void:
 				Audio.play("fight")
 		"fight":
 			pvp_clock -= delta
+			_update_pvp_lava(delta)
 			pvp_energy += delta * PVP_ENERGY_RATE
 			if pvp_energy >= 1.0:
 				for p in players:

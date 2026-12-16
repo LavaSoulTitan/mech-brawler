@@ -133,3 +133,20 @@ func _draw_open_arena() -> void:
 	for k in 4:
 		draw_rect(Rect2(LEFT, BACK_BOTTOM - 4.0 + k * 10.0, RIGHT - LEFT, 10.0), Color(0.0, 0.0, 0.05, 0.4 - k * 0.1))
 	draw_rect(Rect2(LEFT, BACK_BOTTOM - 6.0, RIGHT - LEFT, 4.0), ARENA_GLOW[arena])
+
+
+## Where a floor position lands in the open arenas' floor picture (the pixel in <arena>_floor.png), exactly as
+## _draw_open_arena places it: one picture deep from the horizon to FLOOR_BOTTOM, a picture and its mirror along
+## the arena. The VOLCANIC arena's lava damage (main.pvp_lava_at) reads its glowing cracks from this.
+static func floor_pixel(pos: Vector2, pic_w: int, pic_h: int) -> Vector2i:
+	var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / pic_h
+	var pw := pic_w * fs
+	var fx0 := LEFT - fmod(LEFT, pw) - pw
+	var u := fposmod(pos.x - fx0, pw) / fs
+	var v := (pos.y - (BACK_BOTTOM - 4.0)) / fs
+	return Vector2i(clampi(int(u), 0, pic_w - 1), clampi(int(v), 0, pic_h - 1))
+
+
+## Is that pixel of the floor picture glowing lava (bright orange or yellow, not the dark red edge or the rock)?
+static func is_lava_pixel(c: Color) -> bool:
+	return c.a > 0.5 and c.r > 0.85 and c.b < 0.3 and c.g > 0.25

@@ -46,6 +46,8 @@ func _process(_delta: float) -> bool:
 			return _finish()
 		p1 = game.players[0]
 		p2 = game.players[1]
+		if arena == "volcanic":
+			_find_spots()
 		if game.pvp_arena != arena:
 			problems.append("wrong arena %s" % game.pvp_arena)
 		var geysers := get_nodes_in_group("pvp_geysers").size()
@@ -55,7 +57,7 @@ func _process(_delta: float) -> bool:
 	elif frames == 170:
 		if not game.pvp_fighting:
 			problems.append("the round did not start")
-		p1.position = Vector2(300.0, 1300.0)
+		p1.position = rock_pt if rock_pt != Vector2.ZERO else Vector2(300.0, 1300.0)
 		p2.position = Vector2(300.0, 1250.0)
 		_shot_now("%s_floor" % arena)
 		if arena == "volcanic":
@@ -78,6 +80,10 @@ func _process(_delta: float) -> bool:
 			_crystal_test_end()
 	elif frames == 260:
 		_shot_now("%s_end" % arena)
+	elif frames == 370:   # (the round restarted at frame 215: wait out its intro)
+		_lava_test_start()
+	elif frames == 450:
+		_lava_test_end()
 		return _finish()
 	return false
 
@@ -96,7 +102,7 @@ func _geyser_test_start() -> void:
 	mid.clock = mid.PVP_GEYSER_IDLE + mid.PVP_GEYSER_WARN + 0.01
 	p2.position = mid.position
 	p2.invuln_timer = 0.0
-	p1.position = Vector2(300.0, 1300.0)
+	p1.position = rock_pt
 	p1.invuln_timer = 0.0
 	hp_before = p2.hp
 	game.set_meta("p1_hp", p1.hp)
@@ -122,6 +128,85 @@ func _geyser_test_end() -> void:
 	if absf(mid.clock - float(mid.get_meta("start_clock"))) > 0.001:
 		problems.append("a new round should start the vents from the beginning")
 	game.pvp_fighting = true
+
+
+## LAVA CRACKS (volcanic only): a mech on a lava pixel loses health at about PVP_LAVA_DAMAGE every PVP_LAVA_TICK, one on
+## basalt or in the air or on cover loses none, and the other arenas have no lava.
+var lava_pt := Vector2.ZERO
+var rock_pt := Vector2.ZERO
+
+
+func _lava_test_start() -> void:
+	p1.position = Vector2(300.0, 700.0)
+	p1.invuln_timer = 0.0
+	p2.invuln_timer = 0.0
+	hp_before = p2.hp
+	game.set_meta("p1_hp", p1.hp)
+	if arena != "volcanic":
+		p2.position = Vector2(900.0, 1100.0)
+		if game.pvp_lava_burns(p2):
+			problems.append("only the volcanic arena has lava")
+		return
+	if lava_pt == Vector2.ZERO or rock_pt == Vector2.ZERO:
+		return
+	print("lava test: lava at %s, rock at %s" % [lava_pt, rock_pt])
+	p2.position = lava_pt
+	p1.position = rock_pt
+	# a jumping mech is safe: ask the same question with the mech in the air or on cover
+	p1.position = lava_pt + Vector2(0.0, 0.0)
+	p1.height = 60.0
+	if game.pvp_lava_burns(p1):
+		problems.append("a jumping mech was burned by the lava")
+	p1.height = 0.0
+	p1.floor_h = 40.0
+	if game.pvp_lava_burns(p1):
+		problems.append("a mech standing on cover was burned by the lava")
+	p1.floor_h = 0.0
+	p1.position = rock_pt
+	game.set_meta("p1_hp", p1.hp)
+
+
+## Finds a spot on a lava crack and a spot of plain rock (away from the geysers and the cover).
+func _find_spots() -> void:
+	var y := 760.0
+	while y < 1200.0 and (lava_pt == Vector2.ZERO or rock_pt == Vector2.ZERO):
+		var x := 300.0
+		while x < 700.0:
+			var at := Vector2(x, y)
+			if lava_pt == Vector2.ZERO and game.pvp_lava_at(at) and game.pvp_lava_at(at + Vector2(20.0, 0.0)):
+				lava_pt = at
+			if rock_pt == Vector2.ZERO and _all_rock(at):
+				rock_pt = at
+			x += 10.0
+		y += 10.0
+	if lava_pt == Vector2.ZERO or rock_pt == Vector2.ZERO:
+		problems.append("could not find lava and rock spots to test")
+	else:
+		print("lava test: lava at %s, rock at %s" % [lava_pt, rock_pt])
+
+
+func _all_rock(at: Vector2) -> bool:
+	for dx in [-40.0, -20.0, 0.0, 20.0, 40.0]:
+		for dy in [-30.0, 0.0, 30.0]:
+			if game.pvp_lava_at(at + Vector2(dx, dy)):
+				return false
+	return true
+
+
+func _lava_test_end() -> void:
+	if arena != "volcanic":
+		if p2.hp != hp_before:
+			problems.append("the other arena hurt a mech with lava")
+		return
+	var lost: int = hp_before - p2.hp
+	print("lava: on the crack %d -> %d (lost %d in 80 frames), on rock P1 %d -> %d" % [hp_before, p2.hp, lost, game.get_meta("p1_hp"), p1.hp])
+	# 80 frames = 1.33 s: ticks at 0, 0.3, 0.6, 0.9, 1.2 s = 5 ticks (the geysers are elsewhere)
+	if lost < game.PVP_LAVA_DAMAGE * 3 or lost > game.PVP_LAVA_DAMAGE * 6:
+		problems.append("lava damage rate is off: lost %d" % lost)
+	if p1.hp != game.get_meta("p1_hp"):
+		problems.append("a mech on plain rock was hurt")
+	if game.pvp_stats[0].hits != 0 or game.pvp_stats[1].hits != 0:
+		problems.append("lava hits were counted as mech hits")
 
 
 func _crystal_test_start() -> void:
