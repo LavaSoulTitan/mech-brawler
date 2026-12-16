@@ -108,6 +108,27 @@ const PACKS := {
 		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 	},
+	# Voltwing: PixelLab animations of the approved concept B (tools/pixellab/mech_voltwing/concepts/base_redraw.png), drawn at about
+	# Dreadferno's size; the strikes skip PixelLab's swoosh frames (the game draws its own claw slash)
+	"mech_voltwing": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [2, 3]],
+		"jab": ["jab", [0, 3, 5, 7, 8]],
+		"jab2": ["jab2", [1, 3, 5, 7, 8, 8]],
+		"upper": ["upper", [1, 2, 4, 6, 8, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
 	"mech_sparrow": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -658,7 +679,7 @@ var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
 const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
-const LARGEST_ONLY := ["mech_shivertail", "mech_dreadblaze", "mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
+const LARGEST_ONLY := ["mech_voltwing", "mech_shivertail", "mech_dreadblaze", "mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -862,9 +883,10 @@ func _dome_centre(img: Image, at: Vector2i, box: Rect2i) -> Vector2:
 ## of the mouth however the head is turned. HEAD_BOX is in the roar picture (tools/pixellab/<sheet>/heads/frame_000).
 const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
 const HEAD_LEFT := 12
-const HEAD_BOX_OF := {"mech_dreadblaze": Vector2i(210, 146), "mech_shivertail": Vector2i(205, 172)}     # per-sheet head box (Dreadblaze is drawn bigger, on a 256 picture)
-const HEAD_LEFT_OF := {"mech_dreadblaze": 42, "mech_shivertail": 40}
-const MOUTH_PX_OF := {"mech_shivertail": {"breath_down": Vector2(197, 155), "breath": Vector2(185, 141), "breath_up1": Vector2(195, 119), "breath_up2": Vector2(192, 105), "breath_up3": Vector2(175, 95)},
+const HEAD_BOX_OF := {"mech_dreadblaze": Vector2i(210, 146), "mech_shivertail": Vector2i(205, 172), "mech_voltwing": Vector2i(190, 175)}     # per-sheet head box (Dreadblaze is drawn bigger, on a 256 picture)
+const HEAD_LEFT_OF := {"mech_dreadblaze": 42, "mech_shivertail": 40, "mech_voltwing": 40}
+const MOUTH_PX_OF := {"mech_voltwing": {"breath_down": Vector2(180, 162), "breath": Vector2(177, 150), "breath_up1": Vector2(182, 127), "breath_up2": Vector2(167, 105), "breath_up3": Vector2(170, 92)},
+	"mech_shivertail": {"breath_down": Vector2(197, 155), "breath": Vector2(185, 141), "breath_up1": Vector2(195, 119), "breath_up2": Vector2(192, 105), "breath_up3": Vector2(175, 95)},
 	"mech_dreadblaze": {"breath_down": Vector2(208, 134), "breath": Vector2(202, 124), "breath_up1": Vector2(199, 84), "breath_up2": Vector2(203, 70), "breath_up3": Vector2(187, 67)}}
 const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 ## Between the open jaws in each head picture (tools/pixellab/<sheet>/heads/frame_00N, picture pixels), picked by eye
@@ -892,7 +914,7 @@ func _breath_heads(sheet: String, out: Image) -> void:
 		var hit := _match(out, w0, head0, at_w, head0, 7, 14)
 		var bx := roundi(hit.x - head0.x)
 		var by := roundi(hit.y - head0.y)
-		if sheet in ["mech_dreadblaze", "mech_shivertail"]:     # the tracked patch slips on its big walk (a head jumping 14 px): keep it to a small bob
+		if sheet in ["mech_dreadblaze", "mech_shivertail", "mech_voltwing"]:     # the tracked patch slips on its big walk (a head jumping 14 px): keep it to a small bob
 			bx = clampi(bx, -3, 3) if absi(bx) <= 4 else 0
 			by = clampi(by, -6, 6)
 		bob.append(Vector2i(bx, by))

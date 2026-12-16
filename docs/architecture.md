@@ -910,3 +910,11 @@ its PixelLab sheet was in. `player._blizzard`.
 - `enemy.ice_crystal` hides the plain ice block while a crystal is round the robot. Flyers keep the block (they
   freeze in the air); bosses are still only chilled.
 - Not playtested; up to 20 extra crystal nodes in a 10-robot co-op fight, not measured on the tablet.
+
+### Voltwing (PixelLab, 2026-12-16, branch build-voltwing-pixellab)
+Voltwing's sheet (art/mech_voltwing.png) is PixelLab art from the approved concept B, about Dreadferno's body size (128 px tall body on a 256 picture at size 1.25;
+the spread wings make it taller). Same creature pipeline as Dreadblaze and Shivertail: concepts/padded256.png -> edit_image_pro_flash redraw (concepts/base_redraw.png) ->
+animate_image_pixminimax takes (tools/pixellab/mech_voltwing/{idle,walk,jump,hurt,jab,jab2,upper}; roar for the head) -> four head edits (heads/: 0 level, 1 down, 2/3/4 up 25/50/75) ->
+pack_pixellab.gd PACKS "mech_voltwing" (frame 256x252, feet at x 94; tall because the jump and uppercut frames have the wings up). The jump is the wings-up frame then the
+horizontal glide frame (jump [2, 3]); swoosh frames are skipped. The lightning spit, shock claws, glide and Thunder Dive are code and unchanged.
+The old painted sheet (make_sprites _ally_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=voltwing) and tools/shot_dreadferno.gd (copy with the name changed).
