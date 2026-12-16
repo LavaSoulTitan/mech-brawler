@@ -175,7 +175,7 @@ func _blaze() -> void:
 	var p = game.player
 	if t == 10:
 		print("replay as %s: art %.2f, breath %s, special %s" % [p.mech_id, p.art_scale, p.slots[0], p.special])
-		if p.mech_id != "dreadblaze" or p.art_scale != 1.25 or p.slots[0] != "blaze_breath" or p.special != "blaze_beam":
+		if p.mech_id != "dreadblaze" or p.art_scale != 1.0 or p.slots[0] != "blaze_breath" or p.special != "blaze_beam":
 			problems.append("Dreadblaze is not set up right")
 		p.energy = 100.0
 		p.position.x = 900.0

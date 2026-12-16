@@ -88,7 +88,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Riftborn | Dreadblaze | Dreadferno evolved: bigger, Blazing Breath, Blaze Beam that ends in a ring of fire | Finish the EVOLUTION QUEST |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 | Mythical | Rift Titan | The designer's tall, lean, fast Titan with Riftborn energy: Rift Storm special, double jump | Level 10, 30000 gold + 10000 iron + 1000 titanium |
-| Mythical | Glacior | Ice titan: Blizzard special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
+| Mythical | Glacior | Ice titan: Absolute Zero special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -144,7 +144,8 @@ Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftbor
 nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size),
 the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/architecture.md).
 Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
-In progress: PixelLab redo of the other mechs. Colossus and Glacior are merged; Dreadblaze is built (PR 150 open); Shivertail is built on branch build-shivertail-pixellab (PR pending); Voltwing has a picked concept (B) and is next.
+Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md "Absolute Zero").
+In progress: PixelLab redo of the other mechs. Colossus, Glacior and Dreadblaze are merged; Shivertail is PR 151; Voltwing is built on branch build-voltwing-pixellab (PR pending).
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes

@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd -- C:/temp/specials
 
 const MECHS := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter",
-	"leviathan", "rifttitan", "inferno", "colossus"]
+	"leviathan", "rifttitan", "inferno", "colossus", "glacior"]
 const SPOTS := [Vector2(120.0, 0.0), Vector2(220.0, 0.0), Vector2(350.0, 0.0), Vector2(450.0, 0.0), Vector2(-130.0, 0.0), Vector2(-250.0, 30.0)]
 const HP := 60
 const PER := 110       # frames per mech
@@ -151,6 +151,15 @@ func _check(id: String) -> void:
 			_expect(foes[0].vert_speed == Mechs.TITANFALL_TOSS, "Titanfall did not throw the robot into the air")
 			var slabs: Array = load("res://scripts/rock_art.gd").slabs()
 			_expect(slabs.size() == 6 and slabs[0].get_height() > 40, "no slab pictures")
+		"glacior":
+			_expect(hurt.min() == Mechs.BLIZZARD_DAMAGE, "Absolute Zero missed a robot")
+			_expect(foes[0].frozen > 0.0 and foes[0].ice_crystal, "a robot is not locked in a crystal")
+			var crystals := 0
+			for n in game.world.get_children():
+				if n.get("kind") == "icecrystal":
+					crystals += 1
+			_expect(crystals == foes.size() * 2, "wrong number of crystal pictures: %d" % crystals)
+			_expect(load("res://scripts/ice_art.gd").shards().size() == 6, "no crystal pictures")
 		"inferno":
 			_expect(hurt[3] >= Mechs.INFERNO_BURST_DAMAGE, "Eruption did not reach")
 			_expect(p.scorch_timer > 0.0, "the road is not burning after Eruption")

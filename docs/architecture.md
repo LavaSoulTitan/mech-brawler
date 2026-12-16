@@ -868,3 +868,27 @@ redraw (concepts/base_redraw.png) -> animate_image_pixminimax takes (tools/pixel
 four head edits (heads/: 0 level, 1 down, 2/3/4 up 25/50/75; the "down" head is only slightly lowered) -> pack_pixellab.gd PACKS "mech_shivertail" (frame 256x204, feet at x 143).
 Swoosh frames are skipped; HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF hold its head box and mouth points. The frost breath, freezing claws, double jump and Blizzard Dash are code and unchanged.
 The old painted sheet (make_sprites _ally_frame) is no longer used for it. Check with tools/shot_mech_lr.gd (mech=shivertail).
+
+### Dreadblaze (PixelLab, 2026-12-16, branch build-dreadblaze-pixellab)
+Dreadblaze's sheet (art/mech_dreadblaze.png) is now PixelLab art from the approved concept A recolour 2 (tools/pixellab/dreadblaze/concept_a_recolour.png,
+Dreadferno's colours with purple rift veins). Pipeline: concept padded to 256 (concepts/padded256.png) -> edit_image_pro_flash redraw (concepts/base_redraw2.png,
+the base for every take) -> animate_image_pixminimax takes (tools/pixellab/mech_dreadblaze/{idle,walk,jump,hurt,jab,jab2,upper}, originals in raw/) -> four head
+edits of a roar frame (heads/: 0 level, 1 down, 2/3/4 up 25/50/75) -> pack_pixellab.gd PACKS "mech_dreadblaze" (same creature layout as Dreadferno, frame 256x236, feet at x 141).
+Strike swoosh frames are skipped (the game draws its own claw slash), so jab/jab2/upper pick clean frames and repeat the last. HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF
+hold Dreadblaze's head box and per-angle mouth points; its walk head bob is clamped (the tracked patch slipped by 14 px). mechs.gd: no "art" scale any more (the sheet is drawn at full size), size 1.6 = about 1.5x Dreadferno.
+The old painted sheet (make_sprites _blaze_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=dreadblaze) and tools/test_evolution.gd.
+Not redrawn: the Blaze Beam / Blazing Breath effects (unchanged, code-drawn); evolution_show.gd draws the new sheet at its own zoom (not re-checked by eye).
+
+### Absolute Zero (Glacior, 2026-12-16)
+Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
+its PixelLab sheet was in. `player._blizzard`.
+- `ice_art.gd`: crystal and frost-patch pictures painted once in code (lit and shadow facets, dithered blues, glint,
+  dark outline), warmed in `player.setup`.
+- `special_art.gd` kinds, layered by the parent's rule (ground effects under the mech, bursts over it):
+  "frost_ground" (frost patches racing over the road, z_index -1, lasts as long as the freeze), "abszero" (crystal
+  fan flaring from the mech's back, frost walls rolling both ways, ice needles along the road, snow; sort_shift +2),
+  and "icecrystal" (two per frozen robot, back half behind it and a see-through front half over it; follows the
+  robot and goes when it thaws or is shattered).
+- `enemy.ice_crystal` hides the plain ice block while a crystal is round the robot. Flyers keep the block (they
+  freeze in the air); bosses are still only chilled.
+- Not playtested; up to 20 extra crystal nodes in a 10-robot co-op fight, not measured on the tablet.

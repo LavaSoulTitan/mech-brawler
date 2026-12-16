@@ -83,7 +83,9 @@ const SHEETS := {
 	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	# Dreadferno EVOLVED: painted on the same skeleton at "paint" [w, h, ox] (a little more room for its
 	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.
-	"mech_dreadblaze": {"w": 320, "h": 205, "ox": 160, "anims": CREATURE_ANIMS, "cols": 25, "paint": [256, 164, 128]},
+	"mech_dreadblaze": {"w": 256, "h": 236, "ox": 141, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
+		"strike": {"jab": 3, "jab2": 4, "upper": 4}, "swing": 1.35,
+		"mouth": Vector2(76.0, 180.0)},     # (placeholder size and mouth; packed by tools/pack_pixellab.gd, which writes the real mouth json)
 	# bosses
 	"kaiju_scorchback": {"w": 195, "h": 190, "ox": 92, "unit": 2.89, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab SCORCHBACK (tools/pack_kaiju_scorchback.gd), drawn by kaiju._draw_sheet
 	"kaiju_stormwing": {"w": 187, "h": 175, "ox": 94, "unit": 3.23, "pixellab": true, "anims": KAIJU_ANIMS},   # PixelLab STORMWING (tools/pack_kaiju_stormwing.gd), drawn by kaiju._draw_sheet
