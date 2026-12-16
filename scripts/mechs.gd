@@ -86,7 +86,7 @@ const MECHS := {
 	"glacior": {"name": "GLACIOR", "tier": "Mythical", "level": 10, "cost": [30000, 10000, 1000],
 		"hp": 320, "speed": 0.95, "power": 2.3, "jump": 1.0, "size": 1.3,
 		"special": "blizzard",
-		"info": "Mythical ice titan. Its Blizzard freezes every robot on screen. With the Glacier Fang it is the Frozen Set: double damage!"},
+		"info": "Mythical ice titan. Its Absolute Zero freezes every robot on screen. With the Glacier Fang it is the Frozen Set: double damage!"},
 	# More friendly Riftborn, played like Dreadferno ("creature"). Each one joins once the rift in
 	# its region is closed: rift_stage = the stage index that must be cleared (Stages.STAGES).
 	# breath: its FIRE gun (weapons.gd). claw: what its claws do (burn / freeze / shock).
@@ -194,7 +194,7 @@ const SPECIALS := {
 	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "ERUPTION: a pillar of fire and a wall of flame in all directions that leaves the road burning. 2 uses, then deal damage with Inferno weapons to recharge it",
-	"blizzard": "BLIZZARD: a storm of ice that freezes every robot on screen solid",
+	"blizzard": "ABSOLUTE ZERO: frost races over the road and locks every robot on screen in a crystal of ice",
 	"blizzard_dash": "BLIZZARD DASH: races forward in a trail of ice, freezing every robot it passes",
 	"thunder_dive": "THUNDER DIVE: leaps sky high, then crashes down in a blast of lightning",
 }

@@ -870,3 +870,17 @@ Strike swoosh frames are skipped (the game draws its own claw slash), so jab/jab
 hold Dreadblaze's head box and per-angle mouth points; its walk head bob is clamped (the tracked patch slipped by 14 px). mechs.gd: no "art" scale any more (the sheet is drawn at full size), size 1.6 = about 1.5x Dreadferno.
 The old painted sheet (make_sprites _blaze_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=dreadblaze) and tools/test_evolution.gd.
 Not redrawn: the Blaze Beam / Blazing Breath effects (unchanged, code-drawn); evolution_show.gd draws the new sheet at its own zoom (not re-checked by eye).
+
+### Absolute Zero (Glacior, 2026-12-16)
+Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
+its PixelLab sheet was in. `player._blizzard`.
+- `ice_art.gd`: crystal and frost-patch pictures painted once in code (lit and shadow facets, dithered blues, glint,
+  dark outline), warmed in `player.setup`.
+- `special_art.gd` kinds, layered by the parent's rule (ground effects under the mech, bursts over it):
+  "frost_ground" (frost patches racing over the road, z_index -1, lasts as long as the freeze), "abszero" (crystal
+  fan flaring from the mech's back, frost walls rolling both ways, ice needles along the road, snow; sort_shift +2),
+  and "icecrystal" (two per frozen robot, back half behind it and a see-through front half over it; follows the
+  robot and goes when it thaws or is shattered).
+- `enemy.ice_crystal` hides the plain ice block while a crystal is round the robot. Flyers keep the block (they
+  freeze in the air); bosses are still only chilled.
+- Not playtested; up to 20 extra crystal nodes in a 10-robot co-op fight, not measured on the tablet.

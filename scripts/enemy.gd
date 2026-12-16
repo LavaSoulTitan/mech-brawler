@@ -80,6 +80,7 @@ var burn_void := false       # the fire is purple rift fire (Void Warper)
 var burn_venom := false      # it is Viper's green venom, not fire
 var warp = null              # a rift warp (rift_warp.gd) carrying it off: it doesn't think meanwhile
 var frozen := 0.0            # frozen solid (Glacier Fang, Blizzard): can't move or fight; the next hit shatters it
+var ice_crystal := false     # Absolute Zero draws a crystal round it (special_art "icecrystal") instead of the block
 var freeze_cool := 0.0       # just shattered: can't be frozen again for a moment
 var last_weapon := ""      # the weapon that hit it last (a Legendary one gets its own finish, kill_fx.gd)
 
@@ -378,6 +379,9 @@ func _shatter(damage: int) -> int:
 ## size, lift: how high its bottom is off the ground.
 func _draw_ice(w: float, h: float, lift: float) -> void:
 	if frozen <= 0.0:
+		ice_crystal = false
+		return
+	if ice_crystal:
 		return
 	var r := Rect2(-w * 0.5, -lift - h, w, h)
 	var fade := clampf(frozen * 3.0, 0.3, 1.0)
