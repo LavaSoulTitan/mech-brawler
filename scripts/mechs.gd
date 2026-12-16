@@ -195,7 +195,7 @@ const SPECIALS := {
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
 	"inferno_burst": "ERUPTION: a pillar of fire and a wall of flame in all directions that leaves the road burning. 2 uses, then deal damage with Inferno weapons to recharge it",
 	"blizzard": "ABSOLUTE ZERO: frost races over the road and locks every robot on screen in a crystal of ice",
-	"blizzard_dash": "BLIZZARD DASH: races forward in a trail of ice, freezing every robot it passes",
+	"blizzard_dash": "GLACIER RUSH: races forward as a ridge of ice bursts up behind it, locking every robot it passes in a crystal",
 	"thunder_dive": "THUNDER DIVE: leaps sky high, then crashes down in a blast of lightning",
 }
 

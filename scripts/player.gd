@@ -339,7 +339,7 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
 	if special == "ground_pound":
 		RockArt.warm()     # Titanfall's slab pictures, painted now so the first use does not stutter
-	if special == "blizzard":
+	if special == "blizzard" or special == "blizzard_dash":
 		IceArt.warm()
 	if special == "blaze_beam":
 		FlameArt.warm()
@@ -1454,7 +1454,15 @@ func try_special() -> void:
 			ice_dash = Mechs.ICE_DASH_TIME
 			dash_hits.clear()
 			invuln_timer = maxf(invuln_timer, Mechs.ICE_DASH_TIME + 0.2)
-			_fx("trail", Mechs.ICE_DASH_SPEED * Mechs.ICE_DASH_TIME, Color("bfefff"))
+			# GLACIER RUSH: frost on the road under everything, a ridge of ice spikes bursting up along the dash
+			# (back row behind the creature, front row before it) and a bow wave of frost at its nose
+			var run := Mechs.ICE_DASH_SPEED * Mechs.ICE_DASH_TIME
+			var stay := Mechs.ICE_DASH_FREEZE + 0.4
+			dash_ghosts.clear()
+			_art("frost_ground", {"reach": run * 0.5 + 40.0, "depth": 18.0, "life": stay, "position": position + Vector2(facing * run * 0.5, 0.0)})
+			_art("glacier_ridge", {"reach": run, "life": stay, "sort_shift": -2.0})
+			_art("glacier_ridge", {"reach": run, "life": stay, "sort_shift": 2.0})
+			_art("rush_bow", {"follow": self, "life": Mechs.ICE_DASH_TIME + 0.1, "sort_shift": 2.0})
 			game.shake(6.0)
 		"thunder_dive":
 			# Voltwing springs sky high; it crashes down in _thunder_strike when it lands
@@ -1521,18 +1529,17 @@ func _thunder_strike() -> void:
 	if not hit.is_empty():
 		var PlayerShot = load("res://scripts/player_shot.gd")
 		PlayerShot.chain_zap(get_tree(), hit[0], Mechs.DIVE_CHAIN, 4 * set_mult())
-	# bolts from the sky round the landing spot
-	for k in 4:
-		var fx = SpecialFx.new()
-		fx.kind = "bolt"
-		fx.color = Color("fff08a") if k % 2 == 0 else Color("b8f4ff")
-		var spot := position + Vector2(randf_range(-reach.x, reach.x) * 0.7, randf_range(-reach.y, reach.y) * 0.5)
-		fx.from = spot + Vector2(randf_range(-40.0, 40.0), -700.0)
-		fx.to = spot
-		get_parent().add_child(fx)
-	_fx("ring", reach.x, Color("fff08a"))
+	# THUNDER DIVE redrawn: a web of arcs crawling through the road under the creature, the pillar of lightning
+	# it came down in (glow behind it, bolts and wing shock over it) and an arc to every robot it struck
+	var struck: Array = []
+	for e in hit:
+		if is_instance_valid(e):
+			struck.append(e.position - position)
+	_art("thunder_ground", {"reach": reach.x, "depth": reach.y, "life": 0.9})
+	_art("thunder_back", {"reach": reach.x, "life": 0.5, "sort_shift": -2.0})
+	_art("thunder", {"reach": reach.x, "life": 0.5, "sort_shift": 2.0, "points": struck})
 	if game.has_method("light"):
-		game.light(position, 60.0, reach.x * 1.4, Color(1.0, 0.95, 0.5, 1.0), 0.4)
+		game.light(position, 60.0, reach.x * 0.9, Color(1.0, 0.95, 0.5, 0.7), 0.3)
 	Audio.play("lightning")
 	Audio.play("quake", 1.2, -2.0)
 	game.shake(22.0)
@@ -1733,12 +1740,17 @@ func _update_dash(delta: float) -> void:
 			c.hit(facing, 2)
 
 
-## Shivertail's BLIZZARD DASH: every robot it races past (its lane and the next ones)
+## Shivertail's GLACIER RUSH (id still "blizzard_dash"): every robot it races past (its lane and the next ones)
 ## is frozen solid and hurt, and it leaves a trail of ice behind.
 func _update_ice_dash(delta: float) -> void:
 	ice_dash = maxf(ice_dash - delta, 0.0)
+	if dash_ghosts.is_empty() or absf(dash_ghosts[-1][0] - position.x) > 110.0:
+		dash_ghosts.append([position.x, position.y, height])     # frosty after-images along the rush
+		if dash_ghosts.size() > 4:
+			dash_ghosts.pop_front()
 	if dash_timer <= 0.0:
 		ice_dash = 0.0
+		ghost_fade = 0.25
 	if Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position + Vector2(-facing * 30.0, 0.0), randf_range(10.0, 90.0), -facing,
 			[Color.WHITE, Color("bfefff"), Color("6fb8ff")].pick_random(), 2)
@@ -1751,6 +1763,11 @@ func _update_ice_dash(delta: float) -> void:
 			e.take_shot(Mechs.ICE_DASH_DAMAGE * set_mult(), facing, 0.0)
 			if e.has_method("freeze"):
 				e.freeze(Mechs.ICE_DASH_FREEZE)
+				if e.frozen > 0.0 and not e._freeze_hovers():
+					# locked in a crystal, like Absolute Zero: its back behind the robot, its front over it
+					e.ice_crystal = true
+					for shift in [-2.0, 2.0]:
+						_art("icecrystal", {"follow": e, "position": e.position, "tall": e.stats.size, "life": Mechs.ICE_DASH_FREEZE + 0.2, "sort_shift": shift})
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if not (c in dash_hits) and c.in_reach(position, facing, 70.0):
 			dash_hits.append(c)
@@ -2220,7 +2237,11 @@ func _draw() -> void:
 		for k in dash_ghosts.size():
 			var g: Array = dash_ghosts[k]
 			draw_set_transform(Vector2(g[0] - position.x, g[1] - position.y - g[2]), 0.0, Vector2(facing, 1.0))
-			Sprites.draw(self, sheet, "jab", 1, Color(0.6, 1.8, 2.4, (0.16 + 0.12 * k) * fade))
+			if special == "blizzard_dash":     # Glacier Rush: icy copies of the running creature
+				var gp := sprite_pose()
+				Sprites.draw(self, sheet, gp[0], int(gp[1]), Color(1.3, 2.0, 2.6, (0.12 + 0.1 * k) * fade))
+			else:
+				Sprites.draw(self, sheet, "jab", 1, Color(0.6, 1.8, 2.4, (0.16 + 0.12 * k) * fade))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# The sprite faces right; flip the drawing when facing left.

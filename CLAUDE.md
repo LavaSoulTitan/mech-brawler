@@ -83,7 +83,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
 | Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
-| Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Blizzard Dash | Free once GLACIER RIFT is cleared |
+| Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Glacier Rush | Free once GLACIER RIFT is cleared |
 | Riftborn | Voltwing | Storm creature: glides, lightning spit that chains, Thunder Dive | Free once EYE OF THE STORM is cleared |
 | Riftborn | Dreadblaze | Dreadferno evolved: bigger, Blazing Breath, Blaze Beam that ends in a ring of fire | Finish the EVOLUTION QUEST |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
@@ -146,6 +146,8 @@ the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/
 Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
 Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md "Absolute Zero").
 Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").
+Shivertail's GLACIER RUSH (special id "blizzard_dash"; docs/architecture.md "Glacier Rush").
+Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). All 17 playable characters now have redrawn specials.
 In progress: PixelLab redo of the other mechs. Colossus, Glacior and Dreadblaze are merged; Shivertail is PR 151; Voltwing is built on branch build-voltwing-pixellab (PR pending).
 
 The full feature notes, with the code names and test command for every feature, are in
