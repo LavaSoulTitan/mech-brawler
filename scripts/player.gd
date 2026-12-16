@@ -22,6 +22,7 @@ const SpecialArt = preload("res://scripts/special_art.gd")
 const ShieldArt = preload("res://scripts/shield_art.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
 const IceArt = preload("res://scripts/ice_art.gd")
+const FlameArt = preload("res://scripts/flame_art.gd")
 const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
@@ -340,6 +341,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 		RockArt.warm()     # Titanfall's slab pictures, painted now so the first use does not stutter
 	if special == "blizzard":
 		IceArt.warm()
+	if special == "blaze_beam":
+		FlameArt.warm()
 	if special in ["iron_wall", "shield_dome"]:
 		ShieldArt.shell(sheet, _shield_color())     # made now, so the first use does not stutter
 	inferno_fuel = 0
@@ -1537,13 +1540,21 @@ func _thunder_strike() -> void:
 	invuln_timer = maxf(invuln_timer, 0.4)
 
 
-## Inferno's FIRE WAVE: a ring of fire bursts out in every direction (every lane
+## Inferno's ERUPTION and Dreadblaze's SUPERNOVA (the end of its Blaze Lance): fire bursts out in every direction (every lane
 ## near the mech, and up at flyers too) and sets everything it touches alight.
 func _fire_wave(game, enemies: Array) -> void:
 	var reach := Mechs.INFERNO_BURST_REACH
 	var dmg := Mechs.INFERNO_BURST_DAMAGE * set_mult()
-	# ERUPTION: a pillar of fire from the mane, a wall of flame as tall as Inferno, and the road keeps burning
-	_art("eruption", {"follow": self, "reach": reach.x, "depth": reach.y, "life": 0.75})
+	if special == "blaze_beam":
+		# SUPERNOVA (Dreadblaze): textured flames in two layers, the far half behind the creature, the near half
+		# and the see-through shock burst over it; the burning road ("scorch") lies under it
+		var nova := {"reach": reach.x, "depth": reach.y, "life": 0.9}
+		_art("supernova_back", nova.merged({"sort_shift": -2.0}))
+		_art("supernova", nova.merged({"sort_shift": 2.0}))
+		game.shake(18.0)
+	else:
+		# ERUPTION: a pillar of fire from the mane, a wall of flame as tall as Inferno, and the road keeps burning
+		_art("eruption", {"follow": self, "reach": reach.x, "depth": reach.y, "life": 0.75})
 	scorch_pos = position
 	scorch_timer = Mechs.SCORCH_TIME
 	scorch_tick = Mechs.SCORCH_TICK
@@ -1623,6 +1634,9 @@ func _update_beam(delta: float) -> void:
 		if beam_charge <= 0.0:
 			beam_timer = beam_length()
 			beam_tick = 0.0
+			if special == "blaze_beam":
+				# BLAZE LANCE: the road under the beam catches fire for as long as it roars
+				_art("roadfire", {"reach": load("res://scripts/player_shot.gd").lance_reach(game), "depth": 14.0, "life": beam_length() + 0.4, "sort_shift": 2.0})
 			Audio.play("inferno", 0.7, 4.0)
 			Audio.play("heavy_thump")
 			game.shake(14.0)
