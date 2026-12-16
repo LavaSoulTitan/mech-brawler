@@ -824,5 +824,5 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   "mount_off" (0, -14) sinks the gun into the block. The melee weapon is on the RIGHT arm (the near arm facing right).
 - Not changed: the ground pound keeps its gameplay (reach 400); it now also cracks the road (player `_art("crater")`). TALL_OF colossus 340.
 - Review pictures: docs/concepts/remaining_five/colossus_contact_sheet.png, colossus_ingame_right.png / _left.png (tools/shot_mech_lr.gd).
-- PixelLab spend: about 116 generations (6 base redraw, 10 for the dropped native try, 4 takes, 9 pose edits + 6 redone arm poses + 1 more wind-up = 16 edits x 6).
+- PixelLab spend: 110 generations (6 base redraw + 10 for the dropped native try, 4 takes at 1 each, 16 pose edits at 6 each: 8 first takes, 5 redone front-arm poses, 2 wind-up tries, 1 spare). Concept phase was 60 more.
 - Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).
