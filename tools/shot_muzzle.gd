@@ -11,7 +11,7 @@ var out := ""
 var guns: Array = ["blaster", "rocket", "flamethrower", "laser", "railgun", "storm"]
 var mechs: Array = ["rustback", "colossus", "sparrow", "leviathan", "ironclad", "grunt"]
 var after := 3
-const ANGLES := [0.0, 20.0, 0.0, -15.0, 45.0, 0.0]
+const ANGLES := [0.0, 20.0, 45.0, -15.0, 70.0, 0.0]
 
 
 func _process(delta: float) -> bool:

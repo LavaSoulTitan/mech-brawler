@@ -152,6 +152,12 @@ var floor_aim := false
 ## shot is drawn behind the muzzle tip: its picture is cut off there until it has flown clear (the parent,
 ## 2026-12-16: shots looked as if they came out of the back of the cannon).
 var start_back := 0.0
+## TETHER (the laser): while the back of the beam still reaches the gun, the beam moves with the muzzle, so it
+## stays centred on it as the mech walks and its body bobs (the parent, 2026-12-16: "not quite centred").
+const TETHER_TAIL := {"laser": 900.0}     # kind -> how long its tail is
+var tether := false
+var tether_at := Vector2.ZERO    # where the muzzle was last frame: x along the street, y height above the ground
+var tether_face := 1.0
 var travelled := 0.0     # how far it has flown (close-range damage, see KINDS "close")
 var game_ref = null      # main.gd (for the edges of the playing area)
 const EDGE_MARGIN := 60.0   # an "edge" shot is gone this far past the edge of the screen
@@ -205,6 +211,10 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	if carried:
 		carry_pos = by.position
 		carry_h = by.height
+	tether = TETHER_TAIL.has(kind) and by != null and is_instance_valid(by) and by.has_method("muzzle_offset")
+	if tether:
+		tether_at = _muzzle_now()
+		tether_face = by.facing
 	if by != null and not k.get("lob", false):   # only a mech's shots (not test shots or grenades)
 		assist = assist_strength()
 		_pick_target()
@@ -231,8 +241,22 @@ func _stop() -> void:
 	set_physics_process(false)
 
 
+## The shooter's muzzle tip right now: x along the street, y height above the ground.
+func _muzzle_now() -> Vector2:
+	var mz: Vector2 = by.muzzle_offset()
+	return Vector2(by.position.x + by.facing * mz.x, mz.y + by.height)
+
+
 func _physics_process(delta: float) -> void:
 	age += delta
+	if tether:
+		if not is_instance_valid(by) or by.facing != tether_face or travelled - start_back > TETHER_TAIL[kind]:
+			tether = false     # the beam has left the gun (or the mech turned round): it flies on by itself
+		else:
+			var now := _muzzle_now()
+			position.x += now.x - tether_at.x
+			lift += now.y - tether_at.y
+			tether_at = now
 	if carried and is_instance_valid(by):
 		position += by.position - carry_pos
 		lift += by.height - carry_h

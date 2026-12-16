@@ -986,3 +986,6 @@ pictures have long trails, so they showed over the gun. `player_shot.start_back`
 `main.fire_player_shot`) is that distance: `ShotArt.draw(..., max_back)` cuts the picture off at the tip until the
 shot has flown clear, and `_tail()` does the same for beam tails (laser, Inferno Beam, Void Warper, frost lance).
 Hit checks are unchanged. Look with `tools/shot_muzzle.gd -- out.png gun,gun,gun [mechs] [frames after firing]`.
+The laser's beam lingers for about a third of a second, long enough for the gun to bob or the mech to walk away
+from it, so it is TETHERED (`player_shot.TETHER_TAIL`, `_muzzle_now`): while its tail still reaches the gun the
+beam moves with the muzzle tip, and it flies free once the tail has left (or the mech turns round).
