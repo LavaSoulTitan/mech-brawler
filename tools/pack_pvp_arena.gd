@@ -268,7 +268,7 @@ func _pack_new_arenas() -> void:
 	for arena in ["volcanic", "crystal"]:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
-		_save(_mirrored(fl.get_region(Rect2i(64, 32, 128, 64)), true), arena + "_floor.png")
+		_save(_mirrored(fl, false), arena + "_floor.png")   # (the WHOLE picked floor, as drawn; only mirrored sideways so it tiles along the arena)
 	for name in ["geyser_erupt", "geyser_warn"]:
 		var raw := _load(name + "_raw.png")
 		_save(raw.get_region(raw.get_used_rect()), name + ".png")

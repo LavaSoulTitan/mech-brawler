@@ -21,6 +21,7 @@ var arena := "steel"
 var back: Texture2D = null
 var sky_color := Color("0b0d1c")
 const BACK_BOTTOM := 420.0
+const FLOOR_BOTTOM := 1500.0   # where the open arenas' floor picture ends (the camera never sees further)
 const ARENA_GLOW := {"volcanic": Color(1.0, 0.4, 0.1, 0.55), "crystal": Color(0.5, 0.8, 1.0, 0.5)}
 
 
@@ -118,7 +119,13 @@ func _draw_open_arena() -> void:
 	var bw := back.get_width() * 2.0
 	var bh := back.get_height() * 2.0
 	draw_rect(Rect2(LEFT, TOP, RIGHT - LEFT, BACK_BOTTOM - bh - TOP + 4.0), sky_color)
-	_draw_deck(BACK_BOTTOM - 4.0, floor_tex.get_width() * 2.0, floor_tex.get_height() * 2.0)
+	# the picked floor picture as it was drawn (it already has its own perspective): one picture deep, a picture and
+	# its mirror repeated along the arena
+	var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / floor_tex.get_height()
+	var fx := LEFT - fmod(LEFT, floor_tex.get_width() * fs) - floor_tex.get_width() * fs
+	while fx < RIGHT:
+		draw_texture_rect(floor_tex, Rect2(fx, BACK_BOTTOM - 4.0, floor_tex.get_width() * fs, floor_tex.get_height() * fs), false)
+		fx += floor_tex.get_width() * fs
 	var x := LEFT
 	while x < RIGHT:
 		_pic(back, Vector2(x, BACK_BOTTOM - bh))
