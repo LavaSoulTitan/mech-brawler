@@ -146,7 +146,7 @@ the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/
 Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
 Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md "Absolute Zero").
 Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").
-In progress: PixelLab redo of the other mechs. Colossus is merged (PR 146); Glacior is built on branch build-glacior-pixellab (review pending); Dreadblaze, Shivertail and Voltwing have picked concepts (docs/concepts/remaining_five).
+In progress: PixelLab redo of the other mechs. Colossus, Glacior and Dreadblaze are merged; Shivertail is PR 151; Voltwing is built on branch build-voltwing-pixellab (PR pending).
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
