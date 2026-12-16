@@ -42,6 +42,7 @@ func _platform(im: Image, sh: Vector2i) -> void:
 		_put(im, sh, x, 16, ORANGE_L)                           # rivets
 	for x in [38, 64]:
 		_put(im, sh, x, 34, STEEL_L)
+	_grime(im, sh)
 
 func _initialize() -> void:
 	var dir := ProjectSettings.globalize_path("res://tools/pixellab/" + OS.get_cmdline_user_args()[0] + "/")
@@ -58,3 +59,42 @@ func _initialize() -> void:
 			_platform(img, sh)
 			img.save_png(dir + folder + "/" + f)
 	quit()
+
+## Grime and wear so the code-drawn platform sits with the painted PixelLab art: speckled shading, dark dirt in the lower
+## half and in vertical drip streaks, rust on the orange, chipped light edges and a few scratches. Hash noise in platform
+## coordinates, so every frame gets the same marks.
+func _h(x: int, y: int, k: int) -> int:
+	return int(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xffff) % 100
+
+func _is_fill(c: Color) -> bool:
+	for p in [STEEL_D, STEEL_M, STEEL_L, ORANGE, ORANGE_D, ORANGE_L]:
+		if c.is_equal_approx(p):
+			return true
+	return false
+
+func _grime(im: Image, sh: Vector2i) -> void:
+	for y in range(13, 50):
+		for x in range(33, 69):
+			var px := x + sh.x
+			var py := y + sh.y
+			if px < 0 or py < 0 or px >= im.get_width() or py >= im.get_height():
+				continue
+			var c := im.get_pixel(px, py)
+			if c.a < 0.5 or not _is_fill(c):
+				continue
+			var orange := c.r > c.b * 1.5
+			var r := _h(x, y, 1)
+			var streak := _h(x, 0, 2) < 16 and y > 22
+			if r < 20:
+				c = c.darkened(0.22)
+			elif r < 27:
+				c = c.lightened(0.14)
+			elif r < 31 and orange:
+				c = Color8(138, 74, 34)                        # rust
+			if streak and _h(x, y, 3) < 70:
+				c = c.darkened(0.25)
+			if y >= 34 and _h(x, y, 4) < 22:
+				c = c.darkened(0.3)                            # dirt gathers low down
+			if _h(x, y, 5) < 3:
+				c = STEEL_L.lightened(0.1)                     # scratch / chip
+			im.set_pixel(px, py, c)
