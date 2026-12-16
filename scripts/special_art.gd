@@ -14,11 +14,13 @@ extends Node2D
 ##   rifttear - Rift Titan RIFT STORM: a pillar of rift energy and a tear in the sky
 ##   eruption - Inferno ERUPTION: a pillar of fire from the mane and a wall of flame rolling out
 ##   scorch   - the road left burning after an Eruption
+##   titanfall - Colossus TITANFALL: a molten crater and a ring of textured road slabs (rock_art.gd)
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
 const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
+const RockArt = preload("res://scripts/rock_art.gd")
 
 var kind := "ripper"
 var life := 0.6
@@ -145,6 +147,8 @@ func _draw() -> void:
 			_draw_eruption(t, a)
 		"scorch":
 			_draw_scorch()
+		"titanfall":
+			_draw_titanfall()
 
 
 func _draw_ripper(t: float) -> void:
@@ -465,3 +469,83 @@ func _draw_scorch() -> void:
 		var rr := sqrt(_h(i + 30))
 		var p := Vector2(cos(ang) * reach * rr, sin(ang) * depth * rr)
 		_flame(p, 9.0, (22.0 + 16.0 * sin(age * 13.0 + i * 2.1)) * fade, 0.0, fade)
+
+
+## A ring round the crater with a broken, jagged edge (so it reads as cracked road, not a smooth oval).
+func _jag_ring(f: float, col: Color, k: int) -> void:
+	var pts := PackedVector2Array()
+	for i in 28:
+		var ang := TAU * i / 28.0
+		var rr := f * (1.0 + (_h(i + k * 31) - 0.5) * 0.18)
+		pts.append(Vector2(cos(ang) * reach * rr, 4.0 + sin(ang) * depth * rr))
+	draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0.05, 0.04, 0.05, col.a), 2.0)
+
+
+func _draw_titanfall() -> void:
+	var pop := _ease(age / 0.12)
+	var sink := clampf((life - age) / 0.4, 0.0, 1.0)
+	var heat := clampf(1.0 - age / life, 0.0, 1.0)
+	# the crater: broken rings of road stepping down to a molten middle
+	_jag_ring(0.62 * pop, Color(0.1, 0.085, 0.095, sink), 0)
+	_jag_ring(0.52 * pop, Color(0.16, 0.14, 0.14, sink), 1)
+	_jag_ring(0.42 * pop, Color(0.27, 0.11, 0.04, sink), 2)
+	_jag_ring(0.3 * pop, Color(0.75, 0.31, 0.05, sink * (0.4 + 0.6 * heat)), 3)
+	_jag_ring(0.16 * pop, Color(1.0, 0.67, 0.2, sink * heat), 4)
+	# cracks racing out, glowing inside
+	for i in 20:
+		var ang := TAU * (i + _h(i) * 0.6) / 20.0
+		var r := reach * (0.85 + _h(i + 20) * 0.5) * pop
+		var pts := PackedVector2Array([Vector2.ZERO])
+		for k in range(1, 5):
+			pts.append(Vector2(cos(ang) * r * k / 4.0 + (_h(i * 7 + k) - 0.5) * 18.0, sin(ang) * depth * (r / reach) * k / 4.0 + (_h(i * 5 + k) - 0.5) * 8.0))
+		draw_polyline(pts, Color(1.0, 0.6, 0.16, sink * heat), 7.0)
+		draw_polyline(pts, Color(0.06, 0.05, 0.06, 0.95 * sink), 3.0)
+	# shock rings and the pressure dome
+	var ring := _ease(age / 0.35)
+	for k in 3:
+		var rr := (1.0 + 0.2 + k * 0.12) * ring
+		_ellipse(Vector2.ZERO, reach * rr, depth * rr, Color(1.0, 0.78, 0.43, (1.0 - ring) * (1.0 - k * 0.3)), 6.0 - k * 2.0)
+	if ring < 1.0:
+		draw_arc(Vector2(0.0, -20.0), reach * 1.1 * ring, PI * 1.1, PI * 1.9, 24, Color(1.0, 0.86, 0.63, (1.0 - ring) * 0.6), 5.0)
+	var slabs: Array = RockArt.slabs()
+	var chunks: Array = RockArt.chunks()
+	# dust in stepped puffs, then the slabs: the far side first so the near ones overlap them
+	for i in 14:
+		var ang := TAU * i / 14.0
+		var c := Vector2(cos(ang) * (reach + 80.0) * ring, sin(ang) * (depth + 26.0) * ring - 16.0 - age * 30.0)
+		var da := clampf(1.2 - age / life * 1.4, 0.0, 1.0)
+		draw_circle(c, 46.0, Color(0.38, 0.34, 0.31, 0.55 * da))
+		draw_circle(c + Vector2(-4.0, -6.0), 32.0, Color(0.53, 0.48, 0.42, 0.6 * da))
+		draw_circle(c + Vector2(-8.0, -12.0), 16.0, Color(0.69, 0.64, 0.57, 0.65 * da))
+	var up := _ease(age / 0.14) * sink
+	for pass_ in 2:
+		for i in 22:
+			var ang := TAU * i / 22.0
+			if (sin(ang) < 0.0) != (pass_ == 0):
+				continue
+			var tex: Texture2D = slabs[i % slabs.size()]
+			var w := tex.get_width()
+			var h := tex.get_height()
+			var show := int(h * up * (0.72 if sin(ang) < -0.2 else 1.0) * (0.8 + 0.2 * _h(i)))
+			if show < 3:
+				continue
+			var foot := Vector2(cos(ang) * reach * 0.94, sin(ang) * depth * 0.94 + 6.0)
+			var lean := cos(ang) * 0.36       # the slabs lean out from the middle
+			# a sheared picture: its foot stays put, its top leans; only the part that has risen is shown
+			draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-lean, 1.0), foot + Vector2(0.0, -sort_shift)))
+			draw_texture_rect_region(tex, Rect2(-w, -show * 2.0, w * 2.0, show * 2.0), Rect2(0.0, 0.0, w, show))
+	draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+	# chunks of road thrown through the air
+	for i in 26:
+		var ang := TAU * _h(i + 300)
+		var speed := 260.0 + _h(i + 330) * 380.0
+		var vy := 620.0 + _h(i + 360) * 520.0
+		var y := vy * age - 1500.0 * age * age
+		if y < 0.0:
+			continue
+		var tex: Texture2D = chunks[i % chunks.size()]
+		var at := Vector2(cos(ang) * speed * age, sin(ang) * depth * 0.6 - y)
+		var sz := tex.get_width() * 2.0
+		draw_texture_rect(tex, Rect2(at - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)

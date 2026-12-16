@@ -170,6 +170,8 @@ const PHOENIX_DAMAGE := 5
 const PHOENIX_BURN := 3.0
 const GHOST_FLASH_REACH := Vector2(260.0, 100.0)   # Specter GHOST PROTOCOL: the blade flash as it reappears
 const GHOST_FLASH_DAMAGE := 4
+const TITANFALL_DAMAGE := 8           # Colossus TITANFALL (was a 6 damage Ground Pound)
+const TITANFALL_TOSS := 820.0         # how hard robots are thrown up
 const SCORCH_TIME := 3.0              # Inferno ERUPTION: the road keeps burning this long
 const SCORCH_TICK := 0.5
 
@@ -186,7 +188,7 @@ const SPECIALS := {
 	"fire_burst": "PHOENIX RISING: leaps up on wings of flame and a ring of fire sets robots alight",
 	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots and shares it between you and your partner",
 	"cloak": "GHOST PROTOCOL: vanish for 5 s behind a hologram decoy, double damage, then reappear with a blade flash",
-	"ground_pound": "GROUND POUND: a massive quake",
+	"ground_pound": "TITANFALL: smashes a molten crater, throws up a ring of road slabs and hurls robots into the air",
 	"shield_dome": "AEGIS: a shield that hugs the hull for 6 s and bursts out when it deploys, blasting robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
 	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",

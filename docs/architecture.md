@@ -802,7 +802,7 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   Riftborn ignore it) and ends in a blade flash (GHOST_FLASH_*, `player._ghost_flash`); ERUPTION (the HUD's old
   FIRE WAVE) leaves the road burning for SCORCH_TIME (`player._update_scorch`). CRATER SLAM, LIFE DRAIN and RIFT
   STORM only look different. Special ids in the save and code are unchanged ("shockwave", "iron_wall", ...).
-- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd`; with a display and
+- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd`; with a display and
   `-- <folder>` it also saves pictures of every special.
 
 ## Colossus: PixelLab, drawn at Titan size (2026-12-16, branch build-colossus-pixellab)
@@ -829,3 +829,15 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
 - Weapon platform (parent, 2026-12-16: redraw the old magazine as a mount that lifts the cannon above Colossus, like Rift Titan): `tools/draw_platform.gd` draws a clean turntable on a pillar on every working frame at the mounts.json spot (after erase_mount); sprite_defs mount_off (0,-10) seats the gun on it. First pass drawn in code, not by PixelLab; a PixelLab-drawn one is the alternative. NOTE: run `godot --headless --path . --import` after packing before screenshotting, or the window shows the old sheet.
 - Pose 3 (full thrust): the edited picture lost the visor and head (they sit in the chest in the base picture), so `tools/paste_head.gd` copies them from the base picture onto the working frame AFTER strip_cannon and erase_mount (one extra edit, 6 generations: about 116 in all). Pose 6 had a vertical tear (gap + dotted line) mended by `tools/fix_tear.gd`. Order to rebuild: copy raw to the working folders, strip_cannon, erase_mount, prep_legs, paste_head, fix_tear, pack.
 - Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).
+
+### Titanfall (Colossus, 2026-12-16)
+Colossus's special (id still "ground_pound") is TITANFALL, built once its PixelLab sheet was in (the parent chose to
+wait for the sheets, and asked for the erupting rock to be textured like PixelLab art, not flat shapes).
+- `scripts/rock_art.gd`: 6 slab pictures and 4 flying chunks painted once in code (`warm()` in `player.setup`):
+  lit face / shadow face at a ridge, strata, chips, grain, stepped dithered colours, dark outline, a strip of
+  road surface on top (some with road paint), a hot edge where it broke off.
+- `special_art.gd` kind "titanfall": a crater of broken rings with a molten middle, glowing cracks, shock rings,
+  dust, 22 slabs that rise out of the road leaning outwards (sheared pictures, only the risen part shown), chunks
+  on arcs. Damage 6 -> TITANFALL_DAMAGE (8), same area; robots (not bosses) are thrown up (TITANFALL_TOSS).
+- Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
+  bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.
