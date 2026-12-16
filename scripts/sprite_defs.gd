@@ -44,35 +44,35 @@ const SHEETS := {
 	# "pixellab": made with PixelLab from the designer's chosen concept and packed by tools/pack_pixellab.gd
 	# (make_sprites.gd leaves it alone)
 	"rustback": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
-	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",
+		"mount_off": Vector2(-20.5, -0.5), "gun_pivot": Vector2(-6.0, 196.0), "waist": 61},     # waist: the row where a strike's top meets walking legs: the hip belt (row 80 cut through the thighs and tore)
+	"mech_sparrow": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-9.0, -4.33), "legs": "legs",
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 64},
-	"mech_grunt": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Grunt MK1 (tools/prep_mech.gd, pack_pixellab ALIAS)
+	"mech_grunt": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-19.46, -52.18), "legs": "legs",     # Rustback's frames restyled as Grunt MK1 (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_stormcaller": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Stormcaller (tools/prep_mech.gd, pack_pixellab ALIAS)
+	"mech_stormcaller": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-7.33, -38.86), "legs": "legs",     # Rustback's frames restyled as Stormcaller (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_viper": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Viper Frame (tools/prep_mech.gd, pack_pixellab ALIAS)
+	"mech_viper": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-25, -32), "legs": "legs",     # Rustback's frames restyled as Viper Frame (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_ironclad": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Ironclad (tools/prep_mech.gd, pack_pixellab ALIAS)
+	"mech_ironclad": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-14.0, -48.17), "legs": "legs",     # Rustback's frames restyled as Ironclad (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_medic": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Medic (tools/prep_mech.gd keep, pack_pixellab ALIAS)
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+		"mount_off": Vector2(-29.0, -5.09), "gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_phoenix": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs",     # Rustback's frames restyled as Phoenix Prime (tools/prep_mech.gd keep, pack_pixellab ALIAS)
-		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
+		"mount_off": Vector2(-8.55, -49.82), "gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
+	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(-20.19, -22.76), "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_colossus": {"w": 208, "h": 200, "ox": 80, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
-		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -10.0)},     # Titan class like Leviathan (Colossus: concept B, 2026-12-16); the cannon base per frame is in mounts.json
+		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(-9, 23.5)},     # Titan class like Leviathan (Colossus: concept B, 2026-12-16); the cannon base per frame is in mounts.json
 	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
-		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30), "left_handed": true},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
+		"mount_off": Vector2(-7, -14), "gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30), "left_handed": true},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
 	"mech_dreadferno": {"w": 192, "h": 168, "ox": 100, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
-	"mech_inferno": {"w": 160, "h": 160, "ox": 60, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 110, "arm_ref": ["wthrust", 1], "mount_top": true, "mount_off": Vector2(0.0, -70.0), "prescaled": 1.2,
+	"mech_inferno": {"w": 160, "h": 160, "ox": 60, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 110, "arm_ref": ["wthrust", 1], "mount_top": true, "mount_off": Vector2(-17, -57), "prescaled": 1.2,
 		"gun_pivot": Vector2(10.0, 250.0)},     # drawn natively at Mythical size, like Leviathan and Rift Titan (tools/prep_legs.gd, pack_pixellab PACKS)
 	"mech_rifttitan": {"w": 200, "h": 200, "ox": 84, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
-		"gun_pivot": Vector2(20.0, 322.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -28.0), "left_handed": true},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again
+		"gun_pivot": Vector2(20.0, 322.0), "prescaled": 1.3, "mount_off": Vector2(-1.5, -17.5), "left_handed": true},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again
 	"mech_glacior": {"w": 184, "h": 200, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 112, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -20.0), "gun_behind": true},     # ice titan (Glacior: concept B, 2026-12-16); gun on a platform on the FAR shoulder (mounts.json per frame)
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
