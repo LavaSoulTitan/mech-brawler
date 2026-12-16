@@ -21,6 +21,7 @@ const SpecialFx = preload("res://scripts/special_fx.gd")
 const SpecialArt = preload("res://scripts/special_art.gd")
 const ShieldArt = preload("res://scripts/shield_art.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
+const IceArt = preload("res://scripts/ice_art.gd")
 const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
@@ -337,6 +338,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
 	if special == "ground_pound":
 		RockArt.warm()     # Titanfall's slab pictures, painted now so the first use does not stutter
+	if special == "blizzard":
+		IceArt.warm()
 	if special in ["iron_wall", "shield_dome"]:
 		ShieldArt.shell(sheet, _shield_color())     # made now, so the first use does not stutter
 	inferno_fuel = 0
@@ -1460,19 +1463,17 @@ func try_special() -> void:
 	weapon_changed.emit()
 
 
-## Glacior's BLIZZARD: an icy storm bursts out and freezes every robot on screen solid
-## (flyers too). Bosses can't be frozen: they are chilled and take frostbite instead.
+## Glacior's ABSOLUTE ZERO (id still "blizzard"): the crystals on its back flare, frost races over the road
+## and a crystal of ice bursts up round every robot on screen and locks it solid (flyers too, in a block).
+## Bosses can't be frozen: they are chilled and take frostbite instead. Layers: frost on the road under
+## the mech, the flare and frost walls over it (the parent's rule, 2026-12-16).
 func _blizzard(game, enemies: Array) -> void:
 	var dmg := Mechs.BLIZZARD_DAMAGE * set_mult()
 	var hold := Mechs.BLIZZARD_FREEZE * (1.5 if glacior_set() else 1.0)
-	for k in 3:
-		var fx = SpecialFx.new()
-		fx.kind = "ring"
-		fx.color = [Color("ffffff"), Color("bfefff"), Color("6fb8ff")][k]
-		fx.reach = Mechs.BLIZZARD_RANGE * (0.45 + k * 0.2)
-		fx.dir = facing
-		fx.position = position
-		get_parent().add_child(fx)
+	var lanes := (Cfg.LANE_BOTTOM - Cfg.LANE_TOP) * 0.5
+	var mid := Vector2(position.x, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	_art("frost_ground", {"reach": Mechs.BLIZZARD_RANGE, "depth": lanes, "life": hold, "position": mid})
+	_art("abszero", {"reach": Mechs.BLIZZARD_RANGE, "depth": Cfg.LANE_BOTTOM - position.y, "life": 1.4, "sort_shift": 2.0})
 	for e in enemies:
 		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.BLIZZARD_RANGE:
 			if "last_weapon" in e:
@@ -1480,11 +1481,11 @@ func _blizzard(game, enemies: Array) -> void:
 			e.take_shot(dmg, signf(e.position.x - position.x + 0.01), 0.0)
 			if e.has_method("freeze"):
 				e.freeze(hold)
-	# a flurry of snow and ice across the screen
-	for i in 14:
-		var at := position + Vector2(randf_range(-1.0, 1.0) * Mechs.BLIZZARD_RANGE * 0.8, randf_range(-80.0, 80.0))
-		at.y = clampf(at.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
-		Cfg.sparks(get_parent(), at, randf_range(60.0, 260.0), signf(randf() - 0.5), [Color.WHITE, Color("cfe8ff"), Color("9fd0ff")][i % 3], 2)
+				if e.frozen > 0.0 and not e._freeze_hovers():
+					# a crystal instead of the plain block: its back stands behind the robot, its front over it
+					e.ice_crystal = true
+					for shift in [-2.0, 2.0]:
+						_art("icecrystal", {"follow": e, "position": e.position, "tall": e.stats.size, "life": hold + 0.2, "sort_shift": shift})
 	if game.has_method("light"):
 		game.light(position, 100.0, Mechs.BLIZZARD_RANGE, Color(0.6, 0.85, 1.0, 0.9), 0.6)
 	Audio.play("frost", 0.6, 4.0)
@@ -1492,7 +1493,7 @@ func _blizzard(game, enemies: Array) -> void:
 	game.shake(16.0)
 	game.hit_stop(0.08)
 	var label := tag + ": " if tag != "" else ""
-	game.show_message(label + "BLIZZARD!")
+	game.show_message(label + "ABSOLUTE ZERO!")
 
 
 ## Voltwing lands from its THUNDER DIVE: lightning strikes where it hits the ground,

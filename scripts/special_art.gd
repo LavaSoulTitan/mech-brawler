@@ -16,12 +16,15 @@ extends Node2D
 ##   scorch   - the road left burning after an Eruption
 ##   titanfall (+ titanfall_ground under the mech, titanfall_back behind it) - Colossus TITANFALL:
 ##     a molten crater and a ring of textured road slabs (rock_art.gd), shock burst over the mech
+##   frost_ground / abszero / icecrystal - Glacior ABSOLUTE ZERO (ice_art.gd): frost on the road under the
+##     mech, the crystal flare and frost walls over it, and a crystal locked round each frozen robot
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
 const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
+const IceArt = preload("res://scripts/ice_art.gd")
 
 var kind := "ripper"
 var life := 0.6
@@ -45,7 +48,7 @@ func _ready() -> void:
 	position.y += sort_shift
 	if kind == "decoy":
 		add_to_group("decoys")
-	if kind == "scorch" or kind == "titanfall_ground":
+	if kind == "scorch" or kind == "titanfall_ground" or kind == "frost_ground":
 		z_index = -1
 
 
@@ -56,6 +59,10 @@ func _process(delta: float) -> void:
 		return
 	if follow != null and is_instance_valid(follow):
 		position = follow.position + Vector2(0.0, sort_shift)
+	if kind == "icecrystal" and age > 0.1 and life - age > 0.15:
+		# the crystal goes the moment the robot inside thaws, is shattered or is destroyed
+		if follow == null or not is_instance_valid(follow) or follow.frozen <= 0.0:
+			life = age + 0.15
 	queue_redraw()
 
 
@@ -150,6 +157,12 @@ func _draw() -> void:
 			_draw_scorch()
 		"titanfall_ground":
 			_draw_titanfall_ground()
+		"frost_ground":
+			_draw_frost_ground()
+		"abszero":
+			_draw_abszero()
+		"icecrystal":
+			_draw_icecrystal()
 		"titanfall_back":
 			_draw_titanfall(0)
 		"titanfall":
@@ -567,3 +580,93 @@ func _draw_titanfall(side: int) -> void:
 		var at := Vector2(cos(ang) * speed * age, sin(ang) * depth * 0.6 - y)
 		var sz := tex.get_width() * 2.0
 		draw_texture_rect(tex, Rect2(at - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+
+
+## One ice crystal picture standing with its foot at `foot`, `grow` 0..1 of its height, leaning by `lean`.
+func _shard(i: int, foot: Vector2, grow: float, lean: float, alpha: float, big: float = 1.0) -> void:
+	var shards: Array = IceArt.shards()
+	var tex: Texture2D = shards[i % shards.size()]
+	var w := tex.get_width() * big
+	var h := tex.get_height() * 2.0 * big * grow
+	if h < 4.0:
+		return
+	draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-lean, 1.0), foot + Vector2(0.0, -sort_shift)))
+	draw_texture_rect(tex, Rect2(-w, -h, w * 2.0, h), false, Color(1.0, 1.0, 1.0, alpha))
+	draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+
+
+## ABSOLUTE ZERO, on the road (under the mech and the robots): frost racing out both ways.
+func _draw_frost_ground() -> void:
+	var out := _ease(age / 0.45)
+	var fade := clampf((life - age) / 0.6, 0.0, 1.0)
+	var patches: Array = IceArt.patches()
+	for i in 30:
+		var fx := (float(i) / 29.0 * 2.0 - 1.0) * reach
+		if absf(fx) > reach * out:
+			continue
+		var tex: Texture2D = patches[i % patches.size()]
+		var sz := Vector2(tex.get_width(), tex.get_height()) * 2.0
+		var at := Vector2(fx + (_h(i) - 0.5) * 50.0, (_h(i + 40) - 0.5) * 2.0 * depth)
+		draw_texture_rect(tex, Rect2(at - sz * 0.5, sz), false, Color(1.0, 1.0, 1.0, fade))
+
+
+## ABSOLUTE ZERO, over the mech: the crystals on its back flare out, walls of frost roll away to both
+## sides, needles of ice stand up along the road and snow fills the air.
+func _draw_abszero() -> void:
+	var fade := clampf((life - age) / 0.5, 0.0, 1.0)
+	var out := _ease(age / 0.45)
+	# needles of ice springing up along the near edge of the frost as it passes
+	for i in 34:
+		var fx := (float(i) / 33.0 * 2.0 - 1.0) * reach
+		var t := age - absf(fx) / reach * 0.45
+		if t <= 0.0:
+			continue
+		_shard(i * 5, Vector2(fx + (_h(i) - 0.5) * 30.0, depth * (0.55 + 0.4 * _h(i + 9))), _ease(t / 0.12) * fade, (_h(i + 70) - 0.5) * 0.5, 0.9, 0.45 + 0.3 * _h(i + 3))
+	# the flare: a fan of crystals bursting from its back, with a cold glow behind them
+	var flare := _ease(age / 0.1) * clampf((0.75 - age) / 0.3, 0.0, 1.0)
+	var back := Vector2(-dir * tall * 0.16, -tall * 0.72)
+	if flare > 0.0:
+		draw_circle(back, tall * 0.42 * flare, Color(0.35, 0.7, 1.0, 0.16 * flare))
+		draw_circle(back, tall * 0.28 * flare, Color(0.6, 0.88, 1.0, 0.2 * flare))
+		var shards: Array = IceArt.shards()
+		for i in 9:
+			var ang := (-1.25 + i * 0.3) - dir * 0.35
+			var tex: Texture2D = shards[(i * 2 + 1) % shards.size()]
+			var w := float(tex.get_width())
+			var h := tex.get_height() * 2.0 * flare * (1.25 if i % 2 == 0 else 0.9)
+			draw_set_transform(back + Vector2(0.0, -sort_shift), ang, Vector2.ONE)
+			draw_texture_rect(tex, Rect2(-w, -h - tall * 0.05, w * 2.0, h), false, Color(1.0, 1.0, 1.0, minf(flare * 1.5, 1.0)))
+		draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+	# walls of frost rolling out to both sides
+	if out < 1.0:
+		for side in [-1.0, 1.0]:
+			for k in 4:
+				var cx: float = side * reach * clampf(out - k * 0.09, 0.0, 1.0)
+				if absf(cx) < 40.0:
+					continue
+				var a := (1.0 - out) * (0.95 - k * 0.2)
+				var mid := 0.0 if side > 0.0 else PI
+				draw_arc(Vector2(cx - side * 150.0, -tall * 0.3), 170.0, mid - 1.05, mid + 1.05, 14, Color(0.92, 0.98, 1.0, a), 6.0 - k)
+				draw_arc(Vector2(cx - side * 150.0, -tall * 0.3), 158.0, mid - 0.9, mid + 0.9, 12, Color(0.55, 0.82, 1.0, a * 0.5), 9.0)
+	# snow: square flecks blown outwards, some with a short streak
+	for i in 70:
+		var sx := (_h(i + 200) * 2.0 - 1.0) * reach * minf(out + 0.1, 1.0)
+		var sy := -_h(i + 300) * tall * 1.5 + age * (30.0 + 60.0 * _h(i + 400))
+		var s := 3.0 + float(i % 2) * 2.0
+		var drift := signf(sx) * age * 90.0
+		draw_rect(Rect2(sx + drift, sy, s, s), Color(0.94, 0.98, 1.0, fade * 0.9))
+		if i % 6 == 0:
+			draw_line(Vector2(sx + drift, sy + 2.0), Vector2(sx + drift - signf(sx) * 16.0, sy + 5.0), Color(0.85, 0.94, 1.0, fade * 0.5), 2.0)
+
+
+## The crystal locked round one frozen robot. Two of these per robot: `sort_shift` below zero is the back
+## of the cluster (behind the robot), above zero the see-through front. `tall` is the robot's size.
+func _draw_icecrystal() -> void:
+	var grow := _ease(age / 0.14) * clampf((life - age) / 0.15, 0.0, 1.0)
+	if sort_shift < 0.0:
+		draw_circle(Vector2(0.0, -70.0 * tall), 62.0 * tall * grow, Color(0.3, 0.65, 1.0, 0.14))
+		for k in 3:
+			_shard(5 - k, Vector2([-30.0, 4.0, 34.0][k] * tall, 2.0), grow, [0.22, -0.04, -0.24][k], 0.95, tall * [1.2, 1.45, 1.15][k])
+	else:
+		for k in 4:
+			_shard(k + 1, Vector2([-46.0, -16.0, 20.0, 48.0][k] * tall, 8.0), grow, [0.3, 0.08, -0.1, -0.32][k], 0.55, tall * [0.9, 1.25, 1.1, 0.8][k])
