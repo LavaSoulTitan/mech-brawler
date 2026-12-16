@@ -106,3 +106,5 @@ to this file when you find a new gotcha.
   and pose fixes 60, cut-out arm 18 (about $0.14). The cut-out was by far the cheapest and the only one that passed.
 - Check a PR is still open before pushing to its branch (`gh pr view N --json state`). PR 139 merged on 2026-12-14
   and later Inferno commits pushed to its branch reached no PR until PR 142 was opened.
+- Housekeeping 2026-12-16: all merged and superseded branches were deleted on GitHub and locally, and their worktrees removed;
+  only main remains. A merge or checkout can stop on untracked `.import` / `.uid` files that main now tracks: move them aside.

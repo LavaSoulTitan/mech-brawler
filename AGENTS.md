@@ -72,7 +72,7 @@ feature notes, debug notes and the to-do list;
 ## Android builds and the tablet
 - Build with `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1`
   (add `-Install` to install over adb). Every build must be signed with the same keystore,
-  or updates fail. Bump the version and version code in `export_presets.cfg` for each build: versionCode must ALWAYS go up (main is at 39 / 0.23), or a reinstall wipes the saves.
+  or updates fail. Bump the version and version code in `export_presets.cfg` for each build: versionCode must ALWAYS go up (the tablet is at 41 / 0.25 as of 2026-12-16; the next build needs 42 or higher), or a reinstall wipes the saves.
 - The target is a Fire HD 10 Kids Pro tablet. Install over adb into the child profile
   (Android user 12) with `adb install --user 12 -r`, which replaces the app and keeps its
   saves. Never uninstall the app or clear its data on the tablet: that wipes the saves.

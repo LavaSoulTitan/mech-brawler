@@ -71,8 +71,8 @@ a mech and gun collection, and a story with a world map.
 
 ## Ongoing and open work (see todo.md)
 - PixelLab mech redo: Sparrow-X playtest and PR, then the remaining mechs; tint guns per mech.
-- Build and install the PixelLab Rustback on the tablet and PC (the tablet has versionCode 33,
-  so the next build needs 34 or higher); check FPS with EXTRA EFFECTS on and on 8000 px stages.
+- Tablet and PC were rebuilt on 2026-12-16 (the tablet has versionCode 41, v0.25, so the next
+  build needs 42 or higher); playtest it; check FPS with EXTRA EFFECTS on and on 8000 px stages.
 - Playtest everything added since the Rift War: all numbers are guesses (hard mode, stars,
   survival, kaiju, Mythical gear, friendly Riftborn, Evolution Quest, nuke cores, co-op).
 - Ask the designer about the placeholder names (Void Warper, Dreadblaze, Pyraxis and others).
