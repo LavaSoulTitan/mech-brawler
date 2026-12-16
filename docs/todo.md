@@ -3,6 +3,7 @@
 Open work as of 2026-12-12. Update this file when something is done or decided.
 
 ## In progress
+- **Colossus (PixelLab, Titan size)** is built on branch build-colossus-pixellab (2026-12-16): art, sockets and in-game checks done, PR waiting for the parent's OK. Next of the remaining five: Glacior, Dreadblaze, Shivertail, Voltwing (concepts picked, see docs/concepts/remaining_five/README.md).
 - **PixelLab mech redo.** Rustback, Arm Blaster and Shock Baton are done (PR 42). Next:
   Sparrow-X (option B: pointed nose, longer fins, calf boosters, white armour with red
   trim), then the other Common mechs, then Rare and up. Rift Titan from the designer's

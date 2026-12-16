@@ -804,3 +804,25 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   STORM only look different. Special ids in the save and code are unchanged ("shockwave", "iron_wall", ...).
 - Check: `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd`; with a display and
   `-- <folder>` it also saves pictures of every special.
+
+## Colossus: PixelLab, drawn at Titan size (2026-12-16, branch build-colossus-pixellab)
+- The designer's pick, concept B (docs/concepts/remaining_five/colossus_B.png): wide, heavy walker, amber-brown plates on black
+  steel, big grey fists. Recipe as Leviathan / Rift Titan: tools/pixellab/mech_colossus/concepts/base_redraw.png is the concept
+  padded onto a 200 px canvas and cleaned with one `edit_image_pro_flash` (a native `create_image_pro` redraw came out a different,
+  smaller mech and was dropped). idle (4), walk (8), jump (4) and hurt (4) are `animate_image_pixminimax` takes of it
+  (raw/, side "east", 1 generation each, frame 0 = the picture); poses/ are single `edit_image_pro_flash` edits (0 the picture,
+  1 fist back, 2 half thrust, 3 full thrust, 4 cross, 5 arm up, 6 arm forward high, 7 arm down forward, 8 fist overhead) from seeds 21/33
+  and, for 1, 4, 5, 6, 8, a redo with "change ONLY the front arm ... the other arm (orange, at the back left) must stay" (the first
+  takes moved the far arm or grew a third arm, same trap as Rift Titan). Layout in pack_pixellab PACKS "mech_colossus" is Rift Titan's (jump uses takes 3 and 4).
+- Sheet 208x200, ox 80, "prescaled" 1.3 (like Leviathan), sprite_defs "mech_colossus". legs/ = `tools/prep_legs.gd -- mech_colossus 100`.
+- The concept had a twin cannon painted on the hull. The game draws the equipped gun, so `tools/strip_cannon.gd` erases the barrels
+  from every source frame (hurt frames are shifted 18 px) and keeps the rear drum and block as the swivel mount; run it on fresh
+  copies of raw/ (it is not idempotent-safe on already stripped frames, which is harmless but pointless).
+- Anchors are measured, not guessed: `tools/find_fist_marks.gd` matches the near fist and writes marks.json (cuff = 14 px behind
+  the fist on the line from the shoulder; OVERRIDE holds poses 1, 3, 6 set by eye) with overlays in marks_check/;
+  `tools/find_mount.gd` matches the mount block per frame and writes mounts.json (overlays in mounts_check/). sprite_defs
+  "mount_off" (0, -14) sinks the gun into the block. The melee weapon is on the RIGHT arm (the near arm facing right).
+- Not changed: the ground pound keeps its gameplay (reach 400); it now also cracks the road (player `_art("crater")`). TALL_OF colossus 340.
+- Review pictures: docs/concepts/remaining_five/colossus_contact_sheet.png, colossus_ingame_right.png / _left.png (tools/shot_mech_lr.gd).
+- PixelLab spend: about 116 generations (6 base redraw, 10 for the dropped native try, 4 takes, 9 pose edits + 6 redone arm poses + 1 more wind-up = 16 edits x 6).
+- Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).

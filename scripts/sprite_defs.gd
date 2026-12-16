@@ -61,7 +61,8 @@ const SHEETS := {
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
 	"mech_specter": {"w": 144, "h": 128, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "mount_top": true, "mount_off": Vector2(0.0, -28.0), "legs": "legs",     # Rustback's frames restyled as Specter Zero (tools/prep_mech.gd, pack_pixellab ALIAS)
 		"gun_pivot": Vector2(-6.0, 196.0), "waist": 61},
-	"mech_colossus": {"w": 172, "h": 130, "ox": 56, "anims": MECH_ANIMS},
+	"mech_colossus": {"w": 208, "h": 200, "ox": 80, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
+		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -14.0)},     # Titan class like Leviathan (Colossus: concept B, 2026-12-16); the cannon base per frame is in mounts.json
 	"mech_leviathan": {"w": 200, "h": 200, "ox": 68, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(-4.0, 296.0), "prescaled": 1.3, "hull_dome": true, "dome_box": Rect2i(15, 30, 50, 30), "left_handed": true},     # prescaled: drawn at Titan size (size 1.3), so weapon positions are not scaled again. legs: the walk drawn under a strike on the move, with everything above the hips cut away
 	"mech_dreadferno": {"w": 192, "h": 168, "ox": 100, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
