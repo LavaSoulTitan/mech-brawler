@@ -2220,7 +2220,7 @@ func _draw() -> void:
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
-		var gun_behind := false
+		var gun_behind: bool = Sprites.Defs.SHEETS.get(sheet, {}).get("gun_behind", false)     # sprite_defs "gun_behind": drawn first, so the head covers its rear (Glacior)
 		if gun_behind:
 			_draw_gun(anim)
 		if _socket_behind(anim, frame):
