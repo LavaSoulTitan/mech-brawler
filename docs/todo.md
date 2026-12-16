@@ -14,8 +14,8 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 
 ## Needs the tablet
 - Playtest the redrawn specials (2026-12-16): looks, sizes, the new damage numbers, and tablet speed during Eruption and Phoenix Rising.
-- Build and install PR 42 (PixelLab Rustback) on the tablet and PC. The tablet has v0.21,
-  versionCode 33; the next build must be 34 or higher.
+- The tablet and PC were rebuilt on 2026-12-16 from main at PR 154: tablet v0.25, versionCode 41; the
+  next build must be 42 or higher. Playtest it (PR 155's Ashen Trail fill is not in that build).
 - Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
 - Optional: the parent's-profile FPS test (see debug-notes).
 
@@ -55,6 +55,6 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Controller text entry for the Codes screen.
 - A 3D "Mech Arena" mode, far future.
 - Better art from the designer's paper drawings (photo, cut out, cut-out animation).
-- Inferno (cut-out arm, PR 142): soften the join where the standing body meets the walking legs (walk 3 to 5), less
+- Inferno (cut-out arm, PR 142, merged): soften the join where the standing body meets the walking legs (walk 3 to 5), less
   stiff jump and hurt frames, check strikes on the move and bare fists in game, build and playtest; the lava-fist
   effect for its default melee. Consider the same cut-out arm for any other mech whose arms fail review.

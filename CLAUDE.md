@@ -148,7 +148,7 @@ Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md
 Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").
 Shivertail's GLACIER RUSH (special id "blizzard_dash"; docs/architecture.md "Glacier Rush").
 Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). All 17 playable characters now have redrawn specials.
-In progress: PixelLab redo of the other mechs. Colossus, Glacior and Dreadblaze are merged; Shivertail is PR 151; Voltwing is built on branch build-voltwing-pixellab (PR pending).
+In progress: PixelLab redo of the other mechs. Colossus, Glacior, Dreadblaze, Shivertail and Voltwing are merged (PRs 146 to 153).
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
@@ -158,13 +158,14 @@ there. When you build something new, add its notes there and a line here.
 Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16") for the why. Check GitHub before trusting this list.
 - Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
   134 to 137 (props), 138 (Medic), 139 (cannon seat for redrawn mechs, wrist anchor for melee; its Inferno was
-  then rejected), 141 (street pipe removed). PR 117 closed. Branch props-concepts holds unbuilt wooden cask / extra crate concepts.
-- Main is versionCode 39 (0.23). Nothing from PRs 132 on is on the tablet or PC yet: build with a higher versionCode.
+  then rejected), 141 (street pipe removed). PR 117 closed. The old props-concepts branch (unbuilt wooden cask / extra crate concepts) was deleted on 2026-12-16; its files are in main under docs/concepts.
+- The tablet and PC are on versionCode 41 (v0.25), built 2026-12-16 from main at PR 154 (so without PR 155, the Ashen Trail bottom fill).
+  The bump is not committed: export_presets.cfg in main still says 39 / 0.23. The next build must be 42 or higher.
 - Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
   Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the
   forward-anchor change; build tablet and PC; playtest Life Drain, prop sizes/crowding and the kaiju fights.
-- PR 142 (branch inferno-cut-out-arm, OPEN at last check) replaces Inferno: hunched shell "slim 3", jointed cut-out arm (tools/rig_inferno_arm.gd),
-  accepted "for now" by the parent, 2026-12-16. Until it merges, main has the REJECTED Inferno. Open work: docs/todo.md.
+- PR 142 (merged 2026-12-16) replaced Inferno: hunched shell "slim 3", jointed cut-out arm (tools/rig_inferno_arm.gd),
+  accepted "for now" by the parent, 2026-12-16. Open work: docs/todo.md.
 - Parent's workflow: concepts before builds, picks by sheet letter or number, review by pinned comments, redraw
   in the thread, merge on his go-ahead. Working rules for art are in AGENTS.md (Assets).
 
