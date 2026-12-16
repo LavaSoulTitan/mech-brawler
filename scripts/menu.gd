@@ -1685,7 +1685,67 @@ func show_pvp() -> void:
 			else "Player 2 needs a controller: plug one in"]
 	var even: bool = Profile.data.get("pvp_even", true)
 	lines.insert(3, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
-	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["OPTIONS", show_pvp_options], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+
+
+## PVP options (user, 2026-12-16): best of 1/3/5 rounds, round length, and the two players' names
+## (typed on a keyboard; blank = PLAYER 1 / PLAYER 2).
+const PVP_TIMES := [60, 90, 120, 180]
+var pvp_name_edits: Array = []
+
+
+func show_pvp_options() -> void:
+	var o: Dictionary = Profile.pvp_opts()
+	pvp_name_edits = []
+	var rows: Array = []
+	for i in 2:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 12)
+		row.add_child(Ui.label("PLAYER %d NAME" % (i + 1), 22))
+		var edit := LineEdit.new()
+		edit.custom_minimum_size = Vector2(260, 48)
+		edit.add_theme_font_size_override("font_size", 24)
+		edit.max_length = 12
+		edit.text = o.p1 if i == 0 else o.p2
+		edit.placeholder_text = "PLAYER %d" % (i + 1)
+		row.add_child(edit)
+		pvp_name_edits.append(edit)
+		rows.append(row)
+	_popup("PVP OPTIONS", ["Best of %d rounds  (first to %d wins)" % [o.wins * 2 - 1, o.wins], "Round length: %d seconds" % o.time, "Names: type on a keyboard (up to 12 letters)."],
+		[["BEST OF", _cycle_pvp_rounds], ["ROUND TIME", _cycle_pvp_time], ["DONE", _pvp_options_done]])
+	var v: VBoxContainer = popup.get_child(1).get_child(0).get_child(0)
+	for i in rows.size():
+		v.add_child(rows[i])
+		v.move_child(rows[i], v.get_child_count() - 2)
+
+
+func _save_pvp_names() -> void:
+	if pvp_name_edits.size() == 2 and is_instance_valid(pvp_name_edits[0]):
+		Profile.set_pvp_opt("p1", pvp_name_edits[0].text.to_upper())
+		Profile.set_pvp_opt("p2", pvp_name_edits[1].text.to_upper())
+
+
+func _cycle_pvp_rounds() -> void:
+	_save_pvp_names()
+	var w: int = Profile.pvp_opts().wins
+	Profile.set_pvp_opt("wins", 1 if w >= 3 else w + 1)   # best of 1, 3, 5
+	Profile.save_game()
+	show_pvp_options()
+
+
+func _cycle_pvp_time() -> void:
+	_save_pvp_names()
+	var i: int = PVP_TIMES.find(int(Profile.pvp_opts().time))
+	Profile.set_pvp_opt("time", PVP_TIMES[(i + 1) % PVP_TIMES.size()])
+	Profile.save_game()
+	show_pvp_options()
+
+
+func _pvp_options_done() -> void:
+	_save_pvp_names()
+	Profile.save_game()
+	show_pvp()
 
 
 func _toggle_pvp_even() -> void:

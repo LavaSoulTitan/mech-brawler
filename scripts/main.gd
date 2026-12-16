@@ -1928,8 +1928,17 @@ static func _cover_fits(placed: Array, kind: String, at: Vector2) -> bool:
 
 
 var pvp_cover: Array = []   # this battle's layout (pvp_cover_layout)
-const PVP_WINS_NEEDED := 2
-const PVP_ROUND_TIME := 90.0
+var pvp_wins_needed := 2      # best of 3 (Profile.pvp_opts, set in _start_pvp)
+var pvp_round_secs := 90.0
+var pvp_names := ["PLAYER 1", "PLAYER 2"]
+var pvp_stats := [{"hits": 0, "dmg": 0}, {"hits": 0, "dmg": 0}]   # per mech, whole match
+
+
+## The mech `by` (0 or 1) landed a hit for `damage` (called from Player.pvp_hit).
+func pvp_count_hit(by: int, damage: int) -> void:
+	if pvp and by >= 0 and by < 2 and pvp_state == "fight":
+		pvp_stats[by].hits += 1
+		pvp_stats[by].dmg += damage
 const PVP_INTRO := 2.2
 const PVP_ROUND_END := 3.0
 const PVP_START_ENERGY := 50
@@ -1966,6 +1975,10 @@ func _build_pvp_backdrop() -> void:
 
 
 func _start_pvp() -> void:
+	var o: Dictionary = Profile.pvp_opts()
+	pvp_wins_needed = o.wins
+	pvp_round_secs = float(o.time)
+	pvp_names = [o.p1, o.p2]
 	lock_min = 60.0
 	lock_max = PVP_WIDTH - 60.0
 	camera.limit_left = int(PVP_CAMERA.x - PVP_WIDTH)
@@ -1988,7 +2001,7 @@ func _pvp_new_round() -> void:
 	pvp_round += 1
 	pvp_state = "intro"
 	pvp_timer = PVP_INTRO
-	pvp_clock = PVP_ROUND_TIME
+	pvp_clock = pvp_round_secs
 	pvp_fighting = false
 	for r in get_tree().get_nodes_in_group("rivals"):
 		r.burn_timer = 0.0
@@ -2001,7 +2014,7 @@ func _pvp_new_round() -> void:
 		p.revives_left = 1 if Mechs.MECHS[p.mech_id].get("revive", false) else 0
 		p.energy = PVP_START_ENERGY
 		p.energy_changed.emit(p.energy, p.MAX_ENERGY)
-	var last: bool = pvp_wins[0] == PVP_WINS_NEEDED - 1 and pvp_wins[1] == PVP_WINS_NEEDED - 1
+	var last: bool = pvp_wins[0] == pvp_wins_needed - 1 and pvp_wins[1] == pvp_wins_needed - 1
 	hud.show_banner("FINAL ROUND!" if last else "ROUND %d" % pvp_round, PVP_INTRO - 0.4, last)
 	Audio.play("warning")
 	_update_pvp_label()
@@ -2009,7 +2022,7 @@ func _pvp_new_round() -> void:
 
 func _update_pvp_label() -> void:
 	if pvp_label != null:
-		pvp_label.text = "P1  %d  -  %d  P2      ROUND %d      %d" % [pvp_wins[0], pvp_wins[1], pvp_round, ceili(maxf(pvp_clock, 0.0))]
+		pvp_label.text = "%s  %d  -  %d  %s      ROUND %d      %d" % [pvp_names[0], pvp_wins[0], pvp_wins[1], pvp_names[1], pvp_round, ceili(maxf(pvp_clock, 0.0))]
 
 
 func _update_pvp(delta: float) -> void:
@@ -2034,7 +2047,7 @@ func _update_pvp(delta: float) -> void:
 		"over":
 			pvp_timer -= delta
 			if pvp_timer <= 0.0:
-				if pvp_wins.max() >= PVP_WINS_NEEDED:
+				if pvp_wins.max() >= pvp_wins_needed:
 					_pvp_match_over()
 				else:
 					_pvp_new_round()
@@ -2047,7 +2060,7 @@ func _pvp_down(who) -> void:
 	Audio.play("ko")
 	if not pvp_fighting:
 		return   # (both went down at once: the first one counted)
-	_pvp_round_won(1 - who.pid, "P%d WINS THE ROUND!" % (2 - who.pid))
+	_pvp_round_won(1 - who.pid, "%s WINS THE ROUND!" % pvp_names[1 - who.pid])
 
 
 ## Time up: the mech with more of its own health left wins the round (a draw counts for nobody).
@@ -2057,7 +2070,7 @@ func _pvp_time_up() -> void:
 		_pvp_round_won(-1, "TIME UP!  A DRAW")
 	else:
 		var w: int = 0 if share[0] > share[1] else 1
-		_pvp_round_won(w, "TIME UP!  P%d WINS THE ROUND!" % (w + 1))
+		_pvp_round_won(w, "TIME UP!  %s WINS THE ROUND!" % pvp_names[w])
 
 
 func _pvp_round_won(winner: int, text: String) -> void:
@@ -2078,8 +2091,13 @@ func _pvp_match_over() -> void:
 	var w: int = 0 if pvp_wins[0] > pvp_wins[1] else 1
 	Audio.play("stage_clear")
 	var names: Array = players.map(func(p): return p.mech_name)
-	var panel = Ui.panel("PLAYER %d WINS!" % (w + 1),
-		["P1  %s   %d  -  %d   %s  P2" % [names[0], pvp_wins[0], pvp_wins[1], names[1] if names.size() > 1 else "?"]],
+	var rec: Dictionary = Profile.pvp_match_done(w, pvp_names[w])
+	var lines: Array = ["%s  (%s)   %d  -  %d   %s  (%s)" % [pvp_names[0], names[0], pvp_wins[0], pvp_wins[1], pvp_names[1], names[1] if names.size() > 1 else "?"], "",
+		"HITS LANDED   %d  -  %d" % [pvp_stats[0].hits, pvp_stats[1].hits],
+		"DAMAGE DEALT   %d  -  %d" % [pvp_stats[0].dmg, pvp_stats[1].dmg], "",
+		"MATCHES WON   %s %d  -  %d %s" % [pvp_names[0], rec.wins[0], rec.wins[1], pvp_names[1]],
+		"%s is on a streak of %d     BEST STREAK: %d (%s)" % [pvp_names[w], rec.streak, rec.best, rec.best_name]]
+	var panel = Ui.panel("%s WINS!" % pvp_names[w], lines,
 		[["REMATCH", _go_stage.bind(stage_index)], ["TEAM HANGAR", _pvp_to_hangar], ["HOME", _go_menu]])
 	ui_layer.add_child(panel)
 	controls.visible = false

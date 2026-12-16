@@ -626,6 +626,8 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - PVP ARENA button on the home screen (next to SURVIVAL, menu.show_pvp). The two players fight each other on one fixed screen,
   best of 3 rounds (main.PVP_WINS_NEEDED), PVP_ROUND_TIME 90 s a round (time up: more health left, as a share, wins; equal is a draw).
   EVEN MATCH (user, 2026-12-16, default ON, switch in the PVP ARENA pop-up, Profile.data.pvp_even): both mechs get PVP_EVEN_HP (200) health each round, so a Common can fairly meet a Titan; OFF = each mech's own health. Specials, guns and damage are unchanged. Not playtested: 200 is a guess.
+  PVP OPTIONS (user, 2026-12-16; menu.show_pvp_options, Profile.pvp_opts, saved in data.pvp_opts): best of 1/3/5, round time 60/90/120/180 s, and typed player names (12 letters, keyboard only; blank = PLAYER 1/2). main reads them in _start_pvp (pvp_wins_needed, pvp_round_secs, pvp_names).
+  SCOREBOARD (Profile.pvp_match_done, data.pvp_record): matches won by each side, current and best winning streak. End screen also shows stats for the match (hits landed, damage dealt; main.pvp_count_hit, called from Player.pvp_hit). No gold or loot. Not run in Godot yet.
   Each round starts on full health and half energy; energy trickles back (PVP_ENERGY_RATE). Nothing is earned or saved.
   Mechs and guns come from the Team Hangar (p2_selected etc.); player 2 needs a controller, as in co-op (main._assign_controllers).
 - FREE AIM (user, 2026-12-13: "fire at opponents from all angles, not just in defined horizontal lanes"): in the arena

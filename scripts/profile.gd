@@ -190,6 +190,59 @@ func has_save() -> bool:
 
 ## Write the save. It goes to a temporary file first and is then swapped in, so
 ## a crash or a flat battery in the middle of saving can never break the save.
+## PVP ARENA options (menu.show_pvp_options, user 2026-12-16): best of N rounds (wins needed = N/2 rounded up),
+## round length in seconds and the two players' names. Saved in data.pvp_opts.
+const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2"}
+
+
+func pvp_opts() -> Dictionary:
+	var o: Dictionary = PVP_DEFAULTS.duplicate()
+	var saved = data.get("pvp_opts", {})
+	if saved is Dictionary:
+		for key in o:
+			if saved.has(key):
+				o[key] = saved[key]
+	o.wins = clampi(int(o.wins), 1, 5)
+	o.time = clampi(int(o.time), 30, 300)
+	for key in ["p1", "p2"]:
+		o[key] = String(o[key]).strip_edges().left(12)
+		if o[key] == "":
+			o[key] = PVP_DEFAULTS[key]
+	return o
+
+
+func set_pvp_opt(key: String, value) -> void:
+	var o: Dictionary = pvp_opts()
+	o[key] = value
+	data.pvp_opts = o
+
+
+## A PVP match is over: count it (matches won by each side, the winning streak, the best streak ever). Returns the record.
+## Nothing here is gold or loot: it is just a scoreboard (user, 2026-12-16: "saved wins and best streak").
+func pvp_match_done(winner: int, winner_name: String) -> Dictionary:
+	var r: Dictionary = pvp_record()
+	r.wins[winner] += 1
+	r.streak = r.streak + 1 if r.streak_who == winner else 1
+	r.streak_who = winner
+	if r.streak > r.best:
+		r.best = r.streak
+		r.best_name = winner_name
+	data.pvp_record = r
+	save_game()
+	return r
+
+
+func pvp_record() -> Dictionary:
+	var r: Dictionary = {"wins": [0, 0], "streak_who": -1, "streak": 0, "best": 0, "best_name": ""}
+	var saved = data.get("pvp_record", {})
+	if saved is Dictionary:
+		for key in r:
+			if saved.has(key):
+				r[key] = saved[key]
+	r.wins = [int(r.wins[0]), int(r.wins[1])]
+	return r
+
+
 func save_game() -> void:
 	if testing or slot == 0:
 		saved.emit()
