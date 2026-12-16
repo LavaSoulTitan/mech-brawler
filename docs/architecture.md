@@ -825,4 +825,5 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
 - Not changed: the ground pound keeps its gameplay (reach 400); it now also cracks the road (player `_art("crater")`). TALL_OF colossus 340.
 - Review pictures: docs/concepts/remaining_five/colossus_contact_sheet.png, colossus_ingame_right.png / _left.png (tools/shot_mech_lr.gd).
 - PixelLab spend: 110 generations (6 base redraw + 10 for the dropped native try, 4 takes at 1 each, 16 pose edits at 6 each: 8 first takes, 5 redone front-arm poses, 2 wind-up tries, 1 spare). Concept phase was 60 more.
+- Pose 3 (full thrust): the edited picture lost the visor and head (they sit in the chest in the base picture), so `tools/paste_head.gd` copies them from the base picture onto the working frame AFTER strip_cannon and erase_mount (one extra edit, 6 generations: about 116 in all). Order to rebuild: copy raw to the working folders, strip_cannon, erase_mount, prep_legs, paste_head, pack.
 - Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).
