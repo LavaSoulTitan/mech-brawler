@@ -23,3 +23,6 @@ Dreadblaze recolour pass 2 (2026-12-16): the body (non-flame) pixels are remappe
 brightness. `dreadblaze_A_recolour2.png` = averaged colours (cleaner); `dreadblaze_A_recolour3.png` = true sampled
 colours (closer to Dreadferno, a few red outliers). v1 (`dreadblaze_A_recolour.png`) is the first purple ramp.
 Lava cracks and flames stay orange; Dreadferno's purple glow veins are not reproduced.
+
+FINAL Dreadblaze concept (parent, 2026-12-16): `dreadblaze_A_recolour2.png` ("this one is perfect"), also saved as
+`tools/pixellab/dreadblaze/concept_a_recolour.png`. All five characters now have a picked concept.
