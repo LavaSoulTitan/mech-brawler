@@ -82,73 +82,75 @@ const GUN_MOUNTS := {
 const LOOK_BARREL := {"rifle": 40.0, "spread": 40.0, "rocket": 56.0, "tank": 44.0, "tube": 36.0,
 	"twin": 34.0, "dish": 32.0, "fusion": 62.0, "rack": 56.0, "void": 52.0, "fang": 50.0, "nuke": 54.0}
 ## Guns drawn from a PixelLab picture (tools/pixellab/guns, packed into art/ by tools/pack_pixellab.gd)
-## instead of shapes in code. pivot = the picture pixel the gun turns around (on the barrel line),
-## muzzle = where shots come out, shift = how far the pivot sits from the mech's shoulder point (game units).
+## instead of shapes in code. pivot = the picture pixel the gun turns around (the grey mount block under the
+## gun, pinned by the designer 2026-12-16; it can sit below the barrel line), muzzle = where shots come out,
+## shift = how far the pivot sits from the mech's mount point (game units; 0 now: the mount points are pinned
+## on each mech, sprite_defs gun_pivot + mount_off). core = the picture pixel a glow effect is drawn on, if not the pivot.
 const GUN_ART := {
-	"blaster": {"tex": "res://art/gun_blaster.png", "pivot": Vector2(19.0, 12.0), "muzzle": Vector2(59.0, 12.5),
-		"shift": Vector2(-8.0, 26.0)},
+	"blaster": {"tex": "res://art/gun_blaster.png", "pivot": Vector2(15, 24), "muzzle": Vector2(59.0, 12.5),
+		"shift": Vector2(0.0, 0.0)},
 	# the designer's Void Warper, redrawn with PixelLab (design 3: a void core in a ring of spikes, a long violet barrel);
 	# the pivot is the core, so _draw_void_art_fx swirls over it
-	"void_warper": {"tex": "res://art/gun_void_warper.png", "pivot": Vector2(18.0, 15.0), "muzzle": Vector2(79.0, 15.0),
-		"shift": Vector2(-12.0, 24.0)},
+	"void_warper": {"tex": "res://art/gun_void_warper.png", "pivot": Vector2(17, 26), "muzzle": Vector2(79.0, 15.0),
+		"shift": Vector2(0.0, 0.0), "core": Vector2(18.0, 15.0)},
 	# the designer's Nuclear Cannon, redrawn with PixelLab (concept B4: a siege mortar with a round radiation
 	# window and a red-rimmed green muzzle); the pivot is the window, so _draw_nuke_art_fx glows over it
-	"nuke_cannon": {"tex": "res://art/gun_nuke_cannon.png", "pivot": Vector2(28.0, 23.0), "muzzle": Vector2(84.0, 23.0),
-		"shift": Vector2(-12.0, 24.0)},
+	"nuke_cannon": {"tex": "res://art/gun_nuke_cannon.png", "pivot": Vector2(27, 34), "muzzle": Vector2(84.0, 23.0),
+		"shift": Vector2(0.0, 0.0), "core": Vector2(28.0, 23.0)},
 	# Spread Blaster, Rocket Launcher and Glacier Fang redrawn with PixelLab (pictures in tools/pixellab/guns, concepts in docs/concepts/remaining_weapons)
-	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(15.0, 13.5), "muzzle": Vector2(65.5, 13.5),
-		"shift": Vector2(-12.0, 24.0)},
-	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(19.0, 6.0), "muzzle": Vector2(48.5, 6.0),
-		"shift": Vector2(-8.0, 24.0)},
+	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(14.5, 23), "muzzle": Vector2(65.5, 13.5),
+		"shift": Vector2(0.0, 0.0)},
+	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(18.5, 15.5), "muzzle": Vector2(48.5, 6.0),
+		"shift": Vector2(0.0, 0.0)},
 	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
-	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(30.0, 7.0), "muzzle": Vector2(62.5, 7.0),
-		"shift": Vector2(-8.0, 24.0)},
+	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(41.5, 31), "muzzle": Vector2(82.5, 16.0),
+		"shift": Vector2(0.0, 0.0)},
+	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(31, 24), "muzzle": Vector2(62.5, 7.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Storm Coil, Rail Gun and Inferno Cannon redrawn with PixelLab (designer picked Storm 3, Rail 2, Cannon 2 of round 7)
-	"storm": {"tex": "res://art/gun_storm.png", "pivot": Vector2(36.0, 12.0), "muzzle": Vector2(63.5, 12.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"railgun": {"tex": "res://art/gun_railgun.png", "pivot": Vector2(28.0, 8.0), "muzzle": Vector2(77.5, 8.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23.0, 11.0), "muzzle": Vector2(64.5, 11.0),
-		"shift": Vector2(-12.0, 24.0)},
+	"storm": {"tex": "res://art/gun_storm.png", "pivot": Vector2(34, 23.5), "muzzle": Vector2(63.5, 12.0),
+		"shift": Vector2(0.0, 0.0)},
+	"railgun": {"tex": "res://art/gun_railgun.png", "pivot": Vector2(29, 22), "muzzle": Vector2(77.5, 8.0),
+		"shift": Vector2(0.0, 0.0)},
+	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23, 18.5), "muzzle": Vector2(64.5, 11.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Rocket Pod and Swarm Missiles redrawn with PixelLab (designer picked Pod 2 and Swarm 3 of round 8; Swarm 3 was drawn facing left and is flipped)
-	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(22.0, 10.0), "muzzle": Vector2(42.5, 10.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(51.0, 10.0), "muzzle": Vector2(81.5, 10.0),
-		"shift": Vector2(-12.0, 24.0)},
+	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(21.5, 22), "muzzle": Vector2(42.5, 10.0),
+		"shift": Vector2(0.0, 0.0)},
+	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(50.5, 21.5), "muzzle": Vector2(81.5, 10.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Plasma Lance, Laser Rifle and Inferno Beam redrawn with PixelLab (designer: "go with your suggestions" = Plasma 3, Laser 3, Beam 1 of round 9)
-	"plasma": {"tex": "res://art/gun_plasma.png", "pivot": Vector2(25.0, 7.0), "muzzle": Vector2(75.5, 7.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"laser": {"tex": "res://art/gun_laser.png", "pivot": Vector2(16.0, 10.0), "muzzle": Vector2(56.5, 10.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(30.0, 15.0), "muzzle": Vector2(72.5, 15.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"shotgun": {"tex": "res://art/gun_shotgun.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(46.5, 11.0),
-		"shift": Vector2(-8.0, 24.0)},
+	"plasma": {"tex": "res://art/gun_plasma.png", "pivot": Vector2(24, 20.5), "muzzle": Vector2(75.5, 7.0),
+		"shift": Vector2(0.0, 0.0)},
+	"laser": {"tex": "res://art/gun_laser.png", "pivot": Vector2(15, 18), "muzzle": Vector2(56.5, 10.0),
+		"shift": Vector2(0.0, 0.0)},
+	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(29.5, 29.5), "muzzle": Vector2(72.5, 15.0),
+		"shift": Vector2(0.0, 0.0)},
+	"shotgun": {"tex": "res://art/gun_shotgun.png", "pivot": Vector2(8.5, 18), "muzzle": Vector2(46.5, 11.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Twin Blaster (Twin 1, drawn facing left so flipped) and Machine Gun (concept 3) redrawn with PixelLab (round 10)
-	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(16.0, 11.0), "muzzle": Vector2(55.5, 11.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(31.0, 11.0), "muzzle": Vector2(74.5, 11.0),
-		"shift": Vector2(-8.0, 24.0)},
+	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(15.5, 20.5), "muzzle": Vector2(55.5, 11.0),
+		"shift": Vector2(0.0, 0.0)},
+	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(30.5, 24), "muzzle": Vector2(74.5, 11.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Flamethrower (Flame 1), Grenade Launcher (Grenade 2), Scatter Cannon (Scatter 1) redrawn with PixelLab (round 12)
-	"flamethrower": {"tex": "res://art/gun_flamethrower.png", "pivot": Vector2(30.0, 13.0), "muzzle": Vector2(62.5, 13.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"grenade": {"tex": "res://art/gun_grenade.png", "pivot": Vector2(42.0, 10.0), "muzzle": Vector2(72.5, 10.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(33.0, 15.0), "muzzle": Vector2(79.5, 15.0),
-		"shift": Vector2(-12.0, 24.0)},
+	"flamethrower": {"tex": "res://art/gun_flamethrower.png", "pivot": Vector2(29.5, 26.5), "muzzle": Vector2(62.5, 13.0),
+		"shift": Vector2(0.0, 0.0)},
+	"grenade": {"tex": "res://art/gun_grenade.png", "pivot": Vector2(41.5, 22.5), "muzzle": Vector2(72.5, 10.0),
+		"shift": Vector2(0.0, 0.0)},
+	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(28.5, 34.5), "muzzle": Vector2(79.5, 15.0),
+		"shift": Vector2(0.0, 0.0)},
 	# Frost Sprayer (Frost 2), Acid Spitter (Acid 1), Saw Launcher (Saw 1), Sonic Boomer (Sonic 1 flipped) redrawn with PixelLab (round 13)
-	"frost": {"tex": "res://art/gun_frost.png", "pivot": Vector2(39.0, 10.0), "muzzle": Vector2(80.5, 10.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"acid": {"tex": "res://art/gun_acid.png", "pivot": Vector2(21.0, 18.0), "muzzle": Vector2(59.5, 18.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"saw": {"tex": "res://art/gun_saw.png", "pivot": Vector2(36.0, 7.0), "muzzle": Vector2(60.5, 7.0),
-		"shift": Vector2(-8.0, 24.0)},
-	"sonic": {"tex": "res://art/gun_sonic.png", "pivot": Vector2(27.0, 14.0), "muzzle": Vector2(68.5, 14.0),
-		"shift": Vector2(-12.0, 24.0)},
-	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
-		"shift": Vector2(-12.0, 24.0)},
+	"frost": {"tex": "res://art/gun_frost.png", "pivot": Vector2(40.5, 20), "muzzle": Vector2(80.5, 10.0),
+		"shift": Vector2(0.0, 0.0)},
+	"acid": {"tex": "res://art/gun_acid.png", "pivot": Vector2(22, 28), "muzzle": Vector2(59.5, 18.0),
+		"shift": Vector2(0.0, 0.0)},
+	"saw": {"tex": "res://art/gun_saw.png", "pivot": Vector2(25, 13), "muzzle": Vector2(60.5, 7.0),
+		"shift": Vector2(0.0, 0.0)},
+	"sonic": {"tex": "res://art/gun_sonic.png", "pivot": Vector2(26.5, 29), "muzzle": Vector2(68.5, 14.0),
+		"shift": Vector2(0.0, 0.0)},
+	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(12.5, 23.5), "muzzle": Vector2(81.5, 14.5),
+		"shift": Vector2(0.0, 0.0)},
 }
 static var _gun_tex := {}
 ## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
@@ -383,7 +385,10 @@ func muzzle_offset() -> Vector2:
 	var m: Dictionary = GUN_MOUNTS[gun_mount]
 	if m.has("pivot"):
 		var id := current_gun()
-		return gun_pivot(id) + aim_local() * gun_barrel(id) * gun_scale(id)
+		var al := aim_local()
+		var flip := 1.0 if al.x >= -0.01 else -1.0     # same turn-round rule as the drawing
+		var bv := gun_barrel_vec(id)
+		return gun_pivot(id) + (al * bv.x + Vector2(-al.y, al.x) * flip * -bv.y) * gun_scale(id)
 	return m.muzzle * size
 
 
@@ -508,6 +513,15 @@ func gun_barrel(id: String) -> float:
 		var a: Dictionary = GUN_ART[id]
 		return (a.muzzle.x - a.pivot.x) * 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
 	return LOOK_BARREL.get(gun_look(id), GUN_MOUNTS[gun_mount].get("barrel", 30.0))
+
+
+## Pivot to muzzle in the gun's own space (x along the barrel, y DOWN like the picture), before gun_scale. A picture
+## gun turns about its mount block, so the barrel can sit a little above the pivot (y < 0).
+func gun_barrel_vec(id: String) -> Vector2:
+	if GUN_ART.has(id):
+		var a: Dictionary = GUN_ART[id]
+		return (a.muzzle - a.pivot) * 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
+	return Vector2(gun_barrel(id), 0.0)
 
 
 ## The aim as seen by the mech: x = forward (negative = behind it), y = up.
@@ -2485,7 +2499,7 @@ func _draw_gun(anim: String) -> void:
 			draw_set_transform_matrix(body * Transform2D(-atan2(al.y, absf(al.x)) * flip, Vector2(flip * gs, gs), 0.0, pv))
 			turned = true
 			look = gun_look(id)
-			m = Vector2(gun_barrel(id) - gun_kick / gs, 0.0)   # the kick slides the gun back along its barrel
+			m = gun_barrel_vec(id) + Vector2(-gun_kick / gs, 0.0)   # the kick slides the gun back along its barrel
 			flash_at = m + Vector2(6.0, 0.0)
 			if g.rarity == "Mythical":
 				_draw_mythic_aura(m)
@@ -2583,7 +2597,8 @@ func _draw_nuke_art_fx(id: String, gs: float) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
 	var hot := clampf(muzzle_flash * 6.0, 0.0, 1.0)
 	var kick := Vector2(-gun_kick / gs, 0.0)
-	draw_circle(kick, 11.0 * u, Color(0.45, 1.0, 0.3, 0.10 + 0.10 * pulse + 0.3 * hot))
+	var win: Vector2 = (a.get("core", a.pivot) - a.pivot) * u + kick     # the radiation window
+	draw_circle(win, 11.0 * u, Color(0.45, 1.0, 0.3, 0.10 + 0.10 * pulse + 0.3 * hot))
 	var mz: Vector2 = (a.muzzle - a.pivot) * u + kick
 	draw_circle(mz, 7.0 * u, Color(0.6, 1.0, 0.4, 0.10 + 0.08 * pulse + 0.4 * hot))
 
@@ -2594,14 +2609,15 @@ func _draw_void_art_fx(id: String, gs: float) -> void:
 	var u: float = 2.0 / GUN_SCALE.get(Weapons.GUNS[id].rarity, 1.2)
 	var ms := Time.get_ticks_msec() * 0.001
 	var hot := clampf(muzzle_flash * 12.0, 0.0, 1.0)
-	var c := Vector2(-gun_kick / gs, 0.0)     # the core (the pivot), sliding back with the kick
+	var a0: Dictionary = GUN_ART[id]
+	var c: Vector2 = (a0.get("core", a0.pivot) - a0.pivot) * u + Vector2(-gun_kick / gs, 0.0)     # the core, sliding back with the kick
 	var r := (4.0 + 0.6 * sin(ms * 9.0) + hot * 1.5) * u
 	draw_circle(c, r + 1.5 * u, Color(0.7, 0.2, 1.0, 0.25 + hot * 0.3))
 	draw_circle(c, r * 0.55, Color(0.08, 0.0, 0.14, 0.85))
 	for i in 3:     # it swirls
 		var a := ms * 5.0 + TAU * i / 3.0
 		draw_arc(c, r * 0.8, a, a + 1.6, 6, Color(1.0, 0.45, 0.95, 0.9), 1.2 * u)
-	var barrel: float = (GUN_ART[id].muzzle.x - GUN_ART[id].pivot.x) * u
+	var barrel: float = (GUN_ART[id].muzzle.x - GUN_ART[id].get("core", GUN_ART[id].pivot).x) * u
 	for side in [-1.0, 1.0]:
 		var pts := PackedVector2Array()
 		for j in 8:
