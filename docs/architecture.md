@@ -815,7 +815,7 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   and, for 1, 4, 5, 6, 8, a redo with "change ONLY the front arm ... the other arm (orange, at the back left) must stay" (the first
   takes moved the far arm or grew a third arm, same trap as Rift Titan). Layout in pack_pixellab PACKS "mech_colossus" is Rift Titan's (jump uses takes 3 and 4).
 - Sheet 208x200, ox 80, "prescaled" 1.3 (like Leviathan), sprite_defs "mech_colossus". legs/ = `tools/prep_legs.gd -- mech_colossus 100`.
-- The concept had a twin cannon painted on the hull. The game draws the equipped gun, so `tools/strip_cannon.gd` erases the barrels
+- The concept had a twin cannon painted on the hull (parent, 2026-12-16: no remains of it). The game draws the equipped gun, so `tools/strip_cannon.gd` erases the barrels, then `tools/erase_mount.gd` removes the rear drum and block too (position from mounts.json); mount_off (0,-40) seats the gun on the bare shoulder
   from every source frame (hurt frames are shifted 18 px) and keeps the rear drum and block as the swivel mount; run it on fresh
   copies of raw/ (it is not idempotent-safe on already stripped frames, which is harmless but pointless).
 - Anchors are measured, not guessed: `tools/find_fist_marks.gd` matches the near fist and writes marks.json (cuff = 14 px behind
