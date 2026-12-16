@@ -90,3 +90,17 @@ to this file when you find a new gotcha.
 - Recolouring Rustback in PowerShell, then `edit_image_pro_flash`, works well for variants.
 - Plan: 2000 generations a month, reset on the 11th; music and sound need a higher tier.
   Rustback took about 58, with weapons about 100.
+- PixelLab cannot keep a limb consistent on a design whose shoulder is sunk into a round body (Inferno, 2026-12-15):
+  animations swap the near arm for the far arm mid-walk, strike edits grow the arm from the back, the cockpit or the
+  top of the shell while the shoulder stays put, and stray fists appear at the knee or chin. Retries, pixminimax and
+  inpainting the stray hand away did not cure it. Use a cut-out arm instead (`tools/rig_inferno_arm.gd`).
+- Small summary sheets hide arm faults. Review source frames at 3x or more, one arm at a time, and the in-game
+  frames from `tools/shot_melee.gd` cropped and enlarged, both facings.
+- `inpaint_image_pro_flash` with a mask over a removed arm tends to paint a round joint in the hole. Check for it
+  and paint it out, or it becomes a false shoulder.
+- `create_character_pro_flash` from a first frame gave a back view as its east rotation: animate from the uploaded
+  side view (`custom_start_frame_url`) instead.
+- A natively drawn mech must not be in `pack_pixellab.gd` ALIAS (a merge put Inferno back once: the pack then looks
+  for `legs/frame_000.png`). The walking `legs/` layer must not contain the arm (`tools/strip_leg_arm.gd`).
+- Inferno PixelLab cost, 2026-12-15/16: concepts 42 generations, slim 3 build about 66, review retries 21, knee-fist
+  and pose fixes 60, cut-out arm 18 (about $0.14). The cut-out was by far the cheapest and the only one that passed.

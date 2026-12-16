@@ -149,8 +149,8 @@ The full feature notes, with the code names and test command for every feature, 
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
 there. When you build something new, add its notes there and a line here.
 
-## Current state and next steps (2026-12-14)
-Read docs/design-decisions.md ("Decisions of 2026-12-14") for the why. Check GitHub before trusting this list.
+## Current state and next steps (2026-12-16)
+Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16") for the why. Check GitHub before trusting this list.
 - Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
   134 to 137 (props), 138 (Medic). PR 117 closed. PR 139 (cannon seat for redrawn mechs, Inferno fix, wrist
   anchor for melee) was OPEN at last check. Branch props-concepts holds unbuilt wooden cask / extra crate concepts.
@@ -158,6 +158,8 @@ Read docs/design-decisions.md ("Decisions of 2026-12-14") for the why. Check Git
 - Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
   Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the
   forward-anchor change; build tablet and PC; playtest Life Drain, prop sizes/crowding and the kaiju fights.
+- PR 139 now also holds the Inferno rebuild (hunched shell "slim 3", jointed cut-out arm from tools/rig_inferno_arm.gd,
+  accepted "for now" by the parent, 2026-12-16). Check on GitHub whether it has merged. Open Inferno work is in docs/todo.md.
 - Parent's workflow: concepts before builds, picks by sheet letter or number, review by pinned comments, redraw
   in the thread, merge on his go-ahead. Working rules for art are in AGENTS.md (Assets).
 

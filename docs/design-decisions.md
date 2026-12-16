@@ -176,3 +176,21 @@ Rejected ideas are listed so they are not retried.
 - **Rewards and progress:** pity meters for rare loot; Mythicals buyable. Keep rewards reachable and visible.
 - **Process:** versionCode always goes up; one worktree per parallel thread; merges only on the parent's go-ahead;
   say when a build is unmerged or unplaytested.
+
+## Decisions of 2026-12-15 and 16 (Inferno rebuild)
+- **Inferno's look:** the hunched shell with a cockpit (concept "slim 3", `tools/pixellab/mech_inferno/concept.png`).
+  A native rebuild from a different character was rejected as "a very different design": when only one part of a
+  mech is wrong (here the arms), keep the approved design and fix that part. Concepts first, no animation until the
+  concept is agreed.
+- **Standard forearms (parent):** Earth mechs take standard melee weapons at the cuff, so forearm and cuff width must
+  be roughly the same on every mech. Slim arms were picked for Inferno for this reason.
+- **Inferno's arm is a jointed cut-out, not drawn by PixelLab** (accepted "for now", PR 139). One armless body and
+  one arm (upper arm, forearm with cuff and fist) pivoting on the shell's spiral shoulder pod, posed per frame by
+  `tools/rig_inferno_arm.gd`. Why: three rounds of PixelLab animation, edits and inpainting kept giving a different
+  arm in each frame. The cut-out gives one arm of one size, always joined, with the weapon anchor calculated.
+- **Rules for a cut-out arm (parent's review pins):** the shoulder is the mech's own shoulder part (Inferno: the
+  pod), not a joint the AI happened to leave; the elbow never sits on top of a leg; the forearm never folds back over
+  the upper arm; each part gets a dark outline and a light top edge so it reads over dark armour. So wind-ups are a
+  raised or cocked fist, not a fist drawn back behind the body.
+- **What "correct arm" means in review:** one arm, joined in order (shoulder, upper arm, elbow, forearm, cuff, fist),
+  the same length, cuff and hand in every frame. Counting hands is not enough.

@@ -52,3 +52,6 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Controller text entry for the Codes screen.
 - A 3D "Mech Arena" mode, far future.
 - Better art from the designer's paper drawings (photo, cut out, cut-out animation).
+- Inferno (cut-out arm, PR 139): soften the join where the standing body meets the walking legs (walk 3 to 5), less
+  stiff jump and hurt frames, check strikes on the move and bare fists in game, build and playtest; the lava-fist
+  effect for its default melee. Consider the same cut-out arm for any other mech whose arms fail review.
