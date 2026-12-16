@@ -104,3 +104,5 @@ to this file when you find a new gotcha.
   for `legs/frame_000.png`). The walking `legs/` layer must not contain the arm (`tools/strip_leg_arm.gd`).
 - Inferno PixelLab cost, 2026-12-15/16: concepts 42 generations, slim 3 build about 66, review retries 21, knee-fist
   and pose fixes 60, cut-out arm 18 (about $0.14). The cut-out was by far the cheapest and the only one that passed.
+- Check a PR is still open before pushing to its branch (`gh pr view N --json state`). PR 139 merged on 2026-12-14
+  and later Inferno commits pushed to its branch reached no PR until PR 142 was opened.

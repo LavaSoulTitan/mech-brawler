@@ -184,7 +184,7 @@ Rejected ideas are listed so they are not retried.
   concept is agreed.
 - **Standard forearms (parent):** Earth mechs take standard melee weapons at the cuff, so forearm and cuff width must
   be roughly the same on every mech. Slim arms were picked for Inferno for this reason.
-- **Inferno's arm is a jointed cut-out, not drawn by PixelLab** (accepted "for now", PR 139). One armless body and
+- **Inferno's arm is a jointed cut-out, not drawn by PixelLab** (accepted "for now", PR 142). One armless body and
   one arm (upper arm, forearm with cuff and fist) pivoting on the shell's spiral shoulder pod, posed per frame by
   `tools/rig_inferno_arm.gd`. Why: three rounds of PixelLab animation, edits and inpainting kept giving a different
   arm in each frame. The cut-out gives one arm of one size, always joined, with the weapon anchor calculated.
