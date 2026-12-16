@@ -66,6 +66,27 @@ const PACKS := {
 		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 	},
+	# Shivertail: PixelLab animations of the approved concept B (tools/pixellab/mech_shivertail/concepts/base_redraw.png), drawn at about
+	# Dreadferno's size; the strikes skip PixelLab's swoosh frames (the game draws its own claw slash)
+	"mech_shivertail": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [0, 4, 5, 7, 8]],
+		"jab2": ["jab2", [1, 3, 5, 7, 8, 8]],
+		"upper": ["upper", [1, 2, 5, 6, 8, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
 	"mech_sparrow": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -616,7 +637,7 @@ var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
 const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
-const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
+const LARGEST_ONLY := ["mech_shivertail", "mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -820,6 +841,9 @@ func _dome_centre(img: Image, at: Vector2i, box: Rect2i) -> Vector2:
 ## of the mouth however the head is turned. HEAD_BOX is in the roar picture (tools/pixellab/<sheet>/heads/frame_000).
 const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
 const HEAD_LEFT := 12
+const HEAD_BOX_OF := {"mech_shivertail": Vector2i(205, 172)}     # per-sheet head box (drawn on a 256 picture)
+const HEAD_LEFT_OF := {"mech_shivertail": 40}
+const MOUTH_PX_OF := {"mech_shivertail": {"breath_down": Vector2(197, 155), "breath": Vector2(185, 141), "breath_up1": Vector2(195, 119), "breath_up2": Vector2(192, 105), "breath_up3": Vector2(175, 95)}}
 const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 ## Between the open jaws in each head picture (tools/pixellab/<sheet>/heads/frame_00N, picture pixels), picked by eye
 ## (user, 2026-12-13: the fire must come out from between the jaws, not the snout tip or the neck)
@@ -832,22 +856,29 @@ func _breath_heads(sheet: String, out: Image) -> void:
 	var roar := _load(SRC + sheet + "/heads/frame_000.png")
 	_strip_shadow(roar)
 	var shift := Vector2i(int(d.ox), int(d.h) - 1) - _anchor(roar)     # where the head pictures landed in their frames (_pack)
-	var box := HEAD_BOX + shift
+	var head_left: int = HEAD_LEFT_OF.get(sheet, HEAD_LEFT)
+	var mouth_px: Dictionary = MOUTH_PX_OF.get(sheet, MOUTH_PX)
+	var box: Vector2i = HEAD_BOX_OF.get(sheet, HEAD_BOX) + shift
 	var mouths := {}
 	# how far the head bobs in each walk frame: a patch of the walk's own head (frame 0) tracked through the walk
 	# (the same art in every frame, so the match is steady); the breath heads ride exactly that bob
 	var w0 := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", 0))
-	var head0 := _tip(out.get_region(Rect2i(w0, _frame)), box, Vector2.RIGHT) - Vector2(14.0, -4.0)
+	var head0 := _tip(out.get_region(Rect2i(w0, _frame)), box, Vector2.RIGHT, head_left) - Vector2(14.0, -4.0)
 	var bob := []
 	for i in Defs.frame_count(sheet, "walk"):
 		var at_w := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", i))
 		var hit := _match(out, w0, head0, at_w, head0, 7, 14)
-		bob.append(Vector2i(roundi(hit.x - head0.x), roundi(hit.y - head0.y)))
+		var bx := roundi(hit.x - head0.x)
+		var by := roundi(hit.y - head0.y)
+		if sheet == "mech_shivertail":     # the tracked patch can slip on a big walk: keep it to a small bob
+			bx = clampi(bx, -3, 3) if absi(bx) <= 4 else 0
+			by = clampi(by, -6, 6)
+		bob.append(Vector2i(bx, by))
 	print("head bob ", bob)
 	for pose in PITCHES:
 		var at_h := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose, 0))
 		var head := out.get_region(Rect2i(at_h, _frame))
-		var tip: Vector2 = MOUTH_PX[pose] + Vector2(shift)
+		var tip: Vector2 = mouth_px[pose] + Vector2(shift)
 		mouths[pose] = [_units(d, tip), _units(d, tip)]
 		var list := []
 		for i in Defs.frame_count(sheet, pose + "_walk"):
@@ -856,11 +887,11 @@ func _breath_heads(sheet: String, out: Image) -> void:
 			# clear the walk's own head, then put the breath pose's head on (both boxes ride the shoulder)
 			for y in _frame.y:
 				for x in _frame.x:
-					if x >= box.x - HEAD_LEFT + off.x and y <= box.y + off.y:
+					if x >= box.x - head_left + off.x and y <= box.y + off.y:
 						out.set_pixel(at.x + x, at.y + y, Color(0, 0, 0, 0))
 			for y in _frame.y:
 				for x in _frame.x:
-					if x >= box.x - HEAD_LEFT and y <= box.y:
+					if x >= box.x - head_left and y <= box.y:
 						var c := head.get_pixel(x, y)
 						var tx := x + off.x
 						var ty := y + off.y
@@ -874,11 +905,11 @@ func _breath_heads(sheet: String, out: Image) -> void:
 
 
 ## The tip of the open jaws: the head pixel furthest along the way the head points.
-func _tip(img: Image, box: Vector2i, dir: Vector2) -> Vector2:
+func _tip(img: Image, box: Vector2i, dir: Vector2, head_left: int = HEAD_LEFT) -> Vector2:
 	var best := Vector2(box)
 	var best_d := -INF
 	for y in range(0, box.y + 1):
-		for x in range(box.x - HEAD_LEFT, img.get_width()):
+		for x in range(box.x - head_left, img.get_width()):
 			if img.get_pixel(x, y).a > 0.5:
 				var dd := Vector2(x, y).dot(dir)
 				if dd > best_d:

@@ -77,7 +77,9 @@ const SHEETS := {
 		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -20.0), "gun_behind": true},     # ice titan (Glacior: concept B, 2026-12-16); gun on a platform on the FAR shoulder (mounts.json per frame)
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
 	# out of the jaws in the same place (player.mouth_offset)
-	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
+	"mech_shivertail": {"w": 256, "h": 204, "ox": 143, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
+		"strike": {"jab": 3, "jab2": 4, "upper": 4}, "swing": 1.35,
+		"mouth": Vector2(76.0, 180.0)},     # (placeholder size and mouth; packed by tools/pack_pixellab.gd, which writes the real mouth json)
 	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
 	# Dreadferno EVOLVED: painted on the same skeleton at "paint" [w, h, ox] (a little more room for its
 	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.

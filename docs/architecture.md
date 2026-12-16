@@ -860,3 +860,11 @@ wait for the sheets, and asked for the erupting rock to be textured like PixelLa
   (shock rings, pressure dome, near slabs and dust, flying rocks, sort_shift +2) is drawn over it.
 - Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
   bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.
+
+### Shivertail (PixelLab, 2026-12-16, branch build-shivertail-pixellab)
+Shivertail's sheet (art/mech_shivertail.png) is PixelLab art from the approved concept B, drawn at about Dreadferno's on-screen size
+(sprite 134 px tall on a 256 picture at size 1.2, so it can evolve later). Same creature pipeline as Dreadblaze: concepts/padded256.png -> edit_image_pro_flash
+redraw (concepts/base_redraw.png) -> animate_image_pixminimax takes (tools/pixellab/mech_shivertail/{idle,walk,jump,hurt,jab,jab2,upper}, roar for the head) ->
+four head edits (heads/: 0 level, 1 down, 2/3/4 up 25/50/75; the "down" head is only slightly lowered) -> pack_pixellab.gd PACKS "mech_shivertail" (frame 256x204, feet at x 143).
+Swoosh frames are skipped; HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF hold its head box and mouth points. The frost breath, freezing claws, double jump and Blizzard Dash are code and unchanged.
+The old painted sheet (make_sprites _ally_frame) is no longer used for it. Check with tools/shot_mech_lr.gd (mech=shivertail).
