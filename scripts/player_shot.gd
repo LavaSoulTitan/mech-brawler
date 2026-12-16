@@ -11,6 +11,7 @@ extends Node2D
 
 const Cfg = preload("res://scripts/config.gd")
 const FlameArt = preload("res://scripts/flame_art.gd")
+const ShotArt = preload("res://scripts/shot_art.gd")
 const MAX_LIFT := 1100.0   # a shot aimed up is gone once it is this high
 const LEVEL_SHOT_TOP := 200.0   # props catch a level shot (fired from the shoulder) up to this high
 
@@ -163,7 +164,7 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	kind = shot_kind
 	k = KINDS[kind]
 	# (the Blaze Lance's strip repeats along the beam; the shots are pooled, so set it back for the others)
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind == "blazebeam" else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind in ["blazebeam", "laser"] else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
 	game_ref = get_tree().get_first_node_in_group("game")
 	travelled = 0.0
 	modulate.a = 1.0
@@ -525,53 +526,64 @@ func _boom(direct = null) -> void:
 	_stop()
 
 
+## The shots with a painted picture (shot_art.gd; the parent picked the concepts on 2026-12-16).
+const TEXTURED := ["bolt", "bullet", "shell", "rocket", "homing", "flame", "inferno", "frost", "plasma", "laser", "rail", "acid"]
+
+
+## Pictures face right: the canvas is flipped for a shot flying left, then turned to the aim.
+func _draw_textured(t: float) -> void:
+	var rot := -atan2(aim.y, absf(aim.x)) * dir
+	draw_set_transform(Vector2(0.0, -lift), rot, Vector2(dir, 1.0))
+	var c := Vector2.ZERO
+	match kind:
+		"bolt", "bullet", "shell", "rail":
+			ShotArt.draw(self, kind, c)
+		"rocket", "homing":
+			ShotArt.draw(self, "rocket%d" % (int(age * 24.0) % 2), c, 1.0 if kind == "rocket" else 0.65)
+		"plasma", "acid":
+			ShotArt.draw(self, "%s%d" % [kind, int(age * 12.0 + seed_) % 2], c)
+		"laser":
+			var back := minf(age * k.speed, 900.0)
+			var strip: Texture2D = ShotArt.get_art("laser")[0]
+			draw_texture_rect_region(strip, Rect2(-back, -ShotArt.LASER_H, back, ShotArt.LASER_H * 2.0),
+				Rect2(-age * 400.0, 0.0, back * 0.5, ShotArt.LASER_H))
+			ShotArt.draw(self, "laser_tip", c, 0.9 + 0.2 * sin(age * 60.0))
+		"flame", "inferno", "frost":
+			# a puff grows from white-hot at the nozzle to dark smoke (or thin mist) as it slows, and rises a little
+			var stage := clampi(int(t * ShotArt.PUFFS), 0, ShotArt.PUFFS - 1)
+			var want := (8.0 + 26.0 * t) * (1.6 if kind == "inferno" else 1.0)
+			var at := c + Vector2(0.0, -t * 14.0 if kind != "frost" else 0.0)
+			var fade := clampf((1.0 - t) / 0.25, 0.0, 1.0)
+			ShotArt.draw(self, ("frost%d" if kind == "frost" else "flame%d") % stage, at, want / (2.0 * (5.0 + stage * 3.4)), Color(1.0, 1.0, 1.0, fade))
+			if kind == "frost" and int(seed_ * 10.0) % 3 == 0 and t > 0.15:
+				ShotArt.draw(self, "shard", at + Vector2(sin(seed_ * 7.0) * 10.0, cos(seed_ * 5.0) * 12.0), 1.0, Color(1.0, 1.0, 1.0, fade))
+
+
 func _draw() -> void:
 	# turn the picture to the way the shot flies (aimed up or down)
 	var rot := 0.0 if k.get("lob", false) else -atan2(aim.y, absf(aim.x)) * dir
 	draw_set_transform(Vector2(0.0, -lift), rot, Vector2.ONE)
 	var c := Vector2.ZERO
 	var t: float = age / float(k.life)
+	if kind in TEXTURED:
+		_draw_textured(t)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	match kind:
-		"bolt":
-			draw_rect(Rect2(c + Vector2(-dir * 26.0 - 2.0, -3.0), Vector2(28.0, 6.0)), Color(0.36, 0.89, 1.0, 0.45))
-			draw_rect(Rect2(c + Vector2(-8.0, -4.0), Vector2(16.0, 8.0)), Color("5be3ff"))
-			draw_rect(Rect2(c + Vector2(-5.0, -2.0), Vector2(10.0, 4.0)), Color.WHITE)
 		"spread":
 			draw_circle(c, 8.0, Color("9dff5a"))
 			draw_circle(c, 4.0, Color("f4ffd8"))
-		"plasma":
-			var r := 14.0 + sin(age * 30.0) * 2.0
-			draw_circle(c, r + 8.0, Color(0.78, 0.42, 1.0, 0.3))
-			draw_circle(c, r, Color("c86bff"))
-			draw_circle(c, r * 0.5, Color("f4e0ff"))
 		"zap":
 			var pts := PackedVector2Array()
 			for i in 6:
 				pts.append(c + Vector2(-dir * i * 9.0, randf_range(-7.0, 7.0)))
 			draw_polyline(pts, Color(0.72, 0.96, 1.0, 0.5), 7.0)
 			draw_polyline(pts, Color.WHITE, 2.5)
-		"laser":
-			var back := minf(age * k.speed, 900.0)
-			draw_line(c, c - Vector2(dir * back, 0.0), Color(1.0, 0.29, 0.42, 0.45), 12.0)
-			draw_line(c, c - Vector2(dir * back, 0.0), Color("ffd0d8"), 4.0)
 		"sonic":
 			for i in 3:
 				var rr := 22.0 + i * 12.0 + age * 40.0
 				draw_arc(c - Vector2(dir * i * 14.0, 0.0), rr, -0.9 if dir > 0 else PI - 0.9, 0.9 if dir > 0 else PI + 0.9, 12,
 					Color(1.0, 0.88, 0.4, 0.8 - i * 0.25), 4.0)
-		"bullet":
-			draw_rect(Rect2(c + Vector2(-dir * 14.0 - 3.0, -1.5), Vector2(14.0, 3.0)), Color(1.0, 0.9, 0.5, 0.5))
-			draw_rect(Rect2(c + Vector2(-4.0, -2.5), Vector2(8.0, 5.0)), Color("ffd34a"))
-		"shell":
-			draw_circle(c, 4.0, Color("ffb347"))
-			draw_circle(c, 2.0, Color.WHITE)
-		"rocket", "homing":
-			var s := 1.0 if kind == "rocket" else 0.65
-			draw_rect(Rect2(c + Vector2(-14.0, -5.0) * s, Vector2(28.0, 10.0) * s), Color("6b7a3a") if kind == "rocket" else Color("d6a02f"))
-			draw_rect(Rect2(c + Vector2(dir * 14.0 * s - 4.0 * s, -5.0 * s), Vector2(8.0, 10.0) * s), Color("d6362f"))
-			var flame := c + Vector2(-dir * 24.0 * s, 0.0)
-			draw_circle(flame, (7.0 + randf() * 3.0) * s, Color(1.0, 0.6, 0.2, 0.9))
-			draw_circle(flame, 4.0 * s, Color(1.0, 0.95, 0.7))
 		"grenade":
 			draw_circle(c, 9.0, Color("2c3a22"))
 			draw_circle(c + Vector2(-3.0, -3.0), 4.0, Color("6a8a4a"))
@@ -584,15 +596,6 @@ func _draw() -> void:
 				draw_line(c, c + Vector2(cos(ang), sin(ang)) * 17.0, Color("8a909a"), 6.0)
 			draw_circle(c, 12.0, Color("c0c4cc"))
 			draw_circle(c, 4.0, Color("454a54"))
-		"rail":
-			draw_line(c, c - Vector2(dir * 120.0, 0.0), Color(0.25, 0.55, 0.85, 0.5), 14.0)
-			draw_line(c, c - Vector2(dir * 120.0, 0.0), Color("cfe8ff"), 5.0)
-			draw_rect(Rect2(c + Vector2(-10.0, -5.0), Vector2(20.0, 10.0)), Color("3f8ad0"))
-		"flame", "inferno":
-			var big := 1.6 if kind == "inferno" else 1.0
-			var r: float = (8.0 + t * 22.0) * big
-			draw_circle(c + Vector2(0.0, -t * 14.0), r, Color(1.0, 0.35 + 0.3 * (1.0 - t), 0.1, 0.75 * (1.0 - t * 0.6)))
-			draw_circle(c + Vector2(0.0, -t * 14.0), r * 0.5, Color(1.0, 0.95, 0.6, 0.9 * (1.0 - t)))
 		"lava", "dreadfire", "blazefire":
 			_draw_lava(c, t)
 		"voidstream":
@@ -658,10 +661,6 @@ func _draw() -> void:
 				var h := 7.0 + 4.0 * sin(ms * 1.3 + i * 2.0)
 				draw_colored_polygon(PackedVector2Array([fx + Vector2(-3.0, 0.0), fx + Vector2(-dir * 3.0, -h), fx + Vector2(3.0, 0.0)]),
 					Color(1.0, 0.55, 0.1, 0.9))
-		"frost":
-			var r: float = 8.0 + t * 20.0
-			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
-			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
 		"dreadbeam":
 			_draw_dreadbeam(c, t)
 		"blazebeam":
@@ -686,9 +685,6 @@ func _draw() -> void:
 				var ang := -1.0 + 2.0 * i / 8.0
 				core.append(c + Vector2(cos(ang) * 42.0 * dir, sin(ang) * 52.0))
 			draw_polyline(core, Color(1.0, 0.9, 0.95, a), 5.0)
-		"acid":
-			draw_circle(c, 9.0, Color("4fbf1a"))
-			draw_circle(c + Vector2(-2.0, -3.0), 4.0, Color("c8ff8a"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 10.0, 3.0, 10), Color(0.0, 0.0, 0.0, 0.2))
 

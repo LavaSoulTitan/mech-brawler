@@ -29,6 +29,7 @@ const StarRow = preload("res://scripts/star_row.gd")
 const HazeArt = preload("res://scripts/haze_art.gd")
 const Rival = preload("res://scripts/rival.gd")
 const PvpArenaArt = preload("res://scripts/pvp_arena_art.gd")
+const ShotArt = preload("res://scripts/shot_art.gd")
 
 const EXPLOSION_RADIUS := 150.0
 const EXPLOSION_DEPTH := 70.0     # explosions reach a little across lanes, unlike punches
@@ -595,6 +596,7 @@ func _build_world() -> void:
 		var b = Bullet.new()
 		world.add_child(b)
 		bullets.append(b)
+	ShotArt.warm()   # the shots' pictures, painted now so the first shot does not stutter
 	for i in SHOT_POOL_SIZE:
 		var s = PlayerShot.new()
 		world.add_child(s)
