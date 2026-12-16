@@ -773,3 +773,12 @@ Solid / jump-on: fish crates, drum, buoy2, slabs, braziers 1 and 3, propane rack
 Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT. The skyport and deep-sea props were redrawn with PixelLab so they share one mostly front-on view
 (`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
 `tools/test_props.gd` checks every stage of those biomes places both props.
+
+### Inferno's cut-out arm (2026-12-16)
+PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
+cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
+arm (`rig/fore.png`), pivoting on the shell's shoulder pod, turned to the angles in the tool's tables for idle, walk,
+jump, hurt and the 8 strike poses. Walk frames are the armless standing body on the walking legs (`legs/`). The tool
+also writes `marks.json` (the cuff, exact). Rules agreed with the parent: the elbow never sits on a leg and the
+forearm never folds back over the upper arm. After changing a pose: run the tool, then
+`tools/pack_pixellab.gd -- only=mech_inferno`, then look at `tools/shot_melee.gd -- <dir> shock_baton mech=inferno`.
