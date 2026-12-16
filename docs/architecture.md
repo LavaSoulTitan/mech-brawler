@@ -802,7 +802,7 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   Riftborn ignore it) and ends in a blade flash (GHOST_FLASH_*, `player._ghost_flash`); ERUPTION (the HUD's old
   FIRE WAVE) leaves the road burning for SCORCH_TIME (`player._update_scorch`). CRATER SLAM, LIFE DRAIN and RIFT
   STORM only look different. Special ids in the save and code are unchanged ("shockwave", "iron_wall", ...).
-- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd`; with a display and
+- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd`; with a display and
   `-- <folder>` it also saves pictures of every special.
 
 ## Colossus: PixelLab, drawn at Titan size (2026-12-16, branch build-colossus-pixellab)
@@ -845,3 +845,18 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
   7 down, 8 overhead), prep_legs 108, find_fist_marks, find_mount, pack_pixellab only=mech_glacior, then `--import`.
 - Not changed: the Blizzard special and the Frozen Set keep their old effects (not redrawn yet, only this sheet). Not playtested.
 - PixelLab spend: about 142 generations (base 6, first cannon take of takes+poses 4+48 thrown away, cannon removal 6, takes 4, poses 48, cross redo 6; concepts were 60 more).
+
+### Titanfall (Colossus, 2026-12-16)
+Colossus's special (id still "ground_pound") is TITANFALL, built once its PixelLab sheet was in (the parent chose to
+wait for the sheets, and asked for the erupting rock to be textured like PixelLab art, not flat shapes).
+- `scripts/rock_art.gd`: 6 slab pictures and 4 flying chunks painted once in code (`warm()` in `player.setup`):
+  lit face / shadow face at a ridge, strata, chips, grain, stepped dithered colours, dark outline, a strip of
+  road surface on top (some with road paint), a hot edge where it broke off.
+- `special_art.gd` kind "titanfall": a crater of broken rings with a molten middle, glowing cracks, shock rings,
+  dust, 22 slabs that rise out of the road leaning outwards (sheared pictures, only the risen part shown), chunks
+  on arcs. Damage 6 -> TITANFALL_DAMAGE (8), same area; robots (not bosses) are thrown up (TITANFALL_TOSS).
+- Layers (the parent, 2026-12-16): three SpecialArt nodes so the mech stands IN the picture. "titanfall_ground" (crater and
+  cracks, z_index -1) lies under the mech; "titanfall_back" (far slabs and dust, sort_shift -2) is behind it; "titanfall"
+  (shock rings, pressure dome, near slabs and dust, flying rocks, sort_shift +2) is drawn over it.
+- Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
+  bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.

@@ -20,6 +20,7 @@ const Weapons = preload("res://scripts/weapons.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
 const SpecialArt = preload("res://scripts/special_art.gd")
 const ShieldArt = preload("res://scripts/shield_art.gd")
+const RockArt = preload("res://scripts/rock_art.gd")
 const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
@@ -334,6 +335,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	can_double_jump = m.get("double_jump", false)
 	revives_left = 1 if m.get("revive", false) else 0
 	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
+	if special == "ground_pound":
+		RockArt.warm()     # Titanfall's slab pictures, painted now so the first use does not stutter
 	if special in ["iron_wall", "shield_dome"]:
 		ShieldArt.shell(sheet, _shield_color())     # made now, so the first use does not stutter
 	inferno_fuel = 0
@@ -1333,8 +1336,14 @@ func try_special() -> void:
 			var rx := 400.0 if big else 240.0
 			var ry := 150.0 if big else 90.0
 			if big:
-				_fx("ring", rx, Color("ffb347"))
-				_art("crater", {"reach": rx * 0.8, "depth": ry * 0.8, "life": 1.1})     # COLOSSUS: the road cracks under the pound (redrawn 2026-12-16)
+				# TITANFALL (Colossus): a molten crater, a ring of road slabs taller than the robots, rocks in the air
+				# three layers: crater under the mech, far slabs behind it, burst and near slabs in front
+				var tf := {"reach": rx * 0.9, "depth": ry * 0.9, "life": 1.3}
+				_art("titanfall_ground", tf)
+				_art("titanfall_back", tf.merged({"sort_shift": -2.0}))
+				_art("titanfall", tf.merged({"sort_shift": 2.0}))
+				_land_dust(1200.0)
+				game.light(position, 40.0, rx * 0.8, Color(1.0, 0.6, 0.2, 0.7), 0.35)
 			else:
 				# CRATER SLAM (Grunt): a cracked crater and a ring of rock spikes
 				_art("crater", {"reach": rx, "depth": ry, "life": 0.9})
@@ -1344,7 +1353,9 @@ func try_special() -> void:
 				_land_dust(900.0)
 			for e in enemies:
 				if e.can_be_hit() and absf(e.position.x - position.x) < rx and absf(e.position.y - position.y) < ry:
-					e.take_hit(6 if big else 3, signf(e.position.x - position.x + 0.01), true)
+					e.take_hit(Mechs.TITANFALL_DAMAGE if big else 3, signf(e.position.x - position.x + 0.01), true)
+					if big and e.get("vert_speed") != null and not e.is_in_group("bosses"):
+						e.vert_speed = Mechs.TITANFALL_TOSS      # thrown into the air
 			for c in get_tree().get_nodes_in_group("breakable"):
 				if absf(c.position.x - position.x) < rx and absf(c.position.y - position.y) < ry:
 					c.hit(signf(c.position.x - position.x + 0.01), 3 if big else 1)
