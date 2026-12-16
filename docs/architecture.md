@@ -940,3 +940,10 @@ The designer pinned, by comment on sheets (docs/concepts/idle_placement/), (1) t
 - player.GUN_ART "pivot" is now the grey mount block under the gun (the saw: its blade hub), so the gun turns about its block and the barrel can sit above the pivot. "shift" is (0, 0) for every picture gun. "core" (void_warper, nuke_cannon) is the picture pixel their glow effects are drawn on. player.gun_barrel_vec gives pivot to muzzle including that height, and muzzle_offset / the drawing both use it.
 - Each mech's attachment point is sprite_defs "mount_off" (game units, y up, divided by the mech's size for non-prescaled sheets because gun_pivot multiplies by _attach_k). Pinned values (idle frame, game units from the feet, x forward / y up): rustback (-26.5, 195.5), sparrow (-13.5, 199.5), grunt (-28, 189), stormcaller (-14, 196.5), viper (-31, 184), ironclad (-23, 204.5), medic (-38.5, 210), phoenix (-16, 196), specter (-27.5, 194.5), colossus (-57, 361.5, on its platform, which did not move), leviathan (-11, 282), rifttitan (18.5, 345.5), inferno (-7, 187), glacior unchanged (104, 274).
 - Check: tools/shot_idle_sheet.gd (blaster on every mech) and tools/shot_idle_attach.gd (no guns). Code-drawn guns (no picture) now sit on the same points, plus LOOK_LIFT.
+
+## Code-drawn weapons removed (2026-12-16)
+Every gun (`Player.GUN_ART`, 26) and melee weapon (`Player.MELEE_ART`, 9) is a PixelLab picture, so the old code-drawn
+versions were deleted: the gun looks and helpers in `player._draw_gun` (rack, void, fang, nuke, fusion, rifle, tube...),
+the code-drawn melee fallback in `_draw_melee_weapon` (and `_draw_rift_axe`, `_draw_flame_blade`), and the drawn
+icons in `menu.GunIcon`. What still draws over the pictures: Void Warper / Nuclear Cannon glows, the Mythical aura,
+muzzle flash, swing trail and the Buzz Cleaver teeth. The Colossus weapon platform is drawn by tools/draw_platform.gd (kept).
