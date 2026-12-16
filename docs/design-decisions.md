@@ -53,7 +53,7 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   especially on touch. Visuals were left unchanged.
 - Co-op difficulty: the first pass (+50%) was "not tough enough" for the parent, so co-op
   now doubles robot count and health and adds 50% damage.
-- Street weapons removed: the steel pipe was "a bit annoying" (12-09); later all street
+- Street weapons removed: the steel pipe was "a bit annoying" (12-09; its code was deleted 12-15); later all street
   guns moved into loot boxes so weapons are always the player's own collection.
 - Overheat instead of ammo for normal guns; only super weapons (the Nuclear Cannon) use
   NUKE CORES, approved by the parent 12-12. With no cores the gun fires a weak shot instead

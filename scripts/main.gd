@@ -906,9 +906,9 @@ func collect(kind: String, who, where: Vector2) -> void:
 			who.add_energy(50)
 			text = "+50 ENERGY"
 			color = Color("6fb6ff")
-		"pipe", "spread", "rocket":
+		"spread", "rocket":
 			who.give_weapon(kind)
-			text = {"pipe": "STEEL PIPE!", "spread": "SPREAD BLASTER!", "rocket": "ROCKETS!"}[kind]
+			text = {"spread": "SPREAD BLASTER!", "rocket": "ROCKETS!"}[kind]
 			color = Color("ffe066")
 	if world == null:
 		return
@@ -921,7 +921,7 @@ func collect(kind: String, who, where: Vector2) -> void:
 
 ## The sound each kind of pickup makes.
 const PICKUP_SOUND := {"gold": "coin", "iron": "clink", "titanium": "sparkle", "lootbox": "lootbox",
-	"repair": "heal", "energy": "energy_up", "core": "energy_up", "pipe": "weapon_get", "spread": "weapon_get", "rocket": "weapon_get"}
+	"repair": "heal", "energy": "energy_up", "core": "energy_up", "spread": "weapon_get", "rocket": "weapon_get"}
 
 
 ## Just the picture and the noise of an explosion (no damage).

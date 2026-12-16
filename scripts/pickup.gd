@@ -17,8 +17,8 @@ var age := 0.0
 var landed := false
 var life := LIFETIME
 
-const WEAPONS := ["pipe", "spread", "rocket", "lootbox"]   # these stay around longer
-const STREET_WEAPONS := ["pipe", "spread", "rocket"]   # only mechs pick these up
+const WEAPONS := ["spread", "rocket", "lootbox"]   # these stay around longer
+const STREET_WEAPONS := ["spread", "rocket"]   # only mechs pick these up
 
 
 func _ready() -> void:
@@ -120,13 +120,6 @@ func _draw() -> void:
 			draw_line(c + Vector2(-8.0, 6.0), c + Vector2(8.0, -4.0), Color.WHITE, 4.0)
 			draw_circle(c + Vector2(8.0, -4.0), 4.0, Color.WHITE)
 			draw_rect(r, outline, false, 2.0)
-		"pipe":
-			# a steel pipe with a bend at the end
-			draw_circle(c, 20.0, Color(1.0, 1.0, 1.0, 0.15 + 0.1 * sin(age * 6.0)))
-			draw_rect(Rect2(c + Vector2(-22.0, -3.0), Vector2(40.0, 7.0)), Color("9aa3ad"))
-			draw_rect(Rect2(c + Vector2(14.0, -12.0), Vector2(7.0, 12.0)), Color("9aa3ad"))
-			draw_rect(Rect2(c + Vector2(-22.0, -3.0), Vector2(40.0, 2.0)), Color("d0d6de"))
-			draw_rect(Rect2(c + Vector2(-22.0, -3.0), Vector2(40.0, 7.0)), outline, false, 2.0)
 		"spread":
 			# a stubby green gun with three barrels
 			draw_circle(c, 22.0, Color(0.6, 1.0, 0.35, 0.18 + 0.1 * sin(age * 6.0)))

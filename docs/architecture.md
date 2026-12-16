@@ -146,9 +146,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    by replacing the PNGs (same layout, see sprite_defs.gd). Props are still drawn in code.
 3d. DONE: Shooting weapons (2026-12-08): hold-to-fire button (L/C), arm blaster with heat
    and overheat, temporary pickup weapons placed in the stage (main.WEAPON_SPOTS) and dropped
-   by robots/props: Steel Pipe (melee, 20 hits), Spread Blaster (3-way fan, 30 ammo),
-   Rockets (explode, don't hurt the player, 6 ammo). The Steel Pipe pickup was REMOVED (user, 2026-12-09:
-   "a bit annoying"); nothing places or drops it now, the player.gd pipe code is unused. Shots chip enemies (enemy.take_shot)
+   by robots/props: Spread Blaster (3-way fan, 30 ammo),
+   Rockets (explode, don't hurt the player, 6 ammo). The Steel Pipe was REMOVED (user, 2026-12-09:
+   "a bit annoying") and its code deleted (2026-12-15). Shots chip enemies (enemy.take_shot)
    without stunning; melee stays the way to knock down. Rustback sheet has shoot frames.
 Overnight 2026-12-08/09 (user approved 4, 5, 7 and the weapons pass "without needing to stop
 and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
@@ -181,7 +181,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    in Profile.data.melee_owned, one equipped in data.melee ("" = fists) on the Armoury's MELEE
    tab. They change the ATTACK combo's reach/damage/speed, swing with a trail
    (player._draw_melee_weapon) and have finishers on the 3rd hit (slash wave, piston blast,
-   ground quake, chain zap, spin). A street pipe takes over until it breaks. In co-op player 2
+   ground quake, chain zap, spin). In co-op player 2
    has their own (data.p2_melee, the MELEE line of the Team Hangar). Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 5000 -s tools/test_weapons.gd`.
    INFERNO BEAM (user asked 2026-12-09): legendary gun "inferno_beam", look "fusion" (a glowing

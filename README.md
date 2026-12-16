@@ -161,9 +161,7 @@ to your secondary lets the first one cool down.
 | Swarm Missiles | Legendary | Projectile | Three mini-missiles that chase robots into their lanes |
 | Inferno Cannon | Legendary | Particle | A roaring wall of fire |
 
-**Stage pickups** (temporary, they glow on the street): Steel Pipe (punches
-reach further and hit harder, 20 hits), Spread Blaster (30 shots) and Rockets
-(6 shots). A pickup gun takes over until it runs out.
+**Street pickups** are gone: the Spread Blaster and Rockets are loot-box guns now.
 
 ## How the fighting works
 
