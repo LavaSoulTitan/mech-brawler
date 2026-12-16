@@ -14,7 +14,8 @@ extends Node2D
 ##   rifttear - Rift Titan RIFT STORM: a pillar of rift energy and a tear in the sky
 ##   eruption - Inferno ERUPTION: a pillar of fire from the mane and a wall of flame rolling out
 ##   scorch   - the road left burning after an Eruption
-##   titanfall - Colossus TITANFALL: a molten crater and a ring of textured road slabs (rock_art.gd)
+##   titanfall (+ titanfall_ground under the mech, titanfall_back behind it) - Colossus TITANFALL:
+##     a molten crater and a ring of textured road slabs (rock_art.gd), shock burst over the mech
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 	position.y += sort_shift
 	if kind == "decoy":
 		add_to_group("decoys")
-	if kind == "scorch":
+	if kind == "scorch" or kind == "titanfall_ground":
 		z_index = -1
 
 
@@ -147,8 +148,12 @@ func _draw() -> void:
 			_draw_eruption(t, a)
 		"scorch":
 			_draw_scorch()
+		"titanfall_ground":
+			_draw_titanfall_ground()
+		"titanfall_back":
+			_draw_titanfall(0)
 		"titanfall":
-			_draw_titanfall()
+			_draw_titanfall(1)
 
 
 func _draw_ripper(t: float) -> void:
@@ -483,7 +488,10 @@ func _jag_ring(f: float, col: Color, k: int) -> void:
 	draw_polyline(pts, Color(0.05, 0.04, 0.05, col.a), 2.0)
 
 
-func _draw_titanfall() -> void:
+## Titanfall is three pictures so the mech stands IN it: the crater and cracks lie under everything
+## ("titanfall_ground", z -1), the far slabs and dust stand behind the mech ("titanfall_back"), and
+## the shock burst, near slabs, near dust and flying rocks are in front of it ("titanfall").
+func _draw_titanfall_ground() -> void:
 	var pop := _ease(age / 0.12)
 	var sink := clampf((life - age) / 0.4, 0.0, 1.0)
 	var heat := clampf(1.0 - age / life, 0.0, 1.0)
@@ -502,28 +510,36 @@ func _draw_titanfall() -> void:
 			pts.append(Vector2(cos(ang) * r * k / 4.0 + (_h(i * 7 + k) - 0.5) * 18.0, sin(ang) * depth * (r / reach) * k / 4.0 + (_h(i * 5 + k) - 0.5) * 8.0))
 		draw_polyline(pts, Color(1.0, 0.6, 0.16, sink * heat), 7.0)
 		draw_polyline(pts, Color(0.06, 0.05, 0.06, 0.95 * sink), 3.0)
-	# shock rings and the pressure dome
+
+
+## `side` 0 = the far half (behind the mech), 1 = the near half plus the shock burst and the rocks.
+func _draw_titanfall(side: int) -> void:
+	var sink := clampf((life - age) / 0.4, 0.0, 1.0)
 	var ring := _ease(age / 0.35)
-	for k in 3:
-		var rr := (1.0 + 0.2 + k * 0.12) * ring
-		_ellipse(Vector2.ZERO, reach * rr, depth * rr, Color(1.0, 0.78, 0.43, (1.0 - ring) * (1.0 - k * 0.3)), 6.0 - k * 2.0)
-	if ring < 1.0:
-		draw_arc(Vector2(0.0, -20.0), reach * 1.1 * ring, PI * 1.1, PI * 1.9, 24, Color(1.0, 0.86, 0.63, (1.0 - ring) * 0.6), 5.0)
+	if side == 1:
+		# shock rings and the pressure dome, over the mech
+		for k in 3:
+			var rr := (1.0 + 0.2 + k * 0.12) * ring
+			_ellipse(Vector2.ZERO, reach * rr, depth * rr, Color(1.0, 0.78, 0.43, (1.0 - ring) * (1.0 - k * 0.3)), 6.0 - k * 2.0)
+		if ring < 1.0:
+			draw_arc(Vector2(0.0, -20.0), reach * 1.1 * ring, PI * 1.1, PI * 1.9, 24, Color(1.0, 0.86, 0.63, (1.0 - ring) * 0.6), 5.0)
 	var slabs: Array = RockArt.slabs()
 	var chunks: Array = RockArt.chunks()
 	# dust in stepped puffs, then the slabs: the far side first so the near ones overlap them
 	for i in 14:
 		var ang := TAU * i / 14.0
+		if (sin(ang) < -0.01) != (side == 0):
+			continue
 		var c := Vector2(cos(ang) * (reach + 80.0) * ring, sin(ang) * (depth + 26.0) * ring - 16.0 - age * 30.0)
 		var da := clampf(1.2 - age / life * 1.4, 0.0, 1.0)
 		draw_circle(c, 46.0, Color(0.38, 0.34, 0.31, 0.55 * da))
 		draw_circle(c + Vector2(-4.0, -6.0), 32.0, Color(0.53, 0.48, 0.42, 0.6 * da))
 		draw_circle(c + Vector2(-8.0, -12.0), 16.0, Color(0.69, 0.64, 0.57, 0.65 * da))
 	var up := _ease(age / 0.14) * sink
-	for pass_ in 2:
+	for pass_ in 1:
 		for i in 22:
 			var ang := TAU * i / 22.0
-			if (sin(ang) < 0.0) != (pass_ == 0):
+			if (sin(ang) < 0.0) != (side == 0):
 				continue
 			var tex: Texture2D = slabs[i % slabs.size()]
 			var w := tex.get_width()
@@ -537,6 +553,8 @@ func _draw_titanfall() -> void:
 			draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-lean, 1.0), foot + Vector2(0.0, -sort_shift)))
 			draw_texture_rect_region(tex, Rect2(-w, -show * 2.0, w * 2.0, show * 2.0), Rect2(0.0, 0.0, w, show))
 	draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+	if side == 0:
+		return
 	# chunks of road thrown through the air
 	for i in 26:
 		var ang := TAU * _h(i + 300)

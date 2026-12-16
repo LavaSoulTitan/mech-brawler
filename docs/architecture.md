@@ -839,5 +839,8 @@ wait for the sheets, and asked for the erupting rock to be textured like PixelLa
 - `special_art.gd` kind "titanfall": a crater of broken rings with a molten middle, glowing cracks, shock rings,
   dust, 22 slabs that rise out of the road leaning outwards (sheared pictures, only the risen part shown), chunks
   on arcs. Damage 6 -> TITANFALL_DAMAGE (8), same area; robots (not bosses) are thrown up (TITANFALL_TOSS).
+- Layers (the parent, 2026-12-16): three SpecialArt nodes so the mech stands IN the picture. "titanfall_ground" (crater and
+  cracks, z_index -1) lies under the mech; "titanfall_back" (far slabs and dust, sort_shift -2) is behind it; "titanfall"
+  (shock rings, pressure dome, near slabs and dust, flying rocks, sort_shift +2) is drawn over it.
 - Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
   bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.

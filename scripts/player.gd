@@ -1337,7 +1337,11 @@ func try_special() -> void:
 			var ry := 150.0 if big else 90.0
 			if big:
 				# TITANFALL (Colossus): a molten crater, a ring of road slabs taller than the robots, rocks in the air
-				_art("titanfall", {"reach": rx * 0.9, "depth": ry * 0.9, "life": 1.3})
+				# three layers: crater under the mech, far slabs behind it, burst and near slabs in front
+				var tf := {"reach": rx * 0.9, "depth": ry * 0.9, "life": 1.3}
+				_art("titanfall_ground", tf)
+				_art("titanfall_back", tf.merged({"sort_shift": -2.0}))
+				_art("titanfall", tf.merged({"sort_shift": 2.0}))
 				_land_dust(1200.0)
 				game.light(position, 40.0, rx * 0.8, Color(1.0, 0.6, 0.2, 0.7), 0.35)
 			else:
