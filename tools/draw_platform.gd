@@ -4,14 +4,16 @@ extends SceneTree
 ## measured by find_mount.gd (mounts.json), AFTER strip_cannon + erase_mount (which clear the painted one).
 ## Coordinates are relative to idle 0's mount point (56, 26).
 ## godot --headless --path . --quit-after 300 -s tools/draw_platform.gd -- mech_colossus
-const BASE := Vector2i(56, 26)
-const OUT := Color8(12, 10, 10)
-const STEEL_D := Color8(36, 38, 44)
-const STEEL_M := Color8(66, 70, 78)
-const STEEL_L := Color8(108, 112, 122)
-const ORANGE := Color8(178, 106, 42)
-const ORANGE_D := Color8(120, 68, 30)
-const ORANGE_L := Color8(226, 152, 72)
+var BASE := Vector2i(56, 26)
+var LEG := true
+var RUST := Color8(138, 74, 34)
+var OUT := Color8(12, 10, 10)
+var STEEL_D := Color8(36, 38, 44)
+var STEEL_M := Color8(66, 70, 78)
+var STEEL_L := Color8(108, 112, 122)
+var ORANGE := Color8(178, 106, 42)
+var ORANGE_D := Color8(120, 68, 30)
+var ORANGE_L := Color8(226, 152, 72)
 
 func _box(im: Image, sh: Vector2i, x0: int, y0: int, x1: int, y1: int, fill: Color, lit: Color, shade: Color) -> void:
 	for y in range(y0, y1 + 1):
@@ -32,7 +34,8 @@ func _put(im: Image, sh: Vector2i, x: int, y: int, c: Color) -> void:
 		im.set_pixel(px, py, c)
 
 func _platform(im: Image, sh: Vector2i) -> void:
-	_box(im, sh, 36, 40, 47, 49, STEEL_D, STEEL_M, OUT)        # leg down to the low shoulder
+	if LEG:
+		_box(im, sh, 36, 40, 47, 49, STEEL_D, STEEL_M, OUT)        # leg down to the low shoulder
 	_box(im, sh, 33, 30, 68, 42, ORANGE, ORANGE_L, ORANGE_D)    # armoured base plate
 	_box(im, sh, 43, 20, 61, 30, STEEL_D, STEEL_M, STEEL_D)     # pillar
 	for y in range(22, 29):
@@ -46,6 +49,7 @@ func _platform(im: Image, sh: Vector2i) -> void:
 
 func _initialize() -> void:
 	var dir := ProjectSettings.globalize_path("res://tools/pixellab/" + OS.get_cmdline_user_args()[0] + "/")
+	_config(dir)
 	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "mounts.json"))
 	for folder in ["idle", "walk", "jump", "hurt", "poses"]:
 		for f in DirAccess.open(dir + folder).get_files():
@@ -72,6 +76,25 @@ func _is_fill(c: Color) -> bool:
 			return true
 	return false
 
+## optional anchors.json "platform": {"base":[x,y] where the Colossus mount point (56,26) lands, "leg":false, "palette":"ice"}
+func _config(dir: String) -> void:
+	if not FileAccess.file_exists(dir + "anchors.json"):
+		return
+	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "anchors.json"))
+	var p: Dictionary = c.get("platform", {})
+	if p.has("base"):
+		BASE = Vector2i(int(p.base[0]), int(p.base[1]))
+	LEG = p.get("leg", true)
+	if p.get("palette", "") == "ice":
+		OUT = Color8(10, 18, 38)
+		STEEL_D = Color8(44, 62, 94)
+		STEEL_M = Color8(88, 114, 150)
+		STEEL_L = Color8(176, 206, 230)
+		ORANGE = Color8(196, 224, 242)
+		ORANGE_D = Color8(110, 150, 190)
+		ORANGE_L = Color8(244, 252, 255)
+		RUST = Color8(120, 160, 200)
+
 func _grime(im: Image, sh: Vector2i) -> void:
 	for y in range(13, 50):
 		for x in range(33, 69):
@@ -90,7 +113,7 @@ func _grime(im: Image, sh: Vector2i) -> void:
 			elif r < 27:
 				c = c.lightened(0.14)
 			elif r < 31 and orange:
-				c = Color8(138, 74, 34)                        # rust
+				c = RUST                        # rust
 			if streak and _h(x, y, 3) < 70:
 				c = c.darkened(0.25)
 			if y >= 34 and _h(x, y, 4) < 22:

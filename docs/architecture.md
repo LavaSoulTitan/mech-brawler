@@ -829,3 +829,20 @@ Riftborn keep their old effects until they are redrawn. All drawn in code, sized
 - Weapon platform (parent, 2026-12-16: redraw the old magazine as a mount that lifts the cannon above Colossus, like Rift Titan): `tools/draw_platform.gd` draws a clean turntable on a pillar on every working frame at the mounts.json spot (after erase_mount); sprite_defs mount_off (0,-10) seats the gun on it. First pass drawn in code, not by PixelLab; a PixelLab-drawn one is the alternative. NOTE: run `godot --headless --path . --import` after packing before screenshotting, or the window shows the old sheet.
 - Pose 3 (full thrust): the edited picture lost the visor and head (they sit in the chest in the base picture), so `tools/paste_head.gd` copies them from the base picture onto the working frame AFTER strip_cannon and erase_mount (one extra edit, 6 generations: about 116 in all). Pose 6 had a vertical tear (gap + dotted line) mended by `tools/fix_tear.gd`. Order to rebuild: copy raw to the working folders, strip_cannon, erase_mount, prep_legs, paste_head, fix_tear, pack.
 - Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).
+
+## Glacior: PixelLab, drawn at Titan size, cannon on the FAR shoulder (2026-12-16, branch build-glacior-pixellab)
+- The designer's pick, concept B with the cannon on the shoulder away from the camera (docs/concepts/remaining_five/glacior_B_farshoulder.png).
+  tools/pixellab/mech_glacior/concepts: padded200.png (concept scaled to 186 tall on a 200 canvas) -> base_redraw.png (one `edit_image_pro_flash`)
+  -> nocannon.png (a second edit: "remove the cannon completely ..."). Everything else is made from nocannon.png, so unlike Colossus there
+  is no painted cannon to erase (poses where the arm crosses the barrel would have been hard to cut out). idle 4, walk 8, jump 4 and hurt 4
+  are `animate_image_pixminimax` takes; the 8 strike poses are single edits ("change ONLY the front arm ... exactly two arms"), pose 4 redone
+  because the first cross punch pointed back at the body. Hurt uses takes 2 to 4 (take 1 has a red flash). Pack layout "mech_glacior" in
+  pack_pixellab.gd is Colossus' (hurt [2,3,4]). Sheet 184x200, ox 64, prescaled 1.3, TALL_OF glacior 330.
+- Anchors are in tools/pixellab/mech_glacior/anchors.json (fist template, shoulder, mount template/point, platform settings); `find_fist_marks.gd`
+  and `find_mount.gd` now read it (defaults are Colossus'; their json keys are integers). marks.json cuffs: no manual overrides were needed.
+- Weapon platform on the far shoulder: `tools/draw_platform.gd` with the "ice" palette (anchors "platform": base [51,36], no leg), grimed like
+  Colossus'. The mount per frame comes from mounts.json (template = the far shoulder and visor); sprite_defs mount_off (0,-4) seats the gun.
+- Rebuild order: copy raw/ into the working folders (poses/0 = nocannon.png, 1 back, 2 half, 3 thrust, 4 cross2, 5 upbehind, 6 fwdhigh,
+  7 down, 8 overhead), prep_legs 108, find_fist_marks, find_mount, draw_platform, pack_pixellab only=mech_glacior, then `--import`.
+- Not changed: the Blizzard special and the Frozen Set keep their old effects (not redrawn yet, only this sheet). Not playtested.
+- PixelLab spend: about 142 generations (base 6, first cannon take of takes+poses 4+48 thrown away, cannon removal 6, takes 4, poses 48, cross redo 6; concepts were 60 more).

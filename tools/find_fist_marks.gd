@@ -4,16 +4,17 @@ extends SceneTree
 ## pixels and the way the forearm points) plus overlay pictures in tools/pixellab/<sheet>/marks_check/.
 ## The cuff is FIST_BACK pixels behind the fist's middle on the line from the shoulder joint.
 ## Run: godot --headless --path . --quit-after 600 -s tools/find_fist_marks.gd -- mech_colossus
-const FIST := Rect2i(155, 118, 28, 28)       # the fist in idle frame 0 (source pixels)
-const SHOULDER := Vector2(134, 84)           # the near shoulder joint in idle frame 0
-const FIST_BACK := 14.0
+var FIST := Rect2i(155, 118, 28, 28)       # the fist in idle frame 0 (source pixels)
+var SHOULDER := Vector2(134, 84)           # the near shoulder joint in idle frame 0
+var FIST_BACK := 14.0
 ## Frames the matcher gets wrong (the arm is hidden or turned): cuff set by eye on zoomed pictures [x, y, angle]
-const OVERRIDE := {"poses/1": [134.0, 99.0, 1.2], "poses/3": [158.0, 62.0, 0.0], "poses/6": [169.5, 58.7, -0.72]}
-const FOLDERS := {"idle": [0, 1, 2, 3], "walk": [1, 2, 3, 4, 5, 6, 7, 8], "jump": [3, 4], "hurt": [1, 2, 3], "poses": [0, 1, 2, 3, 4, 5, 6, 7, 8]}
+var OVERRIDE := {"poses/1": [134.0, 99.0, 1.2], "poses/3": [158.0, 62.0, 0.0], "poses/6": [169.5, 58.7, -0.72]}
+var FOLDERS := {"idle": [0, 1, 2, 3], "walk": [1, 2, 3, 4, 5, 6, 7, 8], "jump": [3, 4], "hurt": [1, 2, 3], "poses": [0, 1, 2, 3, 4, 5, 6, 7, 8]}
 
 func _initialize() -> void:
 	var sheet := OS.get_cmdline_user_args()[0]
 	var dir := ProjectSettings.globalize_path("res://tools/pixellab/" + sheet + "/")
+	_config(dir)
 	var ref := Image.load_from_file(dir + "idle/frame_000.png")
 	ref.convert(Image.FORMAT_RGBA8)
 	var tpl := ref.get_region(FIST)
@@ -43,8 +44,8 @@ func _initialize() -> void:
 			var centre := Vector2(best) + Vector2(FIST.size) * 0.5
 			var axis := (centre - SHOULDER).normalized()
 			var cuff := centre - axis * FIST_BACK
-			marks[folder][str(n)] = OVERRIDE.get("%s/%d" % [folder, n], [snappedf(cuff.x, 0.1), snappedf(cuff.y, 0.1), snappedf(axis.angle(), 0.01)])
-			cuff = Vector2(marks[folder][str(n)][0], marks[folder][str(n)][1])
+			marks[folder][str(int(n))] = OVERRIDE.get("%s/%d" % [folder, int(n)], [snappedf(cuff.x, 0.1), snappedf(cuff.y, 0.1), snappedf(axis.angle(), 0.01)])
+			cuff = Vector2(marks[folder][str(int(n))][0], marks[folder][str(int(n))][1])
 			print("%s %d fist %s score %.0f cuff %s" % [folder, n, centre, best_s / (FIST.size.x * FIST.size.y), cuff])
 			var o := img.duplicate()
 			for dy in range(-2, 3):
@@ -57,6 +58,22 @@ func _initialize() -> void:
 	f.store_string(JSON.stringify(marks, "    "))
 	f.close()
 	quit()
+
+## optional tools/pixellab/<sheet>/anchors.json: {"fist":[x,y,w,h], "shoulder":[x,y], "fist_back":n, "override":{"poses/1":[x,y,a]}, "folders":{...}} replaces the Colossus numbers
+func _config(dir: String) -> void:
+	if not FileAccess.file_exists(dir + "anchors.json"):
+		return
+	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "anchors.json"))
+	if c.has("fist"):
+		FIST = Rect2i(int(c.fist[0]), int(c.fist[1]), int(c.fist[2]), int(c.fist[3]))
+	if c.has("shoulder"):
+		SHOULDER = Vector2(c.shoulder[0], c.shoulder[1])
+	if c.has("fist_back"):
+		FIST_BACK = float(c.fist_back)
+	if c.has("override"):
+		OVERRIDE = c.override
+	if c.has("folders"):
+		FOLDERS = c.folders
 
 func _sad(img: Image, tpl: Image, ox: int, oy: int, limit: float) -> float:
 	var total := 0.0

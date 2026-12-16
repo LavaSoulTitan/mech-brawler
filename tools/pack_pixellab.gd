@@ -157,6 +157,27 @@ const PACKS := {
 		"wswing_l": ["poses", [5, 6, 7]],
 		"wsmash_l": ["poses", [8, 6, 7]],
 	},
+	# Glacior (Mythical, 2026-12-16): concept B (far-shoulder cannon) drawn natively at 200 px; the base picture was redrawn without its painted cannon (PixelLab edit) and every take and pose made from that, so there is nothing to erase; the weapon platform on the far shoulder is drawn by tools/draw_platform.gd. Hurt uses takes 2 to 4 (take 1 has a red flash).
+	"mech_glacior": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [3, 4]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
 	"mech_inferno": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -595,7 +616,7 @@ var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
 const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
 const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
-const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus"]
+const LARGEST_ONLY := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -648,7 +669,7 @@ func _keep_largest(img: Image) -> void:
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
 ## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
-const NO_LOCK := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus"]
+const NO_LOCK := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
