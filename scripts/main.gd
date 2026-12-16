@@ -1934,6 +1934,7 @@ const PVP_INTRO := 2.2
 const PVP_ROUND_END := 3.0
 const PVP_START_ENERGY := 50
 const PVP_ENERGY_RATE := 3.0
+const PVP_EVEN_HP := 200   # EVEN MATCH: both mechs get this health (menu.show_pvp switch, Profile.data.pvp_even, default on)
 
 
 ## The arena backdrop is baked ONCE into a texture (like the street layers, _make_layer): drawn live,
@@ -1992,6 +1993,7 @@ func _pvp_new_round() -> void:
 	for r in get_tree().get_nodes_in_group("rivals"):
 		r.burn_timer = 0.0
 	for p in players:
+		p.max_hp = PVP_EVEN_HP if Profile.data.get("pvp_even", true) else int(Mechs.MECHS[p.mech_id].hp)   # EVEN MATCH (user 2026-12-16)
 		p.respawn(PVP_SPAWN[p.pid])
 		p.height = 0.0   # (no drop from the sky: they line up for the round)
 		p.facing = 1.0 if p.pid == 0 else -1.0

@@ -1683,7 +1683,15 @@ func show_pvp() -> void:
 		"Pick each player's mech and guns in the TEAM HANGAR.", "",
 		"Controllers: one each" if pads >= 2 else "P1: keyboard or touch.  P2: the controller" if pads == 1
 			else "Player 2 needs a controller: plug one in"]
-	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+	var even: bool = Profile.data.get("pvp_even", true)
+	lines.insert(3, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
+	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+
+
+func _toggle_pvp_even() -> void:
+	Profile.data.pvp_even = not Profile.data.get("pvp_even", true)
+	Profile.save_game()
+	show_pvp()
 
 
 func _pvp_hangar() -> void:
