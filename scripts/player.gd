@@ -828,7 +828,7 @@ func try_fire() -> void:
 	for s in g.shots:
 		var drift: float = s[1] + (randf_range(-jitter, jitter) if jitter > 0.0 else 0.0)
 		var kind: String = "nukelite" if weak and s[0] == "nuke" else s[0]
-		game.fire_player_shot(muzzle, shot_dir, kind, lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self)
+		game.fire_player_shot(muzzle, shot_dir, kind, lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self, back.length())
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
 	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)

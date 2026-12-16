@@ -980,3 +980,12 @@ repeating strip plus a tip flare, so the node's texture_repeat is on for it), an
 Round 2 (concepts 11 to 15, `weapon_fx_concepts_2.png`): spread, sonic (grows as it travels), saw (3 spin frames), zap
 (3 lightning frames) and grenade (tumbles, 2 fuse frames). The Mythical guns and the breaths keep their own code drawings.
 Look at them with `godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 400 -s tools/shot_weapon_fx.gd -- out.png`.
+**Shots start at the muzzle tip (2026-12-16, the parent: effects came out of the back of the cannon).** A mech's
+shot is spawned 36 units BEHIND the muzzle (player.try_fire, so a robot in its face is still hit) and the painted
+pictures have long trails, so they showed over the gun. `player_shot.start_back` (passed through
+`main.fire_player_shot`) is that distance: `ShotArt.draw(..., max_back)` cuts the picture off at the tip until the
+shot has flown clear, and `_tail()` does the same for beam tails (laser, Inferno Beam, Void Warper, frost lance).
+Hit checks are unchanged. Look with `tools/shot_muzzle.gd -- out.png gun,gun,gun [mechs] [frames after firing]`.
+The laser's beam lingers for about a third of a second, long enough for the gun to bob or the mech to walk away
+from it, so it is TETHERED (`player_shot.TETHER_TAIL`, `_muzzle_now`): while its tail still reaches the gun the
+beam moves with the muzzle tip, and it flies free once the tail has left (or the mech turns round).
