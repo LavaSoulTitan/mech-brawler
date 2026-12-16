@@ -78,7 +78,9 @@ const SHEETS := {
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
 	# out of the jaws in the same place (player.mouth_offset)
 	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
-	"mech_voltwing": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},
+	"mech_voltwing": {"w": 256, "h": 252, "ox": 94, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
+		"strike": {"jab": 3, "jab2": 4, "upper": 4}, "swing": 1.35,
+		"mouth": Vector2(76.0, 180.0)},     # (placeholder size and mouth; packed by tools/pack_pixellab.gd, which writes the real mouth json)
 	# Dreadferno EVOLVED: painted on the same skeleton at "paint" [w, h, ox] (a little more room for its
 	# long tail and crest), then blown up 1.25x (Mechs "art") before the shading and outline.
 	"mech_dreadblaze": {"w": 256, "h": 236, "ox": 141, "anims": PIXELLAB_CREATURE_ANIMS, "cols": 25, "pixellab": true,
