@@ -154,25 +154,44 @@ const INFERNO_BURST_REACH := Vector2(470.0, 210.0)
 const INFERNO_SET_MULT := 2
 const INFERNO_SHOTS := ["lava", "inferno", "fireslash", "firemissile"]
 
+## The redrawn mechs' specials (2026-12-16, pictures in special_art.gd and shield_art.gd). The numbers are
+## guesses until they are playtested.
+const RIPPER_REACH := 500.0           # Rustback GROUND RIPPER (was a 360 shockwave)
+const DASH_POP_REACH := 150.0         # Sparrow-X AFTERBURNER DASH: the sonic boom where the dash ends
+const DASH_POP_DAMAGE := 2
+const STORM_TARGETS := 5              # Stormcaller STORM CALL (was 4 robots)
+const FANG_VENOM := 3.0               # Viper TWIN FANG: seconds of venom after the bite
+const BULWARK_REACH := Vector2(300.0, 110.0)   # Ironclad BULWARK: the clang as the armour locks on
+const BULWARK_DAMAGE := 2
+const AEGIS_REACH := Vector2(380.0, 130.0)     # Leviathan AEGIS: the burst as the shield deploys (was 260, 2 damage)
+const AEGIS_DAMAGE := 5
+const PHOENIX_REACH := Vector2(400.0, 140.0)   # Phoenix Prime PHOENIX RISING: the ring of fire
+const PHOENIX_DAMAGE := 5
+const PHOENIX_BURN := 3.0
+const GHOST_FLASH_REACH := Vector2(260.0, 100.0)   # Specter GHOST PROTOCOL: the blade flash as it reappears
+const GHOST_FLASH_DAMAGE := 4
+const SCORCH_TIME := 3.0              # Inferno ERUPTION: the road keeps burning this long
+const SCORCH_TICK := 0.5
+
 ## Special abilities. They use ENERGY (the blue bar), then need a short rest.
 const SPECIAL_COST := 50
 const SPECIAL_COOLDOWN := 4.0
 const SPECIALS := {
-	"shockwave": "SHOCKWAVE: a blast down your lane",
-	"dash": "AIR DASH: zoom forward through robots",
-	"slam": "GROUND SLAM: knocks down everything near you",
-	"lightning": "CHAIN LIGHTNING: zaps 4 robots anywhere",
-	"fang": "FANG STRIKE: a huge hit in front",
-	"iron_wall": "IRON WALL: nothing can hurt you for 5 s",
-	"fire_burst": "FIRE BURST: an explosion that only hurts robots",
+	"shockwave": "GROUND RIPPER: tears the road open down your lane behind a giant shockwave",
+	"dash": "AFTERBURNER DASH: rockets forward through robots and ends in a sonic boom",
+	"slam": "CRATER SLAM: smashes a crater that knocks down everything near you",
+	"lightning": "STORM CALL: a storm cloud strikes 5 robots anywhere with lightning",
+	"fang": "TWIN FANG: giant jaws snap shut in front for a huge hit, and the venom keeps hurting",
+	"iron_wall": "BULWARK: golden armour locks on for 5 s. Nothing can hurt you, and it slams robots away",
+	"fire_burst": "PHOENIX RISING: leaps up on wings of flame and a ring of fire sets robots alight",
 	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots and shares it between you and your partner",
-	"cloak": "CLOAK: robots can't see you for 5 s, double damage",
+	"cloak": "GHOST PROTOCOL: vanish for 5 s behind a hologram decoy, double damage, then reappear with a blade flash",
 	"ground_pound": "GROUND POUND: a massive quake",
-	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
+	"shield_dome": "AEGIS: a shield that hugs the hull for 6 s and bursts out when it deploys, blasting robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
 	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
-	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
+	"inferno_burst": "ERUPTION: a pillar of fire and a wall of flame in all directions that leaves the road burning. 2 uses, then deal damage with Inferno weapons to recharge it",
 	"blizzard": "BLIZZARD: a storm of ice that freezes every robot on screen solid",
 	"blizzard_dash": "BLIZZARD DASH: races forward in a trail of ice, freezing every robot it passes",
 	"thunder_dive": "THUNDER DIVE: leaps sky high, then crashes down in a blast of lightning",

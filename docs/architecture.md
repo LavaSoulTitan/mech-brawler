@@ -782,3 +782,25 @@ jump, hurt and the 8 strike poses. Walk frames are the armless standing body on 
 also writes `marks.json` (the cuff, exact). Rules agreed with the parent: the elbow never sits on a leg and the
 forearm never folds back over the upper arm. After changing a pose: run the tool, then
 `tools/pack_pixellab.gd -- only=mech_inferno`, then look at `tools/shot_melee.gd -- <dir> shock_baton mech=inferno`.
+
+## Redrawn specials: effects sized to the PixelLab mechs (2026-12-16)
+The 12 mechs with PixelLab sheets got new pictures for their specials (the parent: the old ones no longer fitted
+the new designs and sizes; the example was Leviathan's shield, a small plain circle). Colossus, Glacior and the
+Riftborn keep their old effects until they are redrawn. All drawn in code, sized from `player.tall()`.
+- `scripts/special_art.gd` (SpecialArt, made by `player._art(kind, opts)`): ripper, crater, storm, fangs, burst,
+  phoenix, slash, decoy, rifttear, eruption, scorch. `special_fx.gd` is kept for bosses and the old mechs.
+- `scripts/shield_art.gd`: the body-fitting shell for BULWARK (Ironclad) and AEGIS (Leviathan). Made once per
+  sheet (in `player.setup`, so no stutter): idle + walk frames overlaid, grown 9 sprite pixels, honeycomb fill,
+  white rim. `player._draw_overlays` draws it; it pops on, flares when it stops a hit (`shield_flash`), blinks in
+  its last second. Sheets that are not in sprite_defs fall back to the old circle.
+- What changed in play (numbers in mechs.gd, all guesses until playtested): GROUND RIPPER reach 360 -> 500
+  (RIPPER_REACH); AFTERBURNER DASH ends in a sonic boom (DASH_POP_*, `player._dash_pop`) and leaves ghost copies;
+  STORM CALL strikes 5 robots (STORM_TARGETS); TWIN FANG leaves venom (`enemy.poison`, a green burn, FANG_VENOM);
+  BULWARK's clang does 2 and knocks down (BULWARK_*); AEGIS's burst does 5 within 380 (AEGIS_*, was 2 within 260);
+  PHOENIX RISING is one ring (PHOENIX_*, 5 + burn) instead of two explosions, and the mech hops; GHOST PROTOCOL
+  leaves a hologram (group "decoys": `enemy._nearest_player` treats it like a mech, robots swing at it; bosses and
+  Riftborn ignore it) and ends in a blade flash (GHOST_FLASH_*, `player._ghost_flash`); ERUPTION (the HUD's old
+  FIRE WAVE) leaves the road burning for SCORCH_TIME (`player._update_scorch`). CRATER SLAM, LIFE DRAIN and RIFT
+  STORM only look different. Special ids in the save and code are unchanged ("shockwave", "iron_wall", ...).
+- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd`; with a display and
+  `-- <folder>` it also saves pictures of every special.

@@ -37,8 +37,8 @@ func set_health(value: int, maximum: int) -> void:
 ## Inferno's FIRE WAVE line: how many uses are left, or how far the recharge has got.
 static func inferno_text(p) -> String:
 	if p.inferno_charges > 0:
-		return "FIRE WAVE x%d" % p.inferno_charges
-	return "FIRE WAVE RECHARGING %d%%" % int(p.special_meter() * 100.0)
+		return "ERUPTION x%d" % p.inferno_charges
+	return "ERUPTION RECHARGING %d%%" % int(p.special_meter() * 100.0)
 
 
 func set_energy(value: int, maximum: int) -> void:
