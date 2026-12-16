@@ -47,7 +47,7 @@ func _process(_delta: float) -> bool:
 	worst_debris = maxi(worst_debris, get_node_count_in_group("debris"))
 	if is_instance_valid(player):
 		for p in get_nodes_in_group("pickups"):
-			p.queue_free()   # the street pipe would take over from the melee weapon
+			p.queue_free()
 		for e in get_nodes_in_group("enemies"):
 			if not (e in robots):
 				e.queue_free()   # robots from the stage's own fight zones would get in the way
@@ -108,7 +108,6 @@ func _process(_delta: float) -> bool:
 		if f == 0:
 			_clear_robots()
 			player.melee = melees[m]
-			player.pipe_hits = 0
 			player.pickup_gun = ""
 			player.slots = ["blaster", ""]
 			player.attacking = false

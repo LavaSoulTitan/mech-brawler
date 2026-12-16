@@ -67,7 +67,7 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
   The old street-gun code (player.pickup_gun, give_weapon) still works but nothing uses it; a creature
   (Dreadferno) never picks a weapon up (player.takes_weapons, pickup.STREET_WEAPONS).
 
-**Mech tiers (3 Common, 3 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
+**Mech tiers (3 Common, 4 Rare, 2 Legendary, 2 Titan, 3 Mythical, 4 Riftborn):**
 
 | Tier | Mech | Style | Unlock |
 |---|---|---|---|
@@ -77,17 +77,18 @@ arrow keys aim + fire, or hold the right mouse button to aim at the pointer; 1/2
 | Rare | Stormcaller | Electric, long range | Level 3, gold + iron |
 | Rare | Viper Frame | Quick, high damage | Level 3, gold + iron |
 | Rare | Ironclad | Heavy armour | Level 3, gold + iron |
+| Rare | Medic | White and red healer: Life Drain steals health from robots and shares it with a partner | Level 3, 10000 gold + 1000 iron + 20 titanium |
 | Legendary | Phoenix Prime | Fire, revives once per stage | Level 6, lots of gold or a code |
 | Legendary | Specter Zero | Stealth, cloaking ability | Level 6, lots of gold or a code |
 | Titan | Colossus | Huge health, slow, devastating weapons, ground-pound special | Level 10 + titanium |
 | Titan | Leviathan | Balanced Titan with a shield dome | Level 10 + titanium |
 | Riftborn | Dreadferno | Friendly kaiju: long flaming claws, fire breath, Dread Beam | Free once the rift is found |
-| Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Blizzard Dash | Free once GLACIER RIFT is cleared |
+| Riftborn | Shivertail | Frost raptor: freezing claws and breath, double jump, Glacier Rush | Free once GLACIER RIFT is cleared |
 | Riftborn | Voltwing | Storm creature: glides, lightning spit that chains, Thunder Dive | Free once EYE OF THE STORM is cleared |
 | Riftborn | Dreadblaze | Dreadferno evolved: bigger, Blazing Breath, Blaze Beam that ends in a ring of fire | Finish the EVOLUTION QUEST |
 | Mythical | Inferno | The designer's fire beast: fire wave special, double jump, set bonus | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 | Mythical | Rift Titan | The designer's tall, lean, fast Titan with Riftborn energy: Rift Storm special, double jump | Level 10, 30000 gold + 10000 iron + 1000 titanium |
-| Mythical | Glacior | Ice titan: Blizzard special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
+| Mythical | Glacior | Ice titan: Absolute Zero special freezes the screen; Frozen Set with the Glacier Fang | Level 10, 30000 gold + 10000 iron + 1000 titanium |
 
 Each mech has: health, speed, attack power, jump height, special ability, weapon slots.
 Titan mechs are locked until level 10 and always require titanium.
@@ -142,11 +143,30 @@ Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftbor
 (Dreadferno, Shivertail, Voltwing), the Evolution Quest (Dreadblaze), graphics upgrade 2,
 nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size),
 the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/architecture.md).
-In progress: PixelLab redo of the other mechs (Sparrow-X next).
+Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
+Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md "Absolute Zero").
+Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").
+Shivertail's GLACIER RUSH (special id "blizzard_dash"; docs/architecture.md "Glacier Rush").
+Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). All 17 playable characters now have redrawn specials.
+In progress: PixelLab redo of the other mechs. Colossus, Glacior and Dreadblaze are merged; Shivertail is PR 151; Voltwing is built on branch build-voltwing-pixellab (PR pending).
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
 there. When you build something new, add its notes there and a line here.
+
+## Current state and next steps (2026-12-16)
+Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16") for the why. Check GitHub before trusting this list.
+- Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
+  134 to 137 (props), 138 (Medic), 139 (cannon seat for redrawn mechs, wrist anchor for melee; its Inferno was
+  then rejected), 141 (street pipe removed). PR 117 closed. Branch props-concepts holds unbuilt wooden cask / extra crate concepts.
+- Main is versionCode 39 (0.23). Nothing from PRs 132 on is on the tablet or PC yet: build with a higher versionCode.
+- Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
+  Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the
+  forward-anchor change; build tablet and PC; playtest Life Drain, prop sizes/crowding and the kaiju fights.
+- PR 142 (branch inferno-cut-out-arm, OPEN at last check) replaces Inferno: hunched shell "slim 3", jointed cut-out arm (tools/rig_inferno_arm.gd),
+  accepted "for now" by the parent, 2026-12-16. Until it merges, main has the REJECTED Inferno. Open work: docs/todo.md.
+- Parent's workflow: concepts before builds, picks by sheet letter or number, review by pinned comments, redraw
+  in the thread, merge on his go-ahead. Working rules for art are in AGENTS.md (Assets).
 
 ## Project docs
 - [docs/overview-summary.md](docs/overview-summary.md): one-page digest of decisions, constraints and open work.
@@ -191,6 +211,7 @@ there. When you build something new, add its notes there and a line here.
   emulate_mouse_from_touch is ON so GUI buttons work on the tablet; touch_controls.gd ignores
   mouse events with device == InputEvent.DEVICE_ID_EMULATION to avoid double input.
 - special_fx.gd: wave/ring/trail/bolt pictures for specials and the boss slam.
+- special_art.gd / shield_art.gd: the redrawn mechs' special pictures (Ground Ripper, Aegis shell...), sized from player.tall().
 - main.gd: builds the whole scene in code (backdrop layers, y-sorted world, camera, UI),
   places the PROPS list, runs the WAVES list (screen lock = camera limits + player/enemy
   arena_min/max), owns the bullet pool (fire_bullet), drop_items(), collect(), explode(),
@@ -231,7 +252,7 @@ there. When you build something new, add its notes there and a line here.
 - bullet.gd: pooled enemy bolt, flies along its lane, can be jumped over.
 - player_shot.gd: pooled player shot (main.fire_player_shot), KINDS bolt/spread/rocket;
   `drift` moves a spread pellet across lanes; hits enemies (lane rule) and breakables.
-  Player guns: GUNS table, heat, gun_ammo, give_weapon(), pipe_hits in player.gd.
+  Player guns: GUNS table, heat, gun_ammo, give_weapon().
   Guns are on a SHOULDER MOUNT (player.gun_mount = "shoulder", GUN_MOUNTS pivot/barrel) and turn
   to the aim, so the arms stay free for punches. Twin-stick aiming (user, 2026-12-09): aim_dir is
   in the side view (x along the street, y UP), snapped to 8 directions; aimed shots climb/fall
@@ -251,6 +272,8 @@ there. When you build something new, add its notes there and a line here.
   banner messages.
 - prop.gd: one script, KINDS table for all breakable scenery (hp, size, solid, drop table).
   Groups "breakable" (and "solid" if it blocks walking).
+- Props with pictures (barrel, explosive, crate, chemdrum, pallet, tyres, generator, transformer): `prop.gd` KINDS "pic" -> `art/props/*.png`,
+  packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Round 2 adds dumpster, dumpster_neon, phonebooth, newsbox, wheeliebins, picnic, churns, haywagon, fuelpump, wreck1-3. Round 3: urn1-3, lantern1-3 (jungle). Round 4: frost, ember, skyport, deep and hollow props (30 kinds, see architecture.md). Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
 - pickup.gd: dropped item (pops out, bounces, magnet, 15 s lifetime). Group "pickups".
 - explosion.gd / floater.gd / impact.gd: explosion picture (damage is in main.explode),
   "+1 GOLD" text, and the hit star.

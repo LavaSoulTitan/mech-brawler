@@ -53,7 +53,7 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
   especially on touch. Visuals were left unchanged.
 - Co-op difficulty: the first pass (+50%) was "not tough enough" for the parent, so co-op
   now doubles robot count and health and adds 50% damage.
-- Street weapons removed: the steel pipe was "a bit annoying" (12-09); later all street
+- Street weapons removed: the steel pipe was "a bit annoying" (12-09; its code was deleted 12-15); later all street
   guns moved into loot boxes so weapons are always the player's own collection.
 - Overheat instead of ammo for normal guns; only super weapons (the Nuclear Cannon) use
   NUKE CORES, approved by the parent 12-12. With no cores the gun fires a weak shot instead
@@ -135,3 +135,70 @@ file keeps the reasoning that CLAUDE.md leaves out. Dates are 2026-12.
 - Dreadferno redesign (PR 59): the designer picked concept A. The hunched walk is kept and the breath comes
   from the jaws. Open question for the parent: should the new Dreadferno be the same height as the old one or
   a bit bigger?
+
+## Decisions of 2026-12-14
+- Weapon attachment technique for ALL mechs (designer, after Rift Titan): a weapon never sits at a guessed fixed
+  offset. Every frame has a measured attachment point. Melee weapons use the cuff marks (`marks.json`), cannons use a
+  measured mount point (`mounts.json`, saved as `sockets.json` "mount"), both found from the pictures with a script
+  or a painted marker and checked on overlays. Mechs that still use a fixed gun_pivot plus hull shift (the other
+  PixelLab redraws) should be moved to this when they are next touched. Why: floating weapons, a cannon drifting off
+  its mount and weapons that jumped sides were the most common faults in the first PixelLab mechs.
+- Rift Titan (designer's son's idea): no head. A support arch rises from the back over the hull and ends in a
+  platform that holds the cannon; the cannon mounts centrally, so there is no left or right shoulder. Melee weapon on
+  the mech's own left side.
+- GARAGE code: unlocks every mech for testing (like ARSENAL for weapons).
+
+## Decisions of 2026-12-14 (knowledge sweep)
+Rejected ideas are listed so they are not retried.
+- **Anchors (cuff, cannon):** measured per frame (`marks.json`, `mounts.json` -> `art/<sheet>_sockets.json`), checked on
+  overlays. Rejected: fixed gun_pivot + hull shift (cannons drifted/floated), painted marker dots in final art (would
+  mean regenerating every frame; for the cannon the mount is found from the picture instead), guessed offsets. An
+  anchor pin placed by the parent on a sheet is the exact spot; use it as given. PR 139 extends the measured cannon
+  seat (`mount_top`/`mount_off`) to the redrawn mechs and adds a wrist anchor for melee (check its state on GitHub).
+- **Rift Titan arch mount:** no head; a support arch from the back ends in a platform that holds the cannon
+  centrally (the designer's drawing). Rejected: the head-and-shoulder cannon of other mechs, and the first body redo
+  (PR 130, closed unmerged; PR 132 replaced it at Titan size). Rift Titan weapons need a re-check after the forward-anchor change.
+- **PixelLab for everything:** all mechs, the 14 enemies, all bosses and kaiju (PR 133), props and guns are PixelLab
+  art from concepts the parent picked. Rustback is the design base for new walkers: shared mechanical style,
+  Common = Rustback size, Titans above (classes scale up; Rare/Legendary are skipped to reach Titan scale).
+- **Melee sockets:** on the forearm cuff/wrist, never in hands; Shock Baton always on the RIGHT arm. Inferno uses
+  Rust-style gold-claw fists for melee (three-hands bug fixed in PR 139).
+- **Props:** every stage's smashables are picture props (`prop.gd` "pic"), with stage-level prop sets (PRs 134 to 137:
+  barrels, crates, tyres, generator, transformer, city, suburbs, farm, desert, jungle, frost, ember, skyport, deep,
+  hollow). Perspective must be consistent per set (side-on or front-on). Behaviours (no goo, fire or tyre bounce) are
+  guesses. Concepts: `docs/concepts/props/`.
+- **Kaiju camera:** the camera zooms out and up during kaiju fights (`main._kaiju_view`, Kaiju.VIEW_HEIGHT) so the head
+  fits; mini-bosses are not zoomed.
+- **Codes:** GARAGE unlocks every mech (like ARSENAL for weapons); both are testing codes, decide before the designer
+  plays. MEDIC unlocks the Medic without titanium.
+- **Medic (Rare, PR 138):** the designer's sketch, concept 2. Life Drain = 3 pulses, 3 hp from up to 4 robots in range
+  300, split evenly with a partner within 400 (alone it keeps all), self top-up of 5. Numbers are unplayed guesses.
+- **Rewards and progress:** pity meters for rare loot; Mythicals buyable. Keep rewards reachable and visible.
+- **Process:** versionCode always goes up; one worktree per parallel thread; merges only on the parent's go-ahead;
+  say when a build is unmerged or unplaytested.
+
+## Decisions of 2026-12-15 and 16 (Inferno rebuild)
+- **Inferno's look:** the hunched shell with a cockpit (concept "slim 3", `tools/pixellab/mech_inferno/concept.png`).
+  A native rebuild from a different character was rejected as "a very different design": when only one part of a
+  mech is wrong (here the arms), keep the approved design and fix that part. Concepts first, no animation until the
+  concept is agreed.
+- **Standard forearms (parent):** Earth mechs take standard melee weapons at the cuff, so forearm and cuff width must
+  be roughly the same on every mech. Slim arms were picked for Inferno for this reason.
+- **Inferno's arm is a jointed cut-out, not drawn by PixelLab** (accepted "for now", PR 142). One armless body and
+  one arm (upper arm, forearm with cuff and fist) pivoting on the shell's spiral shoulder pod, posed per frame by
+  `tools/rig_inferno_arm.gd`. Why: three rounds of PixelLab animation, edits and inpainting kept giving a different
+  arm in each frame. The cut-out gives one arm of one size, always joined, with the weapon anchor calculated.
+- **Rules for a cut-out arm (parent's review pins):** the shoulder is the mech's own shoulder part (Inferno: the
+  pod), not a joint the AI happened to leave; the elbow never sits on top of a leg; the forearm never folds back over
+  the upper arm; each part gets a dark outline and a light top edge so it reads over dark armour. So wind-ups are a
+  raised or cocked fist, not a fist drawn back behind the body.
+- **What "correct arm" means in review:** one arm, joined in order (shoulder, upper arm, elbow, forearm, cuff, fist),
+  the same length, cuff and hand in every frame. Counting hands is not enough.
+
+## Decisions of 2026-12-16 (remaining five concepts)
+Concepts: `docs/concepts/remaining_five/` (overview.png, README). The parent's picks:
+- **Dreadblaze: A**, with the charcoal body shifted toward Dreadferno's plum-maroon and bone tones to keep the lineage
+  (APPROVED: `dreadblaze_A_recolour2.png`, body, purple rift veins and flames all taken from Dreadferno's palette; compare sheet `dreadblaze_A_recolour2_compare.png`. The first recolour was superseded). Clearly larger and stronger than Dreadferno.
+- **Colossus: B** (bulkiest, hooded hull). **Glacior: B**, with the shoulder cannon mount on the shoulder AWAY from the camera.
+- **Shivertail: B** and **Voltwing: B**, both drawn at about Dreadferno's size (192x168 frame class) so they can evolve later.
+- Not animated or packed yet; waiting for the parent's go. Cuff sockets on Colossus and Glacior need checking at build time.

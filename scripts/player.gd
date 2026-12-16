@@ -11,13 +11,19 @@ signal health_changed(hp: int, max_hp: int)
 signal died
 signal energy_changed(energy: int, max_energy: int)
 signal landed(fall_speed: float)   # a heavy landing (main.gd shakes the screen)
-signal weapon_changed              # gun, ammo, heat or pipe changed (for the HUD)
+signal weapon_changed              # gun, ammo, heat or melee weapon changed (for the HUD)
 
 const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
 const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
+const SpecialArt = preload("res://scripts/special_art.gd")
+const ShieldArt = preload("res://scripts/shield_art.gd")
+const RockArt = preload("res://scripts/rock_art.gd")
+const IceArt = preload("res://scripts/ice_art.gd")
+const FlameArt = preload("res://scripts/flame_art.gd")
+const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
 const BASE_SPEED_Y := 180.0
@@ -59,8 +65,6 @@ const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions cli
 const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
-const PIPE_HITS := 20         # a pipe breaks after this many hits
-const PIPE_REACH := 55.0      # extra reach with the pipe
 const STREET_AMMO := {"spread": 30, "rocket": 6}   # a street gun's ammo (no street guns are placed now)
 # Where a gun is carried (sizes for a size-1 mech; x forward, y up from the feet).
 #   "shoulder": the gun sits on a mount on top of the shoulder, turns to the aim direction, and
@@ -94,8 +98,55 @@ const GUN_ART := {
 	# Spread Blaster, Rocket Launcher and Glacier Fang redrawn with PixelLab (pictures in tools/pixellab/guns, concepts in docs/concepts/remaining_weapons)
 	"spread": {"tex": "res://art/gun_spread.png", "pivot": Vector2(15.0, 13.5), "muzzle": Vector2(65.5, 13.5),
 		"shift": Vector2(-12.0, 24.0)},
-	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(12.0, 12.0), "muzzle": Vector2(47.5, 12.0),
+	"rocket": {"tex": "res://art/gun_rocket.png", "pivot": Vector2(19.0, 6.0), "muzzle": Vector2(48.5, 6.0),
 		"shift": Vector2(-8.0, 24.0)},
+	# the Inferno Rack: black launcher, rear ammo drum, forked two-prong muzzle round a flame missile (the designer picked "A" of round 6)
+	"inferno_rack": {"tex": "res://art/gun_inferno_rack.png", "pivot": Vector2(43.0, 16.0), "muzzle": Vector2(82.5, 16.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"rapid": {"tex": "res://art/gun_rapid.png", "pivot": Vector2(30.0, 7.0), "muzzle": Vector2(62.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
+	# Storm Coil, Rail Gun and Inferno Cannon redrawn with PixelLab (designer picked Storm 3, Rail 2, Cannon 2 of round 7)
+	"storm": {"tex": "res://art/gun_storm.png", "pivot": Vector2(36.0, 12.0), "muzzle": Vector2(63.5, 12.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"railgun": {"tex": "res://art/gun_railgun.png", "pivot": Vector2(28.0, 8.0), "muzzle": Vector2(77.5, 8.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"inferno": {"tex": "res://art/gun_inferno.png", "pivot": Vector2(23.0, 11.0), "muzzle": Vector2(64.5, 11.0),
+		"shift": Vector2(-12.0, 24.0)},
+	# Rocket Pod and Swarm Missiles redrawn with PixelLab (designer picked Pod 2 and Swarm 3 of round 8; Swarm 3 was drawn facing left and is flipped)
+	"rocket_pod": {"tex": "res://art/gun_rocket_pod.png", "pivot": Vector2(22.0, 10.0), "muzzle": Vector2(42.5, 10.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"swarm": {"tex": "res://art/gun_swarm.png", "pivot": Vector2(51.0, 10.0), "muzzle": Vector2(81.5, 10.0),
+		"shift": Vector2(-12.0, 24.0)},
+	# Plasma Lance, Laser Rifle and Inferno Beam redrawn with PixelLab (designer: "go with your suggestions" = Plasma 3, Laser 3, Beam 1 of round 9)
+	"plasma": {"tex": "res://art/gun_plasma.png", "pivot": Vector2(25.0, 7.0), "muzzle": Vector2(75.5, 7.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"laser": {"tex": "res://art/gun_laser.png", "pivot": Vector2(16.0, 10.0), "muzzle": Vector2(56.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"inferno_beam": {"tex": "res://art/gun_inferno_beam.png", "pivot": Vector2(30.0, 15.0), "muzzle": Vector2(72.5, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
+	"shotgun": {"tex": "res://art/gun_shotgun.png", "pivot": Vector2(9.0, 11.0), "muzzle": Vector2(46.5, 11.0),
+		"shift": Vector2(-8.0, 24.0)},
+	# Twin Blaster (Twin 1, drawn facing left so flipped) and Machine Gun (concept 3) redrawn with PixelLab (round 10)
+	"twin": {"tex": "res://art/gun_twin.png", "pivot": Vector2(16.0, 11.0), "muzzle": Vector2(55.5, 11.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"machine_gun": {"tex": "res://art/gun_machine_gun.png", "pivot": Vector2(31.0, 11.0), "muzzle": Vector2(74.5, 11.0),
+		"shift": Vector2(-8.0, 24.0)},
+	# Flamethrower (Flame 1), Grenade Launcher (Grenade 2), Scatter Cannon (Scatter 1) redrawn with PixelLab (round 12)
+	"flamethrower": {"tex": "res://art/gun_flamethrower.png", "pivot": Vector2(30.0, 13.0), "muzzle": Vector2(62.5, 13.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"grenade": {"tex": "res://art/gun_grenade.png", "pivot": Vector2(42.0, 10.0), "muzzle": Vector2(72.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"scatter": {"tex": "res://art/gun_scatter.png", "pivot": Vector2(33.0, 15.0), "muzzle": Vector2(79.5, 15.0),
+		"shift": Vector2(-12.0, 24.0)},
+	# Frost Sprayer (Frost 2), Acid Spitter (Acid 1), Saw Launcher (Saw 1), Sonic Boomer (Sonic 1 flipped) redrawn with PixelLab (round 13)
+	"frost": {"tex": "res://art/gun_frost.png", "pivot": Vector2(39.0, 10.0), "muzzle": Vector2(80.5, 10.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"acid": {"tex": "res://art/gun_acid.png", "pivot": Vector2(21.0, 18.0), "muzzle": Vector2(59.5, 18.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"saw": {"tex": "res://art/gun_saw.png", "pivot": Vector2(36.0, 7.0), "muzzle": Vector2(60.5, 7.0),
+		"shift": Vector2(-8.0, 24.0)},
+	"sonic": {"tex": "res://art/gun_sonic.png", "pivot": Vector2(27.0, 14.0), "muzzle": Vector2(68.5, 14.0),
+		"shift": Vector2(-12.0, 24.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(16.0, 15.0), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(-12.0, 24.0)},
 }
@@ -105,25 +156,25 @@ static var _gun_tex := {}
 ## per frame comes from art/<sheet>_sockets.json (tools/pack_pixellab.gd); sheets without one use the
 ## older swing drawing.
 const MELEE_ART := {
-	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(4.0, 15.5), "tip": 61.0},
+	"shock_baton": {"tex": "res://art/melee_shock_baton.png", "socket": Vector2(2.0, 16.0), "tip": 61.0},
 	# "combo" = the arm moves used for the 3 hits, "angles" = the weapon's own angle (radians, + = down and
 	# forward) in the 3 frames of each hit: a hammer is swung up and smashed down, never prodded forward
-	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(4.0, 17.5), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
+	"quake_hammer": {"tex": "res://art/melee_quake_hammer.png", "socket": Vector2(0.0, 18.0), "tip": 87.0, "pivot": Vector2(17.5, 18.0), "split": 13.0,
 		"combo": ["wsmash", "wsmash", "wsmash"],
 		"angles": [[-1.4, 0.4, 1.0], [-0.9, 0.35, 0.95], [-1.57, 0.3, 1.15]]},
 	# teeth: [first x, last x, y] of the saw chain drawn (and spun in code) under the blade's bottom edge
-	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(4.0, 15.5), "tip": 61.0, "teeth": [24, 58, 19]},
+	"buzz_cleaver": {"tex": "res://art/melee_buzz_cleaver.png", "socket": Vector2(1.0, 16.0), "tip": 61.0, "teeth": [24, 58, 19]},
 	# the Riftcleaver: an olive cuff with orange bands, a short haft and a crescent blade of purple rift crystal (PixelLab concept A)
-	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(4.0, 21.0), "tip": 80.0},
+	"riftcleaver": {"tex": "res://art/melee_riftcleaver.png", "socket": Vector2(0.0, 21.5), "tip": 80.0},
 	# "ball": the spiked ball is its own picture on a chain from "anchor": it hangs and sways, and flies out when you swing
-	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(4.0, 18.0), "tip": 66.0,
+	"wrecking_ball": {"tex": "res://art/melee_wrecking_ball.png", "socket": Vector2(0.0, 18.5), "tip": 66.0,
 		"ball": "res://art/melee_wrecking_ball_ball.png", "ball_c": Vector2(17.0, 19.0), "anchor": Vector2(40.0, 18.0)},
-	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(6.0, 15.5), "tip": 88.0},
-	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(4.0, 16.0), "tip": 94.0},
+	"pile_lance": {"tex": "res://art/melee_pile_lance.png", "socket": Vector2(2.0, 15.5), "tip": 88.0},
+	"arc_saber": {"tex": "res://art/melee_arc_saber.png", "socket": Vector2(0.0, 17.5), "tip": 94.0},
 	# the Torque Wrench: a socket cap with an orange ring, a green painted shaft and a grey steel open jaw
-	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(5.0, 15.0), "tip": 62.0},
+	"torque_wrench": {"tex": "res://art/melee_torque_wrench.png", "socket": Vector2(1.0, 15.0), "tip": 62.0},
 	# the Inferno Blade (PixelLab, the designer's wavy flame-blade, longer than the other socket weapons)
-	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(4.0, 16.5), "tip": 94.0},
+	"inferno_blade": {"tex": "res://art/melee_inferno_blade.png", "socket": Vector2(0.0, 17.0), "tip": 94.0},
 }
 static var _melee_tex := {}
 static var _sockets := {}
@@ -164,7 +215,6 @@ var pickup_away := false       # the street gun is put away (SWAP / LB / RB): yo
 var gun_ammo := 0
 var heat := {}                 # gun id -> heat 0..100
 var overheated := {}           # gun id -> true while cooling down from an overheat
-var pipe_hits := 0             # > 0 while holding a pipe
 var melee := ""                # equipped melee weapon (a key of Weapons.MELEE), "" = fists
 var fire_cooldown := 0.0
 var muzzle_flash := 0.0        # counts down while the muzzle flash shows
@@ -209,7 +259,26 @@ var knock_speed := 0.0
 var special_cooldown := 0.0
 var shield_timer := 0.0        # Iron Wall / Shield Dome: nothing hurts the mech
 var cloak_timer := 0.0         # Cloak: robots can't see it, punches do double damage
+# Medic's LIFE DRAIN (special "life_drain"): DRAIN_TICKS pulses a second apart steal health from the nearest robots
+var drain_ticks_left := 0
+var drain_next := 0.0          # seconds until the next pulse
+var drain_timer := 0.0         # how long the beams stay drawn
+var drain_self := 0            # health the Medic has taken for itself in this use
+var drain_targets: Array = []  # the robots the last pulse drained (beams are drawn to them)
 var dash_timer := 0.0          # Air Dash in progress
+# The redrawn specials (2026-12-16, special_art.gd / shield_art.gd):
+var dash_ghosts: Array = []    # Afterburner Dash: where the ghost copies stand [x, y, height]
+var ghost_fade := 0.0          # the ghosts linger this long after the dash
+var shield_pop := 0.0          # Bulwark / Aegis: the shell snapping on
+var shield_flash := 0.0        # the shell flares when it stops a hit
+var decoy: Node2D = null       # Ghost Protocol: Specter's hologram
+var scorch_timer := 0.0        # Eruption: the road is still burning
+var scorch_tick := 0.0
+var scorch_pos := Vector2.ZERO
+const SHIELD_POP := 0.25
+## How tall each redrawn mech stands, in game units (the effects are sized from it). Others: TALL x size.
+const TALL := 225.0
+const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0, "colossus": 340.0, "glacior": 330.0}
 var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
 var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
 var inferno_glow := 0.0        # timer for the full-set flame embers and light
@@ -268,6 +337,14 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	can_double_jump = m.get("double_jump", false)
 	revives_left = 1 if m.get("revive", false) else 0
 	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
+	if special == "ground_pound":
+		RockArt.warm()     # Titanfall's slab pictures, painted now so the first use does not stutter
+	if special == "blizzard" or special == "blizzard_dash":
+		IceArt.warm()
+	if special == "blaze_beam":
+		FlameArt.warm()
+	if special in ["iron_wall", "shield_dome"]:
+		ShieldArt.shell(sheet, _shield_color())     # made now, so the first use does not stutter
 	inferno_fuel = 0
 	slots = [primary if primary != "" else "blaster", secondary]
 	active_slot = 0
@@ -352,7 +429,11 @@ func gun_pivot(id: String) -> Vector2:
 	var base: Vector2 = GUN_MOUNTS[gun_mount].pivot
 	if gun_mount == "shoulder" and Sprites.Defs.SHEETS.has(sheet) and Sprites.Defs.SHEETS[sheet].has("gun_pivot"):
 		base = Sprites.Defs.SHEETS[sheet].gun_pivot     # a sheet drawn with its own shoulder height (PixelLab mechs)
-		base += _hull_shift()     # riding on the hull as it bobs frame by frame
+		var mount = _mount_point()
+		if mount != null:     # the cannon base is measured on the mount in every frame (sockets.json "mount")
+			base = mount + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)
+		else:
+			base += _hull_shift() + Sprites.Defs.SHEETS[sheet].get("mount_off", Vector2.ZERO)     # riding on the hull as it bobs frame by frame (mount_off: this mech's own head height)
 		var ts := _torso_shift()     # striking on the move: the top is lined up on the walking legs
 		base += Vector2(ts.x, -ts.y) * 2.0
 	if GUN_ART.has(id):
@@ -475,7 +556,15 @@ func _physics_process(delta: float) -> void:
 	combo_timer = maxf(combo_timer - delta, 0.0)
 	special_cooldown = maxf(special_cooldown - delta, 0.0)
 	shield_timer = maxf(shield_timer - delta, 0.0)
+	shield_pop = maxf(shield_pop - delta, 0.0)
+	shield_flash = maxf(shield_flash - delta, 0.0)
+	ghost_fade = maxf(ghost_fade - delta, 0.0)
+	var cloaked := cloak_timer > 0.0
 	cloak_timer = maxf(cloak_timer - delta, 0.0)
+	if cloaked and cloak_timer <= 0.0 and special == "cloak" and not dead:
+		_ghost_flash()
+	_update_scorch(delta)
+	_update_life_drain(delta)
 	_update_gun(delta)
 	breath_show = maxf(breath_show - delta, 0.0)
 	if beaming():
@@ -709,6 +798,9 @@ func try_fire() -> void:
 		back = Vector2.ZERO     # the fire starts in the jaws (it would show from the neck)
 	var muzzle := position + Vector2(facing * mz.x - back.x, 0.0)
 	var lift := mz.y + height - back.y
+	if Cfg.free_aim:   # (PvP: the shot flies across the floor at the gun's height, from just behind the muzzle)
+		muzzle.y += back.y
+		lift += back.y
 	var shot_dir: Vector2 = aim_dir if GUN_MOUNTS[gun_mount].has("pivot") else Vector2(facing, 0.0)
 	var jitter: float = g.get("jitter", 0.0)
 	var power_snd: Array = Weapons.SOUND_POWER.get(g.rarity, [0.0, 1.0])
@@ -816,21 +908,17 @@ func try_swap() -> void:
 	weapon_changed.emit()
 
 
-## Picked up a weapon: a pipe (melee) or a gun (used until its ammo runs out).
+## Picked up a weapon: a gun (used until its ammo runs out).
 ## Nothing in the stages places or drops these any more (2026-12-10: the Spread Blaster
 ## and Rockets are loot-box guns now); kept so the street-gun code still works if a
 ## weapon pickup ever comes back. A Riftborn kaiju never picks weapons up.
 func give_weapon(kind: String) -> void:
 	if not takes_weapons():
 		return
-	if kind == "pipe":
-		pipe_hits = PIPE_HITS
-		stance = "melee"      # hold up the new pipe
-	else:
-		pickup_gun = kind
-		pickup_away = false
-		gun_ammo = STREET_AMMO.get(kind, 20)
-		stance = "gun"        # show off the new gun
+	pickup_gun = kind
+	pickup_away = false
+	gun_ammo = STREET_AMMO.get(kind, 20)
+	stance = "gun"        # show off the new gun
 	weapon_changed.emit()
 
 
@@ -946,10 +1034,9 @@ func _assist_strength() -> float:
 	return 0.8
 
 
-## The melee weapon in use: the equipped one (a pipe picked up in the street takes
-## over until it breaks). Empty = bare fists or the pipe.
+## The melee weapon in use: the equipped one. Empty = bare fists.
 func melee_weapon() -> Dictionary:
-	if melee == "" or pipe_hits > 0:
+	if melee == "":
 		return {}
 	return Weapons.MELEE[melee]
 
@@ -991,13 +1078,10 @@ func _update_attack(delta: float) -> void:
 			combo_timer = COMBO_WINDOW if combo_step < COMBO.size() - 1 else 0.0
 
 
-## How hard a punch hits with this mech (power), a pipe and the cloak bonus.
+## How hard a punch hits with this mech (power), and the cloak bonus.
 func punch_damage(base: int) -> int:
 	var d := maxi(1, int(round(base * power)))
-	if pipe_hits > 0:
-		d += 1
-	else:
-		d += int(melee_weapon().get("damage", 0))
+	d += int(melee_weapon().get("damage", 0))
 	if cloak_timer > 0.0:
 		d *= 2
 	return d * set_mult()
@@ -1043,7 +1127,7 @@ func add_inferno_fuel(amount: int) -> void:
 		inferno_charges = Mechs.INFERNO_CHARGES
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
-			game.show_message(("%s: " % tag if tag != "" else "") + "FIRE WAVE RECHARGED!")
+			game.show_message(("%s: " % tag if tag != "" else "") + "ERUPTION RECHARGED!")
 		Audio.play("energy_up")
 	weapon_changed.emit()
 
@@ -1051,10 +1135,9 @@ func add_inferno_fuel(amount: int) -> void:
 func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 	if height > 90.0 * size:
 		return   # too high up to reach anything on the ground
-	# Holding a pipe: longer reach and +1 damage, but it wears out.
 	# A melee weapon from the Armoury adds its own reach and damage (Weapons.MELEE).
 	var w := melee_weapon()
-	var reach: float = move.reach * (0.85 + size * 0.15) + (PIPE_REACH if pipe_hits > 0 else w.get("reach", 0.0) * size)
+	var reach: float = move.reach * (0.85 + size * 0.15) + w.get("reach", 0.0) * size
 	if creature:
 		reach = move.reach * claw_reach     # Dreadferno's long arms: about twice a mech's reach
 	var damage := punch_damage(move.damage)
@@ -1074,7 +1157,7 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 				e.burn(w.burn)   # the Inferno Blade sets robots on fire
 			if creature:
 				_claw_effect(e)     # Dreadferno's claws burn, Shivertail's freeze, Voltwing's shock
-			if melee == "inferno_blade" and pipe_hits == 0:
+			if melee == "inferno_blade":
 				add_inferno_fuel(damage)
 			if push != 1.0 and not e.is_in_group("bosses") and "knock_speed" in e:
 				e.knock_speed *= push
@@ -1089,14 +1172,6 @@ func _do_hit(move: Dictionary, second_bite: bool = false) -> void:
 		_melee_feel(w, reach, landed_any, hit_list, finisher)
 	if creature:
 		_claw_feel(reach, landed_any, hit_list, finisher)
-	if landed_any and pipe_hits > 0:
-		pipe_hits -= 1
-		if pipe_hits == 0:
-			var game = get_tree().get_first_node_in_group("game")
-			if game != null:
-				game.show_message("PIPE BROKE!")
-			Audio.play("metal_break")
-		weapon_changed.emit()
 
 
 ## The lane rule for melee: same lane and in front, or (wide weapons, like the
@@ -1242,68 +1317,124 @@ func try_special() -> void:
 	var enemies := Cfg.foes(get_tree(), self)
 	match special:
 		"shockwave":
-			_fx("wave", 360.0, Color("ffd35a"))
+			# GROUND RIPPER (Rustback): the road tears open down the lane behind a crescent wave
+			_art("ripper", {"reach": Mechs.RIPPER_REACH, "life": 0.7, "sort_shift": 20.0})
 			for e in enemies:
-				if e.can_be_hit() and e.in_reach(position, facing, 360.0):
+				if e.can_be_hit() and e.in_reach(position, facing, Mechs.RIPPER_REACH):
 					e.take_hit(4, facing, true)
 			for c in get_tree().get_nodes_in_group("breakable"):
-				if c.in_reach(position, facing, 360.0):
+				if c.in_reach(position, facing, Mechs.RIPPER_REACH):
 					c.hit(facing, 2)
-			game.shake(12.0)
+			for k in 4:
+				Cfg.sparks(get_parent(), position + Vector2(facing * (80.0 + k * 100.0), 0.0), 20.0, facing, Color("8a8680"), 3)
+			game.light(position + Vector2(facing * 200.0, 0.0), 80.0, 320.0, Color(1.0, 0.75, 0.3, 1.0), 0.35)
+			game.shake(14.0)
+			game.hit_stop(0.05)
 		"dash":
+			# AFTERBURNER DASH (Sparrow-X): ghost copies and booster flames (_draw), a sonic boom at the end (_dash_pop)
 			dash_timer = 0.32
 			dash_hits.clear()
+			dash_ghosts.clear()
 			invuln_timer = maxf(invuln_timer, 0.5)
-			_fx("trail", 360.0, Color("b8f4ff"))
+			game.light(position, 70.0, 200.0, Color(0.4, 0.8, 1.0, 1.0), 0.3)
 		"slam", "ground_pound":
 			var big := special == "ground_pound"
 			var rx := 400.0 if big else 240.0
 			var ry := 150.0 if big else 90.0
-			_fx("ring", rx, Color("ffb347") if big else Color("e0d8c8"))
+			if big:
+				# TITANFALL (Colossus): a molten crater, a ring of road slabs taller than the robots, rocks in the air
+				# three layers: crater under the mech, far slabs behind it, burst and near slabs in front
+				var tf := {"reach": rx * 0.9, "depth": ry * 0.9, "life": 1.3}
+				_art("titanfall_ground", tf)
+				_art("titanfall_back", tf.merged({"sort_shift": -2.0}))
+				_art("titanfall", tf.merged({"sort_shift": 2.0}))
+				_land_dust(1200.0)
+				game.light(position, 40.0, rx * 0.8, Color(1.0, 0.6, 0.2, 0.7), 0.35)
+			else:
+				# CRATER SLAM (Grunt): a cracked crater and a ring of rock spikes
+				_art("crater", {"reach": rx, "depth": ry, "life": 0.9})
+				for k in 6:
+					var ang := TAU * k / 6.0
+					Cfg.sparks(get_parent(), position + Vector2(cos(ang) * rx * 0.7, sin(ang) * ry * 0.7), 20.0, signf(cos(ang) + 0.01), Color("8a8680"), 3)
+				_land_dust(900.0)
 			for e in enemies:
 				if e.can_be_hit() and absf(e.position.x - position.x) < rx and absf(e.position.y - position.y) < ry:
-					e.take_hit(6 if big else 3, signf(e.position.x - position.x + 0.01), true)
+					e.take_hit(Mechs.TITANFALL_DAMAGE if big else 3, signf(e.position.x - position.x + 0.01), true)
+					if big and e.get("vert_speed") != null and not e.is_in_group("bosses"):
+						e.vert_speed = Mechs.TITANFALL_TOSS      # thrown into the air
 			for c in get_tree().get_nodes_in_group("breakable"):
 				if absf(c.position.x - position.x) < rx and absf(c.position.y - position.y) < ry:
 					c.hit(signf(c.position.x - position.x + 0.01), 3 if big else 1)
-			game.shake(24.0 if big else 14.0)
+			game.shake(24.0 if big else 16.0)
 			game.hit_stop(0.08)
 		"lightning":
+			# STORM CALL (Stormcaller): a storm cloud over the fight, a forked bolt onto each robot
 			var targets: Array = []
 			for e in enemies:
 				if e.can_be_hit() and absf(e.position.x - position.x) < 700.0:
 					targets.append(e)
 			targets.sort_custom(func(a, b): return absf(a.position.x - position.x) < absf(b.position.x - position.x))
-			var from := position + Vector2(0.0, -110.0 * size - height)
-			for e in targets.slice(0, 4):
-				var fx = SpecialFx.new()
-				fx.kind = "bolt"
-				fx.color = Color("b8f4ff")
-				fx.from = from
-				fx.to = e.position + Vector2(0.0, -90.0)
-				get_parent().add_child(fx)
+			var strikes: Array = []
+			for e in targets.slice(0, Mechs.STORM_TARGETS):
+				var eh = e.get("height")
+				strikes.append(e.position - position + Vector2(0.0, -70.0 - (float(eh) if eh != null else 0.0)))
 				e.take_hit(4, signf(e.position.x - position.x + 0.01), true)
-			game.shake(10.0)
+				game.light(e.position, 70.0, 90.0, Color(0.6, 0.9, 1.0, 0.6), 0.2)
+			strikes.sort_custom(func(a, b): return a.x < b.x)
+			_art("storm", {"points": strikes, "from": Vector2(0.0, -tall() - height), "life": 0.7, "sort_shift": 200.0})
+			game.shake(12.0)
 		"fang":
-			_fx("wave", 220.0, Color("7dff6a"))
+			# TWIN FANG (Viper): giant energy jaws snap shut in front; the venom keeps hurting
+			_art("fangs", {"reach": 220.0, "life": 0.5, "sort_shift": 30.0})
 			for e in enemies:
 				if e.can_be_hit() and e.in_reach(position, facing, 220.0):
 					e.take_hit(7, facing, true)
+					if e.has_method("poison"):
+						e.poison(Mechs.FANG_VENOM)
+					elif e.has_method("burn"):
+						e.burn(Mechs.FANG_VENOM)
+			game.light(position + Vector2(facing * 140.0, 0.0), 100.0, 160.0, Color(0.4, 1.0, 0.35, 0.6), 0.2)
 			game.shake(14.0)
 			game.hit_stop(0.1)
 		"iron_wall":
+			# BULWARK (Ironclad): golden armour locks on round the body with a clang that throws robots back
 			shield_timer = 5.0
+			_shield_burst(game, enemies, Mechs.BULWARK_REACH, Mechs.BULWARK_DAMAGE)
 		"shield_dome":
+			# AEGIS (Leviathan): a shield that hugs the hull; the burst as it deploys does the damage
 			shield_timer = 6.0
-			_fx("ring", 260.0, Color("5be3ff"))
-			for e in enemies:
-				if e.can_be_hit() and absf(e.position.x - position.x) < 260.0 and absf(e.position.y - position.y) < 110.0:
-					e.take_hit(2, signf(e.position.x - position.x + 0.01), true)
+			_shield_burst(game, enemies, Mechs.AEGIS_REACH, Mechs.AEGIS_DAMAGE)
 		"fire_burst":
-			game.explode(position, false, "", self)
-			game.explode(position + Vector2(facing * 150.0, 0.0), false, "", self)
+			# PHOENIX RISING (Phoenix Prime): it leaps up on wings of flame and a ring of fire rolls out
+			var reach := Mechs.PHOENIX_REACH
+			launch(520.0)
+			invuln_timer = maxf(invuln_timer, 0.7)
+			_art("phoenix", {"follow": self, "reach": tall() * 1.35, "depth": reach.x, "life": 0.9})
+			for e in enemies:
+				var off: Vector2 = e.position - position
+				if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+					e.take_hit(Mechs.PHOENIX_DAMAGE, signf(off.x + 0.01), true)
+					if e.has_method("burn"):
+						e.burn(Mechs.PHOENIX_BURN)
+			for c in get_tree().get_nodes_in_group("breakable"):
+				if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+					c.hit(signf(c.position.x - position.x + 0.01), 3)
+			game.light(position, 120.0, reach.x * 0.7, Color(1.0, 0.55, 0.15, 0.7), 0.3)
+			game.shake(20.0)
+			game.hit_stop(0.08)
 		"cloak":
+			# GHOST PROTOCOL (Specter): it vanishes and leaves a hologram the robots go for; _ghost_flash when it ends
 			cloak_timer = 5.0
+			if decoy != null and is_instance_valid(decoy):
+				decoy.queue_free()
+			decoy = _art("decoy", {"sheet": sheet, "life": 5.0})
+			game.light(position, 100.0, 220.0, Color(0.35, 0.9, 1.0, 1.0), 0.3)
+		"life_drain":
+			drain_ticks_left = DRAIN_TICKS
+			drain_next = 0.0              # the first pulse is at once
+			drain_timer = DRAIN_TICKS * DRAIN_GAP
+			drain_self = 0
+			_fx("ring", 200.0, Color("ff4d5a"))
 		"dread_beam", "blaze_beam":
 			# Dreadferno roars, its spine lights up from the tail to the head, then the beam
 			# (Dreadblaze's BLAZE BEAM roars for longer and ends in a wave of fire)
@@ -1323,7 +1454,15 @@ func try_special() -> void:
 			ice_dash = Mechs.ICE_DASH_TIME
 			dash_hits.clear()
 			invuln_timer = maxf(invuln_timer, Mechs.ICE_DASH_TIME + 0.2)
-			_fx("trail", Mechs.ICE_DASH_SPEED * Mechs.ICE_DASH_TIME, Color("bfefff"))
+			# GLACIER RUSH: frost on the road under everything, a ridge of ice spikes bursting up along the dash
+			# (back row behind the creature, front row before it) and a bow wave of frost at its nose
+			var run := Mechs.ICE_DASH_SPEED * Mechs.ICE_DASH_TIME
+			var stay := Mechs.ICE_DASH_FREEZE + 0.4
+			dash_ghosts.clear()
+			_art("frost_ground", {"reach": run * 0.5 + 40.0, "depth": 18.0, "life": stay, "position": position + Vector2(facing * run * 0.5, 0.0)})
+			_art("glacier_ridge", {"reach": run, "life": stay, "sort_shift": -2.0})
+			_art("glacier_ridge", {"reach": run, "life": stay, "sort_shift": 2.0})
+			_art("rush_bow", {"follow": self, "life": Mechs.ICE_DASH_TIME + 0.1, "sort_shift": 2.0})
 			game.shake(6.0)
 		"thunder_dive":
 			# Voltwing springs sky high; it crashes down in _thunder_strike when it lands
@@ -1335,19 +1474,17 @@ func try_special() -> void:
 	weapon_changed.emit()
 
 
-## Glacior's BLIZZARD: an icy storm bursts out and freezes every robot on screen solid
-## (flyers too). Bosses can't be frozen: they are chilled and take frostbite instead.
+## Glacior's ABSOLUTE ZERO (id still "blizzard"): the crystals on its back flare, frost races over the road
+## and a crystal of ice bursts up round every robot on screen and locks it solid (flyers too, in a block).
+## Bosses can't be frozen: they are chilled and take frostbite instead. Layers: frost on the road under
+## the mech, the flare and frost walls over it (the parent's rule, 2026-12-16).
 func _blizzard(game, enemies: Array) -> void:
 	var dmg := Mechs.BLIZZARD_DAMAGE * set_mult()
 	var hold := Mechs.BLIZZARD_FREEZE * (1.5 if glacior_set() else 1.0)
-	for k in 3:
-		var fx = SpecialFx.new()
-		fx.kind = "ring"
-		fx.color = [Color("ffffff"), Color("bfefff"), Color("6fb8ff")][k]
-		fx.reach = Mechs.BLIZZARD_RANGE * (0.45 + k * 0.2)
-		fx.dir = facing
-		fx.position = position
-		get_parent().add_child(fx)
+	var lanes := (Cfg.LANE_BOTTOM - Cfg.LANE_TOP) * 0.5
+	var mid := Vector2(position.x, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
+	_art("frost_ground", {"reach": Mechs.BLIZZARD_RANGE, "depth": lanes, "life": hold, "position": mid})
+	_art("abszero", {"reach": Mechs.BLIZZARD_RANGE, "depth": Cfg.LANE_BOTTOM - position.y, "life": 1.4, "sort_shift": 2.0})
 	for e in enemies:
 		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.BLIZZARD_RANGE:
 			if "last_weapon" in e:
@@ -1355,11 +1492,11 @@ func _blizzard(game, enemies: Array) -> void:
 			e.take_shot(dmg, signf(e.position.x - position.x + 0.01), 0.0)
 			if e.has_method("freeze"):
 				e.freeze(hold)
-	# a flurry of snow and ice across the screen
-	for i in 14:
-		var at := position + Vector2(randf_range(-1.0, 1.0) * Mechs.BLIZZARD_RANGE * 0.8, randf_range(-80.0, 80.0))
-		at.y = clampf(at.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
-		Cfg.sparks(get_parent(), at, randf_range(60.0, 260.0), signf(randf() - 0.5), [Color.WHITE, Color("cfe8ff"), Color("9fd0ff")][i % 3], 2)
+				if e.frozen > 0.0 and not e._freeze_hovers():
+					# a crystal instead of the plain block: its back stands behind the robot, its front over it
+					e.ice_crystal = true
+					for shift in [-2.0, 2.0]:
+						_art("icecrystal", {"follow": e, "position": e.position, "tall": e.stats.size, "life": hold + 0.2, "sort_shift": shift})
 	if game.has_method("light"):
 		game.light(position, 100.0, Mechs.BLIZZARD_RANGE, Color(0.6, 0.85, 1.0, 0.9), 0.6)
 	Audio.play("frost", 0.6, 4.0)
@@ -1367,7 +1504,7 @@ func _blizzard(game, enemies: Array) -> void:
 	game.shake(16.0)
 	game.hit_stop(0.08)
 	var label := tag + ": " if tag != "" else ""
-	game.show_message(label + "BLIZZARD!")
+	game.show_message(label + "ABSOLUTE ZERO!")
 
 
 ## Voltwing lands from its THUNDER DIVE: lightning strikes where it hits the ground,
@@ -1392,18 +1529,17 @@ func _thunder_strike() -> void:
 	if not hit.is_empty():
 		var PlayerShot = load("res://scripts/player_shot.gd")
 		PlayerShot.chain_zap(get_tree(), hit[0], Mechs.DIVE_CHAIN, 4 * set_mult())
-	# bolts from the sky round the landing spot
-	for k in 4:
-		var fx = SpecialFx.new()
-		fx.kind = "bolt"
-		fx.color = Color("fff08a") if k % 2 == 0 else Color("b8f4ff")
-		var spot := position + Vector2(randf_range(-reach.x, reach.x) * 0.7, randf_range(-reach.y, reach.y) * 0.5)
-		fx.from = spot + Vector2(randf_range(-40.0, 40.0), -700.0)
-		fx.to = spot
-		get_parent().add_child(fx)
-	_fx("ring", reach.x, Color("fff08a"))
+	# THUNDER DIVE redrawn: a web of arcs crawling through the road under the creature, the pillar of lightning
+	# it came down in (glow behind it, bolts and wing shock over it) and an arc to every robot it struck
+	var struck: Array = []
+	for e in hit:
+		if is_instance_valid(e):
+			struck.append(e.position - position)
+	_art("thunder_ground", {"reach": reach.x, "depth": reach.y, "life": 0.9})
+	_art("thunder_back", {"reach": reach.x, "life": 0.5, "sort_shift": -2.0})
+	_art("thunder", {"reach": reach.x, "life": 0.5, "sort_shift": 2.0, "points": struck})
 	if game.has_method("light"):
-		game.light(position, 60.0, reach.x * 1.4, Color(1.0, 0.95, 0.5, 1.0), 0.4)
+		game.light(position, 60.0, reach.x * 0.9, Color(1.0, 0.95, 0.5, 0.7), 0.3)
 	Audio.play("lightning")
 	Audio.play("quake", 1.2, -2.0)
 	game.shake(22.0)
@@ -1411,19 +1547,26 @@ func _thunder_strike() -> void:
 	invuln_timer = maxf(invuln_timer, 0.4)
 
 
-## Inferno's FIRE WAVE: a ring of fire bursts out in every direction (every lane
+## Inferno's ERUPTION and Dreadblaze's SUPERNOVA (the end of its Blaze Lance): fire bursts out in every direction (every lane
 ## near the mech, and up at flyers too) and sets everything it touches alight.
 func _fire_wave(game, enemies: Array) -> void:
 	var reach := Mechs.INFERNO_BURST_REACH
 	var dmg := Mechs.INFERNO_BURST_DAMAGE * set_mult()
-	for k in 3:
-		var fx = SpecialFx.new()
-		fx.kind = "firewave"
-		fx.color = [Color("ff3a10"), Color("ff8a1a"), Color("ffd34a")][k]
-		fx.reach = reach.x * (1.0 - k * 0.18)
-		fx.position = position
-		fx.age = -k * 0.06
-		get_parent().add_child(fx)
+	if special == "blaze_beam":
+		# SUPERNOVA (Dreadblaze): textured flames in two layers, the far half behind the creature, the near half
+		# and the see-through shock burst over it; the burning road ("scorch") lies under it
+		var nova := {"reach": reach.x, "depth": reach.y, "life": 0.9}
+		_art("supernova_back", nova.merged({"sort_shift": -2.0}))
+		_art("supernova", nova.merged({"sort_shift": 2.0}))
+		game.shake(18.0)
+	else:
+		# ERUPTION: a pillar of fire from the mane, a wall of flame as tall as Inferno, and the road keeps burning
+		_art("eruption", {"follow": self, "reach": reach.x, "depth": reach.y, "life": 0.75})
+	scorch_pos = position
+	scorch_timer = Mechs.SCORCH_TIME
+	scorch_tick = Mechs.SCORCH_TICK
+	var burnt := _art("scorch", {"reach": reach.x * 0.85, "depth": reach.y * 0.85, "life": Mechs.SCORCH_TIME})
+	burnt.position = position
 	for e in enemies:
 		var off: Vector2 = e.position - position
 		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
@@ -1433,8 +1576,7 @@ func _fire_wave(game, enemies: Array) -> void:
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
 			c.hit(signf(c.position.x - position.x + 0.01), 4)
-	game.explode_fx(position)
-	game.light(position, 60.0, reach.x * 1.6, Color(1.0, 0.5, 0.15, 1.0), 0.6)
+	game.light(position, 60.0, reach.x * 0.8, Color(1.0, 0.5, 0.15, 0.7), 0.35)
 	for i in 10:
 		var ang := TAU * i / 10.0
 		Cfg.sparks(get_parent(), position + Vector2(cos(ang) * 60.0, sin(ang) * 20.0), randf_range(20.0, 120.0),
@@ -1465,7 +1607,8 @@ func _rift_storm(game) -> void:
 			var idx: int = g + k * Mechs.RIFT_GLOBS     # deal the splodges out like cards
 			blob.targets.append(foes[idx % foes.size()] if not foes.is_empty() else null)
 		get_parent().add_child(blob)
-	game.light(position, 140.0 * size + height, 180.0, Color(0.85, 0.3, 1.0, 0.9), 0.3)
+	_art("rifttear", {"reach": Mechs.RIFT_RANGE * 0.75, "life": 1.6})     # the sky rips open over the fight
+	game.light(position, 140.0 * size + height, 260.0, Color(0.85, 0.3, 1.0, 0.9), 0.4)
 	for k in 6:
 		Cfg.sparks(get_parent(), position, height + 140.0 * size, facing * (1.0 if k % 2 == 0 else -1.0),
 			Color("ff4ad8") if k % 2 == 0 else Color("8a2ee0"), 2)
@@ -1473,7 +1616,7 @@ func _rift_storm(game) -> void:
 
 ## The sound of each special (fire_burst's explosions make their own noise).
 const SPECIAL_SOUND := {"shockwave": "shockwave", "dash": "dash", "slam": "quake", "ground_pound": "quake",
-	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "inferno_burst": "explosion", "rift_storm": "plasma",
+	"lightning": "lightning", "fang": "fang", "iron_wall": "shield", "shield_dome": "shield", "cloak": "cloak", "fire_burst": "fang", "life_drain": "heal", "inferno_burst": "explosion", "rift_storm": "plasma",
 	"dread_beam": "boss_angry", "blaze_beam": "boss_angry", "blizzard": "shockwave", "blizzard_dash": "dash", "thunder_dive": "jump2"}
 
 
@@ -1498,6 +1641,9 @@ func _update_beam(delta: float) -> void:
 		if beam_charge <= 0.0:
 			beam_timer = beam_length()
 			beam_tick = 0.0
+			if special == "blaze_beam":
+				# BLAZE LANCE: the road under the beam catches fire for as long as it roars
+				_art("roadfire", {"reach": load("res://scripts/player_shot.gd").lance_reach(game), "depth": 14.0, "life": beam_length() + 0.4, "sort_shift": 2.0})
 			Audio.play("inferno", 0.7, 4.0)
 			Audio.play("heavy_thump")
 			game.shake(14.0)
@@ -1576,6 +1722,13 @@ func _update_dash(delta: float) -> void:
 	if ice_dash > 0.0:
 		_update_ice_dash(delta)
 		return
+	if special == "dash":
+		if dash_ghosts.is_empty() or absf(dash_ghosts[-1][0] - position.x) > 70.0:
+			dash_ghosts.append([position.x, position.y, height])
+			if dash_ghosts.size() > 4:
+				dash_ghosts.pop_front()
+		if dash_timer <= 0.0:
+			_dash_pop()
 	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and not (e in dash_hits) and Cfg.same_lane(e.position.y, position.y) \
 				and absf(e.position.x - position.x) < 60.0 * e.stats.size:
@@ -1587,12 +1740,17 @@ func _update_dash(delta: float) -> void:
 			c.hit(facing, 2)
 
 
-## Shivertail's BLIZZARD DASH: every robot it races past (its lane and the next ones)
+## Shivertail's GLACIER RUSH (id still "blizzard_dash"): every robot it races past (its lane and the next ones)
 ## is frozen solid and hurt, and it leaves a trail of ice behind.
 func _update_ice_dash(delta: float) -> void:
 	ice_dash = maxf(ice_dash - delta, 0.0)
+	if dash_ghosts.is_empty() or absf(dash_ghosts[-1][0] - position.x) > 110.0:
+		dash_ghosts.append([position.x, position.y, height])     # frosty after-images along the rush
+		if dash_ghosts.size() > 4:
+			dash_ghosts.pop_front()
 	if dash_timer <= 0.0:
 		ice_dash = 0.0
+		ghost_fade = 0.25
 	if Engine.get_physics_frames() % 2 == 0:
 		Cfg.sparks(get_parent(), position + Vector2(-facing * 30.0, 0.0), randf_range(10.0, 90.0), -facing,
 			[Color.WHITE, Color("bfefff"), Color("6fb8ff")].pick_random(), 2)
@@ -1605,6 +1763,11 @@ func _update_ice_dash(delta: float) -> void:
 			e.take_shot(Mechs.ICE_DASH_DAMAGE * set_mult(), facing, 0.0)
 			if e.has_method("freeze"):
 				e.freeze(Mechs.ICE_DASH_FREEZE)
+				if e.frozen > 0.0 and not e._freeze_hovers():
+					# locked in a crystal, like Absolute Zero: its back behind the robot, its front over it
+					e.ice_crystal = true
+					for shift in [-2.0, 2.0]:
+						_art("icecrystal", {"follow": e, "position": e.position, "tall": e.stats.size, "life": Mechs.ICE_DASH_FREEZE + 0.2, "sort_shift": shift})
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if not (c in dash_hits) and c.in_reach(position, facing, 70.0):
 			dash_hits.append(c)
@@ -1627,6 +1790,95 @@ func _fx(kind: String, reach: float, color: Color) -> void:
 	get_parent().add_child(fx)
 
 
+## How tall this mech stands (game units): the redrawn specials are sized from it.
+func tall() -> float:
+	return TALL_OF.get(mech_id, TALL * size)
+
+
+## One of the redrawn specials' pictures (special_art.gd), at the mech's feet. opts: any of its settings.
+func _art(kind: String, opts: Dictionary = {}) -> Node2D:
+	var fx = SpecialArt.new()
+	fx.kind = kind
+	fx.dir = facing
+	fx.tall = tall()
+	fx.position = position
+	for k in opts:
+		fx.set(k, opts[k])
+	get_parent().add_child(fx)
+	return fx
+
+
+func _shield_color() -> Color:
+	return Color("ffc43c") if special == "iron_wall" else Color("3cc8ff")
+
+
+## Bulwark / Aegis going up: the shell snaps on and a ring of shards bursts out, hurting robots and throwing them back.
+func _shield_burst(game, enemies: Array, reach: Vector2, dmg: int) -> void:
+	shield_pop = SHIELD_POP
+	_art("burst", {"color": _shield_color(), "reach": reach.x, "depth": reach.y, "life": 0.55})
+	for e in enemies:
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.take_hit(dmg, signf(off.x + 0.01), true)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+			c.hit(signf(c.position.x - position.x + 0.01), 1)
+	var col := _shield_color()
+	game.light(position, tall() * 0.5, reach.x * 0.7, Color(col.r, col.g, col.b, 0.6), 0.25)
+	game.shake(8.0 + dmg * 2.0)
+	game.hit_stop(0.06)
+
+
+## Afterburner Dash ends in a sonic boom that knocks down the robots round it.
+func _dash_pop() -> void:
+	ghost_fade = 0.25
+	var game = get_tree().get_first_node_in_group("game")
+	_art("burst", {"color": Color("b8f4ff"), "reach": Mechs.DASH_POP_REACH, "depth": Mechs.DASH_POP_REACH * 0.4, "life": 0.35, "shards": false})
+	for e in Cfg.foes(get_tree(), self):
+		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.DASH_POP_REACH \
+				and absf(e.position.y - position.y) < Mechs.DASH_POP_REACH * 0.4:
+			e.take_hit(Mechs.DASH_POP_DAMAGE, signf(e.position.x - position.x + 0.01), true)
+	Audio.play("shockwave", 1.5, -4.0)
+	if game != null:
+		game.shake(8.0)
+		game.light(position, 70.0, 260.0, Color(0.6, 0.9, 1.0, 1.0), 0.25)
+
+
+## Ghost Protocol ends: Specter reappears with a blade flash that hits every robot round it.
+func _ghost_flash() -> void:
+	if decoy != null and is_instance_valid(decoy):
+		decoy.queue_free()
+	decoy = null
+	var game = get_tree().get_first_node_in_group("game")
+	if game == null:
+		return
+	var reach := Mechs.GHOST_FLASH_REACH
+	_art("slash", {"reach": reach.x, "depth": reach.y, "life": 0.35, "sort_shift": 20.0})
+	for e in Cfg.foes(get_tree(), self):
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.take_hit(Mechs.GHOST_FLASH_DAMAGE, signf(off.x + 0.01), true)
+	Audio.play("fang", 1.3)
+	game.light(position, 100.0, 170.0, Color(0.75, 0.5, 1.0, 0.6), 0.2)
+	game.shake(10.0)
+
+
+## Eruption's burning road: robots standing in it keep catching fire.
+func _update_scorch(delta: float) -> void:
+	if scorch_timer <= 0.0:
+		return
+	scorch_timer -= delta
+	scorch_tick -= delta
+	if scorch_tick > 0.0:
+		return
+	scorch_tick = Mechs.SCORCH_TICK
+	var reach := Mechs.INFERNO_BURST_REACH * 0.85
+	for e in Cfg.foes(get_tree(), self):
+		var off: Vector2 = e.position - scorch_pos
+		if e.can_be_hit() and e.has_method("burn") and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.burn(Mechs.SCORCH_TICK + 0.6)
+
+
 # ---------------------------------------------------------------- health and energy
 
 ## Fling the mech up into the air (used by the hydrant's water jet).
@@ -1645,6 +1897,111 @@ func heal(amount: int) -> void:
 	health_changed.emit(hp, max_hp)
 
 
+## LIFE DRAIN (Medic): 3 pulses a second apart. Each pulse takes DRAIN_HP from up to DRAIN_COUNT of the nearest robots
+## (a boss gives half, and a robot is never drained below 1 health) and turns every point into healing, shared
+## evenly with the nearest other living mech within SHARE_RANGE. The Medic gets at least DRAIN_SELF_MIN back per use.
+const DRAIN_TICKS := 3
+const DRAIN_GAP := 1.0
+const DRAIN_HP := 3
+const DRAIN_COUNT := 4
+const DRAIN_RANGE_X := 300.0
+const DRAIN_RANGE_Y := 110.0
+const DRAIN_SELF_MIN := 5
+const SHARE_RANGE := 400.0
+
+
+func _update_life_drain(delta: float) -> void:
+	drain_timer = maxf(drain_timer - delta, 0.0)
+	if drain_ticks_left <= 0:
+		return
+	if dead:
+		drain_ticks_left = 0
+		drain_targets.clear()
+		return
+	drain_next -= delta
+	if drain_next <= 0.0:
+		drain_next += DRAIN_GAP
+		drain_ticks_left -= 1
+		life_drain_pulse(drain_ticks_left == 0)
+
+
+## One pulse. Returns the health that was drained from robots (the last pulse also tops the Medic up to the minimum).
+func life_drain_pulse(last: bool) -> int:
+	var found: Array = []
+	for e in Cfg.foes(get_tree(), self):
+		if e.is_in_group("rivals") or not e.can_be_hit():
+			continue
+		var dx := absf(e.position.x - position.x)
+		var dy := absf(e.position.y - position.y)
+		if dx <= DRAIN_RANGE_X and dy <= DRAIN_RANGE_Y:
+			found.append([dx + dy * 2.0, e])
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	var total := 0
+	drain_targets.clear()
+	for i in mini(found.size(), DRAIN_COUNT):
+		var e = found[i][1]
+		var take: int = DRAIN_HP / 2 if e.is_in_group("bosses") else DRAIN_HP
+		take = mini(take, e.hp - 1)
+		if take <= 0:
+			continue
+		e.hp -= take
+		e.flash = 0.1
+		total += take
+		drain_targets.append(e)
+	var partner = _drain_partner()
+	var gain := split_heal(total, max_hp - hp, (partner.max_hp - partner.hp) if partner != null else 0, partner != null)
+	var mine: int = gain[0]
+	if last and drain_self + mine < DRAIN_SELF_MIN:
+		mine += mini(DRAIN_SELF_MIN - drain_self - mine, max_hp - hp - mine)
+	if mine > 0:
+		heal(mine)
+		drain_self += mine
+		_drain_floater(self, mine)
+	if partner != null and gain[1] > 0:
+		partner.heal(gain[1])
+		_drain_floater(partner, gain[1])
+	return total
+
+
+## How drained health is shared: [for the Medic, for the partner]. An even split (the Medic takes the odd point);
+## a mech that is full gives its share to the other one; with no partner the Medic gets it all.
+static func split_heal(pool: int, self_room: int, partner_room: int, has_partner: bool) -> Array:
+	self_room = maxi(self_room, 0)
+	partner_room = maxi(partner_room, 0)
+	if not has_partner:
+		return [mini(pool, self_room), 0]
+	var s := mini(pool - pool / 2, self_room)
+	var p := mini(pool / 2, partner_room)
+	var left := pool - s - p
+	var s_extra := mini(left, self_room - s)
+	s += s_extra
+	left -= s_extra
+	p += mini(left, partner_room - p)
+	return [s, p]
+
+
+## The nearest other living mech within SHARE_RANGE (co-op), or null.
+func _drain_partner():
+	var best = null
+	var best_d := SHARE_RANGE
+	for p in get_tree().get_nodes_in_group("players"):
+		if p == self or p.dead:
+			continue
+		var d := Vector2(p.position.x - position.x, (p.position.y - position.y) * 2.0).length()
+		if d <= best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _drain_floater(who: Node2D, amount: int) -> void:
+	var f = Floater.new()
+	f.text = "+%d" % amount
+	f.color = Color("6dff8a")
+	f.position = who.position + Vector2(0.0, -who.height - 170.0 * who.size)
+	get_parent().add_child(f)
+
+
 ## Energy fills the special-ability meter.
 func add_energy(amount: int) -> void:
 	energy = mini(energy + amount, MAX_ENERGY)
@@ -1658,6 +2015,10 @@ func can_be_targeted() -> bool:
 
 ## Called by enemies and bullets. Returns true if the hit counted.
 func take_hit(damage: int, dir: float) -> bool:
+	if shield_timer > 0.0 and not dead and shield_flash <= 0.0:
+		# the shell flares and throws sparks where the hit landed
+		shield_flash = 0.15
+		Cfg.sparks(get_parent(), position + Vector2(-dir * 50.0 * size, 0.0), height + tall() * 0.5, -dir, _shield_color().lerp(Color.WHITE, 0.5), 4)
 	if dead or invuln_timer > 0.0 or shield_timer > 0.0 or cloak_timer > 0.0 or dash_timer > 0.0 or diving:
 		return false
 	if glacior_set():
@@ -1870,6 +2231,19 @@ func _draw() -> void:
 		Cfg.ellipse_points(Vector2(-facing * (long - 1.0) * 40.0, -floor_h), 48.0 * shadow_scale * long, 12.0 * shadow_scale),
 		Color(0.0, 0.0, 0.0, 0.35))
 
+	# Afterburner Dash: blue ghost copies left behind along the dash
+	if not dash_ghosts.is_empty() and (dash_timer > 0.0 or ghost_fade > 0.0):
+		var fade := 1.0 if dash_timer > 0.0 else ghost_fade / 0.25
+		for k in dash_ghosts.size():
+			var g: Array = dash_ghosts[k]
+			draw_set_transform(Vector2(g[0] - position.x, g[1] - position.y - g[2]), 0.0, Vector2(facing, 1.0))
+			if special == "blizzard_dash":     # Glacier Rush: icy copies of the running creature
+				var gp := sprite_pose()
+				Sprites.draw(self, sheet, gp[0], int(gp[1]), Color(1.3, 2.0, 2.6, (0.12 + 0.1 * k) * fade))
+			else:
+				Sprites.draw(self, sheet, "jab", 1, Color(0.6, 1.8, 2.4, (0.16 + 0.12 * k) * fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	# The sprite faces right; flip the drawing when facing left.
 	# When knocked out, the mech tips over backwards.
 	var tip := -facing * PI * 0.5 if dead else 0.0
@@ -1893,7 +2267,7 @@ func _draw() -> void:
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
-		var gun_behind := false
+		var gun_behind: bool = Sprites.Defs.SHEETS.get(sheet, {}).get("gun_behind", false)     # sprite_defs "gun_behind": drawn first, so the head covers its rear (Glacior)
 		if gun_behind:
 			_draw_gun(anim)
 		if _socket_behind(anim, frame):
@@ -1972,15 +2346,83 @@ func sprite_pose() -> Array:
 
 ## The shield bubble and the co-op tag, drawn over the sprite.
 func _draw_overlays() -> void:
-	# Shield bubble for Iron Wall / Shield Dome
+	# Bulwark / Aegis: a shell of hard light that follows the mech's own outline (shield_art.gd). It snaps on a
+	# little too big, pulses, flares when it stops a hit and blinks in its last second.
 	if shield_timer > 0.0:
-		draw_set_transform(Vector2(0.0, -height), 0.0, Vector2.ONE)
-		var col := Color("ffd35a") if special == "iron_wall" else Color("5be3ff")
+		var col := _shield_color()
 		var blink := shield_timer > 1.0 or int(shield_timer * 10.0) % 2 == 0
-		if blink:
+		var made: Array = ShieldArt.shell(sheet, col)
+		if blink and not made.is_empty():
+			var d: Dictionary = Sprites.Defs.SHEETS[sheet]
+			var tex: Texture2D = made[0]
+			var m: float = made[1]
+			var pop := 1.0 + 0.35 * shield_pop / SHIELD_POP
+			var mid := Vector2(0.0, -d.h * 0.8)
+			var glow := 0.78 + 0.14 * sin(Time.get_ticks_msec() * 0.008)
+			if shield_flash > 0.0 or shield_pop > 0.0:
+				glow = 1.0
+			draw_set_transform(Vector2(0.0, -height) + mid - mid * pop, 0.0, Vector2(facing * pop, pop))
+			var dst := Rect2((-d.ox - m) * 2.0, (-d.h - m) * 2.0 + 2.0, tex.get_width() * 2.0, tex.get_height() * 2.0)
+			var bright := 1.6 if shield_flash > 0.0 else 1.0
+			draw_texture_rect(tex, dst, false, Color(bright, bright, bright, glow))
+		elif blink:
+			draw_set_transform(Vector2(0.0, -height), 0.0, Vector2.ONE)
 			var r := 110.0 * size
 			draw_circle(Vector2(0.0, -r * 0.8), r, Color(col.r, col.g, col.b, 0.18))
 			draw_arc(Vector2(0.0, -r * 0.8), r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.8), 4.0)
+
+	# Afterburner Dash: booster flames out of the back and a sonic cone at the nose
+	if dash_timer > 0.0 and special == "dash" and ice_dash <= 0.0:
+		draw_set_transform(Vector2(0.0, -height), 0.0, Vector2(facing, 1.0))
+		var th := tall()
+		var flick := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.06)
+		for y in [-th * 0.3, -th * 0.62]:
+			draw_colored_polygon(PackedVector2Array([Vector2(-40.0, y - 16.0), Vector2(-40.0 - 170.0 * flick, y), Vector2(-40.0, y + 16.0)]), Color(0.35, 0.78, 1.0, 0.9))
+			draw_colored_polygon(PackedVector2Array([Vector2(-40.0, y - 7.0), Vector2(-40.0 - 100.0 * flick, y), Vector2(-40.0, y + 7.0)]), Color.WHITE)
+		for k in 3:
+			draw_arc(Vector2(40.0 + k * 26.0, -th * 0.5), th * 0.5, deg_to_rad(-58.0), deg_to_rad(58.0), 12, Color(0.86, 0.98, 1.0, 0.9 - k * 0.28), 6.0 - k * 2.0)
+		for k in 8:
+			var y := -th * (0.1 + 0.11 * k)
+			draw_line(Vector2(-60.0, y), Vector2(-200.0 - (k * 53 % 90), y), Color(0.72, 0.96, 1.0, 0.6), 3.0 if k % 2 == 0 else 2.0)
+
+	# Medic's Life Drain: red streams curl out of each drained robot into the Medic, a green cross of light blooms
+	# over it, and a green stream carries the partner's share across
+	if drain_timer > 0.0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var fade := minf(drain_timer, 0.5) * 2.0
+		var now := Time.get_ticks_msec() * 0.001
+		var chest := Vector2(0.0, -height - 90.0 * size)
+		for k in 2:
+			var rr := (130.0 + k * 55.0) * (0.9 + 0.1 * sin(now * 5.0 + k))
+			var ring := Cfg.ellipse_points(Vector2(0.0, 0.0), rr, rr * 0.28, 28)
+			ring.append(ring[0])
+			draw_polyline(ring, Color(0.35, 1.0, 0.55, (0.8 - k * 0.4) * fade), 4.0)
+		for t in drain_targets:
+			if is_instance_valid(t) and t.hp > 0:
+				var th = t.get("height")
+				var from: Vector2 = t.position - position + Vector2(0.0, -(float(th) if th != null else 0.0) - 60.0)
+				var pts := _stream(from, chest, 90.0, now * 9.0 + from.x)
+				draw_polyline(pts, Color(0.63, 0.08, 0.16, 0.8 * fade), 14.0)
+				draw_polyline(pts, Color(1.0, 0.27, 0.35, fade), 6.0)
+				for k in 4:       # drops of stolen health running along the stream
+					var at := pts[int(fposmod(now * 1.6 + k * 0.25, 1.0) * (pts.size() - 1))]
+					draw_circle(at, 6.0, Color(1.0, 0.82, 0.82, fade))
+		var mate = _drain_partner()
+		if mate != null:
+			var to: Vector2 = mate.position - position + Vector2(0.0, -mate.height - 90.0 * mate.size)
+			var pts := _stream(chest, to, 120.0, now * 7.0)
+			draw_polyline(pts, Color(0.08, 0.43, 0.17, 0.7 * fade), 14.0)
+			draw_polyline(pts, Color(0.35, 1.0, 0.55, fade), 6.0)
+			for k in 3:
+				var at := pts[int(fposmod(now * 1.4 + k * 0.33, 1.0) * (pts.size() - 1))]
+				_draw_cross(at, 9.0, Color(0.8, 1.0, 0.85, fade))
+		var over := Vector2(0.0, -height - tall() - 60.0 - 8.0 * sin(now * 4.0))
+		draw_circle(over, 62.0, Color(0.2, 0.9, 0.4, 0.22 * fade))
+		_draw_cross(over, 40.0, Color(0.24, 0.9, 0.43, fade))
+		_draw_cross(over, 30.0, Color(0.86, 1.0, 0.9, fade))
+		for k in 3:       # little plus signs floating up
+			var f := fposmod(now * 0.7 + k * 0.33, 1.0)
+			_draw_cross(Vector2((k - 1) * 46.0, -height - tall() * (0.5 + 0.6 * f)), 8.0, Color(0.6, 1.0, 0.68, fade * (1.0 - f)))
 
 	# Co-op: "P1" / "P2" over the head (and the countdown while knocked out)
 	if tag != "":
@@ -1993,6 +2435,21 @@ func _draw_overlays() -> void:
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(0.05, 0.05, 0.1))
 		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, tag_color)
 		draw_colored_polygon(PackedVector2Array([top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(0.0, 4.0)]), tag_color)
+
+
+## A stream of energy from a to b that arcs up by `arc` and wriggles (Life Drain).
+func _stream(a: Vector2, b: Vector2, arc: float, phase: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var f := i / 16.0
+		pts.append(a.lerp(b, f) + Vector2(0.0, -sin(PI * f) * arc + sin(f * 12.0 + phase) * 8.0 * sin(PI * f)))
+	return pts
+
+
+## A plus sign (the Medic's cross), `r` from the middle to the end of an arm.
+func _draw_cross(at: Vector2, r: float, col: Color) -> void:
+	draw_rect(Rect2(at + Vector2(-r * 0.32, -r), Vector2(r * 0.64, r * 2.0)), col)
+	draw_rect(Rect2(at + Vector2(-r, -r * 0.32), Vector2(r * 2.0, r * 0.64)), col)
 
 
 ## Guns are drawn over the sprite (any mech can hold any gun): on the shoulder mount,
@@ -2156,34 +2613,11 @@ func _draw_void_art_fx(id: String, gs: float) -> void:
 		draw_polyline(pts, Color(0.6, 0.25, 1.0, 0.35 + hot * 0.45), 1.0 * u)
 
 
-## A melee weapon (or a street pipe) in the mech's fist, drawn over the sprite.
+## A melee weapon in the mech's fist, drawn over the sprite.
 func _draw_hand_weapon(anim: String, frame: int) -> void:
 	var outline := Color(0.08, 0.06, 0.12)
 	if not melee_weapon().is_empty() and not dead and not anim.begins_with("shoot"):
 		_draw_melee_weapon(anim, frame)
-	elif pipe_hits > 0 and not anim.begins_with("shoot"):
-		# where the near fist is in this frame (sprite pixels x2), then the pipe sticks out of it
-		var fist := Vector2(68.0, -104.0)
-		var tip_dir := Vector2(1.0, -0.15)
-		match anim:
-			"jab":
-				fist = Vector2(70.0 + [5, 22, 10][frame % 3] * 2.0, -104.0)
-			"upper":
-				var r: int = [3, 26, 14][frame % 3]
-				fist = Vector2(66.0 + r * 2.0, -114.0 - r * 1.4)
-				tip_dir = Vector2(0.7, -0.7)
-			"jab2":
-				fist = Vector2(56.0, -110.0)
-				tip_dir = Vector2(0.6, -0.8)
-			"hurt":
-				fist = Vector2(36.0, -130.0)
-				tip_dir = Vector2(0.3, -0.95)
-		fist *= size
-		var a := fist - tip_dir * 10.0
-		var b := fist + tip_dir * 64.0
-		draw_line(a, b, outline, 14.0)
-		draw_line(a, b, Color("9aa3ad"), 10.0)
-		draw_line(a + Vector2(0.0, -3.0), b + Vector2(0.0, -3.0), Color("d0d6de"), 3.0)
 
 
 ## The muzzle flash, in the gun's own style (Weapons.FEEL "flash"). Drawn in the gun's
@@ -2340,7 +2774,7 @@ func _socket_behind(anim: String, frame: int) -> bool:
 	if not socket_weapon() or dead or anim.begins_with("shoot"):
 		return false
 	var list := _socket_list(anim)
-	return not list.is_empty() and int(list[posmod(frame, list.size())][3]) == 1
+	return not list.is_empty() and _sock_behind(list[posmod(frame, list.size())])
 
 
 ## An arm-socket melee picture on the right fist of this frame (MELEE_ART), drawn in the pass it belongs
@@ -2352,7 +2786,7 @@ func _draw_socket_weapon(anim: String, frame: int, behind: bool) -> bool:
 	if list.is_empty():
 		return false
 	var s: Array = list[posmod(frame, list.size())]
-	if (int(s[3]) == 1) != behind:
+	if _sock_behind(s) != behind:
 		return true     # drawn in the other pass
 	if attacking and not behind:
 		_draw_socket_trail(list)
@@ -3234,3 +3668,29 @@ func _draw_rift_ball() -> void:
 	draw_circle(m, r * 0.6, Color(1.0, 1.0, 0.95))
 	draw_arc(m, r * 1.35, t * 6.0, t * 6.0 + 2.2, 12, Color(0.8, 0.35, 1.0, 0.8), 2.5)     # a rift crackle round the ball
 	draw_arc(m, r * 1.45, -t * 5.0 + 3.0, -t * 5.0 + 4.6, 10, Color(0.8, 0.35, 1.0, 0.7), 2.0)
+
+
+## A sheet whose mech carries its gun and melee weapon on its own LEFT side (Rift Titan): the far shoulder and
+## wrist when facing right, the near ones when facing left, so they are drawn behind the body facing right.
+func left_handed() -> bool:
+	return Sprites.Defs.SHEETS.get(sheet, {}).get("left_handed", false)
+
+
+func _sock_behind(s: Array) -> bool:
+	if left_handed():
+		return facing > 0.0
+	return int(s[3]) == 1
+
+
+## Where the cannon's base sits on the mount in the frame being drawn (art/<sheet>_sockets.json "mount", made by
+## tools/pack_pixellab.gd from tools/pixellab/<sheet>/mounts.json), game units, x forward, y up; null = none.
+func _mount_point():
+	var mount: Dictionary = _socket_table().get("mount", {})
+	if mount.is_empty():
+		return null
+	var pose := sprite_pose()
+	var list: Array = mount.get(pose[0], [])
+	if list.is_empty():
+		return null
+	var m: Array = list[posmod(int(pose[1]), list.size())]
+	return Vector2(m[0], m[1])

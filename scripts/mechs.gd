@@ -8,7 +8,7 @@ extends RefCounted
 ## cost: [gold, iron, titanium]. level: player level needed to buy it.
 ## special: see SPECIALS below. Extras: double_jump, revive (once per stage).
 
-const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad",
+const ORDER := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic",
 	"phoenix", "specter", "colossus", "leviathan", "inferno", "rifttitan", "glacior",
 	"dreadferno", "dreadblaze", "shivertail", "voltwing"]
 
@@ -31,6 +31,10 @@ const MECHS := {
 	"ironclad": {"name": "IRONCLAD", "tier": "Rare", "level": 3, "cost": [600, 30, 0],
 		"hp": 180, "speed": 0.85, "power": 1.2, "jump": 0.9, "size": 1.15,
 		"special": "iron_wall", "info": "Heavy armour. Its special makes it unhittable."},
+	# MEDIC: the designer's healer (white and red). Its LIFE DRAIN steals health from robots and shares it with a partner.
+	"medic": {"name": "MEDIC", "tier": "Rare", "level": 3, "cost": [10000, 1000, 20],
+		"hp": 200, "speed": 1.0, "power": 0.9, "jump": 1.0, "size": 1.1,
+		"special": "life_drain", "info": "Steals health from robots and shares it with its partner."},
 	"phoenix": {"name": "PHOENIX PRIME", "tier": "Legendary", "level": 6, "cost": [3000, 50, 0],
 		"hp": 150, "speed": 1.15, "power": 1.6, "jump": 1.15, "size": 1.1, "revive": true,
 		"special": "fire_burst", "info": "Fire! Comes back to life once per stage."},
@@ -60,7 +64,7 @@ const MECHS := {
 	# Dreadferno's (the mouth and the live flames scale with it).
 	"dreadblaze": {"name": "DREADBLAZE", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
 		"hp": 320, "speed": 1.0, "power": 2.4, "jump": 1.0, "size": 1.6, "creature": true, "evolved": true,
-		"reach": 2.3, "view": 0.5, "art": 1.25, "breath": "blaze_breath", "special": "blaze_beam",
+		"reach": 2.3, "view": 0.5, "breath": "blaze_breath", "special": "blaze_beam",
 		"info": "Dreadferno, EVOLVED! Bigger and fierier: a blazing crest, flaming hands and feet, and a river of fire down its tail."},
 	# MYTHICAL (the tier above Legendary and Titan), designed by the player: a hunched fire beast
 	# with a mane of flame. With the Inferno Blade AND the Inferno Beam equipped it blazes with
@@ -82,7 +86,7 @@ const MECHS := {
 	"glacior": {"name": "GLACIOR", "tier": "Mythical", "level": 10, "cost": [30000, 10000, 1000],
 		"hp": 320, "speed": 0.95, "power": 2.3, "jump": 1.0, "size": 1.3,
 		"special": "blizzard",
-		"info": "Mythical ice titan. Its Blizzard freezes every robot on screen. With the Glacier Fang it is the Frozen Set: double damage!"},
+		"info": "Mythical ice titan. Its Absolute Zero freezes every robot on screen. With the Glacier Fang it is the Frozen Set: double damage!"},
 	# More friendly Riftborn, played like Dreadferno ("creature"). Each one joins once the rift in
 	# its region is closed: rift_stage = the stage index that must be cleared (Stages.STAGES).
 	# breath: its FIRE gun (weapons.gd). claw: what its claws do (burn / freeze / shock).
@@ -150,26 +154,48 @@ const INFERNO_BURST_REACH := Vector2(470.0, 210.0)
 const INFERNO_SET_MULT := 2
 const INFERNO_SHOTS := ["lava", "inferno", "fireslash", "firemissile"]
 
+## The redrawn mechs' specials (2026-12-16, pictures in special_art.gd and shield_art.gd). The numbers are
+## guesses until they are playtested.
+const RIPPER_REACH := 500.0           # Rustback GROUND RIPPER (was a 360 shockwave)
+const DASH_POP_REACH := 150.0         # Sparrow-X AFTERBURNER DASH: the sonic boom where the dash ends
+const DASH_POP_DAMAGE := 2
+const STORM_TARGETS := 5              # Stormcaller STORM CALL (was 4 robots)
+const FANG_VENOM := 3.0               # Viper TWIN FANG: seconds of venom after the bite
+const BULWARK_REACH := Vector2(300.0, 110.0)   # Ironclad BULWARK: the clang as the armour locks on
+const BULWARK_DAMAGE := 2
+const AEGIS_REACH := Vector2(380.0, 130.0)     # Leviathan AEGIS: the burst as the shield deploys (was 260, 2 damage)
+const AEGIS_DAMAGE := 5
+const PHOENIX_REACH := Vector2(400.0, 140.0)   # Phoenix Prime PHOENIX RISING: the ring of fire
+const PHOENIX_DAMAGE := 5
+const PHOENIX_BURN := 3.0
+const GHOST_FLASH_REACH := Vector2(260.0, 100.0)   # Specter GHOST PROTOCOL: the blade flash as it reappears
+const GHOST_FLASH_DAMAGE := 4
+const TITANFALL_DAMAGE := 8           # Colossus TITANFALL (was a 6 damage Ground Pound)
+const TITANFALL_TOSS := 820.0         # how hard robots are thrown up
+const SCORCH_TIME := 3.0              # Inferno ERUPTION: the road keeps burning this long
+const SCORCH_TICK := 0.5
+
 ## Special abilities. They use ENERGY (the blue bar), then need a short rest.
 const SPECIAL_COST := 50
 const SPECIAL_COOLDOWN := 4.0
 const SPECIALS := {
-	"shockwave": "SHOCKWAVE: a blast down your lane",
-	"dash": "AIR DASH: zoom forward through robots",
-	"slam": "GROUND SLAM: knocks down everything near you",
-	"lightning": "CHAIN LIGHTNING: zaps 4 robots anywhere",
-	"fang": "FANG STRIKE: a huge hit in front",
-	"iron_wall": "IRON WALL: nothing can hurt you for 5 s",
-	"fire_burst": "FIRE BURST: an explosion that only hurts robots",
-	"cloak": "CLOAK: robots can't see you for 5 s, double damage",
-	"ground_pound": "GROUND POUND: a massive quake",
-	"shield_dome": "SHIELD DOME: blocks everything and pushes robots away",
+	"shockwave": "GROUND RIPPER: tears the road open down your lane behind a giant shockwave",
+	"dash": "AFTERBURNER DASH: rockets forward through robots and ends in a sonic boom",
+	"slam": "CRATER SLAM: smashes a crater that knocks down everything near you",
+	"lightning": "STORM CALL: a storm cloud strikes 5 robots anywhere with lightning",
+	"fang": "TWIN FANG: giant jaws snap shut in front for a huge hit, and the venom keeps hurting",
+	"iron_wall": "BULWARK: golden armour locks on for 5 s. Nothing can hurt you, and it slams robots away",
+	"fire_burst": "PHOENIX RISING: leaps up on wings of flame and a ring of fire sets robots alight",
+	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots and shares it between you and your partner",
+	"cloak": "GHOST PROTOCOL: vanish for 5 s behind a hologram decoy, double damage, then reappear with a blade flash",
+	"ground_pound": "TITANFALL: smashes a molten crater, throws up a ring of road slabs and hurls robots into the air",
+	"shield_dome": "AEGIS: a shield that hugs the hull for 6 s and bursts out when it deploys, blasting robots away",
 	"dread_beam": "DREAD BEAM: its spine blazes, then a giant fire beam roars down the lane",
-	"blaze_beam": "BLAZE BEAM: a longer, hotter Dread Beam, and when it ends a wave of fire bursts out all round",
+	"blaze_beam": "BLAZE LANCE: a beam as thick as its head sets the road alight, then ends in a SUPERNOVA of fire all round",
 	"rift_storm": "RIFT STORM: sprays rift energy into the sky that rains down on robots, sticks, then blows up",
-	"inferno_burst": "FIRE WAVE: a huge wave of fire in all directions. 2 uses, then deal damage with Inferno weapons to recharge it",
-	"blizzard": "BLIZZARD: a storm of ice that freezes every robot on screen solid",
-	"blizzard_dash": "BLIZZARD DASH: races forward in a trail of ice, freezing every robot it passes",
+	"inferno_burst": "ERUPTION: a pillar of fire and a wall of flame in all directions that leaves the road burning. 2 uses, then deal damage with Inferno weapons to recharge it",
+	"blizzard": "ABSOLUTE ZERO: frost races over the road and locks every robot on screen in a crystal of ice",
+	"blizzard_dash": "GLACIER RUSH: races forward as a ridge of ice bursts up behind it, locking every robot it passes in a crystal",
 	"thunder_dive": "THUNDER DIVE: leaps sky high, then crashes down in a blast of lightning",
 }
 
@@ -179,7 +205,7 @@ const SPECIALS := {
 const CODES := {
 	"RUSTBACK": "rustback", "SPARROW": "sparrow", "SPARROWX": "sparrow",
 	"GRUNT": "grunt", "GRUNTMK1": "grunt", "STORMCALLER": "stormcaller",
-	"VIPER": "viper", "VIPERFRAME": "viper", "IRONCLAD": "ironclad",
+	"VIPER": "viper", "VIPERFRAME": "viper", "IRONCLAD": "ironclad", "MEDIC": "medic",
 	"PHOENIX": "phoenix", "PHOENIXPRIME": "phoenix",
 }
 const TITAN_CODES := ["COLOSSUS", "LEVIATHAN"]

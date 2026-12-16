@@ -3,6 +3,8 @@
 Open work as of 2026-12-12. Update this file when something is done or decided.
 
 ## In progress
+- **Glacior (PixelLab, Titan size, cannon on the far shoulder)** is built on branch build-glacior-pixellab (2026-12-16): art, sockets and in-game checks done, waiting for the parent's review. Next: Dreadblaze, Shivertail, Voltwing. Glacior's Blizzard special art is not redrawn.
+- **Colossus (PixelLab, Titan size)** is built on branch build-colossus-pixellab (2026-12-16): art, sockets and in-game checks done, PR waiting for the parent's OK. Next of the remaining five: Glacior, Dreadblaze, Shivertail, Voltwing (concepts picked, see docs/concepts/remaining_five/README.md).
 - **PixelLab mech redo.** Rustback, Arm Blaster and Shock Baton are done (PR 42). Next:
   Sparrow-X (option B: pointed nose, longer fins, calf boosters, white armour with red
   trim), then the other Common mechs, then Rare and up. Rift Titan from the designer's
@@ -11,6 +13,7 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Possible later: tidy PixelLab sheets to one frame size, an option for bolder baton trails.
 
 ## Needs the tablet
+- Playtest the redrawn specials (2026-12-16): looks, sizes, the new damage numbers, and tablet speed during Eruption and Phoenix Rising.
 - Build and install PR 42 (PixelLab Rustback) on the tablet and PC. The tablet has v0.21,
   versionCode 33; the next build must be 34 or higher.
 - Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
@@ -52,3 +55,6 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Controller text entry for the Codes screen.
 - A 3D "Mech Arena" mode, far future.
 - Better art from the designer's paper drawings (photo, cut out, cut-out animation).
+- Inferno (cut-out arm, PR 142): soften the join where the standing body meets the walking legs (walk 3 to 5), less
+  stiff jump and hurt frames, check strikes on the move and bare fists in game, build and playtest; the lava-fist
+  effect for its default melee. Consider the same cut-out arm for any other mech whose arms fail review.

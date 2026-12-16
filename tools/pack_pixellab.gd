@@ -66,6 +66,69 @@ const PACKS := {
 		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 	},
+	# Dreadblaze: every move is a PixelLab animation of the approved concept (tools/pixellab/mech_dreadblaze/concepts/base_redraw2.png);
+	# the strikes' swoosh frames are skipped (the game draws its own claw slash)
+	"mech_dreadblaze": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [0, 4, 5, 7, 8]],
+		"jab2": ["jab2", [1, 3, 5, 7, 8, 8]],
+		"upper": ["upper", [1, 2, 3, 8, 8, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
+	# Shivertail: PixelLab animations of the approved concept B (tools/pixellab/mech_shivertail/concepts/base_redraw.png), drawn at about
+	# Dreadferno's size; the strikes skip PixelLab's swoosh frames (the game draws its own claw slash)
+	"mech_shivertail": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["jab", [0, 4, 5, 7, 8]],
+		"jab2": ["jab2", [1, 3, 5, 7, 8, 8]],
+		"upper": ["upper", [1, 2, 5, 6, 8, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
+	# Voltwing: PixelLab animations of the approved concept B (tools/pixellab/mech_voltwing/concepts/base_redraw.png), drawn at about
+	# Dreadferno's size; the strikes skip PixelLab's swoosh frames (the game draws its own claw slash)
+	"mech_voltwing": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [2, 3]],
+		"jab": ["jab", [0, 3, 5, 7, 8]],
+		"jab2": ["jab2", [1, 3, 5, 7, 8, 8]],
+		"upper": ["upper", [1, 2, 4, 6, 8, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"breath_down": ["heads", [1, 1]],
+		"breath": ["heads", [0, 0]],
+		"breath_up1": ["heads", [2, 2]],
+		"breath_up2": ["heads", [3, 3]],
+		"breath_up3": ["heads", [4, 4]],
+		"breath_down_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up1_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up2_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"breath_up3_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+	},
 	"mech_sparrow": {
 		"idle": ["idle", [0, 1, 2, 3]],
 		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
@@ -106,6 +169,91 @@ const PACKS := {
 		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
 		"shoot_idle": ["idle", [0, 1, 2, 3]],
 		"shoot_jump": ["jump", [1, 2]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
+	# Rift Titan (Mythical, 2026-12-14): drawn natively at 184 px like Leviathan; same layout of takes and poses.
+	# poses: 0 the picture, 1 fist back, 2 half thrust, 3 full thrust, 4 straight punch, 5 arm up behind, 6 arm
+	# forward high, 7 arm down forward, 8 fist overhead. legs = tools/prep_legs.gd on the walk.
+	"mech_rifttitan": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [1, 3]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [1, 3]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
+	# Colossus (Titan, 2026-12-16): concept B drawn natively at 200 px like Leviathan; same layout of takes and poses (tools/pixellab/mech_colossus: idle, walk, jump, hurt = pixminimax takes, poses = single edits where only the front arm moves)
+	"mech_colossus": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [3, 4]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
+	# Glacior (Mythical, 2026-12-16): concept B (far-shoulder cannon) drawn natively at 200 px; the base picture was redrawn without its painted cannon (PixelLab edit) and every take and pose made from that, so there is nothing to erase; the weapon platform on the far shoulder is drawn by tools/draw_platform.gd. Hurt uses takes 2 to 4 (take 1 has a red flash).
+	"mech_glacior": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [3, 4]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [2, 3, 4]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [3, 4]],
+		"wthrust": ["poses", [1, 2, 3]],
+		"wswing": ["poses", [5, 6, 7]],
+		"wsmash": ["poses", [8, 6, 7]],
+		"wthrust_l": ["poses", [1, 2, 3]],
+		"wswing_l": ["poses", [5, 6, 7]],
+		"wsmash_l": ["poses", [8, 6, 7]],
+	},
+	"mech_inferno": {
+		"idle": ["idle", [0, 1, 2, 3]],
+		"walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"legs": ["legs", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"jump": ["jump", [1, 3]],
+		"jab": ["poses", [1, 3, 2]],
+		"jab2": ["poses", [2, 4, 2]],
+		"upper": ["poses", [1, 2, 8]],
+		"hurt": ["hurt", [1, 2, 3]],
+		"shoot": ["idle", [0]],
+		"shoot_walk": ["walk", [1, 2, 3, 4, 5, 6, 7, 8]],
+		"shoot_idle": ["idle", [0, 1, 2, 3]],
+		"shoot_jump": ["jump", [1, 3]],
 		"wthrust": ["poses", [1, 2, 3]],
 		"wswing": ["poses", [5, 6, 7]],
 		"wsmash": ["poses", [8, 6, 7]],
@@ -165,8 +313,23 @@ const FAR_ARM := {
 }
 
 
+## A mech made by restyling another mech's approved frames (same poses) shares that mech's frame list
+## and hand-marked arm sockets: sheet -> the sheet whose PACKS / NEAR_ARM / FAR_ARM entries it uses.
+## Its raw frames (tools/pixellab/<sheet>/, same folder and frame names) come from tools/prep_mech.gd.
+const ALIAS := {"mech_grunt": "rustback", "mech_stormcaller": "rustback", "mech_viper": "rustback", "mech_ironclad": "rustback", "mech_phoenix": "rustback", "mech_specter": "rustback", "mech_medic": "rustback"}
+
+
 func _initialize() -> void:
-	var measure := "measure" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	var measure := "measure" in args
+	var only := ""
+	for a in args:
+		if a.begins_with("only="):
+			only = a.substr(5)
+	if only != "":     # "-- only=mech_grunt": pack one sheet and leave the others alone
+		_pack(only, measure)
+		quit()
+		return
 	for sheet in PACKS:
 		_pack(sheet, measure)
 	if not measure:
@@ -225,7 +388,7 @@ func _anchor(img: Image) -> Vector2i:
 
 func _pack(sheet: String, measure: bool) -> void:
 	var d: Dictionary = Defs.SHEETS[sheet]
-	var pack: Dictionary = PACKS[sheet]
+	var pack: Dictionary = PACKS[ALIAS.get(sheet, sheet)]
 	# every frame, shadow removed, with its offset so the animation's anchor sits at (0, 0)
 	var frames := {}
 	var union := Rect2i()
@@ -355,12 +518,28 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			var dir := Vector2(1, 0)
 			if n > 0:
 				dir = (tip - back / n).normalized()
-			var sock := tip - dir * 4.0
+			var sock := tip - dir * (4.0 + float(d.get("cuff_back", 0.0))) + Vector2(0.0, float(d.get("cuff_down", 0.0)))     # cuff_back: a big fist puts the wrist further behind its front edge
 			list.append(_entry(d, sock.x, sock.y, dir.angle(), false))
 		data[a[0]] = list
 	# the other moves: the right arm marked by hand, for facing right (near) and left (far)
-	var near: Dictionary = NEAR_ARM.get(sheet, {})
-	var far: Dictionary = FAR_ARM.get(sheet, {})
+	var near: Dictionary = NEAR_ARM.get(ALIAS.get(sheet, sheet), {})
+	# Rustback's hand marks sit on Rustback's cuff. A redraw with other arms ("cuff_shift": picture pixels, and
+	# "auto_cuff": weapon moves use the fist found in the picture, "cuff_back" behind its front edge) fixes them.
+	if d.has("cuff_shift") or d.get("auto_cuff", false):
+		var shifted := {}
+		for k in near:
+			if d.get("auto_cuff", false) and str(k).begins_with("w"):
+				continue
+			var lst := []
+			for m in near[k]:
+				if m == null:
+					lst.append(null)
+				else:
+					var sv: Vector2 = d.get("cuff_shift", Vector2.ZERO)
+					lst.append([m[0] + sv.x, m[1] + sv.y] + m.slice(2))
+			shifted[k] = lst
+		near = shifted
+	var far: Dictionary = FAR_ARM.get(ALIAS.get(sheet, sheet), {})
 	for a in d.anims:
 		var anim: String = a[0]
 		var base: String = "idle" if anim == "shoot" else anim.trim_prefix("shoot_")
@@ -416,6 +595,24 @@ func _save_sockets(sheet: String, out: Image) -> void:
 			data[a[0]] = list
 			if not _is_weapon_move(a[0]):
 				data[a[0] + "@l"] = list.duplicate()
+	# A sheet with tools/pixellab/<sheet>/mounts.json (same layout as marks.json, [x, y] per source frame): where the
+	# shoulder cannon's base sits in every frame, found by tools (the dark socket of Rift Titan's arch platform).
+	# Saved as data["mount"][anim] -> [[x, y], ...] in game units from the feet (x forward, y UP).
+	var mpath := ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")
+	if FileAccess.file_exists(mpath):
+		var mounts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(mpath))
+		var mount := {}
+		for a in d.anims:
+			var mlist := []
+			for pick in _src_picks.get(sheet + "/" + a[0], []):
+				var mm = mounts.get(pick[0], mounts.get(MARKS_FROM.get(pick[0], ""), {})).get(str(pick[1]))
+				if mm == null:
+					push_error("%s %s: no mount mark for %s frame %d" % [sheet, a[0], pick[0], pick[1]])
+					mm = [0, 0]
+				var mp: Vector2 = Vector2(int(d.ox), foot_y) + Vector2(float(mm[0]), float(mm[1])) - Vector2(pick[2])
+				mlist.append([snappedf((mp.x - float(d.ox)) * 2.0, 0.1), snappedf(-(mp.y - float(foot_y)) * 2.0, 0.1)])
+			mount[a[0]] = mlist
+		data["mount"] = mount
 	# the shoulder gun rides on the hull: how far the hull top has moved from idle frame 0 in every frame
 	if d.has("gun_pivot"):
 		var gp: Vector2 = d.gun_pivot
@@ -440,6 +637,26 @@ func _save_sockets(sheet: String, out: Image) -> void:
 				shifts.append([(hit.x - hp.x) * 2.0, -(hit.y - hp.y) * 2.0])     # game units, x forward, y up
 			hull[a[0]] = shifts
 		data["hull"] = hull
+		# "mount_top": the cannon rests ON the hull top in every frame: from the tracked pivot, the highest picture
+		# pixel in a narrow window (not above the head by more than MOUNT_UP picture pixels, so a raised arm is ignored)
+		if d.get("mount_top", false) and not FileAccess.file_exists(ProjectSettings.globalize_path(SRC + sheet + "/mounts.json")):
+			var mt := {}
+			for a in d.anims:
+				var ml := []
+				for i in int(a[1]):
+					var at2 := Defs.frame_pos(sheet, Defs.frame_index(sheet, a[0], i))
+					var sh: Array = hull[a[0]][i]
+					var cx2 := hp.x + float(sh[0]) / 2.0
+					var cy2 := hp.y - float(sh[1]) / 2.0
+					var top_y := int(cy2) + 12
+					for x2 in range(int(cx2) - MOUNT_WIN, int(cx2) + MOUNT_WIN + 1):
+						for y2 in range(maxi(0, int(cy2) - MOUNT_UP), int(cy2) + 16):
+							if x2 >= 0 and x2 < int(d.w) and out.get_pixel(at2.x + x2, at2.y + y2).a > 0.5 and not (d.get("mount_skip_fire", false) and _is_fire(out.get_pixel(at2.x + x2, at2.y + y2))):
+								top_y = mini(top_y, y2)
+								break
+					ml.append([snappedf((cx2 - float(d.ox)) * 2.0, 0.1), snappedf((float(foot_y) - float(top_y)) * 2.0, 0.1)])
+				mt[a[0]] = ml
+			data["mount"] = mt
 	# striking while walking (player._walk_strike): the top of an attack frame is drawn over the legs of a walk
 	# frame, cut at the waist row; the middle of the body just above and below the cut lines the two halves up
 	if d.has("waist"):
@@ -460,7 +677,9 @@ func _save_sockets(sheet: String, out: Image) -> void:
 ## sheet/anim -> [[folder, source frame, anchor], ...] as packed (for the source-frame cuff marks)
 var _src_picks := {}
 ## Sheets whose frames keep only their biggest piece (PixelLab drew stray puffs beside the mech).
-const LARGEST_ONLY := ["mech_leviathan"]
+const MOUNT_WIN := 9      # mount_top: half width of the window (picture pixels)
+const MOUNT_UP := 22      # mount_top: how far above the tracked pivot a pixel still counts
+const LARGEST_ONLY := ["mech_voltwing", "mech_shivertail", "mech_dreadblaze", "mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 
 
 ## folders that are an edited copy of another take use its marks
@@ -513,7 +732,7 @@ func _keep_largest(img: Image) -> void:
 ## Moves whose right-arm marks are locked onto idle frame 0's cuff by matching pictures (_match).
 const TRACKED := ["idle", "walk"]
 ## Sheets whose marks are placed exactly by hand (the cuff picture changes too much between frames to lock onto).
-const NO_LOCK := ["mech_leviathan"]
+const NO_LOCK := ["mech_leviathan", "mech_rifttitan", "mech_inferno", "mech_colossus", "mech_glacior"]
 const CUFF_R := 6           # half size of the cuff picture matched
 const CUFF_SEARCH := 5      # how far from the hand mark it looks
 const HULL_R := 9           # half size of the hull-top picture matched for the gun
@@ -664,6 +883,11 @@ func _dome_centre(img: Image, at: Vector2i, box: Rect2i) -> Vector2:
 ## of the mouth however the head is turned. HEAD_BOX is in the roar picture (tools/pixellab/<sheet>/heads/frame_000).
 const HEAD_BOX := Vector2i(100, 92)     # the head and neck: right of x - HEAD_LEFT and above y
 const HEAD_LEFT := 12
+const HEAD_BOX_OF := {"mech_dreadblaze": Vector2i(210, 146), "mech_shivertail": Vector2i(205, 172), "mech_voltwing": Vector2i(190, 175)}     # per-sheet head box (Dreadblaze is drawn bigger, on a 256 picture)
+const HEAD_LEFT_OF := {"mech_dreadblaze": 42, "mech_shivertail": 40, "mech_voltwing": 40}
+const MOUTH_PX_OF := {"mech_voltwing": {"breath_down": Vector2(180, 162), "breath": Vector2(177, 150), "breath_up1": Vector2(182, 127), "breath_up2": Vector2(167, 105), "breath_up3": Vector2(170, 92)},
+	"mech_shivertail": {"breath_down": Vector2(197, 155), "breath": Vector2(185, 141), "breath_up1": Vector2(195, 119), "breath_up2": Vector2(192, 105), "breath_up3": Vector2(175, 95)},
+	"mech_dreadblaze": {"breath_down": Vector2(208, 134), "breath": Vector2(202, 124), "breath_up1": Vector2(199, 84), "breath_up2": Vector2(203, 70), "breath_up3": Vector2(187, 67)}}
 const PITCHES := {"breath_down": -30.0, "breath": 0.0, "breath_up1": 25.0, "breath_up2": 50.0, "breath_up3": 75.0}
 ## Between the open jaws in each head picture (tools/pixellab/<sheet>/heads/frame_00N, picture pixels), picked by eye
 ## (user, 2026-12-13: the fire must come out from between the jaws, not the snout tip or the neck)
@@ -676,22 +900,29 @@ func _breath_heads(sheet: String, out: Image) -> void:
 	var roar := _load(SRC + sheet + "/heads/frame_000.png")
 	_strip_shadow(roar)
 	var shift := Vector2i(int(d.ox), int(d.h) - 1) - _anchor(roar)     # where the head pictures landed in their frames (_pack)
-	var box := HEAD_BOX + shift
+	var head_left: int = HEAD_LEFT_OF.get(sheet, HEAD_LEFT)
+	var mouth_px: Dictionary = MOUTH_PX_OF.get(sheet, MOUTH_PX)
+	var box: Vector2i = HEAD_BOX_OF.get(sheet, HEAD_BOX) + shift
 	var mouths := {}
 	# how far the head bobs in each walk frame: a patch of the walk's own head (frame 0) tracked through the walk
 	# (the same art in every frame, so the match is steady); the breath heads ride exactly that bob
 	var w0 := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", 0))
-	var head0 := _tip(out.get_region(Rect2i(w0, _frame)), box, Vector2.RIGHT) - Vector2(14.0, -4.0)
+	var head0 := _tip(out.get_region(Rect2i(w0, _frame)), box, Vector2.RIGHT, head_left) - Vector2(14.0, -4.0)
 	var bob := []
 	for i in Defs.frame_count(sheet, "walk"):
 		var at_w := Defs.frame_pos(sheet, Defs.frame_index(sheet, "walk", i))
 		var hit := _match(out, w0, head0, at_w, head0, 7, 14)
-		bob.append(Vector2i(roundi(hit.x - head0.x), roundi(hit.y - head0.y)))
+		var bx := roundi(hit.x - head0.x)
+		var by := roundi(hit.y - head0.y)
+		if sheet in ["mech_dreadblaze", "mech_shivertail", "mech_voltwing"]:     # the tracked patch slips on its big walk (a head jumping 14 px): keep it to a small bob
+			bx = clampi(bx, -3, 3) if absi(bx) <= 4 else 0
+			by = clampi(by, -6, 6)
+		bob.append(Vector2i(bx, by))
 	print("head bob ", bob)
 	for pose in PITCHES:
 		var at_h := Defs.frame_pos(sheet, Defs.frame_index(sheet, pose, 0))
 		var head := out.get_region(Rect2i(at_h, _frame))
-		var tip: Vector2 = MOUTH_PX[pose] + Vector2(shift)
+		var tip: Vector2 = mouth_px[pose] + Vector2(shift)
 		mouths[pose] = [_units(d, tip), _units(d, tip)]
 		var list := []
 		for i in Defs.frame_count(sheet, pose + "_walk"):
@@ -700,11 +931,11 @@ func _breath_heads(sheet: String, out: Image) -> void:
 			# clear the walk's own head, then put the breath pose's head on (both boxes ride the shoulder)
 			for y in _frame.y:
 				for x in _frame.x:
-					if x >= box.x - HEAD_LEFT + off.x and y <= box.y + off.y:
+					if x >= box.x - head_left + off.x and y <= box.y + off.y:
 						out.set_pixel(at.x + x, at.y + y, Color(0, 0, 0, 0))
 			for y in _frame.y:
 				for x in _frame.x:
-					if x >= box.x - HEAD_LEFT and y <= box.y:
+					if x >= box.x - head_left and y <= box.y:
 						var c := head.get_pixel(x, y)
 						var tx := x + off.x
 						var ty := y + off.y
@@ -718,11 +949,11 @@ func _breath_heads(sheet: String, out: Image) -> void:
 
 
 ## The tip of the open jaws: the head pixel furthest along the way the head points.
-func _tip(img: Image, box: Vector2i, dir: Vector2) -> Vector2:
+func _tip(img: Image, box: Vector2i, dir: Vector2, head_left: int = HEAD_LEFT) -> Vector2:
 	var best := Vector2(box)
 	var best_d := -INF
 	for y in range(0, box.y + 1):
-		for x in range(box.x - HEAD_LEFT, img.get_width()):
+		for x in range(box.x - head_left, img.get_width()):
 			if img.get_pixel(x, y).a > 0.5:
 				var dd := Vector2(x, y).dot(dir)
 				if dd > best_d:
@@ -895,3 +1126,7 @@ func _side_arms(sheet: String, out: Image, arms: Image) -> void:
 				for x in w:
 					if mask[y * w + x] == 1:
 						arms.set_pixel(at.x + x, at.y + y, out.get_pixel(at.x + x, at.y + y))
+
+## Flame orange (Inferno's back spikes): "mount_skip_fire" ignores it so the cannon sits on the armour under the spikes.
+func _is_fire(c: Color) -> bool:
+	return c.r > 0.42 or c.g > 0.5     # anything bright: flame, sparks, gold

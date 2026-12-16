@@ -1,0 +1,7 @@
+DESERT - fuel pump, wrecked car shell
+des_pump_1.png|1 Fuel pump, red/white|130
+des_pump_2.png|2 Glass-top pump|130
+des_pump_3.png|3 Twin diesel pumps|130
+des_car_1.png|1 Stripped car shell|78
+des_car_2.png|2 Burnt-out wreck|78
+des_car_3.png|3 Buried pickup|78

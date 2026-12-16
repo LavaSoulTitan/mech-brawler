@@ -10,6 +10,7 @@ extends Node2D
 ## lob: thrown in an arc (grenades). home: steers towards robots' lanes.
 
 const Cfg = preload("res://scripts/config.gd")
+const FlameArt = preload("res://scripts/flame_art.gd")
 const MAX_LIFT := 1100.0   # a shot aimed up is gone once it is this high
 const LEVEL_SHOT_TOP := 200.0   # props catch a level shot (fired from the shoulder) up to this high
 
@@ -60,8 +61,8 @@ const KINDS := {
 	# the PixelLab Dreadferno's DREAD BEAM (the RIFT LANCE look, user pick 2026-12-13): same reach and damage, its own picture
 	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
 	# Dreadblaze (Dreadferno evolved): a longer, hotter breath and a bigger beam
-	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0},
-	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true},
+	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0, "ground": true},
+	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true, "ground": true},
 	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
 	# (each hit) to warp the robot high into the sky (rift_warp.gd)
 	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.42, "pierce": true, "beam": 160.0, "warp": 0.1},
@@ -142,6 +143,10 @@ var carry_h := 0.0
 var gun := ""            # the gun it came from (a Legendary gun's kills get its own finish, kill_fx.gd)
 var target = null        # the robot the aim assist is bending this shot towards
 var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
+## FREE AIM (PvP arena, Cfg.free_aim): `aim` is then a direction across the FLOOR (x along
+## the street, y INTO the screen), not up into the air: the shot keeps its height and flies
+## at any angle over the deck. On screen "into the screen" is up, so the picture is the same.
+var floor_aim := false
 
 
 func _ready() -> void:
@@ -152,6 +157,15 @@ func _ready() -> void:
 func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground: float, y_drift: float) -> void:
 	kind = shot_kind
 	k = KINDS[kind]
+	# (the Blaze Lance's strip repeats along the beam; the shots are pooled, so set it back for the others)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind == "blazebeam" else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
+	if kind == "blazebeam":
+		# the Blaze Lance reaches right across the playing area (the parent, 2026-12-16): each pulse lives long
+		# enough to cross the whole screen, however far the camera has pulled back (kaiju fights are wider)
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null and game.get("view_zoom_to") != null:
+			k = k.duplicate()
+			k.life = maxf(k.life, lance_reach(game) / float(k.speed))
 	position = ground_pos
 	if direction is Vector2:
 		aim = direction.normalized() if direction.length() > 0.01 else Vector2.RIGHT
@@ -162,10 +176,14 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	lift = height_above_ground
 	drift = y_drift
 	speed = k.speed
+	floor_aim = Cfg.free_aim and by != null
+	if floor_aim and drift != 0.0:   # a spread fans out round the aim, not across the lanes
+		aim = aim.rotated(-atan2(drift, speed))
+		drift = 0.0
 	age = 0.0
 	hit_ids.clear()
 	seed_ = randf() * 10.0
-	lift_speed = (520.0 + maxf(aim.y, 0.0) * 500.0) if k.get("lob", false) else 0.0   # aim up = throw higher
+	lift_speed = (520.0 + (0.0 if floor_aim else maxf(aim.y, 0.0) * 500.0)) if k.get("lob", false) else 0.0   # aim up = throw higher
 	gun = _gun_of(by, kind)
 	target = null
 	assist = 0.0
@@ -208,7 +226,9 @@ func _physics_process(delta: float) -> void:
 		carry_h = by.height
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
-	if not k.get("lob", false):
+	if floor_aim:
+		position.y -= aim.y * speed * delta   # (free aim: across the floor, at the same height)
+	elif not k.get("lob", false):
 		lift += aim.y * speed * delta      # aimed up (or down)
 		if lift < 2.0 or lift > MAX_LIFT:
 			if k.get("boom", false) and lift < 2.0:
@@ -256,9 +276,14 @@ func _physics_process(delta: float) -> void:
 		var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
 		if e.can_be_hit() and absf(e.position.y - position.y) <= tol * grace \
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
-			if lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
+			# (free aim: a flat floor fight, a shot that reaches a mech hits it whatever its height)
+			var flat: bool = floor_aim and not k.get("lob", false)
+			# ("ground": the redrawn Dreadblaze's jaws are above the robots' heads, so its Blazing Breath and Blaze
+			# Lance, fired level or downwards, also burn robots standing under the fire; aimed up they fly over)
+			var washes: bool = k.get("ground", false) and aim.y <= 0.05
+			if not flat and not washes and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
-			if e.has_method("hit_bottom") and lift < e.hit_bottom():
+			if not flat and e.has_method("hit_bottom") and lift < e.hit_bottom():
 				continue   # passes underneath a flying Riftborn (aim up to hit it)
 			_hit_enemy(e)
 			if not active:
@@ -268,7 +293,9 @@ func _physics_process(delta: float) -> void:
 		var cover_slack: float = c.stats.half_d if c.stats.has("cover") else 0.0
 		if absf(c.position.y - position.y) < Cfg.LANE_TOLERANCE + cover_slack and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):
 			var prop_top: float = c.stats.get("height", 60.0) + 20.0
-			if lift > (prop_top if k.get("lob", false) else maxf(prop_top, LEVEL_SHOT_TOP)):
+			if k.get("lob", false) and lift > prop_top:
+				continue   # a grenade sails over until it comes down
+			if not floor_aim and not k.get("lob", false) and lift > maxf(prop_top, LEVEL_SHOT_TOP):
 				continue
 			if k.get("boom", false):
 				_boom()
@@ -406,9 +433,9 @@ func _pick_target() -> void:
 	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit():
 			continue
-		if absf(e.position.y - position.y) > lane_win * e.hit_grace():
+		if not floor_aim and absf(e.position.y - position.y) > lane_win * e.hit_grace():
 			continue
-		var v := Vector2(e.position.x - position.x, _want_height(e) - lift)
+		var v := _to_target(e)
 		var dist := v.length()
 		if dist > ASSIST_RANGE:
 			continue
@@ -422,10 +449,18 @@ func _pick_target() -> void:
 	target = best
 	if target != null:
 		# start off already pointing at it (the gun was a little off)
-		var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+		var v := _to_target(target)
 		if v.length() > 1.0:
 			aim = v.normalized()
 			dir = 1.0 if aim.x >= 0.0 else -1.0
+
+
+## From the shot to a target, in the shot's own aim space: along the street and up to the
+## height to hit it, or (free aim) along the street and into the screen across the floor.
+func _to_target(e) -> Vector2:
+	if floor_aim:
+		return Vector2(e.position.x - position.x, position.y - e.position.y)
+	return Vector2(e.position.x - position.x, _want_height(e) - lift)
 
 
 ## Bend the shot towards its target while it flies (the target may be moving).
@@ -433,7 +468,7 @@ func _assist(delta: float) -> void:
 	if not is_instance_valid(target) or not target.can_be_hit():
 		target = null
 		return
-	var v := Vector2(target.position.x - position.x, _want_height(target) - lift)
+	var v := _to_target(target)
 	if v.dot(aim) < -10.0:
 		target = null   # flown past it
 		return
@@ -443,7 +478,7 @@ func _assist(delta: float) -> void:
 		if absf(aim.x) > 0.05:
 			dir = signf(aim.x)
 	# slide across to its lane (a spread pellet keeps its fan, a homing missile steers itself)
-	if drift == 0.0 and not k.get("home", false):
+	if drift == 0.0 and not k.get("home", false) and not floor_aim:
 		position.y = move_toward(position.y, target.position.y, ASSIST_SLIDE * assist * delta)
 
 
@@ -595,8 +630,10 @@ func _draw() -> void:
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
-		"dreadbeam", "blazebeam":
+		"dreadbeam":
 			_draw_dreadbeam(c, t)
+		"blazebeam":
+			_draw_blazelance(c, t)
 		"riftlance":
 			_draw_riftlance(c, t)
 		"fireslash":
@@ -775,6 +812,55 @@ func _draw_dreadbeam(c: Vector2, t: float) -> void:
 		var h := 10.0 + 8.0 * sin(age * 40.0 + i)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-8.0, 0.0), p + Vector2(-dir * 10.0, side * h), p + Vector2(8.0, 0.0)]),
 			Color(1.0, 0.45, 0.1, 0.8 * a))
+
+
+## How far the Blaze Lance reaches from the jaws: the full width of the screen in game units.
+static func lance_reach(game) -> float:
+	return game.get_viewport_rect().size.x / maxf(game.view_zoom_to, 0.1) + 80.0
+
+
+## Dreadblaze's BLAZE LANCE (2026-12-16, concept 17): a beam as thick as its head, drawn from the textured strip
+## in flame_art.gd (the parent asked for PixelLab-like texture, not flat bands). The strip is laid along the
+## street in step with the road and scrolled away from the jaws, so the overlapping pulses make one beam.
+## A spiral of hotter fire winds round it, embers shed off it and rift lightning crackles above.
+func _draw_blazelance(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var x0 := minf(c.x - dir * back, c.x)
+	var len := back
+	if len < 4.0:
+		return
+	var tex: Texture2D = FlameArt.beam()
+	var now := Time.get_ticks_msec() * 0.001
+	var a := 1.0 - t * 0.2
+	var u := (position.x + x0) * 0.5 - dir * now * 420.0
+	draw_rect(Rect2(x0, c.y - 78.0, len, 156.0), Color(1.0, 0.3, 0.05, 0.12 * a))
+	draw_texture_rect_region(tex, Rect2(x0, c.y - FlameArt.BEAM_H, len, FlameArt.BEAM_H * 2.0), Rect2(u, 0.0, len * 0.5, FlameArt.BEAM_H), Color(1.0, 1.0, 1.0, a))
+	# the spiral: square sparks winding round the beam, bright in front and dark red behind
+	var wx0 := position.x + x0
+	var first := int(ceil(wx0 / 28.0))
+	for i in int(len / 28.0):
+		var wx := (first + i) * 28.0
+		var ph := wx * 0.02 - dir * now * 9.0
+		var p := Vector2(wx - position.x, c.y + sin(ph) * 46.0)
+		if cos(ph) > 0.0:
+			draw_rect(Rect2(p - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), Color(1.0, 0.98, 0.82, a))
+			draw_rect(Rect2(p + Vector2(-dir * 18.0 - 4.0, -2.0), Vector2(8.0, 4.0)), Color(1.0, 0.78, 0.3, a))
+		else:
+			draw_rect(Rect2(p - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.84, 0.24, 0.06, a))
+	for i in 3:        # embers shed off the beam
+		var f := fmod(seed_ * (i + 1) * 0.37 + age * 2.0, 1.0)
+		var side := 1.0 if (i + int(seed_ * 10.0)) % 2 == 0 else -1.0
+		var e := Vector2(x0 + len * f, c.y + side * (70.0 + 40.0 * fmod(seed_ * (i + 3), 1.0)))
+		draw_rect(Rect2(e, Vector2(4.0, 4.0)), [Color("ffdc6e"), Color("ff8c1e"), Color("961e0c")][i])
+	# purple rift lightning crackling above the beam (Dreadblaze is Dreadferno evolved)
+	var flick := int(age * 30.0 + seed_ * 10.0)
+	if flick % 3 != 0 and len > 80.0:
+		var pts := PackedVector2Array()
+		var steps := maxi(int(len / 40.0), 2)
+		for i in steps + 1:
+			pts.append(Vector2(x0 + len * i / steps, c.y - 92.0 - absf(sin(float(flick * 13 + i * 7) * 1.7 + seed_)) * 26.0))
+		draw_polyline(pts, Color(0.6, 0.15, 1.0, 0.4 * a), 7.0)
+		draw_polyline(pts, Color(0.85, 0.5, 1.0, 0.95 * a), 3.0)
 
 
 ## The Nuclear Cannon's shot: a glowing green core in a red rim (like the core on the

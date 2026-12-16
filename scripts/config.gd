@@ -12,6 +12,9 @@ const STREET_LANE_TOP := 470.0
 const STREET_LANE_BOTTOM := 680.0
 static var LANE_TOP := STREET_LANE_TOP
 static var LANE_BOTTOM := STREET_LANE_BOTTOM
+## FREE AIM (the PvP arena only): mechs' shots fly across the floor at any angle instead of
+## along their lane (player_shot.floor_aim). Set by main.gd for every stage.
+static var free_aim := false
 const LANE_TOLERANCE := 34.0    # how far apart (up/down) two things can be and still be "in the same lane"
 const BURN_TICK := 0.45        # a robot set on fire by lava loses 1 health this often
 ## FROZEN SOLID (the Glacier Fang, Glacior's Blizzard, Shivertail): a frozen robot can't move or

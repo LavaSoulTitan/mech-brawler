@@ -1,0 +1,7 @@
+FROST - frozen fish crates, iced fuel drum / buoy
+frost_fish_1.png|1 Frozen fish crates|70
+frost_fish_2.png|2 Fish bins on ice|70
+frost_fish_3.png|3 Crate in ice block|70
+frost_drum_1.png|1 Iced fuel drum|70
+frost_buoy_1.png|2 Frozen harbour buoy|130
+frost_buoy_2.png|3 Mooring buoy on ice|70

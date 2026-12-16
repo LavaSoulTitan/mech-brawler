@@ -85,6 +85,21 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    the WEAPON COMBO (sprite_defs wthrust / wswing / wsmash, picked frame by frame from several PixelLab takes because it often struck
    with the wrong arm; facing right the 3rd hit is an uppercut, facing left an overhead smash; sockets hand-marked too; and "_l" versions thrown with the far arm for facing left;
    player.socket_weapon, sprite_pose). Frame-by-frame check: tools/shot_melee.gd.
+   WRECKER MK2 (stage 4 boss, 2026-12-13, PixelLab, the parent picked concept 1 of 3: the Wrecker upgraded in crimson and gold): art/boss_wrecker2.png (154x157, unit 1.9), `tools/pack_boss_wrecker2.gd`, raw tools/pixellab/boss_wrecker2/. Real PixelLab punch and slam-raise frames are used; the slam dust cloud frame is not.
+   CRUSHER (stage 3 boss, 2026-12-13, PixelLab, the parent picked concept 2 of 3, the boxy spiked demolition mech): art/boss_crusher.png (187x159, unit 1.7), `tools/pack_boss_crusher.gd` (also removes dust specks PixelLab drew round the slam), raw tools/pixellab/boss_crusher/. Its PixelLab slam and punch takes really moved, so those are used as drawn. The Act 2 crushers reuse this sheet tinted.
+   VOLT HOUND (stage 2 boss, 2026-12-13, PixelLab, the parent picked concept 3 of 3 and asked for no tail): art/boss_volt.png (144x159, unit 1.6), `tools/pack_boss_volt.gd`, raw tools/pixellab/boss_volt/ (concept3_notail.png has the tail erased; PixelLab kept redrawing a tail stub, so the walk frames were cleaned by hand and only tail-free frames are used for the other poses). The Act 2 hounds (Frost, Cinder, Gale, Trench, Void) reuse this sheet tinted.
+   WRECKER-01 (stage 1 boss, 2026-12-13, PixelLab, the parent picked Riftborn-style concept B of 3): sheet art/boss_wrecker.png (156x156 frames, "unit" 1.9 in sprite_defs) packed by `tools/pack_boss_wrecker.gd` from tools/pixellab/boss_wrecker/<anim>/ (walk 8 frames is real PixelLab; the v3 attack takes barely moved, so strike/charge reuse 2 frames and boss._pose tilts every attack pose in code around the feet). Pictures of every pose: `tools/shot_boss.gd -- <dir> [boss id]`. Other bosses are still code-painted.
+- LAWN TYRANT (stage 7 boss, sheet boss_mower): PixelLab green and gold heavy mech (concept 2 of 3 in tools/pixellab/boss_lawn_tyrant/, packed by tools/pack_boss_mower.gd, unit 1.9, attack poses tilted in code by boss._pose). Not playtested; size is a guess.
+- IRON APE (stage 11 boss, sheet boss_ape, also tinted for the Act 2 apes): PixelLab crouching black ape with a fire mane (concept 3 of 3 in tools/pixellab/boss_iron_ape/, packed by tools/pack_boss_ape.gd, unit 2.1, attack poses tilted in code by boss._pose). Not playtested; size is a guess.
+- STONE IDOL (stage 12 boss, sheet boss_idol): PixelLab grey stone golem with green glow (concept 3 of 3 in tools/pixellab/boss_stone_idol/, packed by tools/pack_boss_idol.gd, unit 2.0, attack poses tilted in code by boss._pose; charge reuses walk frames). Not playtested; size is a guess.
+- VOLT KING, THE OVERLORD (also tinted gold for the Scrap King), THRESHER, DUNE WARDEN (also tinted for the Act 2 wardens) and SAND STINGER (sheets boss_volt2, boss_overlord, boss_harvester, boss_warden, boss_stinger): PixelLab pictures turned side-on with the rotate tool (PixelLab draws these designs front-on otherwise), animated with v3 and packed by tools/pack_boss_<sheet>.gd from tools/pixellab/boss_<name>/s_walk, s_strike, s_slam (charge and hurt reuse walk frames; attack poses tilted in code by boss._pose). Not playtested; sizes are guesses.
+   GLACIMAW is painted by PixelLab: art/kaiju_glacimaw.png (tools/pack_kaiju_glacimaw.gd, raw frames tools/pixellab/boss_glacimaw/, concept + eyes + vent pictures in tools/pixellab/kaiju_glacimaw/). kaiju.gd draws it with _draw_sheet when its look has "sheet"; the sheet has an extra "vent" pose (chest open) shown while it is exposed. Weak spot opens only after an attack (EXPOSED_AFTER; half after a claw or tail). Attack poses are tilted in code. The other five kaiju are still drawn in code.
+   SCORCHBACK is painted by PixelLab the same way as Glacimaw (art/kaiju_scorchback.png, tools/pack_kaiju_scorchback.gd, raw frames tools/pixellab/boss_scorchback/, concept pictures in tools/pixellab/kaiju_scorchback/); 515 units tall.
+   STORMWING is painted by PixelLab the same way (art/kaiju_stormwing.png, tools/pack_kaiju_stormwing.gd, raw frames tools/pixellab/boss_stormwing/); 540 units tall. Its wings are part of the painted body (they flap with the walk), not drawn in code any more.
+   TIDEFANG is painted by PixelLab the same way (art/kaiju_tidefang.png, tools/pack_kaiju_tidefang.gd, raw frames tools/pixellab/boss_tidefang/); 565 units tall. The code-drawn lure is gone (the painted body has a glowing tail tip instead).
+   RIFT MOTHER is painted by PixelLab the same way (art/kaiju_riftmother.png, tools/pack_kaiju_riftmother.gd, raw frames tools/pixellab/boss_riftmother/); 595 units tall. The code-drawn crown, wings and extra eyes are replaced by the painted body.
+   PYRAXIS is painted by PixelLab the same way (art/kaiju_pyraxis.png, tools/pack_kaiju_pyraxis.gd, raw frames tools/pixellab/boss_pyraxis/); 595 units tall. All six kaiju are now painted sheets; the old code-drawn bodies in kaiju._draw remain only as a fallback.
+   KAIJU CAMERA: for a kaiju fight main._kaiju_view pulls the camera back and up (view_zoom, view_y) so the head fits with the kaiju in the top lane; Kaiju.VIEW_HEIGHT holds each kaiju's height (Glacimaw 490, +5% each in story order, Rift Mother 595). The arena gets wider by the same amount (_lock_arena). Check with tools/shot_kaiju_view.gd (a 1280x800 window like the tablet). Mini-bosses are not zoomed.
    ARC SABER (2026-12-13, the parent picked design 2, the twin-prong emitter; concepts in tools/pixellab/arc_saber/): MELEE_ART entry, picture art/melee_arc_saber.png (socket 4,16, tip 94). The Armoury (menu.GunIcon) draws any melee weapon that has art/melee_<id>.png as its own picture, turned diagonally (so the Shock Baton icon follows too).
    ATTACHMENT POINTS PER FRAME (2026-12-12): pack_pixellab._match locks the idle and walk socket marks onto the same spot of the cuff
    as idle frame 0 (picture matching, both facings), and saves "hull" in the sockets JSON: how far the hull top moved in each frame,
@@ -131,9 +146,9 @@ Agreed order from here (user, 2026-12-08): 3b, 3c, then the boss.
    by replacing the PNGs (same layout, see sprite_defs.gd). Props are still drawn in code.
 3d. DONE: Shooting weapons (2026-12-08): hold-to-fire button (L/C), arm blaster with heat
    and overheat, temporary pickup weapons placed in the stage (main.WEAPON_SPOTS) and dropped
-   by robots/props: Steel Pipe (melee, 20 hits), Spread Blaster (3-way fan, 30 ammo),
-   Rockets (explode, don't hurt the player, 6 ammo). The Steel Pipe pickup was REMOVED (user, 2026-12-09:
-   "a bit annoying"); nothing places or drops it now, the player.gd pipe code is unused. Shots chip enemies (enemy.take_shot)
+   by robots/props: Spread Blaster (3-way fan, 30 ammo),
+   Rockets (explode, don't hurt the player, 6 ammo). The Steel Pipe was REMOVED (user, 2026-12-09:
+   "a bit annoying") and its code deleted (2026-12-15). Shots chip enemies (enemy.take_shot)
    without stunning; melee stays the way to knock down. Rustback sheet has shoot frames.
 Overnight 2026-12-08/09 (user approved 4, 5, 7 and the weapons pass "without needing to stop
 and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
@@ -166,7 +181,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    in Profile.data.melee_owned, one equipped in data.melee ("" = fists) on the Armoury's MELEE
    tab. They change the ATTACK combo's reach/damage/speed, swing with a trail
    (player._draw_melee_weapon) and have finishers on the 3rd hit (slash wave, piston blast,
-   ground quake, chain zap, spin). A street pipe takes over until it breaks. In co-op player 2
+   ground quake, chain zap, spin). In co-op player 2
    has their own (data.p2_melee, the MELEE line of the Team Hangar). Check with `godot --headless --path .
    --fixed-fps 60 --quit-after 5000 -s tools/test_weapons.gd`.
    INFERNO BEAM (user asked 2026-12-09): legendary gun "inferno_beam", look "fusion" (a glowing
@@ -578,6 +593,13 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - New sheet key `"unit"` in sprite_defs.gd = game units per sprite pixel (default 2). These pictures are bigger than the old ones, so they are drawn at 1.4 / 1.35 / 1.3 (Sprites.draw, the break-apart chunks in enemy._explode and debris.unit use it). `"pixellab": true` makes make_sprites.gd leave the sheets alone.
 - The hopper, sniper and mortar (stages 7+) still use the old code-drawn sheets. Check with `godot --path . --rendering-driver opengl3 --quit-after 600 -s tools/shot_earth_enemies.gd -- <folder>` (screenshots) and `godot --headless --path . --fixed-fps 60 --quit-after 40000 -s tools/test_stages.gd -- 1 8`. Not playtested or tried on the tablet.
 
+## Riftborn redesign: the rooted creatures (2026-12-14)
+- TENDRILPOD (flytrap head), BROODEGG (cracked egg on tentacle roots) and RIFT (ring portal) are PixelLab pictures, picked by the designer from concept sheets in docs/concepts/riftborn_creatures/ (tendrilpod 2, broodegg 1, rift 3). Raw frames: tools/pixellab/riftborn_<kind>/<take>/frame_NNN.png (frame 0 of a take is the concept itself), made with animate_image_pixminimax (1 generation per take). `tools/pack_riftborn_creatures.gd` crops each kind to one box and writes art/tendrilpod.png, broodegg.png, rift.png (sprite_defs.gd, "unit" sets the size).
+- riftborn.gd SPRITE_KINDS draws them with Sprites.draw (texture loaded in _ready, not in _draw). Tendrilpod: idle, lash (windup frames 0-4, the whip 5-8), spit (windup 0-3, spit 4-8), hurt. Broodegg: idle (faster and pinker as the next crawler gets ready) and hurt; no separate hatch animation (the PixelLab call for it was not run). Rift: idle swirl; its opening/closing is the code scale-in/shrink (shrink in _draw) and hit flash is the tint. Health bar heights ("bar") were raised to match the new sizes. Attack timings, rooting and hatching code are unchanged.
+- Third batch: RIFTBRUTE (hunched armoured brute, designer pick: edit B of the hunch round; walk, rear-up windup, ground slam, rock throw, hurt; size via sprite_defs "unit" 1.8, health bar raised to 220). Slam, rock and target ring logic unchanged.
+- Second batch (same pipeline, own PR): SKITTERWING (bat wings + skull, variation B; idle flap, screech = the warning, swoop, hurt), SPITBLOAT (spiky acid ball; idle, windup swell, spit, hurt) and SHELLBACK (spiked horned armadillo; walk, windup = head lowering, charge, hurt). The two flyers are centred on their body point in _draw (a flyer's origin is its middle); swoop, spit and shell logic is unchanged.
+- Check with `godot --path . --rendering-driver opengl3 --quit-after 700 -s tools/shot_riftborn_creatures.gd -- C:/temp/rb` (six poses) and tools/test_organic.gd. Not tablet-tested.
+
 ## Leviathan redesign: PixelLab, drawn at Titan size (2026-12-13)
 - Concept A (shoulder cannon over the antenna, the dome visible behind it), redrawn natively on a bigger canvas
   instead of scaling a Rustback-size sprite: sheet mech_leviathan 200x200, ox 68 (sprite_defs). Sources in
@@ -605,6 +627,13 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   best of 3 rounds (main.PVP_WINS_NEEDED), PVP_ROUND_TIME 90 s a round (time up: more health left, as a share, wins; equal is a draw).
   Each round starts on full health and half energy; energy trickles back (PVP_ENERGY_RATE). Nothing is earned or saved.
   Mechs and guns come from the Team Hangar (p2_selected etc.); player 2 needs a controller, as in co-op (main._assign_controllers).
+- FREE AIM (user, 2026-12-13: "fire at opponents from all angles, not just in defined horizontal lanes"): in the arena
+  (Cfg.free_aim, set by main._ready) a mech's shots fly ACROSS THE FLOOR at any angle: aim up = into the screen,
+  aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). The shot keeps
+  its height and hits any mech its path crosses whatever the height (a flat floor fight); cover stops it by its footprint
+  on the floor (half_w x LANE_TOLERANCE + half_d), so shots can be angled round it. A spread fans out round the aim; aim
+  assist bends shots across the floor. Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
+  Street stages are unchanged (free_aim false). Checked in tools/test_pvp.gd ("free aim, diagonal").
   The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
 - Zoom: the stage SubViewport is drawn at full resolution (main.view_shrink 1 instead of PIXEL_SCALE) with the same camera
   zoom, so everything is half size (PVP_ZOOM) and still sharp, and the arena is one PVP_WIDTH (2560) screen. The camera is fixed
@@ -616,10 +645,20 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   get_nodes_in_group("enemies") in player.gd, player_shot.gd, rift_blob.gd (new `by`), rift_rip.gd and main.explode / nuke
   (new `by` argument). Chain lightning never jumps to a stand-in; the Void Warper flares a stand-in instead of warping it.
   A punch stuns but blinks only Player.PVP_INVULN so combos land; a shot only chips health (Player.shot_flash).
-- Cover: prop.gd kinds "pvp_barrier" (50 health) and "pvp_bunker" (60), flag "cover", laid out point-symmetric (main.PVP_COVER).
+- Cover: prop.gd kinds "pvp_barrier" (50 health), "pvp_drums", "pvp_barrels", "pvp_crates" (55) and "pvp_container" (80, drawn
+  at "scale" 2.5 so it is to scale with a mech that has a person inside). User, 2026-12-13: cover should be barriers, piles of
+  barrels and stacks of boxes, plus the container; NOTHING that looks like a pillar or monument (the old bunker, a pylon and a
+  robot wreck were dropped). Barriers and the container come lying along the street and running into the screen ("_v" kinds) and
+  are drawn as 3D boxes in the floor's perspective (prop._draw_box: same vanishing point as the deck, pvp_arena_art.VANISH;
+  front, roof and the end facing the middle, each face a picture or part of one, KINDS "box"; the container's door end is
+  container_end, its ground patch trimmed by pack_pvp_arena._trim_base). (PixelLab, tools/pixellab/pvp_arena/<name>_raw.png, packed with damage stages by
+  tools/pack_pvp_arena.gd COVER_SEEDS), flag "cover". A NEW LAYOUT EVERY BATTLE (user: "evenly but randomly placed"):
+  main.pvp_cover_layout() fills 3 or 4 random cells of a grid over the left half (PVP_COVER_COLS x ROWS, nudged by
+  PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one
+  more in the middle, each kind at most once, always a tall and a low piece. main.pvp_cover_fixed pins a layout (tests).
   They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
   last; shots are caught across the cover's whole depth (player_shot, cover_slack).
-- Art: PixelLab (8 generations): grandstand, steel deck, barrier and bunker in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
+- Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
   back, user asked 2026-12-13 for a sense of depth), each panel one textured quad (a few hundred, drawn once).
@@ -631,3 +670,267 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - Made from the concepts in docs/concepts/remaining_weapons (hand grips and trigger guards erased, a steel mount block drawn under the pivot, 8 plain barrel columns cut from the Spread so it is Common-sized). The Rocket's elbow pipe was also cut away.
 - Still code-drawn: the other Common/Rare/Legendary guns (Rapid, Twin, Machine Gun, Shotgun, Flamethrower, Grenade, Scatter, Plasma, Laser, Frost, Acid, Saw, Sonic, Rocket Pod, Storm Coil, Rail Gun, Swarm, Inferno Cannon, Inferno Beam, Inferno Rack). Check with tools/shot_guns.gd.
 - Not playtested on the tablet; shift/pivot values are first guesses. The Fang is still a plain picture with no frost glow in code.
+- INFERNO RACK (2026-12-13, round 6 concept A: Fork 1's two-prong muzzle round a flame missile, black body, rear ammo drum): player.GUN_ART "inferno_rack", tools/pixellab/guns/inferno_rack.png -> art/gun_inferno_rack.png. Edited from rack2 with edit_image_pro_flash; 10 plain columns cut to shorten it, the dangling legs erased, a mount block added. The old code-drawn rack (player._draw_rack_gun) is now unused. Not tablet tested.
+- RAPID BLASTER (2026-12-13, concept rapid1): player.GUN_ART "rapid", tools/pixellab/guns/rapid.png -> art/gun_rapid.png. Grip, trigger guard and the drawn muzzle spark erased, mount block added. Concepts in docs/concepts/remaining_weapons (rapid1-3, concepts_round3.png). Not tablet tested.
+- STORM COIL, RAIL GUN, INFERNO CANNON (2026-12-13, designer picked Storm 3, Rail 2, Cannon 2 of concepts_round7): player.GUN_ART "storm", "railgun", "inferno" (tools/pixellab/guns -> art/gun_<id>.png). Baked-in muzzle flames, grips, skids and the cannon's legs and fuel tank erased (the game draws its own flash), a mount block added; the Rail Gun lost 12 plain barrel columns. The old code drawings are unused. Not tablet tested.
+- ROCKET POD was then flipped (open tube ends forward), its nose cone cut off and shrunk to 75% (designer: too chunky, wrong direction; docs/concepts/remaining_weapons/pod2s.png).
+- ROCKET POD and SWARM MISSILES (2026-12-13, designer picked Pod 2 and Swarm 3 of concepts_round8): player.GUN_ART "rocket_pod" and "swarm" (tools/pixellab/guns -> art/gun_<id>.png). Swarm 3 was drawn facing left, so the picture is flipped (swarm3f.png in the concepts folder); its baked brown tab was erased. Mount blocks added. The old code drawings are unused. Not tablet tested.
+- PLASMA LANCE was swapped to Plasma 2 (the compact purple plasma cannon; its pistol grip erased, 10 plain barrel columns cut) because Plasma 3 was thin and rough.
+- PLASMA LANCE, LASER RIFLE, INFERNO BEAM (2026-12-13, Plasma 3, Laser 3, Beam 1 of concepts_round9): player.GUN_ART "plasma", "laser", "inferno_beam". The Plasma concept was drawn on a slant, so it was turned level with a nearest-neighbour rotate (plasma3r.png; edges are a bit rough, Plasma 2 is the tidy alternative) and 12 plain barrel columns cut. Laser: stock, grip and scope-side bits erased. Beam: grip, floating vent and 14 plain columns removed. Mount blocks added; old code drawings unused. Not tablet tested.
+- SCRAP SHOTGUN (2026-12-13, blunderbuss concept 1 of blunderbuss_round11): player.GUN_ART "shotgun". Wooden stock and trigger guard erased, 8 plain barrel columns cut, mount block added. Not tablet tested.
+- TWIN BLASTER and MACHINE GUN (2026-12-13, Twin 1 and Machine Gun 3 of concepts_round10): player.GUN_ART "twin", "machine_gun". Twin 1 was drawn facing left, so its picture is flipped (twin1f.png) and 16 plain columns cut; the Machine Gun lost its pistol grip, trigger guard and 12 columns of barrel shroud. Mount blocks added; old code drawings unused. Not tablet tested.
+- FLAMETHROWER, GRENADE LAUNCHER, SCATTER CANNON (2026-12-13, Flame 1, Grenade 2, Scatter 1 of concepts_round12): player.GUN_ART "flamethrower", "grenade", "scatter". Baked-in flame, grips and trigger guards erased, plain barrel columns cut, mount blocks added. Not tablet tested.
+- FROST SPRAYER, ACID SPITTER, SAW LAUNCHER, SONIC BOOMER (2026-12-13, Frost 2, Acid 1, Saw 1, Sonic 1 of concepts_round13): player.GUN_ART "frost", "acid", "saw", "sonic". Sonic 1 was drawn facing left, so its picture is flipped (so1f.png). Acid lost its stock and grip, Frost its support leg. Sonic is the biggest (dish). This finishes the PixelLab redo of every loot-box gun. Not tablet tested.
+- ROCKET LAUNCHER redraw (2026-12-13, concept 2 of rocket_round14, still box style): player.GUN_ART "rocket". The concept had its two rockets at the back, so the picture is flipped to put them at the front; antenna erased, mount block added, scaled to 65% (49x18). Not tablet tested.
+- GUN POLISH (2026-12-13, after the armoury view): the armoury icon (menu.GunIcon) now draws every gun at one pixel scale (max 1.3, less when a picture is wider than the card) so tall-ish pictures (Rocket Launcher, Rocket Pod) no longer blow up to fill the card; they were fine in game so their pictures are unchanged; Rapid Blaster and Flamethrower got a texture pass with PixelLab edit_image_pro_flash (needs a 32px+ canvas, so the picture is padded onto 96x48, edited, then cropped back; speckle, seams and rivets like the Arm Blaster); Twin Blaster's mount block now touches the body (pivot moved to x 16). Nothing tablet tested.
+
+## Grunt MK1: PixelLab, restyled from Rustback's frames (2026-12-14)
+- The designer picked concept C of three (docs: tools/pixellab/mech_grunt/concept.png, made by editing Rustback's picture with PixelLab). Animating the new character from scratch turned it to the camera, so instead every frame the game uses from Rustback (37 frames, `edit_image_pro_flash` with the concept as the reference, one seed, one prompt, 6 generations each) was restyled: same pose, same arm sockets. Raw frames: tools/pixellab/mech_grunt/<folder>/frame_NNN.png with the SAME folder and frame names as tools/pixellab/rustback.
+- `tools/prep_mech.gd` recolours orange leftovers (Rustback's joint caps) below the head and builds the "legs" folder from the new walk cut with Rustback's legs alpha. `tools/pack_pixellab.gd -- only=mech_grunt` packs it (ALIAS "mech_grunt" -> "rustback" shares Rustback's frame lists and hand-marked arm sockets). sprite_defs mech_grunt = Rustback's layout (144x128, ox 64, waist 61, gun_pivot).
+- Check: `godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 900 -s tools/shot_melee.gd -- <dir> shock_baton mech=grunt`. This restyle recipe is the plan for the other Common, Rare and Legendary mechs. Not tablet tested.
+
+## Stormcaller: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept B of three picked by the designer (tools/pixellab/mech_stormcaller/concept.png). Rustback's 37 frames restyled (see the Grunt notes), `tools/prep_mech.gd -- mech_stormcaller`, then `tools/pack_pixellab.gd -- only=mech_stormcaller`. prep_mech recolours orange to steel, which also greys a little of the gold armour; if that looks wrong, narrow its hue range. Not tablet tested.
+
+## Viper Frame: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_viper/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_viper`, `tools/pack_pixellab.gd -- only=mech_viper` (ALIAS). Not tablet tested.
+
+## Ironclad: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept C of three picked by the designer (tools/pixellab/mech_ironclad/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_ironclad`, `tools/pack_pixellab.gd -- only=mech_ironclad` (ALIAS). The restyle keeps Rustback's slim body, so it reads less bulky than the concept. Not tablet tested.
+
+## Phoenix Prime: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_phoenix/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_phoenix keep` ("keep" = do not recolour orange to steel, because Phoenix is orange and gold), `tools/pack_pixellab.gd -- only=mech_phoenix` (ALIAS). The wing blades are part of each frame (they do not flap). Not tablet tested.
+
+## Specter Zero: PixelLab, same recipe as Grunt MK1 (2026-12-14)
+- Concept A of three picked by the designer (tools/pixellab/mech_specter/concept.png). Rustback's 37 frames restyled, `tools/prep_mech.gd -- mech_specter`, `tools/pack_pixellab.gd -- only=mech_specter` (ALIAS). The cloak ability only fades the sprite, so it needs no art. Not tablet tested.
+
+## Inferno: PixelLab body (2026-12-14)
+- Concept B (inf_r5: cockpit dome, flame mane, armoured gold-clawed fists), tools/pixellab/mech_inferno/concept.png. Same recipe as Grunt MK1: Rustback's 37 frames redrawn, `tools/prep_mech.gd -- mech_inferno keep` (keep = no orange-to-steel recolour, the mech is orange and gold), `pack_pixellab.gd -- only=mech_inferno` (ALIAS). Frame 144x128 like the Common mechs, so Inferno is not yet bigger than them: Mythicals should be larger than Common, but smaller than Leviathan; resize is still to decide.
+- NOT DONE: the lava-fist default melee (glowing cracked-lava fists on punches with a big hit effect). Special, double jump and set bonus are unchanged. Not tablet tested.
+
+## Medic: PixelLab healer, Life Drain special (2026-12-14)
+- The designer's healer mech: a Rare, white and red, 200 health, `MEDIC`, costs 10000 gold + 1000 iron + 20 titanium, level 3 (scripts/mechs.gd "medic", also in ORDER and the MEDIC code). Concepts: tools/pixellab/mech_medic/concept_sheet.png (3 picks of 12); the designer picked concept 2 (field medic: red-cross shoulder armour, tank backpack, cyan visor). `concept_nogun.png` is that picture with the gun pod erased, `ref176.png` / `ref172.png` are it padded onto the Rustback frame canvases (the reference for the restyle).
+- Same restyle recipe as Grunt MK1: Rustback's 37 frames redrawn with `edit_image_pro_flash` (method reference, one seed, one prompt, 6 generations each; 172 px frames use ref172, 176 px frames ref176), raw frames in tools/pixellab/mech_medic/<folder>/frame_NNN.png (same names as Rustback), then `tools/prep_mech.gd -- mech_medic keep` and `tools/pack_pixellab.gd -- only=mech_medic` (ALIAS "mech_medic" -> "rustback"). sprite_defs mech_medic = Rustback's layout. The restyle keeps Rustback's slimmer body, so it reads a bit leaner than the concept. Not tablet tested. tools/pixellab/mech_medic/concepts/all holds the other nine concept candidates.
+- LIFE DRAIN (special "life_drain", normal special meter and cooldown; player.gd `life_drain_pulse`, `split_heal`, `_update_life_drain`): 3 pulses a second apart. Each pulse takes DRAIN_HP (3) from up to DRAIN_COUNT (4) of the nearest robots within DRAIN_RANGE_X (300) along the street and DRAIN_RANGE_Y (110) across the lanes (a boss gives half, 1; a robot is never drained below 1 health; PvP stand-ins are skipped). Every point drained is healing: with another living mech within SHARE_RANGE (400) it is split evenly (the Medic takes the odd point; a full mech gives its share to the other one); alone, the Medic keeps it all. The last pulse tops the Medic up to DRAIN_SELF_MIN (5) for the use even if no robot was near. Pictures: a red beam from each drained robot to the Medic and a green glow while it lasts (player._draw_overlays), a green ring at the start, green "+N" floaters over each mech that was healed, the "heal" sound. All numbers are guesses (not playtested).
+- The MEDIC code (CODES) gives the mech without the titanium, like the other Rare mechs' codes; remove it from CODES if the designer wants the 20 titanium to always be paid.
+- Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_medic.gd` (stats, price, split, drain rules). Screenshots: `tools/shot_mech.gd -- C:/temp/m mech=medic`.
+
+  ## Rift Titan, redone Leviathan-style (2026-12-14)
+- The first Rift Titan (Rustback's frames restyled, PR closed) kept Rustback's hunched, Common-size body and did not match the designer's picked drawing (round three, rt7). This one is drawn natively at 184 px like Leviathan: tools/pixellab/mech_rifttitan/concepts/base_redraw.png is the concept redrawn on a big canvas; idle, walk, jump and hurt are v3 takes from it (custom_start_frame = that picture; the character's own side rotation comes out turned); poses/ are single edits of it (0 the picture, 1 fist back, 2 half thrust, 3 full thrust, 4 straight punch, 5 arm up behind, 6 arm forward high, 7 arm down forward, 8 fist overhead). Same takes-and-poses layout as Leviathan in pack_pixellab PACKS (jump uses takes 1 and 3).
+- Sheet 200x200, ox 84, "prescaled" 1.3 (Titan-class, a bit smaller than Leviathan's 200 px frame with a narrower body). legs/ comes from `tools/prep_legs.gd -- mech_rifttitan 100` (walk without everything more than 100 px above the feet).
+- marks.json (weapon-arm cuff per source frame, [x, y, angle]) was found by script: the right-most (arm up: top-most) opaque pixel above the hips, minus 6 px, angle from the forearm pixels behind it. Check by eye and nudge single frames if a weapon floats.
+- Weak spots: pose 7 (arm down forward) barely shows the arm; the hurt takes only lean a little; the jump takes are close to the stand. Not tablet tested.
+- Third-arm fix (2026-12-14): the first poses 1, 5, 6, 7, 8 left the guard fist showing next to the swinging arm (three arms). They were redrawn with "exactly two arms in total ... no third arm" prompts (seed 21; seed 33 gave the second-best), marks.json re-found. If a pose shows an extra fist again, redraw it that way before touching the weapon sockets.
+- Raised-arm poses 5 and 8 touched the top edge of the 184 px canvas (the fist was cut off, so the baton looked loose above the arm). Redrawn with the fist at head height / just above it, whole arm inside the picture ("..well inside the picture with empty space above it").
+- Left-handed (sprite_defs "left_handed": true, player.left_handed()): Rift Titan carries the shoulder cannon and the melee weapon on its OWN left side (designer, 2026-12-14). Facing right that is the far side, so both are drawn behind the body; facing left (picture flipped) they are the near side, drawn in front. The side-on strike poses cannot show which arm throws them (PixelLab draws the same punch for either), so the pictures are unchanged; only the draw order differs.
+- Cannon mount (designer, 2026-12-14): the cab replaces the head. The shoulder cannon is no longer left/right: it sits centred on top of the cab (gun_pivot -12, 255: the middle of the cannon base is the anchor, centred on the old head spot), drawn in front in both facings. Only the melee weapon keeps the left-handed draw order.
+- Arch mount (designer's son's drawing, 2026-12-14): Rift Titan has no head. A support arch rises from the upper back, curves over the hull and ends in a flat platform above the chest; the cannon sits on the platform (gun_pivot 20, 322; middle of the cannon base). Every frame was redrawn from tools/pixellab/mech_rifttitan/concepts/base_redraw.png (the arch picture, "ar 1"); poses and takes as above. The cab dome tracking (hull_dome) is off, so the hull shift is found by matching the picture around the pivot. marks.json: poses 1, 5, 6, 8 were set by hand (the arch platform fools the automatic cuff finder in those). The arch top touches the top of the 184 px canvas.
+- Measured cannon mount (2026-12-14): tools/pixellab/mech_rifttitan/mounts.json holds, for every source frame, the middle of the dark socket on the arch platform ([x, y] in source pixels, found by a script and checked on overlays). pack_pixellab saves it as sockets.json "mount" (game units from the feet, y up) and player._mount_point() puts the cannon base there every frame (sprite_defs "mount_off" nudges it); sheets without mounts.json keep gun_pivot + hull shift. Same idea as the cuff marks, but found from the picture instead of a painted dot (a painted dot would have meant regenerating every frame).
+- GARAGE (the parent's testing code, 2026-12-14; Profile.GARAGE_CODE): typed on the Codes screen it adds every mech to the owned list (Titans, Mythicals, Riftborn and Dreadblaze included). Like ARSENAL for weapons. Check with `godot --headless --path . --fixed-fps 60 --quit-after 300 -s tools/test_garage.gd`.
+
+## Realistic industrial props (PixelLab pictures)
+Barrel, explosive barrel and crate now use pictures (the designer's picks B1, B4, C2 from `docs/concepts/props/`), and
+five new kinds were added: `chemdrum` (leaking drum, drops iron), `pallet` (strapped cargo stack, hp 3, extra gold),
+`tyres` (tyre stack, hp 2), `generator` (side-on diesel generator, 184 units wide, hp 4, can be stood on, drops an
+energy cell) and `transformer` (front-on cabinet, 140 high, hp 5, showers sparks and zaps robots within 170 units when
+it breaks: flag `shock`). The kind's `pic` key in `prop.gd` KINDS names a picture in `art/props/` (`prop._draw_pic`, bottom centre
+on the ground, one art pixel = 2 game units like the rest of the half-resolution world); `sparky` = blue sparks on each hit.
+Raw PixelLab frames: `tools/pixellab/props/`; pack them with `godot --headless --path . --quit-after 120 -s tools/pack_props.gd`
+(trims, scales to the game height in `HEIGHTS`, hard alpha). Redrawn for this: the generator (side-on) and transformer
+(front-on); the other six are the original concept picks. Placed through the `mix` tables of DOCKLANDS, SCRAP FACTORY,
+ROBOT HQ and CHROME CITADEL (stages.gd); every stage using crate/barrel/explosive just gets the new art. Not wanted by
+the designer and so not built: wooden cask, wooden crate, ammo case and the themed props of the other places.
+Check with `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd` (add a PNG path after `--`,
+without --headless and with --rendering-driver opengl3, for the screenshot `docs/props_in_game.png`).
+
+### Round 2 picture props (city, suburbs, farm, desert)
+Same pattern (`pic` in `prop.gd` KINDS, `tools/pack_props.gd`, raw frames in `tools/pixellab/props/`): `dumpster` (green, redrawn
+front-on) and `dumpster_neon` (hp 3, solid, jump-on), `phonebooth` (futuristic, not solid, glass) and `newsbox` (front-on, not solid,
+hp 1), both on the back row (stages.gd BACK_ROW); `wheeliebins` (Maple Lane, hp 2), `picnic` (hp 4, stand on the table: height 56 although the umbrella is
+taller), `churns` (Hayfield, hp 2), `haywagon` (hp 5, stand on the bed: height 76), `fuelpump` (hp 3, sparks) and `wreck1/2/3`
+(stripped shell, burnt-out wreck, buried pickup: hp 6, solid, jump-on like the car, drops iron). Placed through the `mix` tables (Neon Street
+via STAGE1_PROPS, Docklands, Rainy Downtown, Robot HQ, Chrome Citadel, Maple Lane, Hayfield, Rusty Badlands, Scorched Dunes).
+Redrawn with PixelLab: dumpster D2 and newsboxes N1 (`docs/concepts/props/redraws2.png`). `tools/test_props.gd` also checks each stage places
+its kinds; screenshots: `godot --path . --rendering-driver opengl3 -s tools/test_props.gd -- out.png <stage index> kind1,kind2,...`.
+
+### Round 3 picture props (jungle)
+`urn1` (painted), `urn2` (mossy water jar), `urn3` (carved face, slightly better drops incl. a rare titanium): hp 1, not solid, 54-64 units, break
+like the old `pot`. `lantern1` (amber flame), `lantern2` (vine-covered toro, green glow), `lantern3` (serpent brazier, blue flame): hp 3, solid (stand on it), 110 high;
+they light the street through `glow.gd` PROP_LIGHT (only with EXTRA EFFECTS). Placed in the `mix` tables of JUNGLE RIVER and LOST TEMPLE (replacing most pots; those stages only get a
+dozen random places, so the test checks "some urn and some lantern"). Pictures from the concept art, no new generations.
+- Measured cannon seat for the Rustback-based PixelLab mechs (2026-12-14): sprite_defs "mount_top": true makes tools/pack_pixellab.gd save sockets.json "mount" for the sheet: from the tracked hull pivot in every frame, the highest picture pixel in a narrow window (MOUNT_WIN, MOUNT_UP), so the cannon rests on the hull top instead of floating at a fixed height. "mount_off" nudges it (default -28 units so the stand overlaps the head a little like Rustback's; Inferno -40 because its hump is lower). tools/measure_mount_offset.gd compares head heights against Rustback. Mechs checked on contact sheets: Grunt, Viper, Inferno; the others are set the same way but not looked at closely.
+- Cuff for redraws with other arms (2026-12-14, Inferno): Rustback's hand-marked cuff points (NEAR_ARM) sit on Rustback's arm, so a redraw with big fists got the weapon at the fist front or in the torso. sprite_defs "cuff_shift" (picture px) moves those marks, "auto_cuff": true makes the weapon moves (wthrust, wswing, wsmash) use the fist found in the picture instead, and "cuff_back" (picture px) puts the cuff behind the fist's front edge. Inferno: shift (11, 8), cuff_back 13, from the designer's pinned wrist. The other redrawn mechs still use Rustback's marks and need the same pass when the designer pins their wrists.
+- Inferno cannon seat (2026-12-14, from the designer's pinned point): sprite_defs "mount_skip_fire": true makes the mount search ignore bright flame and gold pixels, so the cannon sits on the dark dome and the back spikes show around it (mount_off -50).
+- Melee weapon anchor (2026-12-14, designer's rule): MELEE_ART "socket" is now the MIDDLE OF THE WEAPON'S BACK END (first opaque column, middle row of that edge), so the back end meets the cuff mark in every frame. Measured with a throwaway script over art/melee_*.png; hammer pivot unchanged. Weapons sit 0 to 4 picture px further forward than before.
+- Inferno three-hand fix: eleven restyled frames (walk 4-6, jab 2-3, jab2 2-3, wthrust_near 2-4, wthrust_pod 3) were redrawn with edit_image_pro_flash and "exactly two arms in total ... remove the extra gold clawed fist cluster". Run prep_mech with `keep` for Inferno (orange mech) or it greys the lava.
+- Inferno one arm on the camera side (2026-12-14): all 37 distinct restyled frames were redrawn with edit_image_pro_flash ("only ONE arm in the foreground on the camera-facing side ... other arm hidden behind the torso"); the ten frame_000 copies of the idle pose use the new idle 0. A restyle of a Rustback pose that shows both arms in front gives two arms on the near side; say "one arm" in the prompt for any further mech. Inferno prep_mech needs `keep`.
+
+### Round 4 picture props (frost, ember, skyport, deep sea, hollow)
+Thirty more `pic` kinds, all the concepts of those biomes (Docks/Bay/Rift + Frozen Gauntlet, Ashfall/Magma/Caldera + Ashen Trail, Skyport/Stormfront/Eye + Storm Ascent,
+Sunken Station/Kelp/Abyss + Drowned Depths, Rift Gate/Crystal Hive/Heart + Evolution Chamber): `frostfish1-3`, `icedrum`, `buoy1-2`; `obsidian1-3`, `brazier1-3`;
+`propane1-3` (1 and 3 explode like a barrel, 2 sparks), `trolley1-3`; `o2rack1-3` (heal a little, sparks), `pipes1-3`; `sporepod1-3`, `bonepile1-3` (rare titanium).
+Solid / jump-on: fish crates, drum, buoy2, slabs, braziers 1 and 3, propane racks, trolleys, oxygen racks, pipe piles 1-2; the rest (spires, buoy1, tall brazier, pods, bones, pipe bundle) are walk-through.
+Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT. The skyport and deep-sea props were redrawn with PixelLab so they share one mostly front-on view
+(`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
+`tools/test_props.gd` checks every stage of those biomes places both props.
+
+### Inferno's cut-out arm (2026-12-16)
+PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
+cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
+arm (`rig/fore.png`), pivoting on the shell's shoulder pod, turned to the angles in the tool's tables for idle, walk,
+jump, hurt and the 8 strike poses. Walk frames are the armless standing body on the walking legs (`legs/`). The tool
+also writes `marks.json` (the cuff, exact). Rules agreed with the parent: the elbow never sits on a leg and the
+forearm never folds back over the upper arm. After changing a pose: run the tool, then
+`tools/pack_pixellab.gd -- only=mech_inferno`, then look at `tools/shot_melee.gd -- <dir> shock_baton mech=inferno`.
+
+## Redrawn specials: effects sized to the PixelLab mechs (2026-12-16)
+The 12 mechs with PixelLab sheets got new pictures for their specials (the parent: the old ones no longer fitted
+the new designs and sizes; the example was Leviathan's shield, a small plain circle). Colossus, Glacior and the
+Riftborn keep their old effects until they are redrawn. All drawn in code, sized from `player.tall()`.
+- `scripts/special_art.gd` (SpecialArt, made by `player._art(kind, opts)`): ripper, crater, storm, fangs, burst,
+  phoenix, slash, decoy, rifttear, eruption, scorch. `special_fx.gd` is kept for bosses and the old mechs.
+- `scripts/shield_art.gd`: the body-fitting shell for BULWARK (Ironclad) and AEGIS (Leviathan). Made once per
+  sheet (in `player.setup`, so no stutter): idle + walk frames overlaid, grown 9 sprite pixels, honeycomb fill,
+  white rim. `player._draw_overlays` draws it; it pops on, flares when it stops a hit (`shield_flash`), blinks in
+  its last second. Sheets that are not in sprite_defs fall back to the old circle.
+- What changed in play (numbers in mechs.gd, all guesses until playtested): GROUND RIPPER reach 360 -> 500
+  (RIPPER_REACH); AFTERBURNER DASH ends in a sonic boom (DASH_POP_*, `player._dash_pop`) and leaves ghost copies;
+  STORM CALL strikes 5 robots (STORM_TARGETS); TWIN FANG leaves venom (`enemy.poison`, a green burn, FANG_VENOM);
+  BULWARK's clang does 2 and knocks down (BULWARK_*); AEGIS's burst does 5 within 380 (AEGIS_*, was 2 within 260);
+  PHOENIX RISING is one ring (PHOENIX_*, 5 + burn) instead of two explosions, and the mech hops; GHOST PROTOCOL
+  leaves a hologram (group "decoys": `enemy._nearest_player` treats it like a mech, robots swing at it; bosses and
+  Riftborn ignore it) and ends in a blade flash (GHOST_FLASH_*, `player._ghost_flash`); ERUPTION (the HUD's old
+  FIRE WAVE) leaves the road burning for SCORCH_TIME (`player._update_scorch`). CRATER SLAM, LIFE DRAIN and RIFT
+  STORM only look different. Special ids in the save and code are unchanged ("shockwave", "iron_wall", ...).
+- Check: `godot --headless --path . --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd`; with a display and
+  `-- <folder>` it also saves pictures of every special.
+
+## Colossus: PixelLab, drawn at Titan size (2026-12-16, branch build-colossus-pixellab)
+- The designer's pick, concept B (docs/concepts/remaining_five/colossus_B.png): wide, heavy walker, amber-brown plates on black
+  steel, big grey fists. Recipe as Leviathan / Rift Titan: tools/pixellab/mech_colossus/concepts/base_redraw.png is the concept
+  padded onto a 200 px canvas and cleaned with one `edit_image_pro_flash` (a native `create_image_pro` redraw came out a different,
+  smaller mech and was dropped). idle (4), walk (8), jump (4) and hurt (4) are `animate_image_pixminimax` takes of it
+  (raw/, side "east", 1 generation each, frame 0 = the picture); poses/ are single `edit_image_pro_flash` edits (0 the picture,
+  1 fist back, 2 half thrust, 3 full thrust, 4 cross, 5 arm up, 6 arm forward high, 7 arm down forward, 8 fist overhead) from seeds 21/33
+  and, for 1, 4, 5, 6, 8, a redo with "change ONLY the front arm ... the other arm (orange, at the back left) must stay" (the first
+  takes moved the far arm or grew a third arm, same trap as Rift Titan). Layout in pack_pixellab PACKS "mech_colossus" is Rift Titan's (jump uses takes 3 and 4).
+- Sheet 208x200, ox 80, "prescaled" 1.3 (like Leviathan), sprite_defs "mech_colossus". legs/ = `tools/prep_legs.gd -- mech_colossus 100`.
+- The concept had a twin cannon painted on the hull (parent, 2026-12-16: no remains of it). The game draws the equipped gun, so `tools/strip_cannon.gd` erases the barrels, then `tools/erase_mount.gd` removes the rear drum and block too (position from mounts.json); mount_off (0,-40) seats the gun on the bare shoulder
+  from every source frame (hurt frames are shifted 18 px) and keeps the rear drum and block as the swivel mount; run it on fresh
+  copies of raw/ (it is not idempotent-safe on already stripped frames, which is harmless but pointless).
+- Anchors are measured, not guessed: `tools/find_fist_marks.gd` matches the near fist and writes marks.json (cuff = 14 px behind
+  the fist on the line from the shoulder; OVERRIDE holds poses 1, 3, 6 set by eye) with overlays in marks_check/;
+  `tools/find_mount.gd` matches the mount block per frame and writes mounts.json (overlays in mounts_check/). sprite_defs
+  "mount_off" (0, -14) sinks the gun into the block. The melee weapon is on the RIGHT arm (the near arm facing right).
+- Not changed: the ground pound keeps its gameplay (reach 400); it now also cracks the road (player `_art("crater")`). TALL_OF colossus 340.
+- Review pictures: docs/concepts/remaining_five/colossus_contact_sheet.png, colossus_ingame_right.png / _left.png (tools/shot_mech_lr.gd).
+- PixelLab spend: 110 generations (6 base redraw + 10 for the dropped native try, 4 takes at 1 each, 16 pose edits at 6 each: 8 first takes, 5 redone front-arm poses, 2 wind-up tries, 1 spare). Concept phase was 60 more.
+- The platform has grime (draw_platform._grime: speckle, drip streaks, rust, chips); `tools/clean_hurt.gd` clears the slivers of the old magazine left in the hurt frames. Order: ... erase_mount, clean_hurt, draw_platform, paste_head, fix_tear, pack.
+- Weapon platform (parent, 2026-12-16: redraw the old magazine as a mount that lifts the cannon above Colossus, like Rift Titan): `tools/draw_platform.gd` draws a clean turntable on a pillar on every working frame at the mounts.json spot (after erase_mount); sprite_defs mount_off (0,-10) seats the gun on it. First pass drawn in code, not by PixelLab; a PixelLab-drawn one is the alternative. NOTE: run `godot --headless --path . --import` after packing before screenshotting, or the window shows the old sheet.
+- Pose 3 (full thrust): the edited picture lost the visor and head (they sit in the chest in the base picture), so `tools/paste_head.gd` copies them from the base picture onto the working frame AFTER strip_cannon and erase_mount (one extra edit, 6 generations: about 116 in all). Pose 6 had a vertical tear (gap + dotted line) mended by `tools/fix_tear.gd`. Order to rebuild: copy raw to the working folders, strip_cannon, erase_mount, prep_legs, paste_head, fix_tear, pack.
+- Not playtested or tablet tested; strike timing/hit boxes use the standard Titan numbers (mechs.gd colossus stats unchanged).
+
+## Glacior: PixelLab, drawn at Titan size, cannon on the FAR shoulder (2026-12-16, branch build-glacior-pixellab)
+- The designer's pick, concept B with the cannon on the shoulder away from the camera (docs/concepts/remaining_five/glacior_B_farshoulder.png).
+  tools/pixellab/mech_glacior/concepts: padded200.png (concept scaled to 186 tall on a 200 canvas) -> base_redraw.png (one `edit_image_pro_flash`)
+  -> nocannon.png (a second edit: "remove the cannon completely ..."). Everything else is made from nocannon.png, so unlike Colossus there
+  is no painted cannon to erase (poses where the arm crosses the barrel would have been hard to cut out). idle 4, walk 8, jump 4 and hurt 4
+  are `animate_image_pixminimax` takes; the 8 strike poses are single edits ("change ONLY the front arm ... exactly two arms"), pose 4 redone
+  because the first cross punch pointed back at the body. Hurt uses takes 2 to 4 (take 1 has a red flash). Pack layout "mech_glacior" in
+  pack_pixellab.gd is Colossus' (hurt [2,3,4]). Sheet 184x200, ox 64, prescaled 1.3, TALL_OF glacior 330.
+- Anchors are in tools/pixellab/mech_glacior/anchors.json (fist template, shoulder, mount template/point, platform settings); `find_fist_marks.gd`
+  and `find_mount.gd` now read it (defaults are Colossus'; their json keys are integers). marks.json cuffs: no manual overrides were needed.
+- NO platform on Glacior (parent, 2026-12-16: it did not look right): the gun sits straight on the bare far shoulder. draw_platform.gd still has the "ice" palette and anchors "platform" settings if one is wanted later. The mount per frame comes from mounts.json (template = the far shoulder and visor); mount point moved to the FAR shoulder top (130,46) on 12-16 (it was over the head); sprite_defs "gun_behind": true draws the gun BEFORE the body so the head and shoulder cover its rear (parent, 12-16: "behind the head"; player.gd reads it, other mechs unchanged), mount_off (0,-20) seats it.
+- Rebuild order: copy raw/ into the working folders (poses/0 = nocannon.png, 1 back, 2 half, 3 thrust, 4 cross2, 5 upbehind, 6 fwdhigh,
+  7 down, 8 overhead), prep_legs 108, find_fist_marks, find_mount, pack_pixellab only=mech_glacior, then `--import`.
+- Not changed: the Blizzard special and the Frozen Set keep their old effects (not redrawn yet, only this sheet). Not playtested.
+- PixelLab spend: about 142 generations (base 6, first cannon take of takes+poses 4+48 thrown away, cannon removal 6, takes 4, poses 48, cross redo 6; concepts were 60 more).
+
+### Titanfall (Colossus, 2026-12-16)
+Colossus's special (id still "ground_pound") is TITANFALL, built once its PixelLab sheet was in (the parent chose to
+wait for the sheets, and asked for the erupting rock to be textured like PixelLab art, not flat shapes).
+- `scripts/rock_art.gd`: 6 slab pictures and 4 flying chunks painted once in code (`warm()` in `player.setup`):
+  lit face / shadow face at a ridge, strata, chips, grain, stepped dithered colours, dark outline, a strip of
+  road surface on top (some with road paint), a hot edge where it broke off.
+- `special_art.gd` kind "titanfall": a crater of broken rings with a molten middle, glowing cracks, shock rings,
+  dust, 22 slabs that rise out of the road leaning outwards (sheared pictures, only the risen part shown), chunks
+  on arcs. Damage 6 -> TITANFALL_DAMAGE (8), same area; robots (not bosses) are thrown up (TITANFALL_TOSS).
+- Layers (the parent, 2026-12-16): three SpecialArt nodes so the mech stands IN the picture. "titanfall_ground" (crater and
+  cracks, z_index -1) lies under the mech; "titanfall_back" (far slabs and dust, sort_shift -2) is behind it; "titanfall"
+  (shock rings, pressure dome, near slabs and dust, flying rocks, sort_shift +2) is drawn over it.
+- Rule for the remaining specials (Glacior, Shivertail, Voltwing, Dreadblaze): build when their sheet merges, and
+  bake textured pictures like this rather than drawing flat polygons. `tools/test_specials.gd -- <folder> only=<mech>`.
+
+### Shivertail (PixelLab, 2026-12-16, branch build-shivertail-pixellab)
+Shivertail's sheet (art/mech_shivertail.png) is PixelLab art from the approved concept B, drawn at about Dreadferno's on-screen size
+(sprite 134 px tall on a 256 picture at size 1.2, so it can evolve later). Same creature pipeline as Dreadblaze: concepts/padded256.png -> edit_image_pro_flash
+redraw (concepts/base_redraw.png) -> animate_image_pixminimax takes (tools/pixellab/mech_shivertail/{idle,walk,jump,hurt,jab,jab2,upper}, roar for the head) ->
+four head edits (heads/: 0 level, 1 down, 2/3/4 up 25/50/75; the "down" head is only slightly lowered) -> pack_pixellab.gd PACKS "mech_shivertail" (frame 256x204, feet at x 143).
+Swoosh frames are skipped; HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF hold its head box and mouth points. The frost breath, freezing claws, double jump and Blizzard Dash are code and unchanged.
+The old painted sheet (make_sprites _ally_frame) is no longer used for it. Check with tools/shot_mech_lr.gd (mech=shivertail).
+
+### Dreadblaze (PixelLab, 2026-12-16, branch build-dreadblaze-pixellab)
+Dreadblaze's sheet (art/mech_dreadblaze.png) is now PixelLab art from the approved concept A recolour 2 (tools/pixellab/dreadblaze/concept_a_recolour.png,
+Dreadferno's colours with purple rift veins). Pipeline: concept padded to 256 (concepts/padded256.png) -> edit_image_pro_flash redraw (concepts/base_redraw2.png,
+the base for every take) -> animate_image_pixminimax takes (tools/pixellab/mech_dreadblaze/{idle,walk,jump,hurt,jab,jab2,upper}, originals in raw/) -> four head
+edits of a roar frame (heads/: 0 level, 1 down, 2/3/4 up 25/50/75) -> pack_pixellab.gd PACKS "mech_dreadblaze" (same creature layout as Dreadferno, frame 256x236, feet at x 141).
+Strike swoosh frames are skipped (the game draws its own claw slash), so jab/jab2/upper pick clean frames and repeat the last. HEAD_BOX_OF / HEAD_LEFT_OF / MOUTH_PX_OF
+hold Dreadblaze's head box and per-angle mouth points; its walk head bob is clamped (the tracked patch slipped by 14 px). mechs.gd: no "art" scale any more (the sheet is drawn at full size), size 1.6 = about 1.5x Dreadferno.
+The old painted sheet (make_sprites _blaze_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=dreadblaze) and tools/test_evolution.gd.
+Not redrawn: the Blaze Beam / Blazing Breath effects (unchanged, code-drawn); evolution_show.gd draws the new sheet at its own zoom (not re-checked by eye).
+
+### Blaze Lance and Supernova (Dreadblaze, 2026-12-16)
+Dreadblaze's special (id still "blaze_beam", same numbers) redrawn once its PixelLab sheet was in.
+- `flame_art.gd`: flame tongues and a repeating beam strip painted once in code (stepped, dithered fire colours, dark
+  red outline), warmed in `player.setup`.
+- BLAZE LANCE: `player_shot._draw_blazelance` lays the strip along the beam (texture_repeat on the pooled shot, set in
+  `fire`), scrolled away from the jaws, with a spiral of sparks, embers and rift lightning. `special_art` "roadfire"
+  burns along the lane under it. The redrawn creature's jaws are above the robots' heads, so "blazebeam" has
+  `"ground": true` in player_shot.KINDS: it hits robots standing under the beam (before this it flew over them).
+  Blazing Breath ("blazefire") has the same flag: fired level it missed robots closer than about 400 units (aim
+  assist only bent it down onto the far ones). Aimed up, both still fly over ground robots.
+- Reach (the parent, 2026-12-16: right across the playing area): a pulse travels speed x life (3200 x 0.45 = 1440
+  units, wider than the normal 1280 screen). `player_shot.lance_reach(game)` is the screen width at the current
+  zoom, and `fire` stretches a blazebeam pulse's life to cover it, so it also crosses the wider kaiju fights.
+- SUPERNOVA (when the beam ends, `player._fire_wave`): "supernova_back" (far flames, behind the creature) and
+  "supernova" (near flames, see-through shock rings and embers, over it); the burning road is the existing "scorch"
+  (z_index -1, under it). Damage, reach and burn are Inferno's Eruption numbers, as before.
+- `tools/test_specials.gd` skips to the end of the beam for the Supernova. Not playtested or measured on the tablet.
+
+### Thunder Dive redrawn (Voltwing, 2026-12-16)
+Voltwing's special (id "thunder_dive", same DIVE numbers) redrawn once its PixelLab sheet was in. `player._thunder_strike`.
+- `special_art.gd`: "thunder_ground" (rings and a web of arcs crawling through the road, z_index -1, under the
+  creature), "thunder_back" (the pillar's wide glow, behind it) and "thunder" (see-through core, bolts down the
+  pillar, shock arcs off both wings, sparks, and an arc to every robot it struck, passed in `points`; over it).
+- `tools/test_specials.gd` brings the dive down early to check and picture the strike. Not playtested.
+
+### Glacier Rush (Shivertail, 2026-12-16)
+Shivertail's special (id still "blizzard_dash", same ICE_DASH numbers) redrawn once its PixelLab sheet was in.
+`player.try_special` and `_update_ice_dash`. Uses ice_art.gd, like Absolute Zero.
+- `special_art.gd`: "frost_ground" along the dash (under everything), "glacier_ridge" twice (taller back row of ice
+  spikes behind the lane, shorter front row before it; each spike springs up as the creature passes), "rush_bow"
+  (frost arcs at its nose, streaks and snow; follows it), and an "icecrystal" pair round every robot it freezes.
+- Frosty after-images of the running creature (player.dash_ghosts, drawn in the pose it is in).
+- Not playtested or measured on the tablet.
+
+### Absolute Zero (Glacior, 2026-12-16)
+Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
+its PixelLab sheet was in. `player._blizzard`.
+- `ice_art.gd`: crystal and frost-patch pictures painted once in code (lit and shadow facets, dithered blues, glint,
+  dark outline), warmed in `player.setup`.
+- `special_art.gd` kinds, layered by the parent's rule (ground effects under the mech, bursts over it):
+  "frost_ground" (frost patches racing over the road, z_index -1, lasts as long as the freeze), "abszero" (crystal
+  fan flaring from the mech's back, frost walls rolling both ways, ice needles along the road, snow; sort_shift +2),
+  and "icecrystal" (two per frozen robot, back half behind it and a see-through front half over it; follows the
+  robot and goes when it thaws or is shattered).
+- `enemy.ice_crystal` hides the plain ice block while a crystal is round the robot. Flyers keep the block (they
+  freeze in the air); bosses are still only chilled.
+- Not playtested; up to 20 extra crystal nodes in a 10-robot co-op fight, not measured on the tablet.
+
+### Voltwing (PixelLab, 2026-12-16, branch build-voltwing-pixellab)
+Voltwing's sheet (art/mech_voltwing.png) is PixelLab art from the approved concept B, about Dreadferno's body size (128 px tall body on a 256 picture at size 1.25;
+the spread wings make it taller). Same creature pipeline as Dreadblaze and Shivertail: concepts/padded256.png -> edit_image_pro_flash redraw (concepts/base_redraw.png) ->
+animate_image_pixminimax takes (tools/pixellab/mech_voltwing/{idle,walk,jump,hurt,jab,jab2,upper}; roar for the head) -> four head edits (heads/: 0 level, 1 down, 2/3/4 up 25/50/75) ->
+pack_pixellab.gd PACKS "mech_voltwing" (frame 256x252, feet at x 94; tall because the jump and uppercut frames have the wings up). The jump is the wings-up frame then the
+horizontal glide frame (jump [2, 3]); swoosh frames are skipped. The lightning spit, shock claws, glide and Thunder Dive are code and unchanged.
+The old painted sheet (make_sprites _ally_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=voltwing) and tools/shot_dreadferno.gd (copy with the name changed).

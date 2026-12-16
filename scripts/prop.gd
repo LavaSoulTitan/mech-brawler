@@ -34,13 +34,184 @@ const Debris = preload("res://scripts/debris.gd")
 ## half_w / half_d = half its width and depth (for bumping into it), height = how tall
 ## (jump higher than this to pass over it). solid = blocks walking.
 ## drops: [item kind, chance 0-1, min amount, max amount]
+## Parts of a cover picture used for the faces of a box (uv rects, 0-1).
+const BOX_ALL := Rect2(0.0, 0.0, 1.0, 1.0)
+const BARRIER_END := Rect2(0.0, 0.0, 0.14, 1.0)      # the end of the barrier (its bolted edge)
+const BARRIER_TOP := Rect2(0.05, 0.0, 0.9, 0.22)     # its hazard-striped top
+const BARRIER_BODY := Rect2(0.15, 0.4, 0.7, 0.3)    # a stretch of its steel face (the top of one running into the screen)
+const CONTAINER_TOP := Rect2(0.05, 0.2, 0.62, 0.6)   # a stretch of ribbed wall (no stencil) for its corrugated roof
+
 const KINDS := {
-	"crate": {"hp": 2, "half_w": 36.0, "half_d": 14.0, "height": 66.0, "solid": true,
+	"crate": {"hp": 2, "half_w": 36.0, "half_d": 14.0, "height": 66.0, "solid": true, "pic": "crate_steel",
 		"colors": [Color("a8743a"), Color("7a4f26"), Color("c99a5b")],
 		"drops": [["gold", 0.7, 1, 2], ["repair", 0.12, 1, 1], ["energy", 0.12, 1, 1]]},
-	"barrel": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true,
+	"barrel": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "barrel_steel",
 		"colors": [Color("3f7a5a"), Color("2c5540"), Color("9aa3ad")],
 		"drops": [["gold", 0.6, 1, 2], ["iron", 0.3, 1, 1], ["energy", 0.15, 1, 1]]},
+	# ---- industrial props drawn from PixelLab pictures (art/props, tools/pack_props.gd): "pic" is the picture, "sparky" =
+	# showers sparks when hit, "shock" = zaps robots close by when it breaks
+	"chemdrum": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "barrel_chem",
+		"colors": [Color("5a7a2a"), Color("8a5a2a"), Color("5fd04a")],
+		"drops": [["iron", 0.9, 1, 2], ["gold", 0.4, 1, 1]]},
+	"pallet": {"hp": 3, "half_w": 46.0, "half_d": 16.0, "height": 100.0, "solid": true, "pic": "pallet",
+		"colors": [Color("c8a070"), Color("a8804a"), Color("e8b320")],
+		"drops": [["gold", 1.0, 3, 5], ["repair", 0.2, 1, 1], ["energy", 0.2, 1, 1]]},
+	"tyres": {"hp": 2, "half_w": 26.0, "half_d": 14.0, "height": 80.0, "solid": true, "pic": "tyres",
+		"colors": [Color("26262c"), Color("3a3a44"), Color("5a5a66")],
+		"drops": [["iron", 0.7, 1, 2], ["gold", 0.4, 1, 2]]},
+	"generator": {"hp": 4, "half_w": 88.0, "half_d": 18.0, "height": 90.0, "solid": true, "pic": "generator", "sparky": true,
+		"colors": [Color("e8761e"), Color("4a4a54"), Color("ffd23a")],
+		"drops": [["energy", 1.0, 1, 1], ["iron", 1.0, 2, 3], ["gold", 0.6, 2, 3]]},
+	"transformer": {"hp": 5, "half_w": 44.0, "half_d": 16.0, "height": 140.0, "solid": true, "pic": "transformer", "sparky": true, "shock": true,
+		"colors": [Color("a8aeb8"), Color("5a606a"), Color("ffd23a")],
+		"drops": [["energy", 1.0, 1, 2], ["gold", 1.0, 3, 4], ["iron", 0.6, 1, 2]]},
+	# ---- round 2: city, suburbs, farm and desert props drawn from PixelLab pictures
+	"dumpster": {"hp": 3, "half_w": 52.0, "half_d": 16.0, "height": 84.0, "solid": true, "pic": "dumpster",
+		"colors": [Color("4a8a4a"), Color("2f5a30"), Color("8a5a2a")],
+		"drops": [["gold", 0.9, 2, 3], ["iron", 0.5, 1, 2], ["energy", 0.2, 1, 1]]},
+	"dumpster_neon": {"hp": 3, "half_w": 50.0, "half_d": 16.0, "height": 84.0, "solid": true, "pic": "dumpster_neon",
+		"colors": [Color("3d6fb5"), Color("ff4fa8"), Color("2a2c36")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.2, 1, 1]]},
+	"phonebooth": {"hp": 2, "half_w": 34.0, "half_d": 12.0, "height": 150.0, "solid": false, "glass": true, "pic": "phonebooth",
+		"colors": [Color("5be3ff"), Color("2a2c36"), Color("9fd0ff")],
+		"drops": [["gold", 1.0, 3, 5]]},
+	"newsbox": {"hp": 1, "half_w": 46.0, "half_d": 10.0, "height": 90.0, "solid": false, "pic": "newsbox",
+		"colors": [Color("3d9be0"), Color("f0b020"), Color("e8e8f0")],
+		"drops": [["gold", 1.0, 2, 3]]},
+	"wheeliebins": {"hp": 2, "half_w": 48.0, "half_d": 14.0, "height": 76.0, "solid": true, "pic": "wheeliebins",
+		"colors": [Color("3f7a4a"), Color("3d6fb5"), Color("2c2f36")],
+		"drops": [["gold", 0.7, 1, 2], ["iron", 0.4, 1, 1], ["energy", 0.15, 1, 1]]},
+	"picnic": {"hp": 4, "half_w": 42.0, "half_d": 18.0, "height": 56.0, "solid": true, "pic": "picnic",
+		"colors": [Color("a8743a"), Color("7a4f26"), Color("3d6fb5")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.2, 1, 1]]},
+	"churns": {"hp": 2, "half_w": 38.0, "half_d": 12.0, "height": 70.0, "solid": true, "pic": "churns",
+		"colors": [Color("e8e8f0"), Color("b8c0c8"), Color("f8f4e8")],
+		"drops": [["gold", 0.8, 1, 2], ["iron", 0.3, 1, 1], ["repair", 0.12, 1, 1]]},
+	"haywagon": {"hp": 5, "half_w": 78.0, "half_d": 22.0, "height": 76.0, "solid": true, "pic": "haywagon",
+		"colors": [Color("e8c860"), Color("c8a040"), Color("8a5a2a")],
+		"drops": [["gold", 1.0, 4, 6], ["iron", 0.6, 1, 2], ["energy", 0.3, 1, 1]]},
+	"fuelpump": {"hp": 3, "half_w": 30.0, "half_d": 12.0, "height": 130.0, "solid": true, "sparky": true, "pic": "fuelpump",
+		"colors": [Color("d6362f"), Color("f2f0e8"), Color("ffd23a")],
+		"drops": [["gold", 1.0, 2, 3], ["iron", 0.7, 1, 2], ["energy", 0.3, 1, 1]]},
+	"wreck1": {"hp": 6, "half_w": 105.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck1",
+		"colors": [Color("a8743a"), Color("6a4a2a"), Color("8a8f99")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
+	"wreck2": {"hp": 6, "half_w": 112.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck2",
+		"colors": [Color("3a3a44"), Color("8a4a2a"), Color("6e7682")],
+		"drops": [["iron", 1.0, 2, 4], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
+	"wreck3": {"hp": 6, "half_w": 92.0, "half_d": 26.0, "height": 70.0, "solid": true, "glass": true, "pic": "wreck3",
+		"colors": [Color("e8761e"), Color("8a3a1a"), Color("b8884a")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 1.0, 3, 5], ["titanium", 0.06, 1, 1]]},
+	# ---- round 3: jungle props drawn from PixelLab pictures (urns break like pots, lanterns glow: glow.gd PROP_LIGHT)
+	"urn1": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 64.0, "solid": false, "pic": "urn1",
+		"colors": [Color("c8704a"), Color("8a2a1a"), Color("2a2018")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.15, 1, 1]]},
+	"urn2": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 64.0, "solid": false, "pic": "urn2",
+		"colors": [Color("b8643a"), Color("5a8a3a"), Color("3f6a2a")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.2, 1, 1], ["energy", 0.15, 1, 1]]},
+	"urn3": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 64.0, "solid": false, "pic": "urn3",
+		"colors": [Color("a8784a"), Color("5a8a3a"), Color("6a5a40")],
+		"drops": [["gold", 1.0, 3, 5], ["repair", 0.2, 1, 1], ["energy", 0.2, 1, 1], ["titanium", 0.05, 1, 1]]},
+	"lantern1": {"hp": 3, "half_w": 26.0, "half_d": 12.0, "height": 110.0, "solid": true, "pic": "lantern1",
+		"colors": [Color("8a9088"), Color("5a6a50"), Color("ffb02a")],
+		"drops": [["gold", 1.0, 3, 5], ["energy", 0.3, 1, 1]]},
+	"lantern2": {"hp": 3, "half_w": 28.0, "half_d": 12.0, "height": 110.0, "solid": true, "pic": "lantern2",
+		"colors": [Color("8a9088"), Color("3f7a3a"), Color("7aff8a")],
+		"drops": [["gold", 1.0, 3, 5], ["repair", 0.25, 1, 1]]},
+	"lantern3": {"hp": 3, "half_w": 24.0, "half_d": 12.0, "height": 110.0, "solid": true, "pic": "lantern3",
+		"colors": [Color("9a8a6a"), Color("5a6a50"), Color("5ab8ff")],
+		"drops": [["gold", 1.0, 4, 6], ["energy", 0.3, 1, 1]]},
+	# ---- round 4: frost, ember, hollow, skyport and deep-sea props drawn from PixelLab pictures
+	"frostfish1": {"hp": 2, "half_w": 32.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "frostfish1",
+		"colors": [Color("b8d8f0"), Color("8a5a2a"), Color("e8f4ff")],
+		"drops": [["gold", 0.8, 1, 2], ["repair", 0.15, 1, 1], ["energy", 0.12, 1, 1]]},
+	"frostfish2": {"hp": 2, "half_w": 32.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "frostfish2",
+		"colors": [Color("e8f0f8"), Color("b8d0e8"), Color("9fd0ff")],
+		"drops": [["gold", 0.8, 1, 2], ["iron", 0.3, 1, 1], ["repair", 0.15, 1, 1]]},
+	"frostfish3": {"hp": 3, "half_w": 40.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "frostfish3",
+		"colors": [Color("8ae0ff"), Color("5a3a2a"), Color("e8f8ff")],
+		"drops": [["gold", 1.0, 2, 3], ["repair", 0.2, 1, 1]]},
+	"icedrum": {"hp": 1, "half_w": 25.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "icedrum",
+		"colors": [Color("3a5a8a"), Color("8ac8f0"), Color("e8f8ff")],
+		"drops": [["gold", 0.6, 1, 2], ["iron", 0.3, 1, 1], ["energy", 0.15, 1, 1]]},
+	"buoy1": {"hp": 2, "half_w": 38.0, "half_d": 10.0, "height": 130.0, "solid": false, "pic": "buoy1",
+		"colors": [Color("d6362f"), Color("f2f0e8"), Color("8ac8f0")],
+		"drops": [["gold", 1.0, 2, 4], ["energy", 0.3, 1, 1]]},
+	"buoy2": {"hp": 2, "half_w": 38.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "buoy2",
+		"colors": [Color("f0c020"), Color("8a6a20"), Color("e8f8ff")],
+		"drops": [["gold", 0.9, 2, 3], ["iron", 0.3, 1, 1]]},
+	"obsidian1": {"hp": 3, "half_w": 39.0, "half_d": 10.0, "height": 130.0, "solid": false, "pic": "obsidian1",
+		"colors": [Color("2a2230"), Color("ff7a2a"), Color("5a4a60")],
+		"drops": [["gold", 1.0, 3, 5], ["iron", 0.5, 1, 2], ["titanium", 0.06, 1, 1]]},
+	"obsidian2": {"hp": 3, "half_w": 39.0, "half_d": 10.0, "height": 130.0, "solid": false, "pic": "obsidian2",
+		"colors": [Color("2a2238"), Color("8a3a5a"), Color("ff5a2a")],
+		"drops": [["gold", 1.0, 3, 5], ["iron", 0.5, 1, 2], ["titanium", 0.06, 1, 1]]},
+	"obsidian3": {"hp": 3, "half_w": 54.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "obsidian3",
+		"colors": [Color("3a3640"), Color("ff7a2a"), Color("6a6670")],
+		"drops": [["gold", 1.0, 2, 4], ["iron", 0.6, 1, 2]]},
+	"brazier1": {"hp": 2, "half_w": 27.0, "half_d": 14.0, "height": 64.0, "solid": true, "pic": "brazier1",
+		"colors": [Color("3a3640"), Color("ff8a1a"), Color("6a5a50")],
+		"drops": [["gold", 0.9, 2, 3], ["energy", 0.25, 1, 1]]},
+	"brazier2": {"hp": 3, "half_w": 21.0, "half_d": 10.0, "height": 110.0, "solid": false, "pic": "brazier2",
+		"colors": [Color("5a4a40"), Color("ff5a1a"), Color("ffc040")],
+		"drops": [["gold", 1.0, 3, 5], ["energy", 0.3, 1, 1]]},
+	"brazier3": {"hp": 2, "half_w": 29.0, "half_d": 14.0, "height": 64.0, "solid": true, "pic": "brazier3",
+		"colors": [Color("2c2f36"), Color("ff4a1a"), Color("8a5a3a")],
+		"drops": [["gold", 0.9, 2, 3], ["iron", 0.4, 1, 1]]},
+	"sporepod1": {"hp": 2, "half_w": 32.0, "half_d": 10.0, "height": 130.0, "solid": false, "pic": "sporepod1",
+		"colors": [Color("8a2a8a"), Color("e060e0"), Color("3a1a3a")],
+		"drops": [["gold", 0.8, 1, 2], ["energy", 0.5, 1, 1], ["repair", 0.2, 1, 1]]},
+	"sporepod2": {"hp": 1, "half_w": 26.0, "half_d": 10.0, "height": 64.0, "solid": false, "pic": "sporepod2",
+		"colors": [Color("a040c0"), Color("e8a0ff"), Color("3a2a4a")],
+		"drops": [["gold", 0.7, 1, 2], ["energy", 0.4, 1, 1]]},
+	"sporepod3": {"hp": 2, "half_w": 20.0, "half_d": 10.0, "height": 130.0, "solid": false, "pic": "sporepod3",
+		"colors": [Color("5a3a5a"), Color("a040e0"), Color("e8e8c0")],
+		"drops": [["gold", 0.9, 2, 3], ["energy", 0.5, 1, 1], ["repair", 0.2, 1, 1]]},
+	"bonepile1": {"hp": 3, "half_w": 50.0, "half_d": 10.0, "height": 70.0, "solid": false, "pic": "bonepile1",
+		"colors": [Color("e8dcc0"), Color("b8a888"), Color("a060e0")],
+		"drops": [["gold", 1.0, 2, 4], ["titanium", 0.1, 1, 1], ["iron", 0.4, 1, 1]]},
+	"bonepile2": {"hp": 2, "half_w": 50.0, "half_d": 10.0, "height": 70.0, "solid": false, "pic": "bonepile2",
+		"colors": [Color("f0e8d0"), Color("c8b898"), Color("b070f0")],
+		"drops": [["gold", 1.0, 2, 4], ["titanium", 0.1, 1, 1], ["iron", 0.4, 1, 1]]},
+	"bonepile3": {"hp": 3, "half_w": 47.0, "half_d": 10.0, "height": 70.0, "solid": false, "pic": "bonepile3",
+		"colors": [Color("c8c0b0"), Color("8a8478"), Color("a050c0")],
+		"drops": [["gold", 1.0, 3, 5], ["titanium", 0.12, 1, 1], ["iron", 0.4, 1, 1]]},
+	"propane1": {"hp": 1, "half_w": 32.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "propane1", "explode": true,
+		"colors": [Color("ffcf3a"), Color("2c2f36"), Color("8a929a")],
+		"drops": []},
+	"propane2": {"hp": 2, "half_w": 63.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "propane2", "sparky": true,
+		"colors": [Color("f2f0e8"), Color("ff7a2a"), Color("8a929a")],
+		"drops": [["gold", 0.7, 1, 2], ["iron", 0.5, 1, 2], ["energy", 0.3, 1, 1]]},
+	"propane3": {"hp": 1, "half_w": 30.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "propane3", "explode": true,
+		"colors": [Color("d6362f"), Color("b8884a"), Color("2c2f36")],
+		"drops": []},
+	"trolley1": {"hp": 3, "half_w": 34.0, "half_d": 14.0, "height": 63.0, "solid": true, "pic": "trolley1",
+		"colors": [Color("8a929a"), Color("c8704a"), Color("e04a90")],
+		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.2, 1, 1]]},
+	"trolley2": {"hp": 3, "half_w": 41.0, "half_d": 14.0, "height": 63.0, "solid": true, "pic": "trolley2",
+		"colors": [Color("8a5a2a"), Color("c89a40"), Color("5a3a20")],
+		"drops": [["gold", 1.0, 3, 5], ["iron", 0.4, 1, 1], ["energy", 0.2, 1, 1]]},
+	"trolley3": {"hp": 3, "half_w": 45.0, "half_d": 14.0, "height": 63.0, "solid": true, "pic": "trolley3",
+		"colors": [Color("e8761e"), Color("a87a4a"), Color("2c2f36")],
+		"drops": [["gold", 1.0, 3, 5], ["iron", 0.5, 1, 2], ["energy", 0.2, 1, 1]]},
+	"o2rack1": {"hp": 2, "half_w": 25.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "o2rack1", "sparky": true,
+		"colors": [Color("3d6fb5"), Color("b8c8d8"), Color("c89a40")],
+		"drops": [["repair", 0.7, 1, 1], ["gold", 0.7, 1, 2], ["energy", 0.3, 1, 1]]},
+	"o2rack2": {"hp": 2, "half_w": 41.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "o2rack2", "sparky": true,
+		"colors": [Color("3f9a3a"), Color("2f5a30"), Color("c89a40")],
+		"drops": [["repair", 0.7, 1, 1], ["gold", 0.7, 1, 2], ["energy", 0.3, 1, 1]]},
+	"o2rack3": {"hp": 2, "half_w": 29.0, "half_d": 14.0, "height": 70.0, "solid": true, "pic": "o2rack3", "sparky": true,
+		"colors": [Color("f0c020"), Color("8a6a20"), Color("5fa08a")],
+		"drops": [["repair", 0.8, 1, 1], ["gold", 0.7, 1, 2], ["energy", 0.3, 1, 1]]},
+	"pipes1": {"hp": 3, "half_w": 46.0, "half_d": 14.0, "height": 63.0, "solid": true, "pic": "pipes1",
+		"colors": [Color("b8643a"), Color("6a3a20"), Color("3f6a4a")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 0.8, 1, 2]]},
+	"pipes2": {"hp": 4, "half_w": 51.0, "half_d": 14.0, "height": 63.0, "solid": true, "pic": "pipes2",
+		"colors": [Color("3a4a4a"), Color("5a8a5a"), Color("8a9a60")],
+		"drops": [["iron", 1.0, 2, 3], ["gold", 0.8, 1, 2]]},
+	"pipes3": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 120.0, "solid": false, "pic": "pipes3",
+		"colors": [Color("3f7a7a"), Color("8a5a3a"), Color("5fe8c8")],
+		"drops": [["iron", 1.0, 1, 2], ["gold", 0.6, 1, 2], ["energy", 0.3, 1, 1]]},
 	"sign": {"hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
@@ -50,7 +221,7 @@ const KINDS := {
 	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1]]},
-	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
+	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true, "pic": "barrel_explosive",
 		"colors": [Color("d6362f"), Color("ffcf3a"), Color("2c2f36")],
 		"drops": []},
 	"hydrant": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 50.0, "solid": true, "spray": 1150.0,
@@ -226,13 +397,36 @@ const KINDS := {
 		"colors": [Color("5a3a6a"), Color("3a2246"), Color("c86aff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 3]]},
 
-	# ---- PvP arena cover (main.PVP_COVER): very tough, nothing inside. "art" = pictures
+	# ---- PvP arena cover (main.pvp_cover_layout): very tough, nothing inside. "art" = pictures
 	# art/pvp_arena/<art>_0..3.png (clean, then more and more wrecked, see _draw_cover).
-	"pvp_barrier": {"hp": 50, "half_w": 72.0, "half_d": 24.0, "height": 86.0, "solid": true, "cover": true, "art": "barrier",
+	# "box": drawn as a 3D box in the arena floor's perspective (_draw_box, user 2026-12-13: "fit with the
+	# perspective"), each face a picture or part of one: [art, uv rect]; the roof also says which way it runs.
+	# Each comes lying along the street ("x") and running into the screen ("_v", user: vertical variants).
+	"pvp_barrier": {"hp": 50, "half_w": 78.0, "half_d": 24.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+		"box": {"front": ["barrier", BOX_ALL], "side": ["barrier", BARRIER_END], "roof": ["barrier", BARRIER_TOP, "x"]},
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
-	"pvp_bunker": {"hp": 60, "half_w": 48.0, "half_d": 24.0, "height": 170.0, "solid": true, "cover": true, "art": "bunker",
-		"colors": [Color("7c8a94"), Color("4e5a62"), Color("e07a3a")],
+	"pvp_barrier_v": {"hp": 50, "half_w": 40.0, "half_d": 46.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+		"box": {"front": ["barrier", BARRIER_END], "side": ["barrier", BOX_ALL], "roof": ["barrier", BARRIER_BODY, "y"]},
+		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
+		"drops": []},
+	# (a shipping container to scale with the mechs, which have a person inside)
+	"pvp_container": {"hp": 80, "half_w": 210.0, "half_d": 30.0, "height": 140.0, "solid": true, "cover": true, "art": "container",
+		"box": {"front": ["container", BOX_ALL], "side": ["container_end", BOX_ALL], "roof": ["container", CONTAINER_TOP, "x"]},
+		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
+		"drops": []},
+	"pvp_container_v": {"hp": 80, "half_w": 65.0, "half_d": 105.0, "height": 140.0, "solid": true, "cover": true, "art": "container_end",
+		"box": {"front": ["container_end", BOX_ALL], "side": ["container", BOX_ALL], "roof": ["container", CONTAINER_TOP, "y"]},
+		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
+		"drops": []},
+	"pvp_drums": {"hp": 55, "half_w": 68.0, "half_d": 24.0, "height": 144.0, "solid": true, "cover": true, "art": "drums",
+		"colors": [Color("a8304a"), Color("5a1a28"), Color("e8b320")],
+		"drops": []},
+	"pvp_barrels": {"hp": 55, "half_w": 86.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "barrels",
+		"colors": [Color("c8a030"), Color("6a5a40"), Color("e8b320")],
+		"drops": []},
+	"pvp_crates": {"hp": 55, "half_w": 58.0, "half_d": 24.0, "height": 142.0, "solid": true, "cover": true, "art": "crates",
+		"colors": [Color("a8743a"), Color("5a3a1e"), Color("8a929a")],
 		"drops": []},
 }
 
@@ -251,7 +445,13 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"windvent": "metal", "tesla": "metal", "cargo": "metal", "windsock": "metal", "lifeboat": "wood",
 	"seavent": "stone", "anemone": "wood", "coral": "stone", "clam": "stone", "minisub": "metal",
 	"riftvent": "stone", "glowcap": "wood", "crystal": "stone", "pod": "wood", "cocoon": "wood",
-	"pvp_barrier": "metal", "pvp_bunker": "metal"}
+	"frostfish1": "wood", "frostfish2": "metal", "frostfish3": "stone", "icedrum": "metal", "buoy1": "metal", "buoy2": "metal", "obsidian1": "stone", "obsidian2": "stone", "obsidian3": "stone", "brazier1": "stone", "brazier2": "stone", "brazier3": "stone", "sporepod1": "wood", "sporepod2": "wood", "sporepod3": "wood", "bonepile1": "stone", "bonepile2": "stone", "bonepile3": "stone", "propane1": "metal", "propane2": "metal", "propane3": "metal", "trolley1": "metal", "trolley2": "wood", "trolley3": "metal", "o2rack1": "metal", "o2rack2": "metal", "o2rack3": "metal", "pipes1": "metal", "pipes2": "metal", "pipes3": "metal", 
+	"urn1": "stone", "urn2": "stone", "urn3": "stone", "lantern1": "stone", "lantern2": "stone", "lantern3": "stone",
+	"dumpster": "metal", "dumpster_neon": "metal", "phonebooth": "metal", "newsbox": "metal", "wheeliebins": "metal", "picnic": "wood",
+	"churns": "metal", "haywagon": "wood", "fuelpump": "metal", "wreck1": "metal", "wreck2": "metal", "wreck3": "metal",
+	"chemdrum": "metal", "pallet": "wood", "tyres": "metal", "generator": "metal", "transformer": "metal",
+	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
+	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -480,6 +680,8 @@ func hit(dir: float, damage: int = 1) -> void:
 		Cfg.sparks(get_parent(), position + Vector2(-dir * stats.half_w, 0.0), stats.height * 0.5, -dir, Color("fff2a8"), 3)
 	if hp > 0:
 		Audio.play(MATERIAL[kind] + "_hit")
+	if stats.get("sparky", false) and game != null:
+		Cfg.sparks(get_parent(), position + Vector2(randf_range(-0.5, 0.5) * stats.half_w, 0.0), stats.height * 0.6, -dir, Color("9fe8ff"), 5)
 	if stats.get("alarm", false) and hp > 0:
 		if alarm <= 0.0:
 			Audio.play("alarm")
@@ -534,6 +736,8 @@ func _break_apart(dir: float) -> void:
 	if game != null:
 		if game.has_method("prop_broken"):
 			game.prop_broken(self)   # counts towards the stage's challenge
+		if stats.get("shock", false):
+			_shock_robots()
 		if explodes:
 			game.explode(position)
 		else:
@@ -567,6 +771,11 @@ func _draw() -> void:
 		Color(0.0, 0.0, 0.0, 0.3))
 	var sx := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
 	draw_set_transform(Vector2(sx, 0.0), 0.0, Vector2.ONE)
+	if stats.has("pic"):
+		_draw_pic()
+		if hp < max_hp and not broken:
+			_draw_cracks()
+		return
 	match kind:
 		"crate": _draw_crate()
 		"barrel": _draw_barrel(Color("3f7a5a"), false)
@@ -619,7 +828,8 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_barrier", "pvp_bunker": _draw_cover()
+		"pvp_drums", "pvp_barrels", "pvp_crates": _draw_cover()
+		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v": _draw_box()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 
@@ -653,6 +863,7 @@ func _draw_hydrant() -> void:
 ## The 4 pictures of a cover block (clean, then 3 stages of damage), loaded in _ready (a
 ## picture first loaded inside _draw shows as a white box), and the stage it is showing.
 var cover_tex: Array = []
+var box_tex := {}   # a box's pictures (each its 4 damage stages), by art name
 var cover_stage := 0
 var smoke_tick := 0.0
 
@@ -660,6 +871,12 @@ var smoke_tick := 0.0
 func _load_cover() -> void:
 	for s in 4:
 		cover_tex.append(load("res://art/pvp_arena/%s_%d.png" % [stats.art, s]))
+	if stats.has("box"):
+		for face in stats.box.values():
+			if not box_tex.has(face[0]):
+				box_tex[face[0]] = []
+				for s in 4:
+					box_tex[face[0]].append(load("res://art/pvp_arena/%s_%d.png" % [face[0], s]))
 
 
 ## Which damage picture: one more stage each time it loses another quarter of its health.
@@ -701,8 +918,9 @@ func _draw_cover() -> void:
 	if broken or cover_tex.is_empty():
 		return
 	var tex: Texture2D = cover_tex[cover_stage]
-	var sz := tex.get_size() * 2.0
-	draw_set_transform(Vector2(-sz.x * 0.5 + (sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0), -sz.y + 6.0), 0.0, Vector2(2.0, 2.0))
+	var k: float = stats.get("scale", 2.0)
+	var sz := tex.get_size() * k
+	draw_set_transform(Vector2(-sz.x * 0.5 + (sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0), -sz.y + 6.0), 0.0, Vector2(k, k))
 	draw_texture(tex, Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -1486,3 +1704,89 @@ func _draw_pod() -> void:
 	if int(t * 2.0) % 4 == 0:
 		draw_circle(Vector2(10.0, -52.0), 2.0, Color("fff0a0"))   # a lucky twinkle
 	queue_redraw()
+
+
+# ---------------------------------------------------------------- PvP cover drawn as a box
+
+## A "box" cover piece drawn in the arena floor's perspective (the same vanishing point as the
+## floor panels, pvp_arena_art.gd), so its top and one end recede into the screen. The front
+## face is the piece's full size; the back is smaller in step with the floor. The footprint is
+## half_w x half_d round its position; the front face stands on the front edge.
+const ArenaArt = preload("res://scripts/pvp_arena_art.gd")
+const BOX_TOP_LIGHT := Color(1.3, 1.3, 1.25)
+const BOX_FRONT_LIGHT := Color(0.86, 0.86, 0.9)
+const BOX_SIDE_LIGHT := Color(0.62, 0.62, 0.7)
+
+func _draw_box() -> void:
+	if broken or box_tex.is_empty():
+		return
+	var hw: float = stats.half_w
+	var hd: float = stats.half_d
+	var h: float = stats.height
+	var jig := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
+	var ref := position.y + hd - ArenaArt.VANISH.y
+	var p := func(x: float, y: float, up: float) -> Vector2:
+		var r := (position.y + y - ArenaArt.VANISH.y) / ref
+		var gx := ArenaArt.VANISH.x + (position.x + x - ArenaArt.VANISH.x) * r
+		return Vector2(gx - position.x + jig, y - up * r)
+	var b: Dictionary = stats.box
+	# the end facing the middle of the arena shows (none when the piece is right in the middle)
+	var side_x := 0.0
+	if position.x + hw < ArenaArt.VANISH.x:
+		side_x = hw
+	elif position.x - hw > ArenaArt.VANISH.x:
+		side_x = -hw
+	if side_x != 0.0:
+		var near := side_x > 0.0   # (seen from the right of the piece: the front edge is on the left)
+		var r: Rect2 = b.side[1]
+		var u_front := r.position.x if near else r.end.x
+		var u_back := r.end.x if near else r.position.x
+		_face(b.side[0], [p.call(side_x, hd, 0.0), p.call(side_x, -hd, 0.0), p.call(side_x, -hd, h), p.call(side_x, hd, h)],
+			[Vector2(u_front, r.end.y), Vector2(u_back, r.end.y), Vector2(u_back, r.position.y), Vector2(u_front, r.position.y)],
+			BOX_SIDE_LIGHT)
+	# the roof: the picture strip runs along the piece's length
+	var rr: Rect2 = b.roof[1]
+	var roof_pts := [p.call(-hw, hd, h), p.call(hw, hd, h), p.call(hw, -hd, h), p.call(-hw, -hd, h)]
+	var roof_uv: Array
+	if b.roof[2] == "x":
+		roof_uv = [Vector2(rr.position.x, rr.end.y), Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y)]
+	else:
+		roof_uv = [Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y), Vector2(rr.position.x, rr.end.y)]
+	_face(b.roof[0], roof_pts, roof_uv, BOX_TOP_LIGHT)
+	var fr: Rect2 = b.front[1]
+	_face(b.front[0], [p.call(-hw, hd, 0.0), p.call(hw, hd, 0.0), p.call(hw, hd, h), p.call(-hw, hd, h)],
+		[Vector2(fr.position.x, fr.end.y), Vector2(fr.end.x, fr.end.y), Vector2(fr.end.x, fr.position.y), Vector2(fr.position.x, fr.position.y)],
+		BOX_FRONT_LIGHT)
+
+
+func _face(art: String, pts: Array, uvs: Array, light: Color) -> void:
+	var tex: Texture2D = box_tex[art][cover_stage]
+	draw_polygon(PackedVector2Array(pts), PackedColorArray([light, light, light, light]), PackedVector2Array(uvs), tex)
+
+
+# ---- props drawn from a PixelLab picture (art/props/<pic>.png, one art pixel = 2 game units)
+static var _pics := {}
+
+
+func _draw_pic() -> void:
+	if broken:
+		return
+	var name: String = stats.pic
+	if not _pics.has(name):
+		_pics[name] = load("res://art/props/%s.png" % name)
+	var tex: Texture2D = _pics[name]
+	if tex == null:
+		return
+	var s := tex.get_size() * 2.0
+	draw_texture_rect(tex, Rect2(Vector2(-s.x * 0.5, -s.y), s), false)
+
+
+## Props with "shock" zap the robots close to them as they burst.
+func _shock_robots() -> void:
+	var zapped_any := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(position) < 170.0 and e.can_be_hit():
+			e.take_hit(2, 1.0 if e.position.x >= position.x else -1.0, true)
+			zapped_any = true
+	if zapped_any:
+		Audio.play("zap", 1.1)

@@ -105,6 +105,12 @@ var waves: Array = []
 var wave_index := 0
 var in_wave := false
 var boss_started := false
+## The camera pulls back for a kaiju (it is taller than the screen): view_zoom 1 = normal, smaller = further out.
+## view_y is the height the camera looks at (a smaller y looks higher up, to fit the kaiju's head in).
+var view_zoom := 1.0
+var view_zoom_to := 1.0
+var view_y := Cfg.BASE_HEIGHT * 0.5
+var view_y_to := Cfg.BASE_HEIGHT * 0.5
 var boss = null
 var finished := false
 var to_spawn: Array = []
@@ -140,6 +146,7 @@ func _ready() -> void:
 	Cfg.stage_width = PVP_WIDTH if pvp else Stages.width(stage_index)   # (before anything is built: the long stages are longer)
 	Cfg.LANE_TOP = PVP_LANE_TOP if pvp else Cfg.STREET_LANE_TOP     # (the arena has a much deeper floor)
 	Cfg.LANE_BOTTOM = PVP_LANE_BOTTOM if pvp else Cfg.STREET_LANE_BOTTOM
+	Cfg.free_aim = pvp   # (in the arena shots fly at any angle across the floor)
 	hard = Profile.playing_hard() and not survival and not quest and not pvp   # (no hard mode in the Evolution Quest)
 	robot_hp = Stages.hard_hp(stage_index) if hard else stage_def.hp
 	robot_dmg = Stages.hard_dmg(stage_index) if hard else stage_def.dmg
@@ -200,7 +207,10 @@ func _resume_checkpoint() -> bool:
 
 func _process(delta: float) -> void:
 	_apply_bounds()
-	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), Cfg.BASE_HEIGHT * 0.5)   # (the arena: one fixed screen)
+	view_zoom = move_toward(view_zoom, view_zoom_to, delta * 0.35)
+	view_y = move_toward(view_y, view_y_to, delta * 220.0)
+	camera.zoom = Vector2.ONE / float(PIXEL_SCALE) * view_zoom
+	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), view_y)   # (the arena: one fixed screen)
 	# help line: the controller buttons once a controller is used (also on the tablet)
 	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
 	if coop:
@@ -569,7 +579,11 @@ func _build_world() -> void:
 	world.y_sort_enabled = true
 	stage.add_child(world)
 
-	for entry in (PVP_COVER if pvp else Stages.props_for(stage_index)):
+	if pvp:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		pvp_cover = pvp_cover_fixed if not pvp_cover_fixed.is_empty() else pvp_cover_layout(rng)
+	for entry in (pvp_cover if pvp else Stages.props_for(stage_index)):
 		var prop = Prop.new()
 		prop.kind = entry[0]
 		prop.position = Vector2(entry[1], entry[2])
@@ -707,7 +721,7 @@ func _focus_x() -> float:
 ## Keep each mech inside the screen lock, and (in co-op) close enough to its partner
 ## that both fit on the shared screen.
 func _apply_bounds() -> void:
-	var leash := INF if pvp else get_viewport_rect().size.x - LEASH_MARGIN   # (the arena fits on one screen)
+	var leash := INF if pvp else get_viewport_rect().size.x / view_zoom_to - LEASH_MARGIN   # (the arena fits on one screen)
 	for p in players:
 		var lo := lock_min
 		var hi := lock_max
@@ -892,9 +906,9 @@ func collect(kind: String, who, where: Vector2) -> void:
 			who.add_energy(50)
 			text = "+50 ENERGY"
 			color = Color("6fb6ff")
-		"pipe", "spread", "rocket":
+		"spread", "rocket":
 			who.give_weapon(kind)
-			text = {"pipe": "STEEL PIPE!", "spread": "SPREAD BLASTER!", "rocket": "ROCKETS!"}[kind]
+			text = {"spread": "SPREAD BLASTER!", "rocket": "ROCKETS!"}[kind]
 			color = Color("ffe066")
 	if world == null:
 		return
@@ -907,7 +921,7 @@ func collect(kind: String, who, where: Vector2) -> void:
 
 ## The sound each kind of pickup makes.
 const PICKUP_SOUND := {"gold": "coin", "iron": "clink", "titanium": "sparkle", "lootbox": "lootbox",
-	"repair": "heal", "energy": "energy_up", "core": "energy_up", "pipe": "weapon_get", "spread": "weapon_get", "rocket": "weapon_get"}
+	"repair": "heal", "energy": "energy_up", "core": "energy_up", "spread": "weapon_get", "rocket": "weapon_get"}
 
 
 ## Just the picture and the noise of an explosion (no damage).
@@ -1108,7 +1122,7 @@ func _update_waves(delta: float) -> void:
 
 
 func _lock_arena(left: float) -> void:
-	var width := get_viewport_rect().size.x
+	var width := get_viewport_rect().size.x / view_zoom_to
 	arena_left = clampf(left, 0.0, Cfg.stage_width - width)
 	arena_right = arena_left + width
 	camera.limit_left = int(arena_left)
@@ -1187,6 +1201,7 @@ func _start_boss() -> void:
 	boss_started = true
 	in_wave = true
 	to_spawn = []
+	_kaiju_view(stage_def.boss)
 	_lock_arena(Cfg.stage_width)   # the last screen of the street
 	boss = _make_boss(stage_def.boss)
 	boss.position = Vector2(arena_right + 140.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5)
@@ -1310,7 +1325,7 @@ func _on_boss_died(b) -> void:
 	if not _all_down():
 		controls.visible = false
 		lock_max = Cfg.stage_width + 1000.0
-		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5
+		var edge := camera.get_screen_center_position().x + get_viewport_rect().size.x * 0.5 / view_zoom
 		for p in players:
 			p.auto_exit = true
 		waited = 0.0
@@ -1812,7 +1827,7 @@ func _survival_over() -> void:
 ## as a share of its own, wins it). Every attack hits the other mech through its stand-in
 ## (rival.gd), with the lane rule as usual. The camera is zoomed out 2x (PVP_ZOOM): the
 ## world view is drawn at full resolution instead of half (view_shrink), so everything is
-## half size and sharp, and the arena is a whole PVP_WIDTH-wide screen. Cover (PVP_COVER,
+## half size and sharp, and the arena is a whole PVP_WIDTH-wide screen. Cover (pvp_cover_layout,
 ## prop.gd "cover" kinds) is very tough and shows 4 stages of damage. Nothing is won or
 ## kept: no gold, no loot, no XP, so it can't change the save. Player 2 needs a controller
 ## (as in co-op); with none, player 2's mech just stands there until one is plugged in.
@@ -1835,11 +1850,84 @@ const PVP_LANE_TOP := 520.0     # the deck runs from the foot of the grandstand.
 const PVP_LANE_BOTTOM := 1330.0 # ...to the front of the screen
 const PVP_DEPTH_SPEED := 1.8    # mechs walk up and down the deep deck this much faster
 const PVP_SPAWN := [Vector2(260.0, 925.0), Vector2(2300.0, 925.0)]
-## Cover, point-symmetric round the middle so neither side has the better spot.
-const PVP_COVER := [["pvp_bunker", 1280.0, 925.0],
-	["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0],
-	["pvp_barrier", 1740.0, 690.0], ["pvp_barrier", 820.0, 1160.0],
-	["pvp_bunker", 520.0, 640.0], ["pvp_bunker", 2040.0, 1210.0]]
+## COVER: a new layout every battle (user, 2026-12-13: "evenly but randomly placed each battle",
+## and more kinds). pvp_cover_layout() puts pieces in a few of the cells of a grid over the left
+## half of the deck (PVP_COVER_COLS x PVP_COVER_ROWS), nudged a random amount (PVP_COVER_JITTER),
+## and copies each one, the same kind, point-symmetric round the middle onto the right half, so
+## neither side has the better spot. Sometimes one more piece sits in the very middle.
+## A rematch reloads the stage, so it gets a new layout too.
+const PVP_MIDDLE := Vector2(1280.0, 925.0)   # the middle of the deck (the layout is symmetric round it)
+## A fixed layout instead of a random one (tests set it): [[kind, x, y], ...]
+static var pvp_cover_fixed: Array = []
+const PVP_COVER_KINDS := ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums",
+	"pvp_barrels", "pvp_crates"]
+const PVP_COVER_COLS := [620.0, 940.0]
+const PVP_COVER_ROWS := [665.0, 925.0, 1185.0]
+const PVP_COVER_JITTER := Vector2(90.0, 60.0)
+const PVP_COVER_GAP := 70.0       # at least this much room between two pieces (to walk through)
+const PVP_COVER_MIDDLE := 0.7     # the chance of a piece in the middle
+
+## [[kind, x, y], ...] for one battle. rng: pass a seeded one for a fixed layout (tests).
+static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
+	for attempt in 40:
+		var out: Array = []
+		# each kind at most once (a pair, or the middle piece), in a random order
+		var kinds: Array = PVP_COVER_KINDS.duplicate()
+		for i in range(kinds.size() - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var t = kinds[i]
+			kinds[i] = kinds[j]
+			kinds[j] = t
+		if rng.randf() < PVP_COVER_MIDDLE:
+			out.append([kinds.pop_back(), PVP_MIDDLE.x, PVP_MIDDLE.y])
+		var cells: Array = []
+		for cx in PVP_COVER_COLS:
+			for cy in PVP_COVER_ROWS:
+				cells.append(Vector2(cx, cy))
+		for i in range(cells.size() - 1, 0, -1):   # shuffle (with rng, so a seed fixes the layout)
+			var j := rng.randi() % (i + 1)
+			var c: Vector2 = cells[i]
+			cells[i] = cells[j]
+			cells[j] = c
+		var want := out.size() + 2 * (3 + rng.randi() % 2)   # 3 or 4 pairs
+		for cell in cells:
+			if out.size() >= want:
+				break
+			if kinds.is_empty():
+				break
+			var kind: String = kinds.back()
+			for tries in 8:
+				var at: Vector2 = cell + Vector2(rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.x, rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.y)
+				var twin: Vector2 = PVP_MIDDLE * 2.0 - at
+				if _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _cover_fits([[kind, at.x, at.y]], kind, twin):
+					out.append([kind, at.x, at.y])
+					out.append([kind, twin.x, twin.y])
+					kinds.pop_back()
+					break
+		# a mix: at least one tall piece to hide behind and one low one to shoot over
+		var tall := 0
+		var low := 0
+		for e in out:
+			if Prop.KINDS[e[0]].height > 130.0:
+				tall += 1
+			else:
+				low += 1
+		if out.size() >= 6 and tall > 0 and low > 0:
+			return out
+	return [["pvp_crates", 1280.0, 925.0], ["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
+
+
+static func _cover_fits(placed: Array, kind: String, at: Vector2) -> bool:
+	var me: Dictionary = Prop.KINDS[kind]
+	for e in placed:
+		var other: Dictionary = Prop.KINDS[e[0]]
+		if absf(e[1] - at.x) < me.half_w + other.half_w + PVP_COVER_GAP \
+				and absf(e[2] - at.y) < me.half_d + other.half_d + PVP_COVER_GAP:
+			return false
+	return true
+
+
+var pvp_cover: Array = []   # this battle's layout (pvp_cover_layout)
 const PVP_WINS_NEEDED := 2
 const PVP_ROUND_TIME := 90.0
 const PVP_INTRO := 2.2
@@ -1848,10 +1936,32 @@ const PVP_START_ENERGY := 50
 const PVP_ENERGY_RATE := 3.0
 
 
+## The arena backdrop is baked ONCE into a texture (like the street layers, _make_layer): drawn live,
+## its few hundred floor panels cost the tablet ~300 draw calls and a third of its frame rate.
+## Baked at half size (PVP_ZOOM), which is exactly the screen's pixel size in the arena.
+const PVP_BAKE_RECT := Rect2(-200.0, -200.0, 2960.0, 1840.0)   # the part of the arena the camera can see
+
 func _build_pvp_backdrop() -> void:
 	var art = PvpArenaArt.new()
-	art.z_index = -100
-	stage.add_child(art)
+	var bake := SubViewport.new()
+	bake.disable_3d = true
+	bake.size = Vector2i(ceili(PVP_BAKE_RECT.size.x * PVP_ZOOM), ceili(PVP_BAKE_RECT.size.y * PVP_ZOOM))
+	bake.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var holder := Node2D.new()
+	holder.scale = Vector2(PVP_ZOOM, PVP_ZOOM)
+	holder.position = -PVP_BAKE_RECT.position * PVP_ZOOM
+	holder.add_child(art)
+	bake.add_child(holder)
+	add_child(bake)   # outside the stage view; it only renders once
+	var picture := Sprite2D.new()
+	picture.texture = bake.get_texture()
+	picture.centered = false
+	picture.position = PVP_BAKE_RECT.position
+	picture.scale = Vector2.ONE / PVP_ZOOM
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.z_index = -100
+	stage.add_child(picture)
 
 
 func _start_pvp() -> void:
@@ -1977,3 +2087,14 @@ func _pvp_match_over() -> void:
 func _pvp_to_hangar() -> void:
 	Profile.menu_screen = "team_hangar"
 	_go_menu()
+
+
+## A kaiju is taller than the screen, so the camera pulls back and looks higher for its fight (Kaiju.VIEW_HEIGHT
+## is its height in game units). Zoom is the most that fits it standing at the top lane; the arena gets wider to match.
+func _kaiju_view(id: String) -> void:
+	if not Boss.BOSSES[id].get("kaiju", false) or pvp:
+		return
+	var top: float = Cfg.LANE_TOP - Kaiju.VIEW_HEIGHT.get(id, 450.0) - 30.0   # where its head reaches (game y)
+	var bottom := Cfg.LANE_BOTTOM + 30.0
+	view_zoom_to = clampf(Cfg.BASE_HEIGHT / (bottom - top), 0.6, 1.0)
+	view_y_to = (top + bottom) * 0.5

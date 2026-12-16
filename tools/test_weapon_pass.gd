@@ -41,7 +41,7 @@ func _process(_delta: float) -> bool:
 		20:
 			_tables()
 			for b in get_nodes_in_group("pickups"):
-				if b.kind in ["spread", "rocket", "pipe"]:
+				if b.kind in ["spread", "rocket"]:
 					problems.append("a %s still lies in the street" % b.kind)
 			game._lock_arena(0.0)
 			for e in get_nodes_in_group("enemies"):
@@ -173,7 +173,7 @@ func _tables() -> void:
 	for table in [E.KINDS, P.KINDS]:
 		for k in table:
 			for row in table[k].get("drops", []):
-				if row[0] in ["spread", "rocket", "pipe"]:
+				if row[0] in ["spread", "rocket"]:
 					problems.append("%s still drops a %s" % [k, row[0]])
 
 

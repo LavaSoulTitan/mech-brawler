@@ -13,8 +13,12 @@ feature notes, debug notes and the to-do list;
 - Branch names are all lower case with hyphens between words, for example
   `add-boss-intro-banner` or `fix-save-slot-delete`. No slashes, underscores or capitals.
 - An agent may approve and merge its own pull request once all checks pass.
-- `main` requires signed commits. Use **Squash and merge** on GitHub: GitHub signs the
-  squashed commit, so local commits on the branch do not need signing.
+- Squash merge only. The signed-commits rule on `main` was removed 2026-12-09, so `gh api` squash
+  merges work; if one is blocked, ask the parent to press Squash and merge.
+- Merge only after the parent's go-ahead in the thread. Say plainly when a PR is unmerged or
+  not playtested / not on the tablet.
+- Parallel threads share one project folder: each uses its own git worktree (`.worktrees/`),
+  never switches branches or stashes in the main folder.
 - Text files are stored with LF line endings (`.gitattributes`); PNG and WAV are binary.
 
 ## Secrets and privacy (the repository is public)
@@ -41,6 +45,25 @@ feature notes, debug notes and the to-do list;
   the designer or the parent chose (from the designer's drawings or from concepts they picked). Keep the raw PixelLab frames in
   `tools/pixellab/<sheet>/` and pack them with `tools/pack_pixellab.gd`; never feed someone
   else's artwork (a web picture used as a style reference) into PixelLab.
+- Weapon attachment on PixelLab mechs (decision 2026-12-14, designer): never guess where a weapon sits. Every
+  mech gets a MEASURED point in every frame: the melee weapon from `tools/pixellab/<sheet>/marks.json` (the cuff
+  of the weapon arm per source frame: a painted dot found per frame, or placed on a zoomed picture) and the
+  shoulder/roof cannon from `tools/pixellab/<sheet>/mounts.json` (the cannon base per source frame, found on a
+  distinct mount part such as Rift Titan's platform socket). `pack_pixellab.gd` turns them into
+  `art/<sheet>_sockets.json` and the game pins the weapon there. Check every frame on overlays and on an in-game
+  contact sheet (both facings) before a PR. See docs/architecture.md (Rift Titan arch mount).
+- Working rules for PixelLab art (parent's corrections, 2026-12-12 to 14):
+  - Show concepts first and wait for the parent to pick by sheet letter or number; build only the pick.
+    Review happens by pinned comments on sheets: a pin marks the exact spot chosen (cuff, cannon seat, wrist).
+  - New-generation art must be a true side-on profile (side-view character mode makes blobs: animate from a
+    chosen front/side picture instead). Riftborn are organic, purple glow, never gorillas or cockpits.
+  - Weapons are never held: melee sits on a cuff/wrist socket of the RIGHT forearm (Shock Baton always right
+    arm; Rift Titan's own left); guns sit on a shoulder/roof mount. No hand grips in weapon art.
+  - Anchors are measured per frame on overlays (`marks.json` cuff, `mounts.json` cannon) and checked on contact
+    sheets in both facings. No painted dots in final art, no guessing, no fixed offsets.
+  - Inferno's melee uses the Rust-style gold-claw fists. Keep rewards reachable (pity meters, buyable fallbacks).
+  - PixelLab credit: the monthly allowance is used up; extra generations bill ~0.7 cent each (about $23 left on
+    14 Dec). img2img costs more than listed. Do not regenerate whole sheets casually.
 - Never copy assets (art, sound, music, names, characters, levels) from existing games.
   Outside assets are only allowed if they are original work by the project's own designer
   (for example photos of drawings) or clearly licensed for this use.
@@ -49,7 +72,7 @@ feature notes, debug notes and the to-do list;
 ## Android builds and the tablet
 - Build with `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1`
   (add `-Install` to install over adb). Every build must be signed with the same keystore,
-  or updates fail. Bump the version and version code in `export_presets.cfg` for each build.
+  or updates fail. Bump the version and version code in `export_presets.cfg` for each build: versionCode must ALWAYS go up (main is at 39 / 0.23), or a reinstall wipes the saves.
 - The target is a Fire HD 10 Kids Pro tablet. Install over adb into the child profile
   (Android user 12) with `adb install --user 12 -r`, which replaces the app and keeps its
   saves. Never uninstall the app or clear its data on the tablet: that wipes the saves.
