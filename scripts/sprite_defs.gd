@@ -73,7 +73,8 @@ const SHEETS := {
 		"gun_pivot": Vector2(10.0, 250.0)},     # drawn natively at Mythical size, like Leviathan and Rift Titan (tools/prep_legs.gd, pack_pixellab PACKS)
 	"mech_rifttitan": {"w": 200, "h": 200, "ox": 84, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(20.0, 322.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -28.0), "left_handed": true},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again
-	"mech_glacior": {"w": 172, "h": 136, "ox": 58, "anims": MECH_ANIMS},     # ice titan with crystal spikes
+	"mech_glacior": {"w": 184, "h": 200, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 112, "arm_ref": ["wthrust", 1],
+		"gun_pivot": Vector2(-58.0, 340.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -20.0), "gun_behind": true},     # ice titan (Glacior: concept B, 2026-12-16); gun on a platform on the FAR shoulder (mounts.json per frame)
 	# more friendly Riftborn: same frame and head position as Dreadferno, so the breath comes
 	# out of the jaws in the same place (player.mouth_offset)
 	"mech_shivertail": {"w": 236, "h": 156, "ox": 106, "anims": CREATURE_ANIMS, "cols": 25},

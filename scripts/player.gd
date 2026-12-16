@@ -276,7 +276,7 @@ var scorch_pos := Vector2.ZERO
 const SHIELD_POP := 0.25
 ## How tall each redrawn mech stands, in game units (the effects are sized from it). Others: TALL x size.
 const TALL := 225.0
-const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0, "colossus": 340.0}
+const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0, "colossus": 340.0, "glacior": 330.0}
 var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
 var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
 var inferno_glow := 0.0        # timer for the full-set flame embers and light
@@ -2231,7 +2231,7 @@ func _draw() -> void:
 	else:
 		# a shoulder gun sits on the far shoulder, behind the head (it peeks out above and
 		# in front); the older hand gun is drawn over the arm
-		var gun_behind := false
+		var gun_behind: bool = Sprites.Defs.SHEETS.get(sheet, {}).get("gun_behind", false)     # sprite_defs "gun_behind": drawn first, so the head covers its rear (Glacior)
 		if gun_behind:
 			_draw_gun(anim)
 		if _socket_behind(anim, frame):

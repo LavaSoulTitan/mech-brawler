@@ -29,3 +29,5 @@ FINAL Dreadblaze concept (parent, 2026-12-16): `dreadblaze_A_recolour2.png` (mat
 
 Glacior APPROVED (parent, 2026-12-16): concept B with the cannon on the far shoulder, `glacior_B_farshoulder.png`
 (copy also in `tools/pixellab/glacior/`). Next to build after Colossus: not yet started.
+
+Glacior BUILT (2026-12-16) on branch build-glacior-pixellab: see docs/architecture.md.
