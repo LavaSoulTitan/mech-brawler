@@ -950,3 +950,21 @@ versions were deleted: the gun looks and helpers in `player._draw_gun` (rack, vo
 the code-drawn melee fallback in `_draw_melee_weapon` (and `_draw_rift_axe`, `_draw_flame_blade`), and the drawn
 icons in `menu.GunIcon`. What still draws over the pictures: Void Warper / Nuclear Cannon glows, the Mythical aura,
 muzzle flash, swing trail and the Buzz Cleaver teeth. The Colossus weapon platform is drawn by tools/draw_platform.gd (kept).
+
+## Weapon reach and close-range damage (2026-12-16)
+The parent: shots "stop dead" and were too short for the PvP arena. Rules in `player_shot.gd` KINDS:
+- `edge`: the shot ignores `life` and flies until it hits something or leaves the playing area
+  (`main.shot_edges()`: what the camera shows in a stage, the whole deck in PvP; `EDGE_MARGIN` past it, never
+  longer than `EDGE_LIFE`). Rockets and nukes blow up AT the edge instead of in mid-air. Bolts, bullets, zap,
+  laser, plasma, saw, rail, frost lance, rockets, missiles, nuke, Voltwing's spit.
+- `screen`: a beam whose pulses live long enough to cross the screen (Dread Beam, Rift Lance, Blaze Lance;
+  `lance_reach`, the whole arena in PvP).
+- `fade`: fades out over the last `FADE_PART` of its life (spread, sonic, shotgun shell, acid).
+- `close`: `[[distance, damage], ...]`: more damage when the shot has flown no further than that
+  (`travelled`). Shotgun 3 / 2 / 1 at 150 / 300 / beyond; flamethrower and frost sprayer 2 inside 130;
+  Inferno Cannon 3 inside 160.
+- Reaches (game units): spread 900, sonic 800, shotgun 520, acid 450, flame and frost 300, Inferno Cannon 400,
+  Frost Breath 400, Inferno Beam and Void Warper 1000, Fire Breath 700. Blazing Breath unchanged (the parent).
+- `main.SHOT_POOL_SIZE` is 96 (was 48) because edge shots live longer in the arena.
+- All numbers are guesses, not playtested. Check with
+  `godot --headless --path . --fixed-fps 60 --quit-after 4000 -s tools/test_weapon_range.gd` (add `-- pvp` for the arena).
