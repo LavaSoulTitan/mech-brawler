@@ -289,6 +289,8 @@ func _physics_process(delta: float) -> void:
 			if not active:
 				return
 	for c in get_tree().get_nodes_in_group("breakable"):
+		if by != null and by.floor_h > 0.0 and c.top_at(by.position) > 0.0:
+			continue   # (the prop the shooter stands on is not in the way of its own shots)
 		# (PvP cover is deep, so it shields the whole lane band a mech can hide in behind it)
 		var cover_slack: float = c.stats.half_d if c.stats.has("cover") else 0.0
 		if absf(c.position.y - position.y) < Cfg.LANE_TOLERANCE + cover_slack and absf(c.position.x - position.x) < c.stats.half_w + 6.0 and not (c in hit_ids):

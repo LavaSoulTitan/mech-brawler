@@ -2089,6 +2089,8 @@ func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool) -> void:
 		damage = maxi(1, int(round(damage * 0.75)))   # the Frozen Set's ice armour
 	hp = maxi(hp - damage, 0)
 	var game = get_tree().get_first_node_in_group("game")
+	if game != null:
+		game.pvp_count_hit(1 - pid, damage)   # (the other mech landed it: match stats)
 	if shot:
 		knock_speed += dir * 50.0
 		shot_flash = 0.07
