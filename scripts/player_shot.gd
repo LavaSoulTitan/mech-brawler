@@ -27,59 +27,59 @@ const ASSIST_SLIDE := 240.0        # how fast (units a second) it slides across 
 
 const KINDS := {
 	# energy
-	"bolt": {"speed": 900.0, "damage": 1, "life": 0.75},
-	"spread": {"speed": 780.0, "damage": 1, "life": 0.6},
-	"plasma": {"speed": 620.0, "damage": 3, "life": 0.9, "pierce": true},
-	"zap": {"speed": 1300.0, "damage": 2, "life": 0.5, "pierce": true},
-	"laser": {"speed": 2600.0, "damage": 2, "life": 0.3, "pierce": true},
-	"sonic": {"speed": 650.0, "damage": 2, "life": 0.7, "pierce": true, "wide": true},
+	"bolt": {"speed": 900.0, "damage": 1, "life": 0.75, "edge": true},
+	"spread": {"speed": 780.0, "damage": 1, "life": 1.155, "fade": true},
+	"plasma": {"speed": 620.0, "damage": 3, "life": 0.9, "pierce": true, "edge": true},
+	"zap": {"speed": 1300.0, "damage": 2, "life": 0.5, "pierce": true, "edge": true},
+	"laser": {"speed": 2600.0, "damage": 2, "life": 0.3, "pierce": true, "edge": true},
+	"sonic": {"speed": 650.0, "damage": 2, "life": 1.23, "pierce": true, "wide": true, "fade": true},
 	# projectiles
-	"bullet": {"speed": 1200.0, "damage": 1, "life": 0.5},
-	"shell": {"speed": 1000.0, "damage": 1, "life": 0.28},
-	"rocket": {"speed": 260.0, "accel": 1500.0, "damage": 0, "life": 1.3, "boom": true},
+	"bullet": {"speed": 1200.0, "damage": 1, "life": 0.5, "edge": true},
+	"shell": {"speed": 1000.0, "damage": 1, "life": 0.52, "fade": true, "close": [[150.0, 3], [300.0, 2]]},
+	"rocket": {"speed": 260.0, "accel": 1500.0, "damage": 0, "life": 1.3, "boom": true, "edge": true},
 	"grenade": {"speed": 520.0, "damage": 0, "life": 2.0, "boom": true, "lob": true},
-	"saw": {"speed": 600.0, "damage": 2, "life": 1.2, "pierce": true},
-	"rail": {"speed": 2200.0, "damage": 5, "life": 0.5, "pierce": true},
-	"homing": {"speed": 420.0, "accel": 700.0, "damage": 2, "life": 1.4, "home": true},
+	"saw": {"speed": 600.0, "damage": 2, "life": 1.2, "pierce": true, "edge": true},
+	"rail": {"speed": 2200.0, "damage": 5, "life": 0.5, "pierce": true, "edge": true},
+	"homing": {"speed": 420.0, "accel": 700.0, "damage": 2, "life": 1.4, "home": true, "edge": true},
 	# particles
-	"flame": {"speed": 620.0, "accel": -900.0, "damage": 1, "life": 0.35, "pierce": true},
-	"frost": {"speed": 600.0, "accel": -850.0, "damage": 1, "life": 0.38, "pierce": true, "chill": true},
-	"acid": {"speed": 560.0, "accel": -300.0, "damage": 1, "life": 0.6},
-	"inferno": {"speed": 700.0, "accel": -800.0, "damage": 2, "life": 0.45, "pierce": true},
+	"flame": {"speed": 700.0, "accel": -680.0, "damage": 1, "life": 0.6, "pierce": true, "close": [[130.0, 2]]},
+	"frost": {"speed": 680.0, "accel": -640.0, "damage": 1, "life": 0.62, "pierce": true, "chill": true, "close": [[130.0, 2]]},
+	"acid": {"speed": 640.0, "accel": -300.0, "damage": 1, "life": 0.9, "fade": true},
+	"inferno": {"speed": 850.0, "accel": -700.0, "damage": 2, "life": 0.65, "pierce": true, "close": [[160.0, 3]]},
 	# the Inferno Beam: fast lava pulses that join up into one solid beam and set robots on fire
-	"lava": {"speed": 2300.0, "damage": 2, "life": 0.26, "pierce": true, "burn": 2.5, "beam": 300.0},
+	"lava": {"speed": 2300.0, "damage": 2, "life": 0.435, "pierce": true, "burn": 2.5, "beam": 300.0},
 	# the Inferno Rack (Mythical): fast flaming missiles that hit very hard and set robots on fire
-	"firemissile": {"speed": 650.0, "accel": 2600.0, "damage": 5, "life": 0.8, "burn": 3.0},
+	"firemissile": {"speed": 650.0, "accel": 2600.0, "damage": 5, "life": 0.8, "burn": 3.0, "edge": true},
 	# melee: the slash wave thrown by the Arc Saber's last hit
 	"slash": {"speed": 1050.0, "accel": -1700.0, "damage": 3, "life": 0.34, "pierce": true},
 	# the Inferno Blade's finisher: a crescent of flame that sets robots on fire
 	"fireslash": {"speed": 950.0, "accel": -1400.0, "damage": 4, "life": 0.4, "pierce": true, "burn": 3.0},
 	# Dreadferno: its fire breath (like the Inferno Beam, a little shorter), and its special,
 	# the DREAD BEAM: a huge beam of fire that reaches across the screen and the lanes next to it
-	"dreadfire": {"speed": 2000.0, "damage": 2, "life": 0.28, "pierce": true, "burn": 3.0, "beam": 280.0},
-	"dreadbeam": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
+	"dreadfire": {"speed": 2000.0, "damage": 2, "life": 0.35, "pierce": true, "burn": 3.0, "beam": 280.0},
+	"dreadbeam": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true, "screen": true},
 	# the PixelLab Dreadferno's DREAD BEAM (the RIFT LANCE look, user pick 2026-12-13): same reach and damage, its own picture
-	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
+	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true, "screen": true},
 	# Dreadblaze (Dreadferno evolved): a longer, hotter breath and a bigger beam
 	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0, "ground": true},
-	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true, "ground": true},
+	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true, "ground": true, "screen": true},
 	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
 	# (each hit) to warp the robot high into the sky (rift_warp.gd)
-	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.42, "pierce": true, "beam": 160.0, "warp": 0.1},
+	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.667, "pierce": true, "beam": 160.0, "warp": 0.1},
 	# the Glacier Fang (Mythical): a crystal frost lance that pierces and FREEZES robots solid
 	# (enemy.freeze, seconds). freeze_odds: the chance a hit freezes (1 if missing).
-	"frostlance": {"speed": 1700.0, "damage": 5, "life": 0.55, "pierce": true, "chill": true, "freeze": 2.2},
+	"frostlance": {"speed": 1700.0, "damage": 5, "life": 0.55, "pierce": true, "chill": true, "freeze": 2.2, "edge": true},
 	# the Nuclear Cannon (Mythical, the designer's drawing): a glowing green core that goes off in a
 	# nuclear blast on the first thing it hits, or at the end of its flight (main.nuke does the damage)
-	"nuke": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true},
+	"nuke": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true, "edge": true},
 	# ... and with no nuke cores left (Weapons.CORE_*): the same core, a much smaller blast
-	"nukelite": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true, "weak": true},
+	"nukelite": {"speed": 520.0, "accel": 1400.0, "damage": 0, "life": 0.85, "boom": true, "nuke": true, "weak": true, "edge": true},
 	# the friendly Riftborn: Shivertail's freezing breath and claw slash, Voltwing's lightning
 	# spit and claw slash. chain: how many more robots nearby the lightning jumps to.
-	"frostbreath": {"speed": 900.0, "accel": -900.0, "damage": 1, "life": 0.36, "pierce": true, "chill": true,
+	"frostbreath": {"speed": 1100.0, "accel": -900.0, "damage": 1, "life": 0.45, "pierce": true, "chill": true,
 		"freeze": 1.6, "freeze_odds": 0.05},
 	"frostslash": {"speed": 1000.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chill": true, "freeze": 1.6},
-	"voltspit": {"speed": 1500.0, "damage": 2, "life": 0.45, "pierce": true, "chain": 1},
+	"voltspit": {"speed": 1500.0, "damage": 2, "life": 0.45, "pierce": true, "chain": 1, "edge": true},
 	"voltslash": {"speed": 1050.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chain": 2},
 }
 
@@ -147,6 +147,11 @@ var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
 ## the street, y INTO the screen), not up into the air: the shot keeps its height and flies
 ## at any angle over the deck. On screen "into the screen" is up, so the picture is the same.
 var floor_aim := false
+var travelled := 0.0     # how far it has flown (close-range damage, see KINDS "close")
+var game_ref = null      # main.gd (for the edges of the playing area)
+const EDGE_MARGIN := 60.0   # an "edge" shot is gone this far past the edge of the screen
+const EDGE_LIFE := 8.0      # ...and never lives longer than this, whatever happens
+const FADE_PART := 0.3      # a "fade" shot fades out over this much of its life
 
 
 func _ready() -> void:
@@ -159,10 +164,14 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	k = KINDS[kind]
 	# (the Blaze Lance's strip repeats along the beam; the shots are pooled, so set it back for the others)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind == "blazebeam" else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
-	if kind == "blazebeam":
-		# the Blaze Lance reaches right across the playing area (the parent, 2026-12-16): each pulse lives long
-		# enough to cross the whole screen, however far the camera has pulled back (kaiju fights are wider)
-		var game = get_tree().get_first_node_in_group("game")
+	game_ref = get_tree().get_first_node_in_group("game")
+	travelled = 0.0
+	modulate.a = 1.0
+	if k.get("screen", false):
+		# the Blaze Lance (and the Dread Beam and Rift Lance) reach right across the playing area (the parent,
+		# 2026-12-16): each pulse lives long enough to cross the whole screen, however far the camera has pulled
+		# back (kaiju fights are wider; the PvP arena is a whole stage_width wide)
+		var game = game_ref
 		if game != null and game.get("view_zoom_to") != null:
 			k = k.duplicate()
 			k.life = maxf(k.life, lance_reach(game) / float(k.speed))
@@ -226,6 +235,9 @@ func _physics_process(delta: float) -> void:
 		carry_h = by.height
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
+	travelled += speed * delta
+	if k.get("fade", false):
+		modulate.a = clampf((1.0 - age / float(k.life)) / FADE_PART, 0.0, 1.0)
 	if floor_aim:
 		position.y -= aim.y * speed * delta   # (free aim: across the floor, at the same height)
 	elif not k.get("lob", false):
@@ -267,6 +279,9 @@ func _physics_process(delta: float) -> void:
 		if k.get("lob", false):
 			position.y = clampf(position.y, Cfg.LANE_TOP, Cfg.LANE_BOTTOM)
 			drift = 0.0
+		elif floor_aim and k.get("boom", false):
+			_boom()   # (free aim: a rocket that reaches the back or front of the arena blows up there)
+			return
 		else:
 			_stop()
 			return
@@ -306,11 +321,22 @@ func _physics_process(delta: float) -> void:
 			else:
 				_stop()
 				return
-	if age >= k.life:
+	if _spent():
 		if k.get("boom", false):
 			_boom()
 		else:
 			_stop()
+
+
+## Has it run out? An "edge" shot only when it leaves the playing area; the others when their life is up.
+func _spent() -> bool:
+	if not k.get("edge", false) or game_ref == null or not is_instance_valid(game_ref) or not game_ref.has_method("shot_edges"):
+		return age >= k.life
+	if age >= EDGE_LIFE:
+		return true
+	var edges: Vector2 = game_ref.shot_edges()
+	var slack := 0.0 if k.get("boom", false) else EDGE_MARGIN   # (a rocket blows up where you can still see it)
+	return position.x < edges.x - slack or position.x > edges.y + slack
 
 
 ## Mini-missiles turn towards the nearest robot ahead.
@@ -335,6 +361,10 @@ func _hit_enemy(e) -> void:
 		return
 	var fx: Array = IMPACT.get(kind, IMPACT.bolt)
 	var damage: int = k.damage
+	for tier in k.get("close", []):
+		if travelled <= tier[0]:
+			damage = tier[1]
+			break
 	if by != null and is_instance_valid(by):
 		damage = by.shot_damage(kind, damage)
 	if "last_weapon" in e:
@@ -816,6 +846,8 @@ func _draw_dreadbeam(c: Vector2, t: float) -> void:
 
 ## How far the Blaze Lance reaches from the jaws: the full width of the screen in game units.
 static func lance_reach(game) -> float:
+	if game.get("pvp") == true:
+		return Cfg.stage_width + 80.0
 	return game.get_viewport_rect().size.x / maxf(game.view_zoom_to, 0.1) + 80.0
 
 

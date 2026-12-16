@@ -148,6 +148,7 @@ Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md
 Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").
 Shivertail's GLACIER RUSH (special id "blizzard_dash"; docs/architecture.md "Glacier Rush").
 Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). All 17 playable characters now have redrawn specials.
+Weapon reach review (2026-12-16): long guns fly to the edge of the screen / PvP arena, short ones reach further and fade, shotgun and flame guns hit harder up close (player_shot.gd KINDS edge/fade/close; docs/architecture.md "Weapon reach and close-range damage").
 In progress: PixelLab redo of the other mechs. Colossus, Glacior, Dreadblaze, Shivertail and Voltwing are merged (PRs 146 to 153).
 
 The full feature notes, with the code names and test command for every feature, are in

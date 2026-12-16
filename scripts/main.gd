@@ -43,7 +43,7 @@ const COOP_HEALTH := 2.0
 const COOP_DAMAGE := 1.5
 const COOP_SPAWN_GAP := 0.5     # seconds between robots arriving (0.9 with 1 player)
 const BULLET_POOL_SIZE := 24
-const SHOT_POOL_SIZE := 48
+const SHOT_POOL_SIZE := 96   # (was 48: shots that fly to the edge of the PvP arena live longer)
 
 ## XP for each robot beaten, and for clearing the stage. Gold bonus per stage clear.
 const XP_FOR := {"grunt": 5, "shooter": 6, "heavy": 12, "hopper": 6, "sniper": 7, "mortar": 9,
@@ -789,6 +789,16 @@ func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift
 			s.by = by   # before fire(): a mech's shots get aim assist
 			s.fire(ground_pos, dir, kind, lift, drift)
 			return
+
+
+## Where an "edge" shot (player_shot.gd KINDS) runs out: x of the left and right edges of the playing
+## area. In a stage that is what the camera shows; in the PvP arena it is the whole deck.
+func shot_edges() -> Vector2:
+	if pvp:
+		return Vector2(0.0, Cfg.stage_width)
+	var mid: float = camera.get_screen_center_position().x
+	var half: float = get_viewport_rect().size.x * 0.5 / maxf(view_zoom, 0.1)
+	return Vector2(mid - half, mid + half)
 
 
 ## Called by Gunner enemies and bosses. Re-uses a sleeping bolt from the pool.
