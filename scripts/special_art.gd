@@ -18,6 +18,8 @@ extends Node2D
 ##     a molten crater and a ring of textured road slabs (rock_art.gd), shock burst over the mech
 ##   frost_ground / abszero / icecrystal - Glacior ABSOLUTE ZERO (ice_art.gd): frost on the road under the
 ##     mech, the crystal flare and frost walls over it, and a crystal locked round each frozen robot
+##   supernova (+ supernova_back behind the creature) / roadfire - Dreadblaze SUPERNOVA and the road burning
+##     under its BLAZE LANCE (flame_art.gd)
 ## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
 ## robots in its lane). `follow`: the picture stays on that mech.
 
@@ -25,6 +27,7 @@ const Cfg = preload("res://scripts/config.gd")
 const Sprites = preload("res://scripts/sprites.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
 const IceArt = preload("res://scripts/ice_art.gd")
+const FlameArt = preload("res://scripts/flame_art.gd")
 
 var kind := "ripper"
 var life := 0.6
@@ -159,6 +162,12 @@ func _draw() -> void:
 			_draw_titanfall_ground()
 		"frost_ground":
 			_draw_frost_ground()
+		"supernova_back":
+			_draw_supernova(0)
+		"supernova":
+			_draw_supernova(1)
+		"roadfire":
+			_draw_roadfire()
 		"abszero":
 			_draw_abszero()
 		"icecrystal":
@@ -670,3 +679,63 @@ func _draw_icecrystal() -> void:
 	else:
 		for k in 4:
 			_shard(k + 1, Vector2([-46.0, -16.0, 20.0, 48.0][k] * tall, 8.0), grow, [0.3, 0.08, -0.1, -0.32][k], 0.55, tall * [0.9, 1.25, 1.1, 0.8][k])
+
+
+## One textured flame standing with its foot at `foot`, `h` game units tall, leaning by `lean`. It flickers
+## between two pictures and sways a little.
+func _tongue(i: int, foot: Vector2, h: float, lean: float, alpha: float) -> void:
+	if h < 6.0 or alpha <= 0.0:
+		return
+	var list: Array = FlameArt.tongues()
+	var tex: Texture2D = list[(i + int(age * 9.0 + _h(i) * 4.0) % 2) % list.size()]
+	var w := tex.get_width() * h / (tex.get_height() * 2.0) * 2.0
+	w = clampf(w, 14.0, tex.get_width() * 1.6)
+	draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-lean - 0.08 * sin(age * 11.0 + i), 1.0), foot + Vector2(0.0, -sort_shift)))
+	draw_texture_rect(tex, Rect2(-w, -h, w * 2.0, h), false, Color(1.0, 1.0, 1.0, alpha))
+	draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+
+
+## Dreadblaze's SUPERNOVA (the end of the Blaze Lance): a dome of licking flames bursts out all round.
+## `side` 0 = the far half (behind the creature), 1 = the near half and the shock burst (over it).
+func _draw_supernova(side: int) -> void:
+	var t := age / life
+	var a := clampf((1.0 - t) * 2.2, 0.0, 1.0)
+	var out := _ease(t * 1.5)
+	for layer in 3:
+		var n := 30 - layer * 4
+		var rr := out * (1.0 - layer * 0.24)
+		for i in n:
+			var ang := TAU * (i + 0.5 * layer) / n
+			if (sin(ang) < 0.0) != (side == 0):
+				continue
+			var p := Vector2(cos(ang) * reach * rr, sin(ang) * depth * rr + 4.0)
+			var h := (tall * (0.22 + 0.3 * absf(cos(ang))) + 24.0 * sin(i * 2.3 + age * 30.0)) * (1.0 - layer * 0.2) * minf(a * 1.5, 1.0)
+			_tongue(i + layer * 2, p, h, cos(ang) * 0.4, a)
+	if side == 1:
+		# the shock burst: see-through rings and a dome arc racing ahead of the flames
+		var ring := _ease(t * 2.2)
+		for k in 3:
+			var r2 := (1.05 + k * 0.12) * ring
+			_ellipse(Vector2.ZERO, reach * r2, depth * r2, Color(1.0, 0.8, 0.4, (1.0 - ring) * (1.0 - k * 0.3)), 7.0 - k * 2.0)
+		if ring < 1.0:
+			draw_arc(Vector2(0.0, -tall * 0.1), reach * ring, PI * 1.08, PI * 1.92, 28, Color(1.0, 0.85, 0.55, (1.0 - ring) * 0.55), 6.0)
+		for i in 30:       # embers thrown up
+			var ang := TAU * _h(i + 50)
+			var d := out * (0.3 + 0.8 * _h(i + 90))
+			var p := Vector2(cos(ang) * reach * d, sin(ang) * depth * d - tall * 0.9 * _h(i + 130) * out)
+			var s := 4.0 + float(i % 2) * 2.0
+			draw_rect(Rect2(p, Vector2(s, s)), [Color(1.0, 0.86, 0.43, a), Color(1.0, 0.55, 0.12, a), Color(0.6, 0.12, 0.05, a)][i % 3])
+
+
+## The road burning under the Blaze Lance: flames springing up along the lane ahead of the creature
+## as the beam passes over it. `reach` is how far, `dir` which way.
+func _draw_roadfire() -> void:
+	var fade := clampf((life - age) / 0.4, 0.0, 1.0)
+	var n := int(reach / 34.0)
+	for i in n:
+		var fx := 60.0 + (i + _h(i) * 0.6) * 34.0
+		var t := age - fx / 3200.0 - _h(i + 40) * 0.12
+		if t <= 0.0:
+			continue
+		var h := (40.0 + 70.0 * _h(i + 80)) * _ease(t / 0.15) * fade * (0.8 + 0.2 * sin(age * 17.0 + i))
+		_tongue(i, Vector2(dir * fx, (_h(i + 20) - 0.5) * 2.0 * depth), h, dir * 0.12, fade)

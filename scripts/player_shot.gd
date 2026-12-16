@@ -10,6 +10,7 @@ extends Node2D
 ## lob: thrown in an arc (grenades). home: steers towards robots' lanes.
 
 const Cfg = preload("res://scripts/config.gd")
+const FlameArt = preload("res://scripts/flame_art.gd")
 const MAX_LIFT := 1100.0   # a shot aimed up is gone once it is this high
 const LEVEL_SHOT_TOP := 200.0   # props catch a level shot (fired from the shoulder) up to this high
 
@@ -60,8 +61,8 @@ const KINDS := {
 	# the PixelLab Dreadferno's DREAD BEAM (the RIFT LANCE look, user pick 2026-12-13): same reach and damage, its own picture
 	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
 	# Dreadblaze (Dreadferno evolved): a longer, hotter breath and a bigger beam
-	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0},
-	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true},
+	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0, "ground": true},
+	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true, "ground": true},
 	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
 	# (each hit) to warp the robot high into the sky (rift_warp.gd)
 	"voidstream": {"speed": 1500.0, "damage": 3, "life": 0.42, "pierce": true, "beam": 160.0, "warp": 0.1},
@@ -156,6 +157,15 @@ func _ready() -> void:
 func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground: float, y_drift: float) -> void:
 	kind = shot_kind
 	k = KINDS[kind]
+	# (the Blaze Lance's strip repeats along the beam; the shots are pooled, so set it back for the others)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind == "blazebeam" else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
+	if kind == "blazebeam":
+		# the Blaze Lance reaches right across the playing area (the parent, 2026-12-16): each pulse lives long
+		# enough to cross the whole screen, however far the camera has pulled back (kaiju fights are wider)
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null and game.get("view_zoom_to") != null:
+			k = k.duplicate()
+			k.life = maxf(k.life, lance_reach(game) / float(k.speed))
 	position = ground_pos
 	if direction is Vector2:
 		aim = direction.normalized() if direction.length() > 0.01 else Vector2.RIGHT
@@ -268,7 +278,10 @@ func _physics_process(delta: float) -> void:
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
 			# (free aim: a flat floor fight, a shot that reaches a mech hits it whatever its height)
 			var flat: bool = floor_aim and not k.get("lob", false)
-			if not flat and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
+			# ("ground": the redrawn Dreadblaze's jaws are above the robots' heads, so its Blazing Breath and Blaze
+			# Lance, fired level or downwards, also burn robots standing under the fire; aimed up they fly over)
+			var washes: bool = k.get("ground", false) and aim.y <= 0.05
+			if not flat and not washes and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
 			if not flat and e.has_method("hit_bottom") and lift < e.hit_bottom():
 				continue   # passes underneath a flying Riftborn (aim up to hit it)
@@ -617,8 +630,10 @@ func _draw() -> void:
 			var r: float = 8.0 + t * 20.0
 			draw_circle(c, r, Color(0.62, 0.82, 1.0, 0.6 * (1.0 - t * 0.6)))
 			draw_rect(Rect2(c + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 1.0 - t))
-		"dreadbeam", "blazebeam":
+		"dreadbeam":
 			_draw_dreadbeam(c, t)
+		"blazebeam":
+			_draw_blazelance(c, t)
 		"riftlance":
 			_draw_riftlance(c, t)
 		"fireslash":
@@ -797,6 +812,55 @@ func _draw_dreadbeam(c: Vector2, t: float) -> void:
 		var h := 10.0 + 8.0 * sin(age * 40.0 + i)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-8.0, 0.0), p + Vector2(-dir * 10.0, side * h), p + Vector2(8.0, 0.0)]),
 			Color(1.0, 0.45, 0.1, 0.8 * a))
+
+
+## How far the Blaze Lance reaches from the jaws: the full width of the screen in game units.
+static func lance_reach(game) -> float:
+	return game.get_viewport_rect().size.x / maxf(game.view_zoom_to, 0.1) + 80.0
+
+
+## Dreadblaze's BLAZE LANCE (2026-12-16, concept 17): a beam as thick as its head, drawn from the textured strip
+## in flame_art.gd (the parent asked for PixelLab-like texture, not flat bands). The strip is laid along the
+## street in step with the road and scrolled away from the jaws, so the overlapping pulses make one beam.
+## A spiral of hotter fire winds round it, embers shed off it and rift lightning crackles above.
+func _draw_blazelance(c: Vector2, t: float) -> void:
+	var back := minf(age * speed, k.beam)
+	var x0 := minf(c.x - dir * back, c.x)
+	var len := back
+	if len < 4.0:
+		return
+	var tex: Texture2D = FlameArt.beam()
+	var now := Time.get_ticks_msec() * 0.001
+	var a := 1.0 - t * 0.2
+	var u := (position.x + x0) * 0.5 - dir * now * 420.0
+	draw_rect(Rect2(x0, c.y - 78.0, len, 156.0), Color(1.0, 0.3, 0.05, 0.12 * a))
+	draw_texture_rect_region(tex, Rect2(x0, c.y - FlameArt.BEAM_H, len, FlameArt.BEAM_H * 2.0), Rect2(u, 0.0, len * 0.5, FlameArt.BEAM_H), Color(1.0, 1.0, 1.0, a))
+	# the spiral: square sparks winding round the beam, bright in front and dark red behind
+	var wx0 := position.x + x0
+	var first := int(ceil(wx0 / 28.0))
+	for i in int(len / 28.0):
+		var wx := (first + i) * 28.0
+		var ph := wx * 0.02 - dir * now * 9.0
+		var p := Vector2(wx - position.x, c.y + sin(ph) * 46.0)
+		if cos(ph) > 0.0:
+			draw_rect(Rect2(p - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), Color(1.0, 0.98, 0.82, a))
+			draw_rect(Rect2(p + Vector2(-dir * 18.0 - 4.0, -2.0), Vector2(8.0, 4.0)), Color(1.0, 0.78, 0.3, a))
+		else:
+			draw_rect(Rect2(p - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.84, 0.24, 0.06, a))
+	for i in 3:        # embers shed off the beam
+		var f := fmod(seed_ * (i + 1) * 0.37 + age * 2.0, 1.0)
+		var side := 1.0 if (i + int(seed_ * 10.0)) % 2 == 0 else -1.0
+		var e := Vector2(x0 + len * f, c.y + side * (70.0 + 40.0 * fmod(seed_ * (i + 3), 1.0)))
+		draw_rect(Rect2(e, Vector2(4.0, 4.0)), [Color("ffdc6e"), Color("ff8c1e"), Color("961e0c")][i])
+	# purple rift lightning crackling above the beam (Dreadblaze is Dreadferno evolved)
+	var flick := int(age * 30.0 + seed_ * 10.0)
+	if flick % 3 != 0 and len > 80.0:
+		var pts := PackedVector2Array()
+		var steps := maxi(int(len / 40.0), 2)
+		for i in steps + 1:
+			pts.append(Vector2(x0 + len * i / steps, c.y - 92.0 - absf(sin(float(flick * 13 + i * 7) * 1.7 + seed_)) * 26.0))
+		draw_polyline(pts, Color(0.6, 0.15, 1.0, 0.4 * a), 7.0)
+		draw_polyline(pts, Color(0.85, 0.5, 1.0, 0.95 * a), 3.0)
 
 
 ## The Nuclear Cannon's shot: a glowing green core in a red rim (like the core on the

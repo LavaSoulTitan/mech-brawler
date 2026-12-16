@@ -879,6 +879,24 @@ hold Dreadblaze's head box and per-angle mouth points; its walk head bob is clam
 The old painted sheet (make_sprites _blaze_frame) is no longer used. Check with tools/shot_mech_lr.gd (mech=dreadblaze) and tools/test_evolution.gd.
 Not redrawn: the Blaze Beam / Blazing Breath effects (unchanged, code-drawn); evolution_show.gd draws the new sheet at its own zoom (not re-checked by eye).
 
+### Blaze Lance and Supernova (Dreadblaze, 2026-12-16)
+Dreadblaze's special (id still "blaze_beam", same numbers) redrawn once its PixelLab sheet was in.
+- `flame_art.gd`: flame tongues and a repeating beam strip painted once in code (stepped, dithered fire colours, dark
+  red outline), warmed in `player.setup`.
+- BLAZE LANCE: `player_shot._draw_blazelance` lays the strip along the beam (texture_repeat on the pooled shot, set in
+  `fire`), scrolled away from the jaws, with a spiral of sparks, embers and rift lightning. `special_art` "roadfire"
+  burns along the lane under it. The redrawn creature's jaws are above the robots' heads, so "blazebeam" has
+  `"ground": true` in player_shot.KINDS: it hits robots standing under the beam (before this it flew over them).
+  Blazing Breath ("blazefire") has the same flag: fired level it missed robots closer than about 400 units (aim
+  assist only bent it down onto the far ones). Aimed up, both still fly over ground robots.
+- Reach (the parent, 2026-12-16: right across the playing area): a pulse travels speed x life (3200 x 0.45 = 1440
+  units, wider than the normal 1280 screen). `player_shot.lance_reach(game)` is the screen width at the current
+  zoom, and `fire` stretches a blazebeam pulse's life to cover it, so it also crosses the wider kaiju fights.
+- SUPERNOVA (when the beam ends, `player._fire_wave`): "supernova_back" (far flames, behind the creature) and
+  "supernova" (near flames, see-through shock rings and embers, over it); the burning road is the existing "scorch"
+  (z_index -1, under it). Damage, reach and burn are Inferno's Eruption numbers, as before.
+- `tools/test_specials.gd` skips to the end of the beam for the Supernova. Not playtested or measured on the tablet.
+
 ### Absolute Zero (Glacior, 2026-12-16)
 Glacior's special (id still "blizzard", same numbers: BLIZZARD_RANGE / FREEZE / DAMAGE) is ABSOLUTE ZERO, built once
 its PixelLab sheet was in. `player._blizzard`.
