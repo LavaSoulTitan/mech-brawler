@@ -3,12 +3,12 @@ extends SceneTree
 ## real saves): each of the 12 mechs in turn uses its special on a row of robots, and the hits, reaches and extras
 ## are checked (Ground Ripper's 500 reach, Storm Call's 5 robots, Twin Fang's venom, Bulwark / Aegis bursts and
 ## their body-fitting shells, Phoenix Rising's burn, Ghost Protocol's decoy and blade flash, Eruption's burning road).
-##   godot --headless --path . --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd
+##   godot --headless --path . --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd
 ## With a display and a folder it also saves two pictures of every special:
-##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1500 -s tools/test_specials.gd -- C:/temp/specials
+##   godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 1700 -s tools/test_specials.gd -- C:/temp/specials
 
 const MECHS := ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter",
-	"leviathan", "rifttitan", "inferno"]
+	"leviathan", "rifttitan", "inferno", "colossus"]
 const SPOTS := [Vector2(120.0, 0.0), Vector2(220.0, 0.0), Vector2(350.0, 0.0), Vector2(450.0, 0.0), Vector2(-130.0, 0.0), Vector2(-250.0, 30.0)]
 const HP := 60
 const PER := 110       # frames per mech
@@ -22,6 +22,7 @@ var foes: Array = []
 var problems: Array = []
 var out := ""
 var Mechs
+var list: Array = MECHS      # "only=<mech>" after the folder tests (and pictures) just that one
 
 
 func _process(_delta: float) -> bool:
@@ -34,7 +35,10 @@ func _process(_delta: float) -> bool:
 			game.queue_free()
 			game = null
 		idx += 1
-		if idx >= MECHS.size():
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("only="):
+				list = [a.trim_prefix("only=")]
+		if idx >= list.size():
 			print("PROBLEMS: ", problems if not problems.is_empty() else "none")
 			quit(1 if not problems.is_empty() else 0)
 			return true
@@ -44,13 +48,13 @@ func _process(_delta: float) -> bool:
 		out = args[0] if args.size() > 0 else ""
 		profile.testing = true
 		profile.data = profile.defaults()
-		profile.data.owned.append(MECHS[idx])
-		profile.data.selected = MECHS[idx]
+		profile.data.owned.append(list[idx])
+		profile.data.selected = list[idx]
 		profile.current_stage = 0
 		foes.clear()
 		return false
 	var f := frames - start
-	var id: String = MECHS[idx]
+	var id: String = list[idx]
 	if f == 2:
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
@@ -78,8 +82,8 @@ func _process(_delta: float) -> bool:
 		_expect(p.special_cooldown > 0.0, "the special did not start")
 	if f == 33 and id == "leviathan":
 		_expect(not p.take_hit(10, 1.0) and p.shield_flash > 0.0, "the Aegis shell did not stop a hit and flare")
-	if f == 40 or f == 50:
-		_shot("%02d_%s_%s" % [idx + 1, id, "a" if f == 40 else "b"])
+	if f == 40 or f == 50 or f == 62:
+		_shot("%02d_%s_%s" % [idx + 1, id, "a" if f == 40 else ("b" if f == 50 else "c")])
 	if f == 40 and id == "specter":
 		_expect(get_node_count_in_group("decoys") == 1, "no hologram decoy")
 		_expect(foes[0]._nearest_player() != null and foes[0]._nearest_player().is_in_group("decoys"), "robots do not go for the decoy")
@@ -142,6 +146,11 @@ func _check(id: String) -> void:
 				_expect(img.get_pixel(int(made[1]) + int(d.ox), int(made[1]) + int(d.h) / 2).a > 0.0, "the shell is empty over the hull")
 		"rifttitan":
 			_expect(hurt.max() >= Mechs.RIFT_DAMAGE or get_node_count_in_group("enemies") > 0, "Rift Storm did nothing")
+		"colossus":
+			_expect(hurt[2] == Mechs.TITANFALL_DAMAGE and hurt[4] == Mechs.TITANFALL_DAMAGE and hurt[3] == 0, "Titanfall area or damage wrong")
+			_expect(foes[0].vert_speed == Mechs.TITANFALL_TOSS, "Titanfall did not throw the robot into the air")
+			var slabs: Array = load("res://scripts/rock_art.gd").slabs()
+			_expect(slabs.size() == 6 and slabs[0].get_height() > 40, "no slab pictures")
 		"inferno":
 			_expect(hurt[3] >= Mechs.INFERNO_BURST_DAMAGE, "Eruption did not reach")
 			_expect(p.scorch_timer > 0.0, "the road is not burning after Eruption")
@@ -149,7 +158,7 @@ func _check(id: String) -> void:
 
 func _expect(ok: bool, problem: String) -> void:
 	if not ok:
-		problems.append("%s: %s" % [MECHS[idx], problem])
+		problems.append("%s: %s" % [list[idx], problem])
 
 
 func _shot(name: String) -> void:
