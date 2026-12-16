@@ -64,7 +64,7 @@ const MECHS := {
 	# Dreadferno's (the mouth and the live flames scale with it).
 	"dreadblaze": {"name": "DREADBLAZE", "tier": "Riftborn", "level": 1, "cost": [0, 0, 0],
 		"hp": 320, "speed": 1.0, "power": 2.4, "jump": 1.0, "size": 1.6, "creature": true, "evolved": true,
-		"reach": 2.3, "view": 0.5, "art": 1.25, "breath": "blaze_breath", "special": "blaze_beam",
+		"reach": 2.3, "view": 0.5, "breath": "blaze_breath", "special": "blaze_beam",
 		"info": "Dreadferno, EVOLVED! Bigger and fierier: a blazing crest, flaming hands and feet, and a river of fire down its tail."},
 	# MYTHICAL (the tier above Legendary and Titan), designed by the player: a hunched fire beast
 	# with a mane of flame. With the Inferno Blade AND the Inferno Beam equipped it blazes with
