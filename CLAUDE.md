@@ -144,7 +144,7 @@ Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftbor
 nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size),
 the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/architecture.md).
 Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
-In progress: PixelLab redo of the other mechs (Sparrow-X next).
+In progress: PixelLab redo of the other mechs. Colossus is built (branch build-colossus-pixellab, PR pending the parent's OK); Glacior, Dreadblaze, Shivertail and Voltwing have picked concepts (docs/concepts/remaining_five).
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes

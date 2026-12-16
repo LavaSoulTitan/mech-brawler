@@ -26,3 +26,6 @@ Lava cracks and flames stay orange; Dreadferno's purple glow veins are not repro
 
 FINAL Dreadblaze concept (parent, 2026-12-16): `dreadblaze_A_recolour2.png` (matches Dreadferno's body, purple veins and flames; compare sheet `dreadblaze_A_recolour2_compare.png`; "this one is perfect"), also saved as
 `tools/pixellab/dreadblaze/concept_a_recolour.png`. All five characters now have a picked concept.
+
+Glacior APPROVED (parent, 2026-12-16): concept B with the cannon on the far shoulder, `glacior_B_farshoulder.png`
+(copy also in `tools/pixellab/glacior/`). Next to build after Colossus: not yet started.

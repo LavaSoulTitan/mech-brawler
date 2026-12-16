@@ -275,7 +275,7 @@ var scorch_pos := Vector2.ZERO
 const SHIELD_POP := 0.25
 ## How tall each redrawn mech stands, in game units (the effects are sized from it). Others: TALL x size.
 const TALL := 225.0
-const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0}
+const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0, "colossus": 340.0}
 var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
 var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
 var inferno_glow := 0.0        # timer for the full-set flame embers and light
@@ -1334,6 +1334,7 @@ func try_special() -> void:
 			var ry := 150.0 if big else 90.0
 			if big:
 				_fx("ring", rx, Color("ffb347"))
+				_art("crater", {"reach": rx * 0.8, "depth": ry * 0.8, "life": 1.1})     # COLOSSUS: the road cracks under the pound (redrawn 2026-12-16)
 			else:
 				# CRATER SLAM (Grunt): a cracked crater and a ring of rock spikes
 				_art("crater", {"reach": rx, "depth": ry, "life": 0.9})
