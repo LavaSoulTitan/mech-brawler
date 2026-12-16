@@ -527,17 +527,28 @@ func _boom(direct = null) -> void:
 
 
 ## The shots with a painted picture (shot_art.gd; the parent picked the concepts on 2026-12-16).
-const TEXTURED := ["bolt", "bullet", "shell", "rocket", "homing", "flame", "inferno", "frost", "plasma", "laser", "rail", "acid"]
+const TEXTURED := ["bolt", "bullet", "shell", "rocket", "homing", "flame", "inferno", "frost", "plasma", "laser", "rail", "acid",
+	"spread", "sonic", "saw", "zap", "grenade"]
 
 
 ## Pictures face right: the canvas is flipped for a shot flying left, then turned to the aim.
 func _draw_textured(t: float) -> void:
 	var rot := -atan2(aim.y, absf(aim.x)) * dir
+	if k.get("lob", false):
+		rot = age * 7.0   # a grenade tumbles as it flies
 	draw_set_transform(Vector2(0.0, -lift), rot, Vector2(dir, 1.0))
 	var c := Vector2.ZERO
 	match kind:
-		"bolt", "bullet", "shell", "rail":
+		"bolt", "bullet", "shell", "rail", "spread":
 			ShotArt.draw(self, kind, c)
+		"sonic":
+			ShotArt.draw(self, "sonic", c, 1.0 + age * 0.5)   # the wave spreads as it travels
+		"saw":
+			ShotArt.draw(self, "saw%d" % (int(age * 45.0) % 3), c)
+		"zap":
+			ShotArt.draw(self, "zap%d" % (int(age * 30.0 + seed_) % 3), c)
+		"grenade":
+			ShotArt.draw(self, "grenade%d" % (int(age * 12.0) % 2), c)
 		"rocket", "homing":
 			ShotArt.draw(self, "rocket%d" % (int(age * 24.0) % 2), c, 1.0 if kind == "rocket" else 0.65)
 		"plasma", "acid":
@@ -570,32 +581,6 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	match kind:
-		"spread":
-			draw_circle(c, 8.0, Color("9dff5a"))
-			draw_circle(c, 4.0, Color("f4ffd8"))
-		"zap":
-			var pts := PackedVector2Array()
-			for i in 6:
-				pts.append(c + Vector2(-dir * i * 9.0, randf_range(-7.0, 7.0)))
-			draw_polyline(pts, Color(0.72, 0.96, 1.0, 0.5), 7.0)
-			draw_polyline(pts, Color.WHITE, 2.5)
-		"sonic":
-			for i in 3:
-				var rr := 22.0 + i * 12.0 + age * 40.0
-				draw_arc(c - Vector2(dir * i * 14.0, 0.0), rr, -0.9 if dir > 0 else PI - 0.9, 0.9 if dir > 0 else PI + 0.9, 12,
-					Color(1.0, 0.88, 0.4, 0.8 - i * 0.25), 4.0)
-		"grenade":
-			draw_circle(c, 9.0, Color("2c3a22"))
-			draw_circle(c + Vector2(-3.0, -3.0), 4.0, Color("6a8a4a"))
-			if int(age * 12.0) % 2 == 0:
-				draw_circle(c + Vector2(0.0, -10.0), 3.0, Color("ff3b3b"))
-		"saw":
-			var a := age * 30.0 * dir
-			for i in 8:
-				var ang := a + TAU * i / 8.0
-				draw_line(c, c + Vector2(cos(ang), sin(ang)) * 17.0, Color("8a909a"), 6.0)
-			draw_circle(c, 12.0, Color("c0c4cc"))
-			draw_circle(c, 4.0, Color("454a54"))
 		"lava", "dreadfire", "blazefire":
 			_draw_lava(c, t)
 		"voidstream":
