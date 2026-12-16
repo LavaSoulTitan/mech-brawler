@@ -1524,7 +1524,8 @@ func show_pvp() -> void:
 		"Controllers: one each" if pads >= 2 else "P1: keyboard or touch.  P2: the controller" if pads == 1
 			else "Player 2 needs a controller: plug one in"]
 	var even: bool = Profile.data.get("pvp_even", true)
-	lines.insert(3, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
+	lines.insert(3, "ARENA: " + Profile.PVP_ARENA_NAMES[Profile.pvp_opts().arena] + "  (change it in OPTIONS)")
+	lines.insert(4, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
 	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["OPTIONS", show_pvp_options], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
 
 
@@ -1552,8 +1553,8 @@ func show_pvp_options() -> void:
 		row.add_child(edit)
 		pvp_name_edits.append(edit)
 		rows.append(row)
-	_popup("PVP OPTIONS", ["Best of %d rounds  (first to %d wins)" % [o.wins * 2 - 1, o.wins], "Round length: %d seconds" % o.time, "Names: type on a keyboard (up to 12 letters)."],
-		[["BEST OF", _cycle_pvp_rounds], ["ROUND TIME", _cycle_pvp_time], ["DONE", _pvp_options_done]])
+	_popup("PVP OPTIONS", ["Best of %d rounds  (first to %d wins)" % [o.wins * 2 - 1, o.wins], "Round length: %d seconds" % o.time, "Arena: " + Profile.PVP_ARENA_NAMES[o.arena], "Names: type on a keyboard (up to 12 letters)."],
+		[["BEST OF", _cycle_pvp_rounds], ["ROUND TIME", _cycle_pvp_time], ["ARENA", _cycle_pvp_arena], ["DONE", _pvp_options_done]])
 	var v: VBoxContainer = popup.get_child(1).get_child(0).get_child(0)
 	for i in rows.size():
 		v.add_child(rows[i])
@@ -1578,6 +1579,14 @@ func _cycle_pvp_time() -> void:
 	_save_pvp_names()
 	var i: int = PVP_TIMES.find(int(Profile.pvp_opts().time))
 	Profile.set_pvp_opt("time", PVP_TIMES[(i + 1) % PVP_TIMES.size()])
+	Profile.save_game()
+	show_pvp_options()
+
+
+func _cycle_pvp_arena() -> void:
+	_save_pvp_names()
+	var i: int = Profile.PVP_ARENAS.find(Profile.pvp_opts().arena)
+	Profile.set_pvp_opt("arena", Profile.PVP_ARENAS[(i + 1) % Profile.PVP_ARENAS.size()])
 	Profile.save_game()
 	show_pvp_options()
 

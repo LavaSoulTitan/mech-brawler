@@ -15,8 +15,26 @@ var stands: Texture2D = preload("res://art/pvp_arena/stands.png")
 var floor_tex: Texture2D = preload("res://art/pvp_arena/floor.png")
 var kerb: Texture2D = preload("res://art/pvp_arena/kerb.png")
 
+## Which arena (main.pvp_arena): "steel" is the original grandstand and steel deck. "volcanic" and "crystal" are open
+## battlegrounds (user, 2026-12-16: no audience): a wide backdrop picture, a deck floor and a glow along the horizon.
+var arena := "steel"
+var back: Texture2D = null
+var sky_color := Color("0b0d1c")
+const BACK_BOTTOM := 420.0
+const ARENA_GLOW := {"volcanic": Color(1.0, 0.4, 0.1, 0.55), "crystal": Color(0.5, 0.8, 1.0, 0.5)}
+
+
+func _ready() -> void:
+	if arena != "steel":
+		back = load("res://art/pvp_arena/%s_back.png" % arena)
+		floor_tex = load("res://art/pvp_arena/%s_floor.png" % arena)
+		sky_color = back.get_image().get_pixel(0, 0)
+
 
 func _draw() -> void:
+	if arena != "steel":
+		_draw_open_arena()
+		return
 	var sw := stands.get_width() * 2.0
 	var sh := stands.get_height() * 2.0
 	var stands_top := STANDS_BOTTOM - sh
@@ -92,3 +110,19 @@ func _pic(tex: Texture2D, at: Vector2) -> void:
 	draw_set_transform(at, 0.0, Vector2(2.0, 2.0))
 	draw_texture(tex, Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The open arenas: sky colour, the backdrop picture tiled along the back (its foot on the horizon), the
+## perspective deck below it, a shade where the deck meets the backdrop and a glow along the line.
+func _draw_open_arena() -> void:
+	var bw := back.get_width() * 2.0
+	var bh := back.get_height() * 2.0
+	draw_rect(Rect2(LEFT, TOP, RIGHT - LEFT, BACK_BOTTOM - bh - TOP + 4.0), sky_color)
+	_draw_deck(BACK_BOTTOM - 4.0, floor_tex.get_width() * 2.0, floor_tex.get_height() * 2.0)
+	var x := LEFT
+	while x < RIGHT:
+		_pic(back, Vector2(x, BACK_BOTTOM - bh))
+		x += bw
+	for k in 4:
+		draw_rect(Rect2(LEFT, BACK_BOTTOM - 4.0 + k * 10.0, RIGHT - LEFT, 10.0), Color(0.0, 0.0, 0.05, 0.4 - k * 0.1))
+	draw_rect(Rect2(LEFT, BACK_BOTTOM - 6.0, RIGHT - LEFT, 4.0), ARENA_GLOW[arena])

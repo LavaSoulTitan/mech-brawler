@@ -428,6 +428,23 @@ const KINDS := {
 	"pvp_crates": {"hp": 55, "half_w": 58.0, "half_d": 24.0, "height": 142.0, "solid": true, "cover": true, "art": "crates",
 		"colors": [Color("a8743a"), Color("5a3a1e"), Color("8a929a")],
 		"drops": []},
+	# ---- VOLCANIC arena cover (user picks A5, A6; normal damage stages, tools/pack_pvp_arena.gd)
+	"pvp_slab": {"hp": 55, "half_w": 50.0, "half_d": 24.0, "height": 110.0, "solid": true, "cover": true, "art": "slab",
+		"colors": [Color("2a2630"), Color("14111a"), Color("ff7a1a")],
+		"drops": []},
+	"pvp_basalt": {"hp": 55, "half_w": 72.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "basalt",
+		"colors": [Color("4a4e5a"), Color("22242c"), Color("ff7a1a")],
+		"drops": []},
+	# ---- CRYSTAL arena cover (user picks B5 to B8): INDESTRUCTIBLE. Shots and blasts stop on it, nothing ever damages it,
+	# one picture, no damage stages ("indestructible", Prop.hit).
+	"pvp_cr_cluster": {"hp": 999, "half_w": 56.0, "half_d": 24.0, "height": 150.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_cluster",
+		"colors": [Color("b050ff"), Color("501a80"), Color("e0a0ff")], "drops": []},
+	"pvp_cr_wall": {"hp": 999, "half_w": 64.0, "half_d": 24.0, "height": 80.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_wall",
+		"colors": [Color("20d8c8"), Color("0a6a66"), Color("a0fff0")], "drops": []},
+	"pvp_cr_spire": {"hp": 999, "half_w": 40.0, "half_d": 24.0, "height": 180.0, "scale": 1.6, "solid": true, "cover": true, "indestructible": true, "art": "crystal_spire",
+		"colors": [Color("40e8ff"), Color("1a6a8a"), Color("c0ffff")], "drops": []},
+	"pvp_cr_small": {"hp": 999, "half_w": 50.0, "half_d": 24.0, "height": 95.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_small",
+		"colors": [Color("40e0d0"), Color("a040c0"), Color("e0ffff")], "drops": []},
 }
 
 ## What each kind is made of, for its knock and break sounds.
@@ -451,7 +468,8 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"churns": "metal", "haywagon": "wood", "fuelpump": "metal", "wreck1": "metal", "wreck2": "metal", "wreck3": "metal",
 	"chemdrum": "metal", "pallet": "wood", "tyres": "metal", "generator": "metal", "transformer": "metal",
 	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
-	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood"}
+	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood",
+	"pvp_slab": "stone", "pvp_basalt": "stone", "pvp_cr_cluster": "stone", "pvp_cr_wall": "stone", "pvp_cr_spire": "stone", "pvp_cr_small": "stone"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -669,6 +687,12 @@ func in_reach(attacker_pos: Vector2, facing: float, reach: float) -> bool:
 func hit(dir: float, damage: int = 1) -> void:
 	if broken:
 		return
+	if stats.get("indestructible", false):   # crystal: stops the hit, takes nothing
+		shake = 0.1
+		queue_redraw()
+		Cfg.sparks(get_parent(), position + Vector2(-dir * stats.half_w, 0.0), stats.height * 0.5, -dir, Color("b0f8ff"), 3)
+		Audio.play("stone_hit", 1.6, -8.0)
+		return
 	hp -= damage
 	shake = 0.18
 	queue_redraw()
@@ -828,7 +852,7 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_drums", "pvp_barrels", "pvp_crates": _draw_cover()
+		"pvp_drums", "pvp_barrels", "pvp_crates", "pvp_slab", "pvp_basalt", "pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small": _draw_cover()
 		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v": _draw_box()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
@@ -869,7 +893,7 @@ var smoke_tick := 0.0
 
 
 func _load_cover() -> void:
-	for s in 4:
+	for s in (1 if stats.get("indestructible", false) else 4):
 		cover_tex.append(load("res://art/pvp_arena/%s_%d.png" % [stats.art, s]))
 	if stats.has("box"):
 		for face in stats.box.values():

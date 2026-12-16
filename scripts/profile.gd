@@ -192,7 +192,10 @@ func has_save() -> bool:
 ## a crash or a flat battery in the middle of saving can never break the save.
 ## PVP ARENA options (menu.show_pvp_options, user 2026-12-16): best of N rounds (wins needed = N/2 rounded up),
 ## round length in seconds and the two players' names. Saved in data.pvp_opts.
-const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2"}
+const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel"}
+## Which arena: steel (the original deck), volcanic, crystal, or random (a new pick every match; user 2026-12-16).
+const PVP_ARENAS := ["steel", "volcanic", "crystal", "random"]
+const PVP_ARENA_NAMES := {"steel": "STEEL DECK", "volcanic": "VOLCANIC", "crystal": "CRYSTAL", "random": "RANDOM"}
 
 
 func pvp_opts() -> Dictionary:
@@ -204,6 +207,8 @@ func pvp_opts() -> Dictionary:
 				o[key] = saved[key]
 	o.wins = clampi(int(o.wins), 1, 5)
 	o.time = clampi(int(o.time), 30, 300)
+	if not (o.arena in PVP_ARENAS):
+		o.arena = "steel"
 	for key in ["p1", "p2"]:
 		o[key] = String(o[key]).strip_edges().left(12)
 		if o[key] == "":
@@ -865,3 +870,11 @@ func add_survival_score(players: int, score: int, wave: int, mech_name: String) 
 		table.pop_back()
 	save_game()
 	return place
+
+
+## The arena this match is played in: the chosen one, or (RANDOM) a fresh pick from the three.
+func pvp_arena_pick() -> String:
+	var a: String = pvp_opts().arena
+	if a == "random":
+		return ["steel", "volcanic", "crystal"][randi() % 3]
+	return a
