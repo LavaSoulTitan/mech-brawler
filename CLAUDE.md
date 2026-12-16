@@ -143,6 +143,7 @@ Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftbor
 (Dreadferno, Shivertail, Voltwing), the Evolution Quest (Dreadblaze), graphics upgrade 2,
 nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size),
 the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/architecture.md).
+Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
 In progress: PixelLab redo of the other mechs (Sparrow-X next).
 
 The full feature notes, with the code names and test command for every feature, are in
@@ -206,6 +207,7 @@ Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16"
   emulate_mouse_from_touch is ON so GUI buttons work on the tablet; touch_controls.gd ignores
   mouse events with device == InputEvent.DEVICE_ID_EMULATION to avoid double input.
 - special_fx.gd: wave/ring/trail/bolt pictures for specials and the boss slam.
+- special_art.gd / shield_art.gd: the redrawn mechs' special pictures (Ground Ripper, Aegis shell...), sized from player.tall().
 - main.gd: builds the whole scene in code (backdrop layers, y-sorted world, camera, UI),
   places the PROPS list, runs the WAVES list (screen lock = camera limits + player/enemy
   arena_min/max), owns the bullet pool (fire_bullet), drop_items(), collect(), explode(),

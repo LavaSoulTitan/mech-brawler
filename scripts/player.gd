@@ -18,6 +18,8 @@ const Sprites = preload("res://scripts/sprites.gd")
 const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
+const SpecialArt = preload("res://scripts/special_art.gd")
+const ShieldArt = preload("res://scripts/shield_art.gd")
 const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
@@ -261,6 +263,19 @@ var drain_timer := 0.0         # how long the beams stay drawn
 var drain_self := 0            # health the Medic has taken for itself in this use
 var drain_targets: Array = []  # the robots the last pulse drained (beams are drawn to them)
 var dash_timer := 0.0          # Air Dash in progress
+# The redrawn specials (2026-12-16, special_art.gd / shield_art.gd):
+var dash_ghosts: Array = []    # Afterburner Dash: where the ghost copies stand [x, y, height]
+var ghost_fade := 0.0          # the ghosts linger this long after the dash
+var shield_pop := 0.0          # Bulwark / Aegis: the shell snapping on
+var shield_flash := 0.0        # the shell flares when it stops a hit
+var decoy: Node2D = null       # Ghost Protocol: Specter's hologram
+var scorch_timer := 0.0        # Eruption: the road is still burning
+var scorch_tick := 0.0
+var scorch_pos := Vector2.ZERO
+const SHIELD_POP := 0.25
+## How tall each redrawn mech stands, in game units (the effects are sized from it). Others: TALL x size.
+const TALL := 225.0
+const TALL_OF := {"leviathan": 320.0, "rifttitan": 370.0, "inferno": 245.0}
 var inferno_charges := 0       # Inferno's FIRE WAVE uses left (Mechs.INFERNO_CHARGES when full)
 var inferno_fuel := 0          # damage dealt with Inferno weapons towards the recharge
 var inferno_glow := 0.0        # timer for the full-set flame embers and light
@@ -319,6 +334,8 @@ func setup(id: String, primary: String = "blaster", secondary: String = "", mele
 	can_double_jump = m.get("double_jump", false)
 	revives_left = 1 if m.get("revive", false) else 0
 	inferno_charges = Mechs.INFERNO_CHARGES if special == "inferno_burst" else 0
+	if special in ["iron_wall", "shield_dome"]:
+		ShieldArt.shell(sheet, _shield_color())     # made now, so the first use does not stutter
 	inferno_fuel = 0
 	slots = [primary if primary != "" else "blaster", secondary]
 	active_slot = 0
@@ -530,7 +547,14 @@ func _physics_process(delta: float) -> void:
 	combo_timer = maxf(combo_timer - delta, 0.0)
 	special_cooldown = maxf(special_cooldown - delta, 0.0)
 	shield_timer = maxf(shield_timer - delta, 0.0)
+	shield_pop = maxf(shield_pop - delta, 0.0)
+	shield_flash = maxf(shield_flash - delta, 0.0)
+	ghost_fade = maxf(ghost_fade - delta, 0.0)
+	var cloaked := cloak_timer > 0.0
 	cloak_timer = maxf(cloak_timer - delta, 0.0)
+	if cloaked and cloak_timer <= 0.0 and special == "cloak" and not dead:
+		_ghost_flash()
+	_update_scorch(delta)
 	_update_life_drain(delta)
 	_update_gun(delta)
 	breath_show = maxf(breath_show - delta, 0.0)
@@ -1094,7 +1118,7 @@ func add_inferno_fuel(amount: int) -> void:
 		inferno_charges = Mechs.INFERNO_CHARGES
 		var game = get_tree().get_first_node_in_group("game")
 		if game != null:
-			game.show_message(("%s: " % tag if tag != "" else "") + "FIRE WAVE RECHARGED!")
+			game.show_message(("%s: " % tag if tag != "" else "") + "ERUPTION RECHARGED!")
 		Audio.play("energy_up")
 	weapon_changed.emit()
 
@@ -1284,68 +1308,109 @@ func try_special() -> void:
 	var enemies := Cfg.foes(get_tree(), self)
 	match special:
 		"shockwave":
-			_fx("wave", 360.0, Color("ffd35a"))
+			# GROUND RIPPER (Rustback): the road tears open down the lane behind a crescent wave
+			_art("ripper", {"reach": Mechs.RIPPER_REACH, "life": 0.7, "sort_shift": 20.0})
 			for e in enemies:
-				if e.can_be_hit() and e.in_reach(position, facing, 360.0):
+				if e.can_be_hit() and e.in_reach(position, facing, Mechs.RIPPER_REACH):
 					e.take_hit(4, facing, true)
 			for c in get_tree().get_nodes_in_group("breakable"):
-				if c.in_reach(position, facing, 360.0):
+				if c.in_reach(position, facing, Mechs.RIPPER_REACH):
 					c.hit(facing, 2)
-			game.shake(12.0)
+			for k in 4:
+				Cfg.sparks(get_parent(), position + Vector2(facing * (80.0 + k * 100.0), 0.0), 20.0, facing, Color("8a8680"), 3)
+			game.light(position + Vector2(facing * 200.0, 0.0), 80.0, 320.0, Color(1.0, 0.75, 0.3, 1.0), 0.35)
+			game.shake(14.0)
+			game.hit_stop(0.05)
 		"dash":
+			# AFTERBURNER DASH (Sparrow-X): ghost copies and booster flames (_draw), a sonic boom at the end (_dash_pop)
 			dash_timer = 0.32
 			dash_hits.clear()
+			dash_ghosts.clear()
 			invuln_timer = maxf(invuln_timer, 0.5)
-			_fx("trail", 360.0, Color("b8f4ff"))
+			game.light(position, 70.0, 200.0, Color(0.4, 0.8, 1.0, 1.0), 0.3)
 		"slam", "ground_pound":
 			var big := special == "ground_pound"
 			var rx := 400.0 if big else 240.0
 			var ry := 150.0 if big else 90.0
-			_fx("ring", rx, Color("ffb347") if big else Color("e0d8c8"))
+			if big:
+				_fx("ring", rx, Color("ffb347"))
+			else:
+				# CRATER SLAM (Grunt): a cracked crater and a ring of rock spikes
+				_art("crater", {"reach": rx, "depth": ry, "life": 0.9})
+				for k in 6:
+					var ang := TAU * k / 6.0
+					Cfg.sparks(get_parent(), position + Vector2(cos(ang) * rx * 0.7, sin(ang) * ry * 0.7), 20.0, signf(cos(ang) + 0.01), Color("8a8680"), 3)
+				_land_dust(900.0)
 			for e in enemies:
 				if e.can_be_hit() and absf(e.position.x - position.x) < rx and absf(e.position.y - position.y) < ry:
 					e.take_hit(6 if big else 3, signf(e.position.x - position.x + 0.01), true)
 			for c in get_tree().get_nodes_in_group("breakable"):
 				if absf(c.position.x - position.x) < rx and absf(c.position.y - position.y) < ry:
 					c.hit(signf(c.position.x - position.x + 0.01), 3 if big else 1)
-			game.shake(24.0 if big else 14.0)
+			game.shake(24.0 if big else 16.0)
 			game.hit_stop(0.08)
 		"lightning":
+			# STORM CALL (Stormcaller): a storm cloud over the fight, a forked bolt onto each robot
 			var targets: Array = []
 			for e in enemies:
 				if e.can_be_hit() and absf(e.position.x - position.x) < 700.0:
 					targets.append(e)
 			targets.sort_custom(func(a, b): return absf(a.position.x - position.x) < absf(b.position.x - position.x))
-			var from := position + Vector2(0.0, -110.0 * size - height)
-			for e in targets.slice(0, 4):
-				var fx = SpecialFx.new()
-				fx.kind = "bolt"
-				fx.color = Color("b8f4ff")
-				fx.from = from
-				fx.to = e.position + Vector2(0.0, -90.0)
-				get_parent().add_child(fx)
+			var strikes: Array = []
+			for e in targets.slice(0, Mechs.STORM_TARGETS):
+				var eh = e.get("height")
+				strikes.append(e.position - position + Vector2(0.0, -70.0 - (float(eh) if eh != null else 0.0)))
 				e.take_hit(4, signf(e.position.x - position.x + 0.01), true)
-			game.shake(10.0)
+				game.light(e.position, 70.0, 90.0, Color(0.6, 0.9, 1.0, 0.6), 0.2)
+			strikes.sort_custom(func(a, b): return a.x < b.x)
+			_art("storm", {"points": strikes, "from": Vector2(0.0, -tall() - height), "life": 0.7, "sort_shift": 200.0})
+			game.shake(12.0)
 		"fang":
-			_fx("wave", 220.0, Color("7dff6a"))
+			# TWIN FANG (Viper): giant energy jaws snap shut in front; the venom keeps hurting
+			_art("fangs", {"reach": 220.0, "life": 0.5, "sort_shift": 30.0})
 			for e in enemies:
 				if e.can_be_hit() and e.in_reach(position, facing, 220.0):
 					e.take_hit(7, facing, true)
+					if e.has_method("poison"):
+						e.poison(Mechs.FANG_VENOM)
+					elif e.has_method("burn"):
+						e.burn(Mechs.FANG_VENOM)
+			game.light(position + Vector2(facing * 140.0, 0.0), 100.0, 160.0, Color(0.4, 1.0, 0.35, 0.6), 0.2)
 			game.shake(14.0)
 			game.hit_stop(0.1)
 		"iron_wall":
+			# BULWARK (Ironclad): golden armour locks on round the body with a clang that throws robots back
 			shield_timer = 5.0
+			_shield_burst(game, enemies, Mechs.BULWARK_REACH, Mechs.BULWARK_DAMAGE)
 		"shield_dome":
+			# AEGIS (Leviathan): a shield that hugs the hull; the burst as it deploys does the damage
 			shield_timer = 6.0
-			_fx("ring", 260.0, Color("5be3ff"))
-			for e in enemies:
-				if e.can_be_hit() and absf(e.position.x - position.x) < 260.0 and absf(e.position.y - position.y) < 110.0:
-					e.take_hit(2, signf(e.position.x - position.x + 0.01), true)
+			_shield_burst(game, enemies, Mechs.AEGIS_REACH, Mechs.AEGIS_DAMAGE)
 		"fire_burst":
-			game.explode(position, false, "", self)
-			game.explode(position + Vector2(facing * 150.0, 0.0), false, "", self)
+			# PHOENIX RISING (Phoenix Prime): it leaps up on wings of flame and a ring of fire rolls out
+			var reach := Mechs.PHOENIX_REACH
+			launch(520.0)
+			invuln_timer = maxf(invuln_timer, 0.7)
+			_art("phoenix", {"follow": self, "reach": tall() * 1.35, "depth": reach.x, "life": 0.9})
+			for e in enemies:
+				var off: Vector2 = e.position - position
+				if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+					e.take_hit(Mechs.PHOENIX_DAMAGE, signf(off.x + 0.01), true)
+					if e.has_method("burn"):
+						e.burn(Mechs.PHOENIX_BURN)
+			for c in get_tree().get_nodes_in_group("breakable"):
+				if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+					c.hit(signf(c.position.x - position.x + 0.01), 3)
+			game.light(position, 120.0, reach.x * 0.7, Color(1.0, 0.55, 0.15, 0.7), 0.3)
+			game.shake(20.0)
+			game.hit_stop(0.08)
 		"cloak":
+			# GHOST PROTOCOL (Specter): it vanishes and leaves a hologram the robots go for; _ghost_flash when it ends
 			cloak_timer = 5.0
+			if decoy != null and is_instance_valid(decoy):
+				decoy.queue_free()
+			decoy = _art("decoy", {"sheet": sheet, "life": 5.0})
+			game.light(position, 100.0, 220.0, Color(0.35, 0.9, 1.0, 1.0), 0.3)
 		"life_drain":
 			drain_ticks_left = DRAIN_TICKS
 			drain_next = 0.0              # the first pulse is at once
@@ -1464,14 +1529,13 @@ func _thunder_strike() -> void:
 func _fire_wave(game, enemies: Array) -> void:
 	var reach := Mechs.INFERNO_BURST_REACH
 	var dmg := Mechs.INFERNO_BURST_DAMAGE * set_mult()
-	for k in 3:
-		var fx = SpecialFx.new()
-		fx.kind = "firewave"
-		fx.color = [Color("ff3a10"), Color("ff8a1a"), Color("ffd34a")][k]
-		fx.reach = reach.x * (1.0 - k * 0.18)
-		fx.position = position
-		fx.age = -k * 0.06
-		get_parent().add_child(fx)
+	# ERUPTION: a pillar of fire from the mane, a wall of flame as tall as Inferno, and the road keeps burning
+	_art("eruption", {"follow": self, "reach": reach.x, "depth": reach.y, "life": 0.75})
+	scorch_pos = position
+	scorch_timer = Mechs.SCORCH_TIME
+	scorch_tick = Mechs.SCORCH_TICK
+	var burnt := _art("scorch", {"reach": reach.x * 0.85, "depth": reach.y * 0.85, "life": Mechs.SCORCH_TIME})
+	burnt.position = position
 	for e in enemies:
 		var off: Vector2 = e.position - position
 		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
@@ -1481,8 +1545,7 @@ func _fire_wave(game, enemies: Array) -> void:
 	for c in get_tree().get_nodes_in_group("breakable"):
 		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
 			c.hit(signf(c.position.x - position.x + 0.01), 4)
-	game.explode_fx(position)
-	game.light(position, 60.0, reach.x * 1.6, Color(1.0, 0.5, 0.15, 1.0), 0.6)
+	game.light(position, 60.0, reach.x * 0.8, Color(1.0, 0.5, 0.15, 0.7), 0.35)
 	for i in 10:
 		var ang := TAU * i / 10.0
 		Cfg.sparks(get_parent(), position + Vector2(cos(ang) * 60.0, sin(ang) * 20.0), randf_range(20.0, 120.0),
@@ -1513,7 +1576,8 @@ func _rift_storm(game) -> void:
 			var idx: int = g + k * Mechs.RIFT_GLOBS     # deal the splodges out like cards
 			blob.targets.append(foes[idx % foes.size()] if not foes.is_empty() else null)
 		get_parent().add_child(blob)
-	game.light(position, 140.0 * size + height, 180.0, Color(0.85, 0.3, 1.0, 0.9), 0.3)
+	_art("rifttear", {"reach": Mechs.RIFT_RANGE * 0.75, "life": 1.6})     # the sky rips open over the fight
+	game.light(position, 140.0 * size + height, 260.0, Color(0.85, 0.3, 1.0, 0.9), 0.4)
 	for k in 6:
 		Cfg.sparks(get_parent(), position, height + 140.0 * size, facing * (1.0 if k % 2 == 0 else -1.0),
 			Color("ff4ad8") if k % 2 == 0 else Color("8a2ee0"), 2)
@@ -1624,6 +1688,13 @@ func _update_dash(delta: float) -> void:
 	if ice_dash > 0.0:
 		_update_ice_dash(delta)
 		return
+	if special == "dash":
+		if dash_ghosts.is_empty() or absf(dash_ghosts[-1][0] - position.x) > 70.0:
+			dash_ghosts.append([position.x, position.y, height])
+			if dash_ghosts.size() > 4:
+				dash_ghosts.pop_front()
+		if dash_timer <= 0.0:
+			_dash_pop()
 	for e in Cfg.foes(get_tree(), self):
 		if e.can_be_hit() and not (e in dash_hits) and Cfg.same_lane(e.position.y, position.y) \
 				and absf(e.position.x - position.x) < 60.0 * e.stats.size:
@@ -1673,6 +1744,95 @@ func _fx(kind: String, reach: float, color: Color) -> void:
 	fx.dir = facing
 	fx.position = position
 	get_parent().add_child(fx)
+
+
+## How tall this mech stands (game units): the redrawn specials are sized from it.
+func tall() -> float:
+	return TALL_OF.get(mech_id, TALL * size)
+
+
+## One of the redrawn specials' pictures (special_art.gd), at the mech's feet. opts: any of its settings.
+func _art(kind: String, opts: Dictionary = {}) -> Node2D:
+	var fx = SpecialArt.new()
+	fx.kind = kind
+	fx.dir = facing
+	fx.tall = tall()
+	fx.position = position
+	for k in opts:
+		fx.set(k, opts[k])
+	get_parent().add_child(fx)
+	return fx
+
+
+func _shield_color() -> Color:
+	return Color("ffc43c") if special == "iron_wall" else Color("3cc8ff")
+
+
+## Bulwark / Aegis going up: the shell snaps on and a ring of shards bursts out, hurting robots and throwing them back.
+func _shield_burst(game, enemies: Array, reach: Vector2, dmg: int) -> void:
+	shield_pop = SHIELD_POP
+	_art("burst", {"color": _shield_color(), "reach": reach.x, "depth": reach.y, "life": 0.55})
+	for e in enemies:
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.take_hit(dmg, signf(off.x + 0.01), true)
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if absf(c.position.x - position.x) < reach.x and absf(c.position.y - position.y) < reach.y:
+			c.hit(signf(c.position.x - position.x + 0.01), 1)
+	var col := _shield_color()
+	game.light(position, tall() * 0.5, reach.x * 0.7, Color(col.r, col.g, col.b, 0.6), 0.25)
+	game.shake(8.0 + dmg * 2.0)
+	game.hit_stop(0.06)
+
+
+## Afterburner Dash ends in a sonic boom that knocks down the robots round it.
+func _dash_pop() -> void:
+	ghost_fade = 0.25
+	var game = get_tree().get_first_node_in_group("game")
+	_art("burst", {"color": Color("b8f4ff"), "reach": Mechs.DASH_POP_REACH, "depth": Mechs.DASH_POP_REACH * 0.4, "life": 0.35, "shards": false})
+	for e in Cfg.foes(get_tree(), self):
+		if e.can_be_hit() and absf(e.position.x - position.x) < Mechs.DASH_POP_REACH \
+				and absf(e.position.y - position.y) < Mechs.DASH_POP_REACH * 0.4:
+			e.take_hit(Mechs.DASH_POP_DAMAGE, signf(e.position.x - position.x + 0.01), true)
+	Audio.play("shockwave", 1.5, -4.0)
+	if game != null:
+		game.shake(8.0)
+		game.light(position, 70.0, 260.0, Color(0.6, 0.9, 1.0, 1.0), 0.25)
+
+
+## Ghost Protocol ends: Specter reappears with a blade flash that hits every robot round it.
+func _ghost_flash() -> void:
+	if decoy != null and is_instance_valid(decoy):
+		decoy.queue_free()
+	decoy = null
+	var game = get_tree().get_first_node_in_group("game")
+	if game == null:
+		return
+	var reach := Mechs.GHOST_FLASH_REACH
+	_art("slash", {"reach": reach.x, "depth": reach.y, "life": 0.35, "sort_shift": 20.0})
+	for e in Cfg.foes(get_tree(), self):
+		var off: Vector2 = e.position - position
+		if e.can_be_hit() and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.take_hit(Mechs.GHOST_FLASH_DAMAGE, signf(off.x + 0.01), true)
+	Audio.play("fang", 1.3)
+	game.light(position, 100.0, 170.0, Color(0.75, 0.5, 1.0, 0.6), 0.2)
+	game.shake(10.0)
+
+
+## Eruption's burning road: robots standing in it keep catching fire.
+func _update_scorch(delta: float) -> void:
+	if scorch_timer <= 0.0:
+		return
+	scorch_timer -= delta
+	scorch_tick -= delta
+	if scorch_tick > 0.0:
+		return
+	scorch_tick = Mechs.SCORCH_TICK
+	var reach := Mechs.INFERNO_BURST_REACH * 0.85
+	for e in Cfg.foes(get_tree(), self):
+		var off: Vector2 = e.position - scorch_pos
+		if e.can_be_hit() and e.has_method("burn") and (off.x * off.x) / (reach.x * reach.x) + (off.y * off.y) / (reach.y * reach.y) <= 1.0:
+			e.burn(Mechs.SCORCH_TICK + 0.6)
 
 
 # ---------------------------------------------------------------- health and energy
@@ -1811,6 +1971,10 @@ func can_be_targeted() -> bool:
 
 ## Called by enemies and bullets. Returns true if the hit counted.
 func take_hit(damage: int, dir: float) -> bool:
+	if shield_timer > 0.0 and not dead and shield_flash <= 0.0:
+		# the shell flares and throws sparks where the hit landed
+		shield_flash = 0.15
+		Cfg.sparks(get_parent(), position + Vector2(-dir * 50.0 * size, 0.0), height + tall() * 0.5, -dir, _shield_color().lerp(Color.WHITE, 0.5), 4)
 	if dead or invuln_timer > 0.0 or shield_timer > 0.0 or cloak_timer > 0.0 or dash_timer > 0.0 or diving:
 		return false
 	if glacior_set():
@@ -2023,6 +2187,15 @@ func _draw() -> void:
 		Cfg.ellipse_points(Vector2(-facing * (long - 1.0) * 40.0, -floor_h), 48.0 * shadow_scale * long, 12.0 * shadow_scale),
 		Color(0.0, 0.0, 0.0, 0.35))
 
+	# Afterburner Dash: blue ghost copies left behind along the dash
+	if not dash_ghosts.is_empty() and (dash_timer > 0.0 or ghost_fade > 0.0):
+		var fade := 1.0 if dash_timer > 0.0 else ghost_fade / 0.25
+		for k in dash_ghosts.size():
+			var g: Array = dash_ghosts[k]
+			draw_set_transform(Vector2(g[0] - position.x, g[1] - position.y - g[2]), 0.0, Vector2(facing, 1.0))
+			Sprites.draw(self, sheet, "jab", 1, Color(0.6, 1.8, 2.4, (0.16 + 0.12 * k) * fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	# The sprite faces right; flip the drawing when facing left.
 	# When knocked out, the mech tips over backwards.
 	var tip := -facing * PI * 0.5 if dead else 0.0
@@ -2125,30 +2298,83 @@ func sprite_pose() -> Array:
 
 ## The shield bubble and the co-op tag, drawn over the sprite.
 func _draw_overlays() -> void:
-	# Shield bubble for Iron Wall / Shield Dome
+	# Bulwark / Aegis: a shell of hard light that follows the mech's own outline (shield_art.gd). It snaps on a
+	# little too big, pulses, flares when it stops a hit and blinks in its last second.
 	if shield_timer > 0.0:
-		draw_set_transform(Vector2(0.0, -height), 0.0, Vector2.ONE)
-		var col := Color("ffd35a") if special == "iron_wall" else Color("5be3ff")
+		var col := _shield_color()
 		var blink := shield_timer > 1.0 or int(shield_timer * 10.0) % 2 == 0
-		if blink:
+		var made: Array = ShieldArt.shell(sheet, col)
+		if blink and not made.is_empty():
+			var d: Dictionary = Sprites.Defs.SHEETS[sheet]
+			var tex: Texture2D = made[0]
+			var m: float = made[1]
+			var pop := 1.0 + 0.35 * shield_pop / SHIELD_POP
+			var mid := Vector2(0.0, -d.h * 0.8)
+			var glow := 0.78 + 0.14 * sin(Time.get_ticks_msec() * 0.008)
+			if shield_flash > 0.0 or shield_pop > 0.0:
+				glow = 1.0
+			draw_set_transform(Vector2(0.0, -height) + mid - mid * pop, 0.0, Vector2(facing * pop, pop))
+			var dst := Rect2((-d.ox - m) * 2.0, (-d.h - m) * 2.0 + 2.0, tex.get_width() * 2.0, tex.get_height() * 2.0)
+			var bright := 1.6 if shield_flash > 0.0 else 1.0
+			draw_texture_rect(tex, dst, false, Color(bright, bright, bright, glow))
+		elif blink:
+			draw_set_transform(Vector2(0.0, -height), 0.0, Vector2.ONE)
 			var r := 110.0 * size
 			draw_circle(Vector2(0.0, -r * 0.8), r, Color(col.r, col.g, col.b, 0.18))
 			draw_arc(Vector2(0.0, -r * 0.8), r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.8), 4.0)
 
-	# Medic's Life Drain: a red beam from each drained robot into the mech and a soft green glow while it lasts
+	# Afterburner Dash: booster flames out of the back and a sonic cone at the nose
+	if dash_timer > 0.0 and special == "dash" and ice_dash <= 0.0:
+		draw_set_transform(Vector2(0.0, -height), 0.0, Vector2(facing, 1.0))
+		var th := tall()
+		var flick := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.06)
+		for y in [-th * 0.3, -th * 0.62]:
+			draw_colored_polygon(PackedVector2Array([Vector2(-40.0, y - 16.0), Vector2(-40.0 - 170.0 * flick, y), Vector2(-40.0, y + 16.0)]), Color(0.35, 0.78, 1.0, 0.9))
+			draw_colored_polygon(PackedVector2Array([Vector2(-40.0, y - 7.0), Vector2(-40.0 - 100.0 * flick, y), Vector2(-40.0, y + 7.0)]), Color.WHITE)
+		for k in 3:
+			draw_arc(Vector2(40.0 + k * 26.0, -th * 0.5), th * 0.5, deg_to_rad(-58.0), deg_to_rad(58.0), 12, Color(0.86, 0.98, 1.0, 0.9 - k * 0.28), 6.0 - k * 2.0)
+		for k in 8:
+			var y := -th * (0.1 + 0.11 * k)
+			draw_line(Vector2(-60.0, y), Vector2(-200.0 - (k * 53 % 90), y), Color(0.72, 0.96, 1.0, 0.6), 3.0 if k % 2 == 0 else 2.0)
+
+	# Medic's Life Drain: red streams curl out of each drained robot into the Medic, a green cross of light blooms
+	# over it, and a green stream carries the partner's share across
 	if drain_timer > 0.0:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var fade := minf(drain_timer, 0.5) * 2.0
+		var now := Time.get_ticks_msec() * 0.001
 		var chest := Vector2(0.0, -height - 90.0 * size)
-		draw_circle(chest, 70.0 * size, Color(0.3, 1.0, 0.45, 0.12 * fade))
-		draw_arc(chest, 70.0 * size, 0.0, TAU, 28, Color(0.4, 1.0, 0.55, 0.6 * fade), 3.0)
+		for k in 2:
+			var rr := (130.0 + k * 55.0) * (0.9 + 0.1 * sin(now * 5.0 + k))
+			var ring := Cfg.ellipse_points(Vector2(0.0, 0.0), rr, rr * 0.28, 28)
+			ring.append(ring[0])
+			draw_polyline(ring, Color(0.35, 1.0, 0.55, (0.8 - k * 0.4) * fade), 4.0)
 		for t in drain_targets:
 			if is_instance_valid(t) and t.hp > 0:
 				var th = t.get("height")
 				var from: Vector2 = t.position - position + Vector2(0.0, -(float(th) if th != null else 0.0) - 60.0)
-				var wob := sin(Time.get_ticks_msec() * 0.03) * 6.0
-				draw_line(from, chest, Color(1.0, 0.2, 0.3, 0.35 * fade), 9.0)
-				draw_line(from + Vector2(0.0, wob), chest, Color(1.0, 0.55, 0.6, 0.9 * fade), 3.0)
+				var pts := _stream(from, chest, 90.0, now * 9.0 + from.x)
+				draw_polyline(pts, Color(0.63, 0.08, 0.16, 0.8 * fade), 14.0)
+				draw_polyline(pts, Color(1.0, 0.27, 0.35, fade), 6.0)
+				for k in 4:       # drops of stolen health running along the stream
+					var at := pts[int(fposmod(now * 1.6 + k * 0.25, 1.0) * (pts.size() - 1))]
+					draw_circle(at, 6.0, Color(1.0, 0.82, 0.82, fade))
+		var mate = _drain_partner()
+		if mate != null:
+			var to: Vector2 = mate.position - position + Vector2(0.0, -mate.height - 90.0 * mate.size)
+			var pts := _stream(chest, to, 120.0, now * 7.0)
+			draw_polyline(pts, Color(0.08, 0.43, 0.17, 0.7 * fade), 14.0)
+			draw_polyline(pts, Color(0.35, 1.0, 0.55, fade), 6.0)
+			for k in 3:
+				var at := pts[int(fposmod(now * 1.4 + k * 0.33, 1.0) * (pts.size() - 1))]
+				_draw_cross(at, 9.0, Color(0.8, 1.0, 0.85, fade))
+		var over := Vector2(0.0, -height - tall() - 60.0 - 8.0 * sin(now * 4.0))
+		draw_circle(over, 62.0, Color(0.2, 0.9, 0.4, 0.22 * fade))
+		_draw_cross(over, 40.0, Color(0.24, 0.9, 0.43, fade))
+		_draw_cross(over, 30.0, Color(0.86, 1.0, 0.9, fade))
+		for k in 3:       # little plus signs floating up
+			var f := fposmod(now * 0.7 + k * 0.33, 1.0)
+			_draw_cross(Vector2((k - 1) * 46.0, -height - tall() * (0.5 + 0.6 * f)), 8.0, Color(0.6, 1.0, 0.68, fade * (1.0 - f)))
 
 	# Co-op: "P1" / "P2" over the head (and the countdown while knocked out)
 	if tag != "":
@@ -2161,6 +2387,21 @@ func _draw_overlays() -> void:
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(0.05, 0.05, 0.1))
 		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, tag_color)
 		draw_colored_polygon(PackedVector2Array([top + Vector2(-8.0, -6.0), top + Vector2(8.0, -6.0), top + Vector2(0.0, 4.0)]), tag_color)
+
+
+## A stream of energy from a to b that arcs up by `arc` and wriggles (Life Drain).
+func _stream(a: Vector2, b: Vector2, arc: float, phase: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var f := i / 16.0
+		pts.append(a.lerp(b, f) + Vector2(0.0, -sin(PI * f) * arc + sin(f * 12.0 + phase) * 8.0 * sin(PI * f)))
+	return pts
+
+
+## A plus sign (the Medic's cross), `r` from the middle to the end of an arm.
+func _draw_cross(at: Vector2, r: float, col: Color) -> void:
+	draw_rect(Rect2(at + Vector2(-r * 0.32, -r), Vector2(r * 0.64, r * 2.0)), col)
+	draw_rect(Rect2(at + Vector2(-r, -r * 0.32), Vector2(r * 2.0, r * 0.64)), col)
 
 
 ## Guns are drawn over the sprite (any mech can hold any gun): on the shoulder mount,

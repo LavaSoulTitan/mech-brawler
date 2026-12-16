@@ -1,0 +1,467 @@
+extends Node2D
+## The big pictures for the redrawn mechs' special abilities (2026-12-16). Each one is sized from
+## the mech that made it (`tall` = how tall the mech stands, in game units), so a Titan's effect is
+## Titan sized. Like special_fx.gd, the damage is done by whoever made the effect (player.gd).
+##   ripper   - Rustback GROUND RIPPER: the road tears open down the lane behind a crescent wave
+##   crater   - Grunt CRATER SLAM: a cracked crater and a ring of rock spikes
+##   storm    - Stormcaller STORM CALL: a storm cloud, forked bolts onto `points`, arcs between them
+##   fangs    - Viper TWIN FANG: giant energy jaws snap shut in front
+##   burst    - a ring racing out along the ground with shards standing in it (Bulwark, Aegis),
+##              or bare (`shards` false: Sparrow-X's sonic pop)
+##   phoenix  - Phoenix Prime PHOENIX RISING: wings of flame on the mech and a ring of fire
+##   slash    - Specter GHOST PROTOCOL: the blade flash as it reappears
+##   decoy    - Specter's hologram (group "decoys": robots walk up to it and swing at it)
+##   rifttear - Rift Titan RIFT STORM: a pillar of rift energy and a tear in the sky
+##   eruption - Inferno ERUPTION: a pillar of fire from the mane and a wall of flame rolling out
+##   scorch   - the road left burning after an Eruption
+## `sort_shift` draws the picture as if it stood that much nearer the camera (in front of the
+## robots in its lane). `follow`: the picture stays on that mech.
+
+const Cfg = preload("res://scripts/config.gd")
+const Sprites = preload("res://scripts/sprites.gd")
+
+var kind := "ripper"
+var life := 0.6
+var age := 0.0
+var color := Color.WHITE
+var reach := 300.0
+var depth := 100.0
+var dir := 1.0
+var tall := 220.0
+var shards := true
+var follow: Node2D = null
+var points: Array = []        # storm: where each bolt lands, from this node (y up is negative)
+var from := Vector2.ZERO      # storm: the mech's aerial
+var sheet := ""               # decoy: the mech's sprite sheet
+var sort_shift := 0.0
+var _seed := 0.0
+
+
+func _ready() -> void:
+	_seed = randf() * 100.0
+	position.y += sort_shift
+	if kind == "decoy":
+		add_to_group("decoys")
+	if kind == "scorch":
+		z_index = -1
+
+
+func _process(delta: float) -> void:
+	age += delta
+	if age >= life:
+		queue_free()
+		return
+	if follow != null and is_instance_valid(follow):
+		position = follow.position + Vector2(0.0, sort_shift)
+	queue_redraw()
+
+
+## A steady random number 0..1 for part `i` of this picture (the same every frame).
+func _h(i: int) -> float:
+	return fposmod(sin(float(i) * 12.9898 + _seed) * 43758.5453, 1.0)
+
+
+func _ease(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 - (1.0 - x) * (1.0 - x)
+
+
+func _tri(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
+	if absf((b - a).cross(c - a)) > 1.0:     # (a flat triangle can't be drawn)
+		draw_colored_polygon(PackedVector2Array([a, b, c]), col)
+
+
+## One tongue of flame standing at `p`: red outside, orange, a yellow heart.
+func _flame(p: Vector2, w: float, h: float, lean: float, a: float) -> void:
+	if h < 4.0 or a <= 0.02:
+		return
+	var tip := p + Vector2(lean * h, -h)
+	_tri(p + Vector2(-w, 0.0), tip, p + Vector2(w, 0.0), Color(1.0, 0.23, 0.06, a * 0.9))
+	_tri(p + Vector2(-w * 0.65, 0.0), p + Vector2(lean * h * 0.7, -h * 0.72), p + Vector2(w * 0.65, 0.0), Color(1.0, 0.55, 0.1, a))
+	_tri(p + Vector2(-w * 0.32, 0.0), p + Vector2(lean * h * 0.4, -h * 0.42), p + Vector2(w * 0.32, 0.0), Color(1.0, 0.9, 0.4, a))
+
+
+## A rock spike punched up out of the road.
+func _spike(p: Vector2, w: float, h: float, lean: float, a: float) -> void:
+	if h < 3.0:
+		return
+	var tip := p + Vector2(lean, -h)
+	_tri(p + Vector2(-w, 2.0), tip, p + Vector2(w, 2.0), Color(0.43, 0.41, 0.38, a))
+	_tri(p + Vector2(-w, 2.0), tip, p + Vector2(-w * 0.2, 2.0), Color(0.66, 0.64, 0.58, a))
+	draw_polyline(PackedVector2Array([p + Vector2(-w, 2.0), tip, p + Vector2(w, 2.0)]), Color(0.1, 0.09, 0.1, a), 2.0)
+
+
+func _ellipse(center: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
+	var pts := Cfg.ellipse_points(center, rx, ry, 32)
+	pts.append(pts[0])
+	draw_polyline(pts, col, width)
+
+
+## A jagged bolt, re-rolled a few times a second so it flickers. `k` picks which bolt.
+func _bolt(a: Vector2, b: Vector2, col: Color, width: float, jag: float, k: int, forks: int = 0) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_seed * 1000.0) + k * 977 + int(age * 18.0) * 131
+	var n := maxi(3, int(a.distance_to(b) / 34.0))
+	var pts := PackedVector2Array([a])
+	for i in range(1, n):
+		pts.append(a.lerp(b, float(i) / n) + Vector2(rng.randf_range(-jag, jag), rng.randf_range(-jag, jag)))
+	pts.append(b)
+	draw_polyline(pts, Color(col.r, col.g, col.b, col.a * 0.45), width * 2.6)
+	draw_polyline(pts, col, width * 1.3)
+	draw_polyline(pts, Color(1.0, 1.0, 1.0, col.a), maxf(width * 0.5, 1.5))
+	for f in forks:
+		var s := pts[rng.randi_range(1, pts.size() - 2)]
+		var e := s + Vector2(rng.randf_range(-70.0, 70.0), rng.randf_range(20.0, 70.0))
+		draw_line(s, e, col, maxf(width * 0.6, 1.5))
+		draw_line(s, e, Color(1.0, 1.0, 1.0, col.a), 1.5)
+
+
+func _draw() -> void:
+	if age < 0.0:
+		return
+	draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+	var t := age / life
+	var a := 1.0 - t
+	match kind:
+		"ripper":
+			_draw_ripper(t)
+		"crater":
+			_draw_crater()
+		"storm":
+			_draw_storm(t)
+		"fangs":
+			_draw_fangs()
+		"burst":
+			_draw_burst(t, a)
+		"phoenix":
+			_draw_phoenix(t)
+		"slash":
+			_draw_slash(t, a)
+		"decoy":
+			_draw_decoy()
+		"rifttear":
+			_draw_rifttear()
+		"eruption":
+			_draw_eruption(t, a)
+		"scorch":
+			_draw_scorch()
+
+
+func _draw_ripper(t: float) -> void:
+	var go := _ease(t / 0.55)
+	var front := reach * go
+	var fade := clampf((1.0 - t) / 0.35, 0.0, 1.0)
+	# the torn road, glowing hot inside
+	if front > 40.0:
+		var x0 := 30.0 * dir
+		var x1 := front * dir
+		draw_colored_polygon(PackedVector2Array([Vector2(x0, -3.0), Vector2(x1, -8.0), Vector2(x1 + dir * 26.0, 0.0), Vector2(x1, 9.0), Vector2(x0, 4.0)]),
+			Color(0.05, 0.04, 0.05, 0.9 * fade))
+		draw_line(Vector2(x0, 0.0), Vector2(x1, 0.0), Color(1.0, 0.6, 0.15, 0.8 * fade), 4.0)
+	# slabs of road thrown up along the tear, bigger the further it runs
+	var n := int(reach / 30.0)
+	for i in n:
+		var sx := 44.0 + i * 30.0
+		if sx > front:
+			break
+		var up := clampf((front - sx) / 50.0, 0.0, 1.0) * fade
+		_spike(Vector2(sx * dir, (_h(i) - 0.5) * 8.0), 13.0, (18.0 + i * 3.4 + _h(i + 40) * 16.0) * up, (_h(i + 80) - 0.3) * 14.0 * dir, fade)
+	# the crescent pressure wave, as tall as the mech
+	var ca := 1.0 if t < 0.55 else clampf((1.0 - t) / 0.45, 0.0, 1.0)
+	var cols := [Color(1.0, 0.59, 0.16, 0.85 * ca), Color(1.0, 0.83, 0.35, 0.95 * ca), Color(1.0, 0.98, 0.82, ca)]
+	var grow := 0.6 + 0.4 * go
+	for k in 3:
+		var rx := tall * (0.36 - k * 0.05) * grow
+		var ry := tall * (0.56 - k * 0.05) * grow
+		var c := Vector2((front - rx * 0.4 + k * 9.0) * dir, -tall * 0.5 * grow)
+		var prev_out := Vector2.ZERO
+		var prev_in := Vector2.ZERO
+		for i in 13:
+			var ang := deg_to_rad(-82.0 + i * 164.0 / 12.0)
+			var o := c + Vector2(cos(ang) * rx * dir, sin(ang) * ry)
+			var thick := cos(ang) * rx * (0.62 - k * 0.1)
+			var inn := o - Vector2(thick * dir, 0.0)
+			if i > 0:
+				draw_colored_polygon(PackedVector2Array([prev_out, o, inn, prev_in]), cols[k])
+			prev_out = o
+			prev_in = inn
+	for i in 5:
+		var y := -tall * (0.2 + 0.16 * i)
+		draw_line(Vector2((front - 150.0 - _h(i) * 60.0) * dir, y), Vector2((front - 40.0) * dir, y), Color(1.0, 0.92, 0.66, 0.6 * ca), 2.0)
+
+
+func _draw_crater() -> void:
+	var pop := _ease(age / 0.1)
+	var sink := clampf((life - age) / 0.35, 0.0, 1.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, reach * 0.52 * pop, depth * 0.5 * pop), Color(0.07, 0.06, 0.07, 0.85 * sink))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, 2.0), reach * 0.42 * pop, depth * 0.38 * pop), Color(0.14, 0.13, 0.15, 0.85 * sink))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(0.0, 2.0), reach * 0.3 * pop, depth * 0.26 * pop), Color(1.0, 0.6, 0.2, 0.3 * sink * (1.0 - age / life)))
+	for i in 14:      # cracks running out from the crater
+		var ang := TAU * (i + _h(i) * 0.6) / 14.0
+		var r := reach * (0.7 + _h(i + 20) * 0.45) * pop
+		var pts := PackedVector2Array([Vector2.ZERO])
+		for k in range(1, 4):
+			pts.append(Vector2(cos(ang) * r * k / 3.0 + (_h(i * 7 + k) - 0.5) * 16.0, sin(ang) * depth * (r / reach) * k / 3.0 + (_h(i * 5 + k) - 0.5) * 8.0))
+		draw_polyline(pts, Color(0.06, 0.05, 0.06, 0.9 * sink), 3.0)
+	var ring := _ease(age / 0.3)
+	_ellipse(Vector2.ZERO, (reach + 70.0) * ring, (depth + 22.0) * ring, Color(1.0, 0.93, 0.74, (1.0 - ring) * 0.9 + 0.1 * sink), 5.0)
+	# the ring of spikes: the far side first, so the near ones overlap them
+	for pass_ in 2:
+		for i in 22:
+			var ang := TAU * i / 22.0
+			if (sin(ang) < 0.0) != (pass_ == 0):
+				continue
+			var p := Vector2(cos(ang) * reach * 0.92, sin(ang) * depth * 0.92)
+			var h := (54.0 + _h(i) * 30.0) * (0.75 if sin(ang) < -0.2 else 1.0) * pop * sink
+			_spike(p, 14.0, h, cos(ang) * 16.0, 1.0)
+
+
+func _draw_storm(t: float) -> void:
+	var show := clampf(age / 0.12, 0.0, 1.0) * clampf((1.0 - t) / 0.3, 0.0, 1.0)
+	var x0 := 0.0
+	var x1 := 0.0
+	for p in points:
+		x0 = minf(x0, p.x)
+		x1 = maxf(x1, p.x)
+	var cy := from.y - 140.0
+	x0 -= 110.0
+	x1 += 110.0
+	# the cloud: dark puffs, lighter ones underneath
+	for i in 16:
+		var c := Vector2(lerpf(x0, x1, _h(i)), cy - 26.0 + _h(i + 30) * 44.0)
+		var r := 44.0 + _h(i + 60) * 30.0
+		draw_colored_polygon(Cfg.ellipse_points(c, r * 1.7, r * 0.62, 14), Color(0.17, 0.19, 0.31, 0.92 * show))
+	for i in 9:
+		var c := Vector2(lerpf(x0 + 40.0, x1 - 40.0, _h(i + 90)), cy + 16.0 + _h(i + 120) * 22.0)
+		var r := 28.0 + _h(i + 150) * 20.0
+		draw_colored_polygon(Cfg.ellipse_points(c, r * 1.7, r * 0.55, 14), Color(0.3, 0.34, 0.52, 0.92 * show))
+	var hot := Color(0.62, 0.9, 1.0, show)
+	_bolt(from, Vector2(clampf(from.x, x0 + 60.0, x1 - 60.0), cy + 10.0), hot, 4.0, 14.0, 99)
+	draw_circle(from, 22.0, Color(0.6, 0.9, 1.0, 0.35 * show))
+	if t > 0.75:
+		return
+	var prev = null
+	for i in points.size():
+		var p: Vector2 = points[i]
+		_bolt(Vector2(p.x + (_h(i + 200) - 0.5) * 70.0, cy + 26.0), p, hot, 7.0, 22.0, i, 3)
+		draw_circle(p, 46.0, Color(0.55, 0.85, 1.0, 0.28 * show))
+		if prev != null:
+			_bolt(prev, p, Color(0.5, 0.8, 1.0, show), 3.0, 12.0, i + 50)
+		prev = p
+
+
+func _draw_fangs() -> void:
+	var close := _ease(age / 0.11)
+	var fade := clampf((life - age) / 0.25, 0.0, 1.0)
+	var cx := dir * reach * 0.62
+	var w := reach * 0.5
+	var h := tall * 1.15
+	var gap := (1.0 - close) * h * 0.4
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(cx, 6.0), w * 1.1, 16.0), Color(0.3, 0.8, 0.25, 0.5 * fade))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2(cx, -h * 0.45), w * 1.05, h * 0.55), Color(0.25, 0.9, 0.3, 0.16 * fade))
+	var cols := [Color(0.12, 0.6, 0.2, fade), Color(0.49, 1.0, 0.42, fade), Color(0.92, 1.0, 0.86, fade)]
+	for k in 3:
+		var g := k * 5.0
+		# the gums: an arc above and an arc below
+		var top := PackedVector2Array()
+		var bot := PackedVector2Array()
+		for i in 13:
+			var ang := PI * i / 12.0
+			top.append(Vector2(cx - cos(ang) * w, -h * 0.74 - gap - sin(ang) * h * 0.26))
+			bot.append(Vector2(cx - cos(ang) * w, -h * 0.2 + gap + sin(ang) * h * 0.26))
+		draw_polyline(top, cols[k], 16.0 - k * 6.0)
+		draw_polyline(bot, cols[k], 16.0 - k * 6.0)
+		# two long fangs coming down, two shorter ones coming up
+		for f in [[-0.5, 0.56], [0.36, 0.66]]:
+			var bx: float = cx + f[0] * w * dir
+			var by := -h * 0.95 - gap
+			_tri(Vector2(bx - 24.0 + g, by), Vector2(bx + 24.0 - g, by), Vector2(bx - dir * 8.0, by + h * f[1] - g * 2.0), cols[k])
+		for f in [[-0.08, 0.42], [0.72, 0.34]]:
+			var bx: float = cx + f[0] * w * dir
+			var by := 4.0 + gap
+			_tri(Vector2(bx - 20.0 + g, by), Vector2(bx + 20.0 - g, by), Vector2(bx - dir * 6.0, by - h * f[1] + g * 2.0), cols[k])
+	for i in 12:     # venom flying off the bite
+		var p := Vector2(cx + (_h(i) - 0.5) * w * 2.2, -_h(i + 20) * h + age * 90.0)
+		draw_circle(p, 3.0 + _h(i + 40) * 4.0, Color(0.66, 1.0, 0.35, fade * close))
+
+
+func _draw_burst(t: float, a: float) -> void:
+	var r := reach * _ease(t * 1.5)
+	var ry := r * depth / maxf(reach, 1.0)
+	_ellipse(Vector2.ZERO, r, ry, Color(color.r, color.g, color.b, a), 12.0 * a + 3.0)
+	_ellipse(Vector2.ZERO, r * 0.93, ry * 0.93, Color(1.0, 1.0, 1.0, a * 0.85), 3.0)
+	_ellipse(Vector2.ZERO, r * 0.78, ry * 0.78, Color(color.r, color.g, color.b, a * 0.5), 3.0)
+	if not shards:
+		return
+	var up := sin(PI * minf(t * 1.15, 1.0))
+	var light := color.lerp(Color.WHITE, 0.6)
+	for pass_ in 2:
+		for i in 20:
+			var ang := TAU * i / 20.0
+			if (sin(ang) < 0.0) != (pass_ == 0):
+				continue
+			var p := Vector2(cos(ang) * r, sin(ang) * ry)
+			var h := (70.0 + _h(i) * 60.0) * up * (tall / 220.0)
+			if h < 4.0:
+				continue
+			var quad := PackedVector2Array([p + Vector2(-11.0, 0.0), p + Vector2(-6.0, -h), p + Vector2(6.0, -h - 10.0), p + Vector2(11.0, 0.0)])
+			draw_colored_polygon(quad, Color(color.r, color.g, color.b, 0.45 * a + 0.1))
+			quad.append(quad[0])
+			draw_polyline(quad, Color(light.r, light.g, light.b, a), 2.0)
+	for i in 12:      # little hex plates thrown up
+		var ang := TAU * _h(i + 70)
+		var c := Vector2(cos(ang) * r * (0.5 + _h(i + 90) * 0.45), -30.0 - _h(i + 110) * tall - t * 120.0)
+		var hex := PackedVector2Array()
+		for k in 7:
+			hex.append(c + Vector2.from_angle(TAU * k / 6.0 + i) * (7.0 + _h(i + 130) * 7.0))
+		draw_polyline(hex, Color(light.r, light.g, light.b, a), 2.0)
+
+
+func _draw_phoenix(t: float) -> void:
+	var lift := 0.0
+	if follow != null and is_instance_valid(follow):
+		lift = float(follow.get("height"))
+	var open := _ease(age / 0.16)
+	var fade := clampf((1.0 - t) / 0.4, 0.0, 1.0)
+	var body := Vector2(0.0, -lift - tall * 0.55)
+	var flap := sin(age * 9.0) * 0.12
+	var cols := [Color(0.8, 0.16, 0.04, 0.9 * fade), Color(1.0, 0.47, 0.08, 0.95 * fade), Color(1.0, 0.84, 0.32, fade)]
+	# wings: a fan of long flame feathers each side, widest at the top
+	for k in 3:
+		for side in [-1.0, 1.0]:
+			for i in 8:
+				var f := i / 7.0
+				var ang := -1.05 + f * 1.25 + flap      # from up-and-out round to just below level
+				var len_ := reach * (1.0 - 0.45 * absf(f - 0.3)) * (1.0 - k * 0.2) * open * (0.9 + 0.1 * sin(age * 30.0 + i * 1.7))
+				var tip := body + Vector2(side * cos(ang) * len_, sin(ang) * len_ * 0.85)
+				var perp := Vector2(-sin(ang), cos(ang) * side) * (26.0 - k * 6.0)
+				_tri(body + perp + Vector2(side * 16.0, 0.0), tip, body - perp + Vector2(side * 16.0, 0.0), cols[k])
+	# the crest and the tail of fire
+	for i in 5:
+		_flame(body + Vector2((i - 2) * 12.0, -tall * 0.35), 12.0, (70.0 + (i % 2) * 40.0) * open * fade, 0.0, fade)
+	for i in 7:
+		var x := (i - 3) * 14.0
+		_tri(body + Vector2(x - 10.0, tall * 0.4), body + Vector2(x * 1.6, tall * 0.4 + (60.0 + (i % 3) * 26.0) * open), body + Vector2(x + 10.0, tall * 0.4),
+			Color(1.0, 0.5 + 0.1 * (i % 3), 0.1, 0.85 * fade))
+	# the ring of fire rolling out along the street
+	var r := depth * _ease(t * 1.4)     # (depth: how far the ring of fire reaches)
+	var ry := r * 0.34
+	_ellipse(Vector2.ZERO, r, ry, Color(1.0, 0.6, 0.15, fade), 6.0)
+	for pass_ in 2:
+		for i in 30:
+			var ang := TAU * i / 30.0
+			if (sin(ang) < 0.0) != (pass_ == 0):
+				continue
+			_flame(Vector2(cos(ang) * r, sin(ang) * ry + 4.0), 16.0, (56.0 + 34.0 * sin(i * 2.3 + age * 36.0)) * fade, cos(ang) * 0.4, fade)
+
+
+func _draw_slash(t: float, a: float) -> void:
+	var sweep := _ease(t / 0.3)
+	var c := Vector2(dir * 30.0, -tall * 0.5)
+	var r := reach * 0.55
+	var cols := [Color(0.47, 0.24, 1.0, a), Color(0.8, 0.6, 1.0, a), Color(1.0, 1.0, 1.0, a)]
+	for k in 3:
+		var pts := PackedVector2Array()
+		var steps := 18
+		for i in steps + 1:
+			var ang := deg_to_rad(lerpf(-95.0, -95.0 + 190.0 * sweep, float(i) / steps))
+			pts.append(c + Vector2(cos(ang) * (r - k * 6.0) * dir, sin(ang) * (r - k * 6.0) * 0.85))
+		draw_polyline(pts, cols[k], 26.0 - k * 10.0)
+	for side in [-1.0, 1.0]:       # it hits behind as well: a thin ring all round
+		_ellipse(Vector2.ZERO, reach * sweep, depth * sweep, Color(0.8, 0.6, 1.0, a * 0.7), 4.0)
+	for i in 4:
+		var y := -tall * (0.25 + 0.17 * i)
+		draw_line(Vector2(-dir * reach * 0.8, y), Vector2(dir * reach * 0.7 * sweep, y), Color(0.86, 0.75, 1.0, a * 0.6), 2.0)
+
+
+func _draw_decoy() -> void:
+	var left := life - age
+	var flick := 0.5 + 0.5 * sin(age * 31.0)
+	if left < 0.6 and int(left * 14.0) % 2 == 0:
+		return          # it stutters as it runs out
+	var show := clampf(age / 0.15, 0.0, 1.0)
+	_ellipse(Vector2.ZERO, 70.0, 16.0, Color(0.35, 0.9, 1.0, 0.9 * show), 4.0)
+	for i in 5:       # the projector's light
+		var x := (i - 2) * 28.0
+		draw_line(Vector2(x * 0.5, 0.0), Vector2(x, -tall * 1.05), Color(0.35, 0.9, 1.0, 0.16 * show), 3.0)
+	if sheet != "":
+		draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2(dir, 1.0))
+		Sprites.draw(self, sheet, "idle", int(age * 4.0), Color(0.5, 2.4, 3.0, (0.5 + 0.2 * flick) * show))
+		draw_set_transform(Vector2(0.0, -sort_shift), 0.0, Vector2.ONE)
+	var scan := fposmod(age * 1.4, 1.0) * tall     # a scan line climbing the picture
+	draw_line(Vector2(-60.0, -scan), Vector2(60.0, -scan), Color(0.8, 1.0, 1.0, 0.7 * show), 2.0)
+
+
+func _draw_rifttear() -> void:
+	var open := _ease(age / 0.18) * clampf((life - age) / 0.3, 0.0, 1.0)
+	var sky := -tall - 110.0
+	# the pillar of rift energy from the shoulders up into the tear
+	var pa := clampf(1.0 - age / 0.6, 0.0, 1.0)
+	if pa > 0.0:
+		var top := Vector2(dir * 30.0, sky)
+		var base := Vector2(0.0, -tall * 0.92)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-30.0, 0.0), top + Vector2(-56.0, 0.0), top + Vector2(56.0, 0.0), base + Vector2(30.0, 0.0)]),
+			Color(0.6, 0.2, 0.9, 0.55 * pa))
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-12.0, 0.0), top + Vector2(-22.0, 0.0), top + Vector2(22.0, 0.0), base + Vector2(12.0, 0.0)]),
+			Color(1.0, 0.6, 0.95, 0.85 * pa))
+	# the tear: a long jagged slit, black inside with a hot pink edge
+	var x0 := -160.0 if dir > 0.0 else -reach
+	var x1 := reach if dir > 0.0 else 160.0
+	var n := 12
+	var top_pts := PackedVector2Array()
+	var bot_pts := PackedVector2Array()
+	for i in n + 1:
+		var f := float(i) / n
+		var fat := sin(PI * f) * 44.0 * open
+		var x := lerpf(x0, x1, f)
+		top_pts.append(Vector2(x, sky - fat * (0.6 + _h(i) * 0.8) + (_h(i + 30) - 0.5) * 16.0))
+		bot_pts.append(Vector2(x, sky + fat * (0.6 + _h(i + 60) * 0.8) + (_h(i + 30) - 0.5) * 16.0))
+	for i in n:
+		draw_colored_polygon(PackedVector2Array([top_pts[i], top_pts[i + 1], bot_pts[i + 1], bot_pts[i]]), Color(0.08, 0.02, 0.14, 0.95))
+	var edge := Color(1.0, 0.43, 0.9, minf(open * 1.5, 1.0))
+	draw_polyline(top_pts, edge, 4.0)
+	draw_polyline(bot_pts, edge, 4.0)
+	draw_polyline(top_pts, Color(0.75, 0.2, 1.0, 0.35 * open), 12.0)
+	draw_polyline(bot_pts, Color(0.75, 0.2, 1.0, 0.35 * open), 12.0)
+	for i in 5:
+		var ax := lerpf(x0 + 60.0, x1 - 60.0, _h(i + 100 + int(age * 6.0)))
+		_bolt(Vector2(ax, sky), Vector2(ax + (_h(i + 140) - 0.5) * 160.0, sky + 40.0 + _h(i + 170) * 50.0), Color(0.86, 0.43, 1.0, open), 2.0, 10.0, i)
+
+
+func _draw_eruption(t: float, a: float) -> void:
+	var lift := 0.0
+	if follow != null and is_instance_valid(follow):
+		lift = float(follow.get("height"))
+	var r := reach * _ease(t * 1.3)
+	var ry := r * depth / maxf(reach, 1.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, r, ry), Color(0.27, 0.08, 0.03, 0.55 * a))
+	# the wall of flame: the far half, the pillar on the mech, then the near half
+	for pass_ in 2:
+		for layer in 2:
+			var n := 34
+			for i in n:
+				var ang := TAU * (i + 0.5 * layer) / n
+				if (sin(ang) < 0.0) != (pass_ == 0):
+					continue
+				var rr := 1.0 - layer * 0.16
+				var p := Vector2(cos(ang) * r * rr, sin(ang) * ry * rr + 4.0)
+				var side := absf(cos(ang))
+				var h := (tall * (0.3 + 0.55 * side) + 30.0 * sin(i * 2.3 + age * 40.0)) * (1.0 - layer * 0.25) * minf(a * 1.6, 1.0)
+				_flame(p, 22.0, h, cos(ang) * 0.35, minf(a * 1.5, 1.0))
+		if pass_ == 0:
+			var pa := clampf(1.0 - t / 0.8, 0.0, 1.0)
+			for i in 9:
+				var x := (i - 4) * 17.0 - dir * 30.0
+				var h := tall * (1.25 - absf(i - 4) * 0.14) * pa * (0.85 + 0.15 * sin(age * 34.0 + i * 1.9))
+				_flame(Vector2(x, -lift - tall * 0.62), 18.0, h, -dir * 0.08, pa)
+
+
+func _draw_scorch() -> void:
+	var fade := clampf((life - age) / 0.6, 0.0, 1.0)
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, reach, depth), Color(0.2, 0.06, 0.03, 0.4 * fade))
+	_ellipse(Vector2.ZERO, reach, depth, Color(1.0, 0.45, 0.1, 0.5 * fade), 3.0)
+	for i in 18:
+		var ang := TAU * _h(i)
+		var rr := sqrt(_h(i + 30))
+		var p := Vector2(cos(ang) * reach * rr, sin(ang) * depth * rr)
+		_flame(p, 9.0, (22.0 + 16.0 * sin(age * 13.0 + i * 2.1)) * fade, 0.0, fade)
