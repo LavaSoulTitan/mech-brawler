@@ -968,3 +968,14 @@ The parent: shots "stop dead" and were too short for the PvP arena. Rules in `pl
 - `main.SHOT_POOL_SIZE` is 96 (was 48) because edge shots live longer in the arena.
 - All numbers are guesses, not playtested. Check with
   `godot --headless --path . --fixed-fps 60 --quit-after 4000 -s tools/test_weapon_range.gd` (add `-- pvp` for the arena).
+
+## Painted shot pictures (2026-12-16)
+The parent picked all ten concepts on `weapon_fx_concepts_1.png`. `scripts/shot_art.gd` paints them once in
+code (colour bands, dithering, dark outline; 1 pixel = 2 units, facing right, each with an anchor at the
+shot's head) and `main.gd` warms them when the shot pool is built. `player_shot.TEXTURED` lists the kinds
+that use them and `_draw_textured` flips the canvas for a shot flying left and turns it to the aim:
+bolt, bullet, shell, rocket and homing (2 exhaust frames), plasma and acid (2 frames), rail, laser (a
+repeating strip plus a tip flare, so the node's texture_repeat is on for it), and flame / inferno / frost as
+`PUFFS` stages from white-hot to smoke that each puff steps through over its life (frost carries ice shards).
+Spread, sonic, saw, zap, the Mythical guns and the breaths still use the older code drawings.
+Look at them with `godot --path . --rendering-driver opengl3 --fixed-fps 60 --quit-after 400 -s tools/shot_weapon_fx.gd -- out.png`.
