@@ -18,3 +18,8 @@ made by a script remap of the charcoal body to purple with bone-tan highlights, 
 Glacior B with the cannon on the far shoulder (`glacior_B_farshoulder.png` = candidate g2 of 4 in
 `tools/pixellab/glacior/far_shoulder/`; B already had the cannon behind the head); Shivertail B and Voltwing B at
 Dreadferno size (`sizing_creatures.png`) so they can evolve later. 10 more generations were used (one call) for Glacior.
+
+Dreadblaze recolour pass 2 (2026-12-16): the body (non-flame) pixels are remapped to Dreadferno's own body colours by
+brightness. `dreadblaze_A_recolour2.png` = averaged colours (cleaner); `dreadblaze_A_recolour3.png` = true sampled
+colours (closer to Dreadferno, a few red outliers). v1 (`dreadblaze_A_recolour.png`) is the first purple ramp.
+Lava cracks and flames stay orange; Dreadferno's purple glow veins are not reproduced.
