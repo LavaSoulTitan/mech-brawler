@@ -148,6 +148,10 @@ var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
 ## the street, y INTO the screen), not up into the air: the shot keeps its height and flies
 ## at any angle over the deck. On screen "into the screen" is up, so the picture is the same.
 var floor_aim := false
+## A mech's shot starts a little BEHIND the muzzle (so a robot right in its face is still hit). Nothing of the
+## shot is drawn behind the muzzle tip: its picture is cut off there until it has flown clear (the parent,
+## 2026-12-16: shots looked as if they came out of the back of the cannon).
+var start_back := 0.0
 var travelled := 0.0     # how far it has flown (close-range damage, see KINDS "close")
 var game_ref = null      # main.gd (for the edges of the playing area)
 const EDGE_MARGIN := 60.0   # an "edge" shot is gone this far past the edge of the screen
@@ -531,6 +535,12 @@ const TEXTURED := ["bolt", "bullet", "shell", "rocket", "homing", "flame", "infe
 	"spread", "sonic", "saw", "zap", "grenade"]
 
 
+## How long a tail (a beam, a trail) may be right now: no longer than `longest`, and never reaching back
+## behind the muzzle tip.
+func _tail(longest: float) -> float:
+	return clampf(travelled - start_back, 0.0, longest)
+
+
 ## Pictures face right: the canvas is flipped for a shot flying left, then turned to the aim.
 func _draw_textured(t: float) -> void:
 	var rot := -atan2(aim.y, absf(aim.x)) * dir
@@ -538,34 +548,35 @@ func _draw_textured(t: float) -> void:
 		rot = age * 7.0   # a grenade tumbles as it flies
 	draw_set_transform(Vector2(0.0, -lift), rot, Vector2(dir, 1.0))
 	var c := Vector2.ZERO
+	var clip := INF if k.get("lob", false) else travelled - start_back   # how far behind its head it may show
 	match kind:
 		"bolt", "bullet", "shell", "rail", "spread":
-			ShotArt.draw(self, kind, c)
+			ShotArt.draw(self, kind, c, 1.0, Color.WHITE, clip)
 		"sonic":
-			ShotArt.draw(self, "sonic", c, 1.0 + age * 0.5)   # the wave spreads as it travels
+			ShotArt.draw(self, "sonic", c, 1.0 + age * 0.5, Color.WHITE, clip)   # the wave spreads as it travels
 		"saw":
-			ShotArt.draw(self, "saw%d" % (int(age * 45.0) % 3), c)
+			ShotArt.draw(self, "saw%d" % (int(age * 45.0) % 3), c, 1.0, Color.WHITE, clip)
 		"zap":
-			ShotArt.draw(self, "zap%d" % (int(age * 30.0 + seed_) % 3), c)
+			ShotArt.draw(self, "zap%d" % (int(age * 30.0 + seed_) % 3), c, 1.0, Color.WHITE, clip)
 		"grenade":
 			ShotArt.draw(self, "grenade%d" % (int(age * 12.0) % 2), c)
 		"rocket", "homing":
-			ShotArt.draw(self, "rocket%d" % (int(age * 24.0) % 2), c, 1.0 if kind == "rocket" else 0.65)
+			ShotArt.draw(self, "rocket%d" % (int(age * 24.0) % 2), c, 1.0 if kind == "rocket" else 0.65, Color.WHITE, clip)
 		"plasma", "acid":
-			ShotArt.draw(self, "%s%d" % [kind, int(age * 12.0 + seed_) % 2], c)
+			ShotArt.draw(self, "%s%d" % [kind, int(age * 12.0 + seed_) % 2], c, 1.0, Color.WHITE, clip)
 		"laser":
-			var back := minf(age * k.speed, 900.0)
+			var back := _tail(900.0)
 			var strip: Texture2D = ShotArt.get_art("laser")[0]
 			draw_texture_rect_region(strip, Rect2(-back, -ShotArt.LASER_H, back, ShotArt.LASER_H * 2.0),
 				Rect2(-age * 400.0, 0.0, back * 0.5, ShotArt.LASER_H))
-			ShotArt.draw(self, "laser_tip", c, 0.9 + 0.2 * sin(age * 60.0))
+			ShotArt.draw(self, "laser_tip", c, 0.9 + 0.2 * sin(age * 60.0), Color.WHITE, clip)
 		"flame", "inferno", "frost":
 			# a puff grows from white-hot at the nozzle to dark smoke (or thin mist) as it slows, and rises a little
 			var stage := clampi(int(t * ShotArt.PUFFS), 0, ShotArt.PUFFS - 1)
 			var want := (8.0 + 26.0 * t) * (1.6 if kind == "inferno" else 1.0)
 			var at := c + Vector2(0.0, -t * 14.0 if kind != "frost" else 0.0)
 			var fade := clampf((1.0 - t) / 0.25, 0.0, 1.0)
-			ShotArt.draw(self, ("frost%d" if kind == "frost" else "flame%d") % stage, at, want / (2.0 * (5.0 + stage * 3.4)), Color(1.0, 1.0, 1.0, fade))
+			ShotArt.draw(self, ("frost%d" if kind == "frost" else "flame%d") % stage, at, want / (2.0 * (5.0 + stage * 3.4)), Color(1.0, 1.0, 1.0, fade), clip)
 			if kind == "frost" and int(seed_ * 10.0) % 3 == 0 and t > 0.15:
 				ShotArt.draw(self, "shard", at + Vector2(sin(seed_ * 7.0) * 10.0, cos(seed_ * 5.0) * 12.0), 1.0, Color(1.0, 1.0, 1.0, fade))
 
@@ -689,7 +700,7 @@ func _top_of(e) -> float:
 ## spreads out the further it goes, a yellow core, red streaks and dark smoky
 ## wisps. The pulses join up into one cone. (It still only hits its own lane.)
 func _draw_lava(c: Vector2, t: float) -> void:
-	var back := minf(age * speed, k.beam)
+	var back := _tail(k.beam)
 	var a := 1.0 - t * 0.45
 	var head_d := age * speed            # how far the head is from the gun
 	var tail_d := maxf(head_d - back, 0.0)
@@ -728,7 +739,7 @@ func _draw_lava(c: Vector2, t: float) -> void:
 ## wider the further they get from the gun. The waves are worked out from the distance to
 ## the gun, so the pieces fired one after another join up into one long stream.
 func _draw_void(c: Vector2, t: float) -> void:
-	var back := minf(age * speed, k.beam)
+	var back := _tail(k.beam)
 	var a := 1.0 - t * 0.5
 	var head_d := age * speed
 	var ms := Time.get_ticks_msec() * 0.001
@@ -761,7 +772,7 @@ func _draw_void(c: Vector2, t: float) -> void:
 ## pale blue at the edges, trailing a ribbon of frost and glittering flecks.
 func _draw_frostlance(c: Vector2, t: float) -> void:
 	var a := 1.0 - t * 0.4
-	var back := minf(age * speed, 180.0)
+	var back := _tail(180.0)
 	# frost ribbon behind it
 	draw_line(c, c - Vector2(dir * back, 0.0), Color(0.62, 0.86, 1.0, 0.3 * a), 18.0)
 	draw_line(c, c - Vector2(dir * back * 0.7, 0.0), Color(0.88, 0.97, 1.0, 0.55 * a), 6.0)
@@ -808,7 +819,7 @@ func _draw_fireslash(c: Vector2, t: float) -> void:
 ## orange river, a yellow core and a white-hot centre, with flame licks off its edges.
 ## The pulses overlap into one beam that keeps roaring while the special lasts.
 func _draw_dreadbeam(c: Vector2, t: float) -> void:
-	var back := minf(age * speed, k.beam)
+	var back := _tail(k.beam)
 	var end := c - Vector2(dir * back, 0.0)
 	var a := 1.0 - t * 0.3
 	var wob := sin(seed_ * 3.0 + age * 50.0)
@@ -839,7 +850,7 @@ static func lance_reach(game) -> float:
 ## street in step with the road and scrolled away from the jaws, so the overlapping pulses make one beam.
 ## A spiral of hotter fire winds round it, embers shed off it and rift lightning crackles above.
 func _draw_blazelance(c: Vector2, t: float) -> void:
-	var back := minf(age * speed, k.beam)
+	var back := _tail(k.beam)
 	var x0 := minf(c.x - dir * back, c.x)
 	var len := back
 	if len < 4.0:
@@ -896,7 +907,7 @@ func _draw_nuke(c: Vector2, s: float = 1.0) -> void:
 ## edges, and purple rift lightning crackling along both sides. Like the Dread Beam, each pulse draws the beam back
 ## to the mouth and the pulses overlap into one solid beam (the energy ball at the mouth is player._draw_rift_ball).
 func _draw_riftlance(c: Vector2, t: float) -> void:
-	var back := minf(age * speed, k.beam)
+	var back := _tail(k.beam)
 	var end := c - Vector2(dir * back, 0.0)
 	var x0 := minf(end.x, c.x)
 	var len := absf(c.x - end.x)

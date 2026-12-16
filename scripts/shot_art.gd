@@ -29,11 +29,19 @@ static func warm() -> void:
 
 
 ## Draw a picture with its anchor on `at` (in the canvas item's own space), `scale` x the usual size.
-static func draw(ci: CanvasItem, name: String, at: Vector2, scale := 1.0, tint := Color.WHITE) -> void:
+## max_back: nothing is drawn further than this (game units) behind the anchor, so a shot's trail
+## does not show behind the muzzle it has just left (below 0 cuts into the head too).
+static func draw(ci: CanvasItem, name: String, at: Vector2, scale := 1.0, tint := Color.WHITE, max_back := INF) -> void:
 	var art: Array = get_art(name)
 	var tex: ImageTexture = art[0]
-	var size := Vector2(tex.get_width(), tex.get_height()) * 2.0 * scale
-	ci.draw_texture_rect(tex, Rect2(at - art[1] * 2.0 * scale, size), false, tint)
+	var px := 2.0 * scale     # game units per picture pixel
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	var x0 := clampf(art[1].x - max_back / px, 0.0, w)   # first picture column that shows
+	if x0 >= w:
+		return
+	ci.draw_texture_rect_region(tex, Rect2(at + Vector2(x0 - art[1].x, -art[1].y) * px, Vector2(w - x0, h) * px),
+		Rect2(x0, 0.0, w - x0, h), tint)
 
 
 static func get_art(name: String) -> Array:

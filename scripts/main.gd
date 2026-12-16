@@ -785,10 +785,12 @@ func _build_ui() -> void:
 
 ## Called by the mech when it fires. Re-uses a sleeping shot from the pool.
 ## dir: 1 / -1, or an aim vector (x along the street, y up) for a shot aimed up or down.
-func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null) -> void:
+## start_back: how far behind the muzzle tip the shot starts (its picture is cut off at the tip).
+func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null, start_back := 0.0) -> void:
 	for s in shots:
 		if not s.active:
 			s.by = by   # before fire(): a mech's shots get aim assist
+			s.start_back = start_back
 			s.fire(ground_pos, dir, kind, lift, drift)
 			return
 
