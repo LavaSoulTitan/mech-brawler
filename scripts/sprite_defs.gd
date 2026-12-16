@@ -68,7 +68,7 @@ const SHEETS := {
 		"strike": {"jab": 4, "jab2": 3, "upper": 3},     # the frame each claw strike lands on (player.sprite_pose)
 		"swing": 1.35,     # its claw combo takes this much longer than a mech's punches (player.combo_move), so the swing reads
 		"mouth": Vector2(76.0, 180.0)},     # where its jaws are (game units from the feet; the head does not turn, so one spot for every breath pose)
-	"mech_inferno": {"w": 168, "h": 152, "ox": 64, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 80, "arm_ref": ["wthrust", 1], "mount_top": true, "mount_off": Vector2(0.0, -70.0), "prescaled": 1.2,
+	"mech_inferno": {"w": 160, "h": 160, "ox": 60, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 110, "arm_ref": ["wthrust", 1], "mount_top": true, "mount_off": Vector2(0.0, -70.0), "prescaled": 1.2,
 		"gun_pivot": Vector2(10.0, 250.0)},     # drawn natively at Mythical size, like Leviathan and Rift Titan (tools/prep_legs.gd, pack_pixellab PACKS)
 	"mech_rifttitan": {"w": 200, "h": 200, "ox": 84, "anims": WALK_STRIKE_ANIMS, "pixellab": true, "legs": "legs", "waist": 104, "arm_ref": ["wthrust", 1],
 		"gun_pivot": Vector2(20.0, 322.0), "prescaled": 1.3, "mount_off": Vector2(0.0, -28.0), "left_handed": true},     # drawn natively at Titan-class size like Leviathan (tools/prep_legs.gd, pack_pixellab PACKS), weapon positions not scaled again
