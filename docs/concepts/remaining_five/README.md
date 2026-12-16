@@ -20,9 +20,9 @@ Glacior B with the cannon on the far shoulder (`glacior_B_farshoulder.png` = can
 Dreadferno size (`sizing_creatures.png`) so they can evolve later. 10 more generations were used (one call) for Glacior.
 
 Dreadblaze recolour pass 2 (2026-12-16): the body (non-flame) pixels are remapped to Dreadferno's own body colours by
-brightness. `dreadblaze_A_recolour2.png` = averaged colours (cleaner); `dreadblaze_A_recolour3.png` = true sampled
-colours (closer to Dreadferno, a few red outliers). v1 (`dreadblaze_A_recolour.png`) is the first purple ramp.
+brightness. `dreadblaze_A_recolour2_alt_sampled.png` = averaged colours (cleaner); `dreadblaze_A_recolour3.png` = true sampled
+colours (closer to Dreadferno, a few red outliers). `dreadblaze_A_recolour.png` is the first ramp (superseded).
 Lava cracks and flames stay orange; Dreadferno's purple glow veins are not reproduced.
 
-FINAL Dreadblaze concept (parent, 2026-12-16): `dreadblaze_A_recolour2.png` ("this one is perfect"), also saved as
+FINAL Dreadblaze concept (parent, 2026-12-16): `dreadblaze_A_recolour2.png` (matches Dreadferno's body, purple veins and flames; compare sheet `dreadblaze_A_recolour2_compare.png`; "this one is perfect"), also saved as
 `tools/pixellab/dreadblaze/concept_a_recolour.png`. All five characters now have a picked concept.
