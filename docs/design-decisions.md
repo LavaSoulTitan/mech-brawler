@@ -194,3 +194,11 @@ Rejected ideas are listed so they are not retried.
   raised or cocked fist, not a fist drawn back behind the body.
 - **What "correct arm" means in review:** one arm, joined in order (shoulder, upper arm, elbow, forearm, cuff, fist),
   the same length, cuff and hand in every frame. Counting hands is not enough.
+
+## Decisions of 2026-12-16 (remaining five concepts)
+Concepts: `docs/concepts/remaining_five/` (overview.png, README). The parent's picks:
+- **Dreadblaze: A**, with the charcoal body shifted toward Dreadferno's plum-maroon and bone tones to keep the lineage
+  (APPROVED: `dreadblaze_A_recolour2.png`, body, purple rift veins and flames all taken from Dreadferno's palette; compare sheet `dreadblaze_A_recolour2_compare.png`. The first recolour was superseded). Clearly larger and stronger than Dreadferno.
+- **Colossus: B** (bulkiest, hooded hull). **Glacior: B**, with the shoulder cannon mount on the shoulder AWAY from the camera.
+- **Shivertail: B** and **Voltwing: B**, both drawn at about Dreadferno's size (192x168 frame class) so they can evolve later.
+- Not animated or packed yet; waiting for the parent's go. Cuff sockets on Colossus and Glacior need checking at build time.
