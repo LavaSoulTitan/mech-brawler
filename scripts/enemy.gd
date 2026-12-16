@@ -77,6 +77,7 @@ var chill_timer := 0.0       # frozen by a frost gun: moves at half speed
 var burn_timer := 0.0        # set on fire by the Inferno Beam: loses 1 health every BURN_TICK
 var burn_tick := 0.0
 var burn_void := false       # the fire is purple rift fire (Void Warper)
+var burn_venom := false      # it is Viper's green venom, not fire
 var warp = null              # a rift warp (rift_warp.gd) carrying it off: it doesn't think meanwhile
 var frozen := 0.0            # frozen solid (Glacier Fang, Blizzard): can't move or fight; the next hit shatters it
 var freeze_cool := 0.0       # just shattered: can't be frozen again for a moment
@@ -199,6 +200,12 @@ func _nearest_player():
 		if d < best_d:
 			best_d = d
 			best = p
+	# Specter's hologram decoy (special_art.gd "decoy") fools robots like a mech would: they walk up and swing at it
+	for h in get_tree().get_nodes_in_group("decoys"):
+		var d: float = h.position.distance_squared_to(position)
+		if d < best_d:
+			best_d = d
+			best = h
 	return best
 
 
@@ -390,14 +397,23 @@ func burn(seconds: float) -> void:
 	burn_timer = maxf(burn_timer, seconds)
 
 
+## Viper's venom (TWIN FANG): hurts like fire, but it bubbles green.
+func poison(seconds: float) -> void:
+	burn(seconds)
+	burn_venom = true
+
+
 func _burn(delta: float) -> void:
 	if burn_timer <= 0.0:
 		burn_void = false
+		burn_venom = false
 		return
 	burn_timer -= delta
 	burn_tick -= delta
 	if Engine.get_physics_frames() % 5 == 0:
 		var fire := Color(randf_range(0.6, 1.0), 0.25, 1.0) if burn_void else Color(1.0, randf_range(0.3, 0.7), 0.1)
+		if burn_venom:
+			fire = Color(randf_range(0.3, 0.6), 1.0, 0.25)
 		Cfg.sparks(get_parent(), position, randf_range(30.0, 130.0) * stats.size, 0.0, fire, 1)
 	if burn_tick <= 0.0 and can_be_hit():
 		burn_tick = Cfg.BURN_TICK
@@ -628,6 +644,8 @@ func _draw() -> void:
 		tint = Color(0.6, 0.85, 1.4)
 	if flash <= 0.0 and burn_timer > 0.0:
 		tint = Color(1.3, 0.7, 1.6) if burn_void else Color(1.5, 0.85, 0.55)   # glowing hot (purple: rift fire)
+		if burn_venom:
+			tint = Color(0.8, 1.5, 0.7)     # sickly green: Viper's venom
 	if flash <= 0.0 and frozen > 0.0:
 		tint = Color(0.8, 1.0, 1.7)   # frozen solid
 	if state == State.WINDUP and int(state_time * 12.0) % 2 == 1 and frozen <= 0.0:

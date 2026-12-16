@@ -11,6 +11,7 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
 - Possible later: tidy PixelLab sheets to one frame size, an option for bolder baton trails.
 
 ## Needs the tablet
+- Playtest the redrawn specials (2026-12-16): looks, sizes, the new damage numbers, and tablet speed during Eruption and Phoenix Rising.
 - Build and install PR 42 (PixelLab Rustback) on the tablet and PC. The tablet has v0.21,
   versionCode 33; the next build must be 34 or higher.
 - Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
