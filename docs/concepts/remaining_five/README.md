@@ -11,3 +11,10 @@ Raw index -> letter: colossus 0/2/3 = A/B/C; glacior 1/3/0; shivertail 1/2/0; vo
 Made with create_image_pro (128x128, 4 candidates per call, 10 generations per call, 5 calls = 50 generations),
 using the approved Leviathan / Rift Titan / Dreadferno / Rustback concepts and the old sheet frames as references.
 Sizing strips are approximate (bounding boxes scaled to proposed in-game height ratios), not final.
+
+## Picks (parent, 2026-12-16)
+Dreadblaze A (colour tweaked toward Dreadferno: `dreadblaze_A_recolour.png`, compare sheet `dreadblaze_recolour_compare.png`,
+made by a script remap of the charcoal body to purple with bone-tan highlights, not regenerated); Colossus B;
+Glacior B with the cannon on the far shoulder (`glacior_B_farshoulder.png` = candidate g2 of 4 in
+`tools/pixellab/glacior/far_shoulder/`; B already had the cannon behind the head); Shivertail B and Voltwing B at
+Dreadferno size (`sizing_creatures.png`) so they can evolve later. 10 more generations were used (one call) for Glacior.
