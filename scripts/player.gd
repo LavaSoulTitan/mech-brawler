@@ -1636,7 +1636,7 @@ func _update_beam(delta: float) -> void:
 			beam_tick = 0.0
 			if special == "blaze_beam":
 				# BLAZE LANCE: the road under the beam catches fire for as long as it roars
-				_art("roadfire", {"reach": 1500.0, "depth": 14.0, "life": beam_length() + 0.4, "sort_shift": 2.0})
+				_art("roadfire", {"reach": load("res://scripts/player_shot.gd").lance_reach(game), "depth": 14.0, "life": beam_length() + 0.4, "sort_shift": 2.0})
 			Audio.play("inferno", 0.7, 4.0)
 			Audio.play("heavy_thump")
 			game.shake(14.0)

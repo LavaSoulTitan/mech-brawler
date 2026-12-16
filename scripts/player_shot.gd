@@ -61,7 +61,7 @@ const KINDS := {
 	# the PixelLab Dreadferno's DREAD BEAM (the RIFT LANCE look, user pick 2026-12-13): same reach and damage, its own picture
 	"riftlance": {"speed": 3000.0, "damage": 3, "life": 0.4, "pierce": true, "burn": 4.0, "beam": 600.0, "wide": true},
 	# Dreadblaze (Dreadferno evolved): a longer, hotter breath and a bigger beam
-	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0},
+	"blazefire": {"speed": 2200.0, "damage": 3, "life": 0.3, "pierce": true, "burn": 4.5, "beam": 340.0, "ground": true},
 	"blazebeam": {"speed": 3200.0, "damage": 4, "life": 0.45, "pierce": true, "burn": 5.0, "beam": 700.0, "wide": true, "ground": true},
 	# the Void Warper (Mythical): crackling streams of Riftborn dark energy. "warp" = the chance
 	# (each hit) to warp the robot high into the sky (rift_warp.gd)
@@ -159,6 +159,13 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	k = KINDS[kind]
 	# (the Blaze Lance's strip repeats along the beam; the shots are pooled, so set it back for the others)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED if kind == "blazebeam" else CanvasItem.TEXTURE_REPEAT_PARENT_NODE
+	if kind == "blazebeam":
+		# the Blaze Lance reaches right across the playing area (the parent, 2026-12-16): each pulse lives long
+		# enough to cross the whole screen, however far the camera has pulled back (kaiju fights are wider)
+		var game = get_tree().get_first_node_in_group("game")
+		if game != null and game.get("view_zoom_to") != null:
+			k = k.duplicate()
+			k.life = maxf(k.life, lance_reach(game) / float(k.speed))
 	position = ground_pos
 	if direction is Vector2:
 		aim = direction.normalized() if direction.length() > 0.01 else Vector2.RIGHT
@@ -271,9 +278,10 @@ func _physics_process(delta: float) -> void:
 				and absf(e.position.x - position.x) < 34.0 * e.stats.size * grace and not (e in hit_ids):
 			# (free aim: a flat floor fight, a shot that reaches a mech hits it whatever its height)
 			var flat: bool = floor_aim and not k.get("lob", false)
-			# ("ground": the Blaze Lance leaves the redrawn Dreadblaze's jaws above the robots' heads, but it sets
-			# the road under it alight (special_art "roadfire"), so it burns robots standing below it too)
-			if not flat and not k.get("ground", false) and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
+			# ("ground": the redrawn Dreadblaze's jaws are above the robots' heads, so its Blazing Breath and Blaze
+			# Lance, fired level or downwards, also burn robots standing under the fire; aimed up they fly over)
+			var washes: bool = k.get("ground", false) and aim.y <= 0.05
+			if not flat and not washes and lift > (150.0 * e.stats.size if k.get("lob", false) else _top_of(e)):
 				continue   # flies over it (a grenade until it comes down, a shot aimed up)
 			if not flat and e.has_method("hit_bottom") and lift < e.hit_bottom():
 				continue   # passes underneath a flying Riftborn (aim up to hit it)
@@ -804,6 +812,11 @@ func _draw_dreadbeam(c: Vector2, t: float) -> void:
 		var h := 10.0 + 8.0 * sin(age * 40.0 + i)
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-8.0, 0.0), p + Vector2(-dir * 10.0, side * h), p + Vector2(8.0, 0.0)]),
 			Color(1.0, 0.45, 0.1, 0.8 * a))
+
+
+## How far the Blaze Lance reaches from the jaws: the full width of the screen in game units.
+static func lance_reach(game) -> float:
+	return game.get_viewport_rect().size.x / maxf(game.view_zoom_to, 0.1) + 80.0
 
 
 ## Dreadblaze's BLAZE LANCE (2026-12-16, concept 17): a beam as thick as its head, drawn from the textured strip

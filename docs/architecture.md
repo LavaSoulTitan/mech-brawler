@@ -879,6 +879,11 @@ Dreadblaze's special (id still "blaze_beam", same numbers) redrawn once its Pixe
   `fire`), scrolled away from the jaws, with a spiral of sparks, embers and rift lightning. `special_art` "roadfire"
   burns along the lane under it. The redrawn creature's jaws are above the robots' heads, so "blazebeam" has
   `"ground": true` in player_shot.KINDS: it hits robots standing under the beam (before this it flew over them).
+  Blazing Breath ("blazefire") has the same flag: fired level it missed robots closer than about 400 units (aim
+  assist only bent it down onto the far ones). Aimed up, both still fly over ground robots.
+- Reach (the parent, 2026-12-16: right across the playing area): a pulse travels speed x life (3200 x 0.45 = 1440
+  units, wider than the normal 1280 screen). `player_shot.lance_reach(game)` is the screen width at the current
+  zoom, and `fire` stretches a blazebeam pulse's life to cover it, so it also crosses the wider kaiju fights.
 - SUPERNOVA (when the beam ends, `player._fire_wave`): "supernova_back" (far flames, behind the creature) and
   "supernova" (near flames, see-through shock rings and embers, over it); the burning road is the existing "scorch"
   (z_index -1, under it). Damage, reach and burn are Inferno's Eruption numbers, as before.

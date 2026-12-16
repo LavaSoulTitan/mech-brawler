@@ -177,6 +177,7 @@ func _check(id: String) -> void:
 				if str(n.get("kind")).begins_with("supernova"):
 					nova += 1
 			_expect(nova == 2, "wrong number of Supernova layers: %d" % nova)
+			_expect(load("res://scripts/player_shot.gd").lance_reach(game) >= game.arena_right - game.arena_left, "the Blaze Lance does not reach across the playing area")
 			var FlameArt = load("res://scripts/flame_art.gd")
 			_expect(FlameArt.tongues().size() == 6 and FlameArt.beam().get_width() == 128, "no flame pictures")
 		"inferno":
