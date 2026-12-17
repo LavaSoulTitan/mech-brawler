@@ -163,3 +163,8 @@ func _make_deck_node() -> void:
 		while fx < RIGHT:
 			deck.draw_texture_rect(floor_tex, Rect2(fx, BACK_BOTTOM - 4.0, tw, floor_tex.get_height() * fs), false)
 			fx += tw)
+
+
+## Plain grey rock of the floor picture: not glowing lava and not the red edge of a lava gap (a geyser's crack only goes here).
+static func is_rock_pixel(c: Color) -> bool:
+	return c.a > 0.5 and not is_lava_pixel(c) and c.r - c.b <= 0.12
