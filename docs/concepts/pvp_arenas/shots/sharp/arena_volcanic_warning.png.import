@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs56p1xd4gh7w"
-path="res://.godot/imported/geyser_warn.png-3d11a29b96ba6d599f47541b13ceafab.ctex"
+uid="uid://bak7mjo5aonbu"
+path="res://.godot/imported/arena_volcanic_warning.png-96226d82ed8342cb322b724ca59f3c73.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pvp_arena/geyser_warn.png"
-dest_files=["res://.godot/imported/geyser_warn.png-3d11a29b96ba6d599f47541b13ceafab.ctex"]
+source_file="res://docs/concepts/pvp_arenas/shots/sharp/arena_volcanic_warning.png"
+dest_files=["res://.godot/imported/arena_volcanic_warning.png-96226d82ed8342cb322b724ca59f3c73.ctex"]
 
 [params]
 

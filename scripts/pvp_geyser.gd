@@ -1,13 +1,13 @@
 extends Node2D
 ## A LAVA GEYSER in the VOLCANIC PvP arena (main._build_pvp_geysers). A vent in the deck goes round and round:
-## IDLE (a faint glow), WARNING (a pulsing ring, so you can run), ERUPT (a column of lava that hurts any
+## IDLE (a faint hairline glow in the floor), WARNING (the crack widens and glows, embers rise, so you can run), ERUPT (the crack splits open and a column of fire and lava that hurts any
 ## mech standing in it). It hurts BOTH players the same and only runs while a round is being fought
 ## (main.pvp_fighting). Shots fly over it. Three of these in the arena, no per-frame cost beyond a redraw
 ## while it glows. All the numbers are guesses (user can tune them): PVP_GEYSER_* below.
 
 const Cfg = preload("res://scripts/config.gd")
 
-const PVP_GEYSER_IDLE := 3.5     # seconds quiet (a faint glow)
+const PVP_GEYSER_IDLE := 3.5     # seconds quiet (a hairline crack)
 const PVP_GEYSER_WARN := 1.5     # seconds of warning ring
 const PVP_GEYSER_ERUPT := 1.0    # seconds of eruption
 const PVP_GEYSER_TICK := 0.25    # a mech standing in the lava is hit this often...
@@ -16,8 +16,17 @@ const PVP_GEYSER_RADIUS := Vector2(80.0, 46.0)   # the footprint on the floor (x
 const PVP_GEYSER_REACH := 230.0  # a mech jumping higher than this clears the column
 const PVP_GEYSER_KNOCK_UP := 260.0
 
-var warn_tex: Texture2D = preload("res://art/pvp_arena/geyser_warn.png")
-var erupt_tex: Texture2D = preload("res://art/pvp_arena/geyser_erupt.png")
+## The pictures (tools/pack_pvp_geysers.gd, drawn by code): 3 crack shapes x 7 states, and 8 frames of the fire column.
+var crack_tex: Texture2D = preload("res://art/pvp_arena/geyser_cracks.png")
+var column_tex: Texture2D = preload("res://art/pvp_arena/geyser_column.png")
+const CRACK_W := 96
+const CRACK_H := 48
+const COL_W := 96
+const COL_H := 144
+const COL_FRAMES := 8
+const COL_FPS := 14.0         # the column's frames cycle this fast
+const COOL_TIME := 1.2        # after an eruption the crack glows red, then dims (the start of IDLE)
+var variant := 0              # which of the 3 crack shapes (main gives each vent its own)
 var clock := 0.0     # where it is in its cycle (0 .. cycle length)
 var tick := 0.0
 var erupting := false   # (the eruption is on this frame)
@@ -93,23 +102,44 @@ func _burn(game) -> void:
 func _draw() -> void:
 	var game = get_tree().get_first_node_in_group("game") if is_inside_tree() else null
 	var t := Time.get_ticks_msec() * 0.001
+	var live: bool = game != null and game.pvp_fighting
 	var ph := phase()
-	# the vent: always a faint glow on the deck
-	var glow := 0.25 + 0.1 * sin(t * 3.0)
-	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, PVP_GEYSER_RADIUS.x * 1.1, PVP_GEYSER_RADIUS.y * 1.1, 20), Color(1.0, 0.35, 0.05, glow * 0.5))
-	if game == null or not game.pvp_fighting:
+	var c := fposmod(clock, cycle())
+	# which crack picture: idle hairline, warning pulses, open (glowing), cooling red then dim
+	var state := 0
+	if live:
+		if ph == "warn":
+			state = 1 + int(t * 6.0) % 2
+		elif ph == "erupt":
+			state = 3 + int(t * 10.0) % 2
+		elif c < COOL_TIME * 0.5:
+			state = 5
+		elif c < COOL_TIME:
+			state = 6
+	# (the crack pictures carry their own dithered glow on the floor)
+	# the crack (flat on the floor): 1 picture pixel = 2 units
+	var src := Rect2(state * CRACK_W, (variant % 3) * CRACK_H, CRACK_W, CRACK_H)
+	var flick := 0.85 + 0.15 * sin(t * 9.0 + position.x) if state == 0 else 1.0
+	draw_texture_rect_region(crack_tex, Rect2(-CRACK_W, -CRACK_H, CRACK_W * 2.0, CRACK_H * 2.0), src, Color(1.0, 1.0, 1.0, flick))
+	if not live:
 		return
 	if ph == "warn":
-		var pulse := 0.6 + 0.4 * sin(t * 14.0)
-		_pic(warn_tex, Color(1.0, 1.0, 1.0, pulse))
-		draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, PVP_GEYSER_RADIUS.x, PVP_GEYSER_RADIUS.y, 20), Color(1.0, 0.25, 0.0, 0.25 * pulse))
+		# heat: embers drift up off the crack, more as the eruption gets closer
+		var k := (c - PVP_GEYSER_IDLE) / PVP_GEYSER_WARN
+		for i in 3 + int(7.0 * k):
+			var seed := float(i) * 12.9898 + position.x * 0.01
+			var life := fposmod(t * 0.9 + fposmod(seed * 43758.5453, 1.0), 1.0)
+			var ex := (fposmod(seed * 7.13, 1.0) - 0.5) * PVP_GEYSER_RADIUS.x * 1.5
+			draw_rect(Rect2(ex + sin(life * 6.0 + seed) * 6.0, -life * 60.0 - 4.0, 4.0, 4.0), Color(1.0, 0.55 + 0.3 * life, 0.1, 1.0 - life))
 	elif ph == "erupt":
-		_pic(erupt_tex, Color.WHITE)
-
-
-## A picture, 1 pixel = 2 units, its foot on the vent.
-func _pic(tex: Texture2D, mod: Color) -> void:
-	var sz := tex.get_size() * 2.0
-	draw_set_transform(Vector2(-sz.x * 0.5, -sz.y + 14.0), 0.0, Vector2(2.0, 2.0))
-	draw_texture(tex, Vector2.ZERO, mod)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# the column: grows at the start, shrinks at the end, frames cycling fast (nearest: hard pixels)
+		var e := (c - PVP_GEYSER_IDLE - PVP_GEYSER_WARN) / PVP_GEYSER_ERUPT
+		var grow := clampf(e / 0.2, 0.0, 1.0)
+		var shrink := clampf((1.0 - e) / 0.25, 0.0, 1.0)
+		var h := sqrt(grow) * shrink
+		if h > 0.02:
+			var f := int(t * COL_FPS + position.x * 0.1) % COL_FRAMES
+			var w := 0.55 + 0.45 * h   # a narrower column while it is small
+			var sz := Vector2(COL_W * 2.0 * w, COL_H * 2.0 * h) * 1.35
+			# the vent is 14 picture pixels above the bottom of the cell
+			draw_texture_rect_region(column_tex, Rect2(-sz.x * 0.5, -sz.y + 38.0 * h, sz.x, sz.y), Rect2(f * COL_W, 0, COL_W, COL_H))
