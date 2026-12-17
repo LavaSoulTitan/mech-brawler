@@ -2006,7 +2006,7 @@ func _build_pvp_backdrop() -> void:
 	var art = PvpArenaArt.new()
 	art.arena = pvp_arena
 	if pvp_arena == "volcanic":
-		pvp_lava_img = (load("res://art/pvp_arena/volcanic_floor.png") as Texture2D).get_image()
+		pvp_lava_img = (load("res://art/pvp_arena/volcanic_floor_lava.png") as Texture2D).get_image()
 		pvp_lava_img.convert(Image.FORMAT_RGBA8)
 	var bake := SubViewport.new()
 	bake.disable_3d = true

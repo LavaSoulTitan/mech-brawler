@@ -268,10 +268,43 @@ func _pack_new_arenas() -> void:
 	for arena in ["volcanic", "crystal"]:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
-		_save(_mirrored(fl, false), arena + "_floor.png")   # (the WHOLE picked floor, as drawn; only mirrored sideways so it tiles along the arena)
+		var pair := _mirrored(fl, false)
+		_save(_upscale4(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
+		if arena == "volcanic":
+			_save(pair, arena + "_floor_lava.png")       # the original size: the volcanic lava damage reads its cracks from this one (main.pvp_lava_at)
 	for name in ["geyser_erupt", "geyser_warn"]:
 		var raw := _load(name + "_raw.png")
 		_save(raw.get_region(raw.get_used_rect()), name + ".png")
 	for name in CRYSTALS:
 		var raw := _load(name + "_raw.png")
 		_save(raw.get_region(raw.get_used_rect()), name + "_0.png")
+
+
+## 4x enlargement of a picture (the open arenas' floors): EPX (Scale2x) twice, which keeps every edge, crack and grid line
+## exactly where it was, then a light Lanczos smoothing so the steps do not show. Free and repeatable, no generation. The
+## result is drawn with linear filtering. Compared on crops with plain nearest (blocky) and plain Lanczos (halos round
+## the bright cracks): this was the cleanest.
+func _upscale4(src: Image) -> Image:
+	var big := _epx(_epx(src))
+	var soft: Image = big.duplicate()
+	soft.resize(soft.get_width() / 2, soft.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+	soft.resize(big.get_width(), big.get_height(), Image.INTERPOLATE_LANCZOS)
+	return soft
+
+
+func _epx(src: Image) -> Image:
+	var w := src.get_width()
+	var h := src.get_height()
+	var out := Image.create(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var p := src.get_pixel(x, y)
+			var a := src.get_pixel(x, maxi(y - 1, 0))
+			var b := src.get_pixel(mini(x + 1, w - 1), y)
+			var c := src.get_pixel(maxi(x - 1, 0), y)
+			var d := src.get_pixel(x, mini(y + 1, h - 1))
+			out.set_pixel(x * 2, y * 2, a if (c == a and c != d and a != b) else p)
+			out.set_pixel(x * 2 + 1, y * 2, b if (a == b and a != c and b != d) else p)
+			out.set_pixel(x * 2, y * 2 + 1, c if (d == c and d != b and c != a) else p)
+			out.set_pixel(x * 2 + 1, y * 2 + 1, d if (b == d and b != a and d != c) else p)
+	return out

@@ -30,6 +30,7 @@ func _ready() -> void:
 		back = load("res://art/pvp_arena/%s_back.png" % arena)
 		floor_tex = load("res://art/pvp_arena/%s_floor.png" % arena)
 		sky_color = back.get_image().get_pixel(0, 0)
+		_make_deck_node()
 
 
 func _draw() -> void:
@@ -121,11 +122,7 @@ func _draw_open_arena() -> void:
 	draw_rect(Rect2(LEFT, TOP, RIGHT - LEFT, BACK_BOTTOM - bh - TOP + 4.0), sky_color)
 	# the picked floor picture as it was drawn (it already has its own perspective): one picture deep, a picture and
 	# its mirror repeated along the arena
-	var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / floor_tex.get_height()
-	var fx := LEFT - fmod(LEFT, floor_tex.get_width() * fs) - floor_tex.get_width() * fs
-	while fx < RIGHT:
-		draw_texture_rect(floor_tex, Rect2(fx, BACK_BOTTOM - 4.0, floor_tex.get_width() * fs, floor_tex.get_height() * fs), false)
-		fx += floor_tex.get_width() * fs
+	# (the floor is drawn by the child node _make_deck_node: it is drawn smooth, the rest of the backdrop crisp)
 	var x := LEFT
 	while x < RIGHT:
 		_pic(back, Vector2(x, BACK_BOTTOM - bh))
@@ -150,3 +147,19 @@ static func floor_pixel(pos: Vector2, pic_w: int, pic_h: int) -> Vector2i:
 ## Is that pixel of the floor picture glowing lava (bright orange or yellow, not the dark red edge or the rock)?
 static func is_lava_pixel(c: Color) -> bool:
 	return c.a > 0.5 and c.r > 0.85 and c.b < 0.3 and c.g > 0.25
+
+
+## The open arenas' floor picture is enlarged 4x (tools/pack_pvp_arena.gd _upscale4), so it is drawn with LINEAR filtering
+## by its own node, behind the rest of the backdrop (its first rows run under the backdrop's foot).
+func _make_deck_node() -> void:
+	var deck := Node2D.new()
+	deck.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	deck.show_behind_parent = true
+	add_child(deck)
+	deck.draw.connect(func() -> void:
+		var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / floor_tex.get_height()
+		var tw := floor_tex.get_width() * fs
+		var fx := LEFT - fmod(LEFT, tw) - tw
+		while fx < RIGHT:
+			deck.draw_texture_rect(floor_tex, Rect2(fx, BACK_BOTTOM - 4.0, tw, floor_tex.get_height() * fs), false)
+			fx += tw)
