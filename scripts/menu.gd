@@ -989,7 +989,7 @@ func _team_change(pid: int, row: int, step: int) -> void:
 
 ## Which side a controller belongs to on the Team Hangar (-1 = none), like in a stage.
 func _team_side_of(device: int) -> int:
-	var pads := Input.get_connected_joypads()
+	var pads: Array = Pad.in_order()   # first controller switched on = player 1
 	if pads.size() >= 2:
 		return pads.find(device) if pads.find(device) < 2 else -1
 	return 1 if pads.size() == 1 and device == pads[0] else -1

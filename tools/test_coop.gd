@@ -87,6 +87,25 @@ func _process(_delta: float) -> bool:
 		if game.pad_of[1] != 1:
 			problems.append("player 2 lost their controller when player 1's slept")
 		game._assign_controllers([])
+		# the controller switched on first is player 1's, whatever its number
+		var pad_node: Node = root.get_node("Pad")
+		var saved: Array = pad_node.order
+		pad_node.order = [5, 3]
+		game._assign_controllers([3, 5])
+		if game.pad_of != [5, 3]:
+			problems.append("the first controller switched on was not player 1's: %s" % [game.pad_of])
+		game._assign_controllers([])
+		game._assign_controllers([5])          # only the first is on: player 2 borrows it
+		game._assign_controllers([5, 3])       # the second comes on: the first goes to player 1
+		print("controllers after the second came on: ", game.pad_of)
+		if game.pad_of != [5, 3]:
+			problems.append("the first controller did not move to player 1 when a second came on")
+		game._assign_controllers([3])          # player 1's pad sleeps
+		game._assign_controllers([5, 3])       # and wakes up: no swap
+		if game.pad_of != [5, 3]:
+			problems.append("controllers swapped when player 1's pad woke up")
+		game._assign_controllers([])
+		pad_node.order = saved
 	elif frames == 60:
 		_shot("1_both")
 		Input.action_press("p2_move_right")

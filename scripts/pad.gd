@@ -20,10 +20,38 @@ var using_pad := false          # true after controller input, false after touch
 var _last_focus: Control = null
 var _check_t := 0.0
 
+## Controllers in the order they were switched on, first first (user, 2026-12-17: the
+## first controller connected is always player 1). Ones already on when the game starts
+## come in the order the device lists them. A controller that switches off keeps its place,
+## so a pad that sleeps and wakes up (same number) is still first.
+var order: Array = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	var now := Input.get_connected_joypads()
+	now.sort()
+	order = now
+	Input.joy_connection_changed.connect(_on_joy_connection)
+
+
+func _on_joy_connection(device: int, connected: bool) -> void:
+	if connected and not (device in order):
+		order.append(device)
+
+
+## Where a controller comes in the switch-on order (0 = first).
+func rank(device: int) -> int:
+	var i := order.find(device)
+	return i if i >= 0 else order.size() + device
+
+
+## The given controllers (default: the connected ones), first switched on first.
+func in_order(pads: Array = Input.get_connected_joypads()) -> Array:
+	var out := pads.duplicate()
+	out.sort_custom(func(a, b): return rank(a) < rank(b))
+	return out
 
 
 func _input(event: InputEvent) -> void:
