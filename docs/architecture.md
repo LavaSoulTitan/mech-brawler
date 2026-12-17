@@ -1009,3 +1009,16 @@ Hit checks are unchanged. Look with `tools/shot_muzzle.gd -- out.png gun,gun,gun
 The laser's beam lingers for about a third of a second, long enough for the gun to bob or the mech to walk away
 from it, so it is TETHERED (`player_shot.TETHER_TAIL`, `_muzzle_now`): while its tail still reaches the gun the
 beam moves with the muzzle tip, and it flies free once the tail has left (or the mech turns round).
+
+## Controller order (co-op, 2026-12-17)
+The user asked that the first controller connected is always player 1 (the designer loves being P1).
+- pad.gd keeps `order`: controller numbers in the order they were switched on. Ones already on when
+  the game starts come in the device's own order (sorted numbers). A pad that switches off keeps its
+  place, so a sleeping pad that wakes with the same number is still first.
+- `Pad.in_order(pads)` sorts any list of controllers that way; main._assign_controllers and
+  menu._team_side_of use it.
+- One controller in co-op still goes to player 2 (player 1 has the keyboard / touch). When a second
+  one comes on and P1 has none, the first controller moves to P1 and the new one goes to P2
+  (banner "P1 = FIRST CONTROLLER"). A P1 pad that sleeps and wakes does not trigger that swap.
+- Test: tools/test_coop.gd (fake numbers 5 then 3 in Pad.order).
+- Not tested on the tablet: Fire OS may number a reconnected Bluetooth pad differently.

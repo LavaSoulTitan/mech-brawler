@@ -120,6 +120,8 @@ Controllers: two or more = one each (P1 also keeps keyboard/touch); one = P1 on 
 P2 on the controller; none = P2 joins when one is plugged in (main._assign_controllers,
 assign_pads; P2's actions are "p2_jump" etc., controller only; main.pad_of keeps each player's
 controller for the whole stage, so a pad that sleeps and wakes goes back to the same player).
+The controller switched on FIRST is player 1's (user, 2026-12-17; Pad.order / Pad.in_order, also the
+Team Hangar sides); if P2 had the only pad and a second comes on, the first moves to P1 (docs/architecture.md "Controller order").
 SWAP (Y) steps primary -> secondary -> street gun (player.pickup_away puts a street gun away)
 and says "P2: gun name" in co-op (fixed 2026-12-09: a street gun used to block SWAP). Defaults chosen for a child:
 shared screen and camera (midpoint), the mechs can't get more than a screen width minus

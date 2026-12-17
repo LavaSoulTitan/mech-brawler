@@ -418,12 +418,23 @@ func _assign_controllers(pads: Array = Input.get_connected_joypads()) -> void:
 	# A player keeps their controller for the whole stage: if one switches off (a wireless pad
 	# going to sleep) and comes back, it goes back to the same player instead of the two
 	# controllers trading players, which swapped guns and moved the wrong mech.
+	# The controller switched on first is player 1's (user, 2026-12-17: Kyle loves being P1),
+	# Pad.order keeps the switch-on order.
+	var pad: Node = get_node_or_null("/root/Pad")
+	if pad != null:
+		pads = pad.in_order(pads)
 	for i in 2:
 		if not (pad_of[i] in pads):
 			pad_of[i] = NO_PAD
 	var free: Array = pads.filter(func(d): return not (d in pad_of))
 	if pad_of[0] == NO_PAD and pad_of[1] == NO_PAD and free.size() >= 2:
 		pad_of = [free[0], free[1]]
+	elif pad_of[0] == NO_PAD and pad_of[1] != NO_PAD and not free.is_empty() \
+			and pads.find(pad_of[1]) < pads.find(free[0]):
+		# Player 2 had the only controller (player 1 was on the keyboard / touch screen) and a
+		# later one has come on: the first controller moves over to player 1.
+		pad_of = [pad_of[1], free[0]]
+		hud.show_banner("P1 = FIRST CONTROLLER   P2 = SECOND", 3.0)
 	else:
 		if pad_of[1] == NO_PAD and not free.is_empty():
 			pad_of[1] = free.pop_front()   # player 2 needs a controller most (player 1 has the keyboard)
