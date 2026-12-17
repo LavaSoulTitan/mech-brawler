@@ -113,6 +113,12 @@ const GUNS := {
 	"nuke_cannon": {"name": "NUCLEAR CANNON", "type": "energy", "rate": 1.5, "heat": 30.0, "recoil": 170.0,
 		"shots": [["nuke", 0.0]], "rarity": "Mythical", "look": "nuke", "color": "5aff4a", "cores": true,
 		"info": "A nuclear-powered cannon. Each shot is a NUCLEAR BLAST that can wipe out a boss in one hit, but it fires only once every 1.5 seconds."},
+	# THUNDERSTRIKE (Kyle's drawing, Tesla coil version): a white and gold cannon with a forked tuning-fork muzzle. Each shot is a
+	# furious bolt with a THUNDER CLAP at the muzzle; it hits the first robot in its lane and then JUMPS from
+	# robot to robot (player_shot.thunder_chain: same lane only, each jump weaker). Damage and reach are guesses.
+	"thunderstrike": {"name": "THUNDERSTRIKE", "type": "energy", "rate": 0.5, "heat": 24.0, "recoil": 60.0,
+		"shots": [["thunderbolt", 0.0]], "rarity": "Mythical", "look": "tesla", "color": "ffe45a",
+		"info": "A forked lightning cannon. Its bolt cracks like thunder and JUMPS from robot to robot, through a whole crowd!"},
 	# ---- the friendly Riftborn's own breath (never in a loot box)
 	"frost_breath": {"name": "FROST BREATH", "type": "particle", "rate": 0.07, "heat": 4.6, "ammo": 0,
 		"shots": [["frostbreath", 0.0]], "rarity": "Starter", "look": "none", "color": "bfefff",
@@ -132,7 +138,7 @@ const SOUNDS := {
 	"scatter": "spread", "plasma": "plasma", "laser": "laser", "frost": "frost", "acid": "acid",
 	"saw": "saw_fire", "sonic": "sonic", "rocket_pod": "rocket_fire", "storm": "zap", "railgun": "rail",
 	"swarm": "homing", "inferno": "inferno", "inferno_beam": "inferno", "inferno_rack": "rocket_fire", "void_warper": "plasma", "dread_breath": "flame",
-	"glacier_fang": "frost", "frost_breath": "frost", "volt_breath": "zap", "blaze_breath": "flame", "nuke_cannon": "rail",
+	"glacier_fang": "frost", "frost_breath": "frost", "volt_breath": "zap", "blaze_breath": "flame", "nuke_cannon": "rail", "thunderstrike": "lightning",
 }
 
 ## How each gun FEELS when it fires, so no two guns are alike (player.gd uses this):
@@ -184,6 +190,8 @@ const FEEL := {
 		"smoke": 2, "extra": "boom_tail"},
 	"nuke_cannon": {"kick": 34.0, "shake": 12.0, "flash": "nuke", "size": 2.0, "time": 0.22, "col": "7dff6a",
 		"smoke": 5, "stop": 0.06, "extra": "heavy_thump"},
+	"thunderstrike": {"kick": 22.0, "shake": 6.0, "flash": "thunder", "size": 1.0, "time": 0.2, "col": "ffe45a",
+		"smoke": 1, "stop": 0.03, "extra": "boom_tail"},
 	"frost_breath": {"kick": 0.0, "shake": 0.8, "flash": "frost", "size": 1.1, "time": 0.08, "col": "dff6ff"},
 	"volt_breath": {"kick": 0.0, "shake": 1.6, "flash": "arc", "size": 1.1, "time": 0.08, "col": "fff08a"},
 	"blaze_breath": {"kick": 0.0, "shake": 1.5, "flash": "flame", "size": 1.5, "time": 0.08, "col": "ffb04a", "extra": "sizzle"},
@@ -252,7 +260,7 @@ const SOUND_POWER := {"Starter": [0.0, 1.0], "Pickup": [1.5, 0.97], "Common": [1
 ## What can come out of a loot box, and how likely each rarity is.
 const LOOT := ["rapid", "twin", "spread", "machine_gun", "shotgun", "flamethrower", "grenade",
 	"rocket", "scatter", "plasma", "laser", "frost", "acid", "saw", "sonic",
-	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack", "void_warper", "glacier_fang", "nuke_cannon"]
+	"rocket_pod", "storm", "railgun", "swarm", "inferno", "inferno_beam", "inferno_rack", "void_warper", "glacier_fang", "nuke_cannon", "thunderstrike"]
 const RARITY_WEIGHT := {"Common": 60.0, "Rare": 30.0, "Legendary": 10.0, "Mythical": 3.0}
 ## A weapon you already own turns into this much iron.
 const DUPLICATE_IRON := {"Common": 10, "Rare": 25, "Legendary": 60, "Mythical": 200}
