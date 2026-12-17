@@ -151,6 +151,10 @@ const GUN_ART := {
 		"shift": Vector2(0.0, 0.0)},
 	"glacier_fang": {"tex": "res://art/gun_glacier_fang.png", "pivot": Vector2(12.5, 23.5), "muzzle": Vector2(81.5, 14.5),
 		"shift": Vector2(0.0, 0.0)},
+	# Thunderstrike (Tesla coil, Kyle's drawing): pivot = the orange mount nub under the barrel, muzzle = between the fork tines.
+	# PROVISIONAL until the designer pins them on tools/pixellab/thunderstrike/thunderstrike_pin_sheet.png.
+	"thunderstrike": {"tex": "res://art/gun_thunderstrike.png", "pivot": Vector2(23.5, 31.5), "muzzle": Vector2(70.5, 18.0),
+		"shift": Vector2(0.0, 0.0)},
 }
 static var _gun_tex := {}
 ## Melee weapons that fit a socket on the end of the forearm (the new PixelLab mechs): the picture's
@@ -183,6 +187,7 @@ static var _sockets := {}
 ## The biggest guns sit this much higher on the shoulder.
 const LOOK_LIFT := {"fusion": 14.0, "rack": 22.0, "rocket": 6.0, "void": 12.0, "fang": 14.0, "nuke": 14.0}
 ## Guns are drawn bigger the rarer they are (x the mech's size). Mythical ones are huge.
+const THUNDER_CLAP := preload("res://art/fx_thunder_clap.png")   # Thunderstrike's muzzle clap (flash "thunder")
 const GUN_SCALE := {"Starter": 1.12, "Common": 1.18, "Rare": 1.28, "Legendary": 1.38, "Mythical": 1.55}
 
 # ---- which mech, and its stats (set from mechs.gd in setup())
@@ -2614,6 +2619,16 @@ func _draw_flash(f: Vector2, m: Vector2) -> void:
 			for i in 4:
 				var ang := randf_range(-1.2, 1.2)
 				draw_circle(f + Vector2(cos(ang), sin(ang)) * randf_range(16.0, 30.0) * s, randf_range(2.0, 4.0) * s, Color(1.0, 0.7, 0.2, a))
+		"thunder":
+			# THUNDER CLAP: the painted bolt-and-shockwave picture (art/fx_thunder_clap.png, its ring centre is
+			# at picture pixel (35, 31)) on the muzzle, a second ring that spreads, and yellow sparks
+			var sc := (1.7 + 0.6 * t) * size
+			draw_texture_rect(THUNDER_CLAP, Rect2(f - Vector2(35.0, 31.0) * sc, Vector2(128.0, 64.0) * sc), false, Color(1.0, 1.0, 1.0, minf(1.0, a * 1.6)))
+			draw_arc(f, (16.0 + 60.0 * t) * s, 0.0, TAU, 28, Color(0.85, 0.97, 1.0, a), 5.0 * a + 1.0)
+			draw_arc(f, (8.0 + 36.0 * t) * s, 0.0, TAU, 20, c2, 3.0 * a + 1.0)
+			for i in 5:
+				var ang := randf_range(-1.5, 1.5)
+				draw_line(f + Vector2(cos(ang), sin(ang)) * 14.0 * s, f + Vector2(cos(ang), sin(ang)) * randf_range(28.0, 48.0) * s, Color(1.0, 0.92, 0.45, a), 2.5)
 		"nuke":
 			# a blinding green-white burst between the two prongs, a shock ring and green sparks
 			draw_circle(f, 30.0 * s * (1.0 - t * 0.3), Color(col.r, col.g, col.b, a * 0.4))

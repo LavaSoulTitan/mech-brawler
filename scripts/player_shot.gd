@@ -82,6 +82,9 @@ const KINDS := {
 	"frostslash": {"speed": 1000.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chill": true, "freeze": 1.6},
 	"voltspit": {"speed": 1500.0, "damage": 2, "life": 0.45, "pierce": true, "chain": 1, "edge": true},
 	"voltslash": {"speed": 1050.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chain": 2},
+	# the Thunderstrike (Mythical): a furious bolt that hits the first robot in its lane, then JUMPS from robot to robot in that
+	# lane (thunder: jumps = more robots after the first, fall = damage x per jump, reach = how far a jump can go). All guesses.
+	"thunderbolt": {"speed": 2000.0, "damage": 6, "life": 0.45, "thunder": {"jumps": 4, "fall": 0.8, "reach": 280.0}, "edge": true},
 }
 
 ## How far lightning jumps from the robot it hit to the next one (voltspit, voltslash).
@@ -121,6 +124,7 @@ const IMPACT := {
 	"frostslash": ["bfefff", 2, 5.0, 0.03, 1.6, "glass"],
 	"voltspit": ["fff08a", 1, 2.0, 0.0, 0.8, "sizzle"],
 	"voltslash": ["fff08a", 2, 5.0, 0.03, 1.6, "baton_zap"],
+	"thunderbolt": ["ffe45a", 2, 6.0, 0.04, 1.4, "baton_zap"],
 }
 
 var active := false
@@ -411,6 +415,9 @@ func _hit_enemy(e) -> void:
 		e.freeze(k.freeze * _freeze_mult())
 	if k.has("chain"):
 		chain_zap(get_tree(), e, k.chain, maxi(1, k.damage), gun)
+	if k.has("thunder"):
+		var th: Dictionary = k.thunder
+		thunder_chain(get_tree(), e, position.y, damage, th.jumps, th.fall, th.reach, gun, by)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
@@ -458,6 +465,50 @@ static func chain_zap(tree: SceneTree, from_e, jumps: int, damage: int, weapon: 
 		best.take_shot(damage, signf(best.position.x - src.position.x + 0.01), 0.5)
 		done.append(best)
 		src = best
+
+
+## THUNDERSTRIKE: the bolt jumps from the robot it hit to the nearest robot in THE SAME LANE (the lane rule:
+## the lane the shot flew in, widened by the robot's hit_grace like every other hit), up to `jumps` more,
+## never the same robot twice. Each jump hits `fall` (0 to 1) as hard as the one before (never below 1),
+## draws a bolt and a hit spark. Returns the robots it hit after the first, in order (the tests read it).
+static func thunder_chain(tree: SceneTree, from_e, lane_y: float, damage: int, jumps: int, fall: float,
+		reach: float, weapon: String = "", by = null) -> Array:
+	var hit: Array = []
+	var done: Array = [from_e]
+	var src = from_e
+	var dmg := float(damage)
+	var game = tree.get_first_node_in_group("game")
+	for j in jumps:
+		var best = null
+		var best_d := reach
+		for e in Cfg.foes(tree, by):
+			if e in done or not e.can_be_hit():
+				continue
+			if absf(e.position.y - lane_y) >= Cfg.LANE_TOLERANCE * e.hit_grace():
+				continue
+			var d: float = e.position.distance_to(src.position)
+			if d < best_d:
+				best_d = d
+				best = e
+		if best == null:
+			break
+		dmg = maxf(1.0, floorf(dmg * fall + 0.5))
+		var fx = load("res://scripts/special_fx.gd").new()
+		fx.kind = "bolt"
+		fx.color = Color("ffe45a")
+		fx.from = src.position + Vector2(0.0, -80.0)
+		fx.to = best.position + Vector2(0.0, -80.0)
+		src.get_parent().add_child(fx)
+		if "last_weapon" in best:
+			best.last_weapon = weapon
+		var d_dir := signf(best.position.x - src.position.x + 0.01)
+		best.take_shot(int(dmg), d_dir, 0.8)
+		if game != null:
+			game.shot_impact(best.position, 80.0, d_dir, Color("fff08a"), 1, 1.0, 0.0, "baton_zap" if j < 2 else "")
+		hit.append(best)
+		done.append(best)
+		src = best
+	return hit
 
 
 ## How strongly shots home in: most on a touch screen (thumbs on glass), a bit less with
@@ -622,6 +673,8 @@ func _draw() -> void:
 			_draw_void(c, t)
 		"frostlance":
 			_draw_frostlance(c, t)
+		"thunderbolt":
+			_draw_thunderbolt(c, t)
 		"nuke", "nukelite":
 			_draw_nuke(c, 0.6 if kind == "nukelite" else 1.0)
 		"frostbreath":
@@ -790,6 +843,29 @@ func _draw_void(c: Vector2, t: float) -> void:
 	draw_polyline(s1, Color(0.7, 0.35, 1.0, a), 3.0)
 	draw_polyline(s2, Color(0.72, 0.7, 0.76, 0.85 * a), 2.0)
 	draw_circle(c, 5.0, Color(1.0, 0.85, 1.0, a))
+
+
+## The Thunderstrike bolt: a thick jagged yellow-white lightning bolt (glow, then core), re-rolled 30 times a second, with a
+## white-hot head. Its tail never reaches back behind the muzzle tip (_tail).
+func _draw_thunderbolt(c: Vector2, t: float) -> void:
+	var back := _tail(260.0)
+	var pts := PackedVector2Array()
+	var n := 9
+	var frame := int(age * 30.0)
+	for i in n + 1:
+		var u := float(i) / n
+		var p := c - Vector2(dir * back * u, 0.0)
+		if i > 0:
+			p.y += sin(seed_ * 13.0 + frame * 2.3 + i * 2.1) * 13.0 * minf(1.0, u * 4.0)
+		pts.append(p)
+	draw_polyline(pts, Color(1.0, 0.75, 0.2, 0.35), 18.0)
+	draw_polyline(pts, Color(1.0, 0.9, 0.35, 0.9), 8.0)
+	draw_polyline(pts, Color(1.0, 1.0, 0.9), 3.0)
+	# a small fork off the middle
+	var mid: Vector2 = pts[n / 2]
+	draw_line(mid, mid + Vector2(-dir * 24.0, -sin(seed_ * 7.0 + frame) * 22.0 - 14.0), Color(1.0, 0.95, 0.5, 0.9), 3.0)
+	draw_circle(c, 11.0, Color(1.0, 0.95, 0.6, 0.55))
+	draw_circle(c, 5.5, Color.WHITE)
 
 
 ## The Glacier Fang's frost lance: a long crystal shard of ice, white at the core and
