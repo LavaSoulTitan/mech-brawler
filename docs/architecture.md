@@ -251,16 +251,22 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    THUNDERSTRIKE (weapons.gd "thunderstrike", Mythical gun, designer Kyle's drawing, the Tesla-coil variation picked
    2026-12-17; picture art/gun_thunderstrike.png from tools/pixellab/guns/thunderstrike.png, GUN_ART mount = the small
    nub under the barrel, muzzle = between the fork tines, look "tesla"): its "thunderbolt" shot (player_shot.KINDS,
-   _draw_thunderbolt) hits the first robot in its lane for 6, then player_shot.thunder_chain JUMPS to the nearest robot
-   in ANY lane (the first hit obeys the lane rule; the jumps may cross lanes, designer 2026-12-17), up to "jumps" 4 more, within
-   "reach" 280 of the last one, each jump hitting "fall" 0.8 x the one before (6, 5, 4, 3, 2). Every jump draws a
-   special_fx bolt, a hit spark and baton_zap. At the muzzle the flash "thunder" (player._draw_flash) paints the
+   _draw_thunderbolt) hits the first robot in its lane for 12, then player_shot.thunder_chain JUMPS to the nearest robot
+   in ANY lane (the first hit obeys the lane rule; the jumps may cross lanes, designer 2026-12-17), up to "jumps" 5 more, within
+   "reach" 340 of the last one, each jump hitting "fall" 0.85 x the one before (12, 10, 9, 8, 7, 6). Every jump draws a
+   special_fx "thunder" bolt, a hit spark and baton_zap. At the muzzle the flash "thunder" (player._draw_flash) paints the
    THUNDER CLAP: art/fx_thunder_clap.png (PixelLab, tools/pixellab/thunderstrike/fx_bolt_clap.png) plus two spreading
    rings; the sound is the existing "lightning" (no separate thunder sample) and FEEL extra "boom_tail". In loot boxes,
    the Mythical meter, the Armoury and the ARSENAL code. Test: godot --headless --path . --fixed-fps 60 --quit-after 900
    -s tools/test_thunderstrike.gd. Picture: tools/shot_thunderstrike.gd (docs/concepts/thunderstrike/). Mount and
    muzzle are PROVISIONAL until the designer pins them on docs/concepts/thunderstrike/thunderstrike_pin_sheet.png.
-   Damage, rate (0.5 s), heat, jumps and reach are all guesses. The chain bolts reuse special_fx "bolt" and are thin.
+   Damage, rate (0.5 s), heat, jumps and reach are all guesses (doubled after the first playtest, 2026-12-17: was 6
+   damage, 4 jumps, fall 0.8, reach 280). LIGHTNING (same day): special_fx kind "thunder" is a fat forked flickering bolt
+   with a burst where it lands. When the shot ends (player_shot._stop) _thunder_strike draws one from the muzzle
+   (origin, origin_lift) to where it ended, so the blast always reaches from cannon to robot; before, a robot right
+   in front of the cannon was hit on the first tick, before the flying bolt was ever drawn (the "no lightning" bug).
+   The flying bolt (speed 3000) keeps its tail back to the muzzle (THUNDER_TAIL); each chain jump shows THUNDER_STEP
+   after the one before so the lightning is seen leaping through the crowd (the damage is instant).
    RIFTCLEAVER (Weapons.MELEE "riftcleaver", Mythical melee, look "rift_axe" = player._draw_rift_axe): heavy, wide
    swings; finisher "rift_pull" opens rift_rip.gd: a mini rift that drags robots in for PULL_TIME (not bosses or rooted
    ones), then slams shut (knock-down, damage, purple rift fire). In loot boxes (melee, so not on the Mythical meter).

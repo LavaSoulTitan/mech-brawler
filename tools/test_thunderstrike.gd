@@ -77,7 +77,7 @@ func _process(_delta: float) -> bool:
 				for r in things:
 					lost.append(100 - r.hp)
 				print("  damage per robot (lane order, then other lane, then far): ", lost)
-				if lost[0] < 5:
+				if lost[0] < 10:
 					problems.append("the first robot took only %d" % lost[0])
 				var jumped := 0
 				for i in range(1, 7):
@@ -92,10 +92,10 @@ func _process(_delta: float) -> bool:
 					if lost[i] > 0:
 						jumps.append(lost[i])
 				jumps.sort()
-				if jumps != [2, 3, 4, 5]:
-					problems.append("jump damages %s, want [2, 3, 4, 5] (exactly 4 jumps, each weaker)" % [jumps])
-				if lost[0] != 6:
-					problems.append("first hit %d, want 6" % lost[0])
+				if jumps != [6, 7, 8, 9, 10]:
+					problems.append("jump damages %s, want [6, 7, 8, 9, 10] (exactly 5 jumps, each weaker)" % [jumps])
+				if lost[0] != 12:
+					problems.append("first hit %d, want 12" % lost[0])
 				if lost[8] != 0:
 					problems.append("it hit a robot out of reach")
 				step = 1
@@ -117,6 +117,27 @@ func _process(_delta: float) -> bool:
 						problems.append("robot %d took %d, want %d" % [i, 100 - things[i].hp, want[i]])
 			elif f == 5:
 				step = 2
+				t0 = frames
+		2:   # a robot right in front of the cannon: it is hit on the very first tick, and the lightning must still be drawn
+			if f == 0:
+				_clear()
+				for n in game.world.get_children():
+					if n.get("kind") == "thunder":
+						n.free()
+				things.append(_robot("grunt", Vector2(600.0, 580.0), 100))
+				game.fire_player_shot(Vector2(520.0, 580.0), 1.0, "thunderbolt", 106.0, 0.0, null, 36.0)
+			elif f == 3:
+				if things[0].hp != 88:
+					problems.append("the robot in front of the cannon took %d, want 12" % (100 - things[0].hp))
+				var strikes := 0
+				for n in game.world.get_children():
+					if n.get("kind") == "thunder" and n.visible:
+						strikes += 1
+						if absf((n.to - n.from).x) < 30.0:
+							problems.append("the point-blank lightning is only %d long" % int(absf((n.to - n.from).x)))
+				if strikes != 1:
+					problems.append("%d lightning strikes drawn for a point-blank hit, want 1" % strikes)
+				step = 3
 		_:
 			if problems.is_empty():
 				print("THUNDERSTRIKE TEST OK")

@@ -4,6 +4,8 @@ extends Node2D
 ##   ring  - a ring spreading out along the ground
 ##   trail - speed streaks for a dash
 ##   bolt  - a lightning bolt from `from` to `to`
+##   thunder - the THUNDERSTRIKE's lightning from `from` to `to`: thick, forked, flickering, with a burst where it lands
+##             (`width` scales it, `life` is how long it shows; a negative age waits before it starts)
 ##   firewave - Inferno's FIRE WAVE: a ring of flame tongues racing out in every direction
 ##              (a negative age waits that long before it starts)
 ## The damage itself is done by whoever made the effect.
@@ -17,10 +19,14 @@ var dir := 1.0
 var from := Vector2.ZERO
 var to := Vector2.ZERO
 var age := 0.0
+var life := LIFE         # how long it shows
+var width := 1.0         # "thunder": how thick
+var seed_ := 0           # "thunder": its own shape
 
 
 func _ready() -> void:
-	if kind == "bolt":
+	seed_ = randi() % 100000
+	if kind == "bolt" or kind == "thunder":
 		position = Vector2(0.0, maxf(from.y, to.y) + 200.0)   # draw in front for y-sorting
 		from -= position
 		to -= position
@@ -28,7 +34,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	age += delta
-	if age >= LIFE:
+	if age >= life:
 		queue_free()
 		return
 	queue_redraw()
@@ -37,9 +43,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if age < 0.0:
 		return
-	var t := age / LIFE
+	var t := age / life
 	var a := 1.0 - t
 	match kind:
+		"thunder":
+			_draw_thunder(t)
 		"firewave":
 			# flame tongues on an expanding ellipse (flat, because it runs along the street);
 			# the tongues point outwards and up, and shrink as the wave burns out
@@ -91,3 +99,52 @@ func _draw() -> void:
 				pts.append(p)
 			draw_polyline(pts, Color(color.r, color.g, color.b, a * 0.6), 10.0)
 			draw_polyline(pts, Color(1.0, 1.0, 1.0, a), 3.0)
+
+
+## The THUNDERSTRIKE's lightning: a thick jagged bolt (orange glow, yellow body, white core) that changes shape 30
+## times a second, with forks splitting off it and a burst of sparks where it lands. It is at its fattest for the
+## first third of its life, then thins away. Kept to a few dozen lines so a whole chain is cheap on the tablet.
+func _draw_thunder(t: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ + int(age * 30.0) * 7919
+	var fat := width * (1.0 if t < 0.33 else 1.0 - (t - 0.33) / 0.67)
+	var a := clampf(1.3 - t, 0.0, 1.0)
+	var span := to - from
+	var length := span.length()
+	if length < 1.0:
+		return
+	var along := span / length
+	var across := Vector2(-along.y, along.x)
+	var n := clampi(int(length / 38.0), 3, 36)
+	var wobble := minf(20.0, length * 0.16) * width
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var p := from + span * (float(i) / n)
+		if i > 0 and i < n:
+			p += across * rng.randf_range(-wobble, wobble) + along * rng.randf_range(-8.0, 8.0)
+		pts.append(p)
+	draw_polyline(pts, Color(1.0, 0.62, 0.12, 0.32 * a), 30.0 * fat)
+	draw_polyline(pts, Color(color.r, color.g, color.b, 0.9 * a), 13.0 * fat)
+	draw_polyline(pts, Color(1.0, 1.0, 0.92, a), 5.0 * fat)
+	# forks splitting off the bolt
+	for f in clampi(int(length / 140.0) + 1, 1, 4):
+		var at: Vector2 = pts[rng.randi_range(1, n - 1)]
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var reach_f := rng.randf_range(34.0, 80.0) * width
+		var mid := at + along * reach_f * 0.5 + across * side * reach_f * rng.randf_range(0.3, 0.6)
+		var tip := mid + along * reach_f * 0.4 + across * side * reach_f * rng.randf_range(0.2, 0.7)
+		var fork := PackedVector2Array([at, mid, tip])
+		draw_polyline(fork, Color(color.r, color.g, color.b, 0.8 * a), 5.0 * fat)
+		draw_polyline(fork, Color(1.0, 1.0, 0.92, a), 2.0 * fat)
+	# the burst where it lands: a glow, a white-hot middle and sparks crackling out of it
+	var burst := 1.0 - t
+	draw_circle(to, (26.0 + 34.0 * t) * width, Color(1.0, 0.8, 0.25, 0.3 * burst))
+	draw_circle(to, 15.0 * width * burst, Color(1.0, 0.97, 0.7, 0.9 * burst))
+	draw_circle(to, 8.0 * width * burst, Color.WHITE)
+	for i in 6:
+		var ang := rng.randf() * TAU
+		var d := Vector2(cos(ang), sin(ang))
+		var r := rng.randf_range(26.0, 58.0) * width * (0.6 + t)
+		var arc := PackedVector2Array([to + d * 6.0, to + d * r * 0.55 + d.orthogonal() * rng.randf_range(-12.0, 12.0), to + d * r])
+		draw_polyline(arc, Color(1.0, 0.97, 0.6, a), 2.5)
+	draw_circle(from, 11.0 * fat, Color(1.0, 0.95, 0.6, 0.7 * a))
