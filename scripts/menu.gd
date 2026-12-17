@@ -680,9 +680,10 @@ func show_hangar() -> void:
 	var m: Dictionary = Mechs.MECHS[hangar_pick]
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
+	right.add_theme_constant_override("separation", 10)
 	h.add_child(right)
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
 	right.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(hangar_pick)
@@ -705,7 +706,7 @@ func show_hangar() -> void:
 	info.add_child(_stat_bar("JUMP", m.jump / 1.2, ""))
 	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], 16, Color("8fb8ff"))
 	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
-	sp.custom_minimum_size.x = 520
+	sp.custom_minimum_size.x = 440
 	right.add_child(sp)
 	if m.get("double_jump", false):
 		right.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
@@ -714,12 +715,12 @@ func show_hangar() -> void:
 	if m.special == "inferno_burst":
 		var setl := Ui.label("With the INFERNO BLADE + INFERNO BEAM: blazes with flame, DOUBLE damage!", 16, Color("ff8a3a"))
 		setl.autowrap_mode = TextServer.AUTOWRAP_WORD
-		setl.custom_minimum_size.x = 520
+		setl.custom_minimum_size.x = 440
 		right.add_child(setl)
 	if m.special == "blizzard":
 		var setg := Ui.label("With the GLACIER FANG: the FROZEN SET. A frosty aura, DOUBLE damage and longer freezes!", 16, Color("9fe4ff"))
 		setg.autowrap_mode = TextServer.AUTOWRAP_WORD
-		setg.custom_minimum_size.x = 520
+		setg.custom_minimum_size.x = 440
 		right.add_child(setg)
 	if m.get("glide", false):
 		right.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
