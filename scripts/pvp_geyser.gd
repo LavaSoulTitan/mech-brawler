@@ -140,6 +140,6 @@ func _draw() -> void:
 		if h > 0.02:
 			var f := int(t * COL_FPS + position.x * 0.1) % COL_FRAMES
 			var w := 0.55 + 0.45 * h   # a narrower column while it is small
-			var sz := Vector2(COL_W * 2.0 * w, COL_H * 2.0 * h) * 1.35
+			var sz := Vector2(COL_W * 2.0 * w, COL_H * 2.0 * h) * 1.6
 			# the vent is 14 picture pixels above the bottom of the cell
-			draw_texture_rect_region(column_tex, Rect2(-sz.x * 0.5, -sz.y + 38.0 * h, sz.x, sz.y), Rect2(f * COL_W, 0, COL_W, COL_H))
+			draw_texture_rect_region(column_tex, Rect2(-sz.x * 0.5, -sz.y + 45.0 * h, sz.x, sz.y), Rect2(f * COL_W, 0, COL_W, COL_H))
