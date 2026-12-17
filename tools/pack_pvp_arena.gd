@@ -23,8 +23,16 @@ const SOOT := Color(0.12, 0.09, 0.08)
 const REBAR := Color(0.62, 0.36, 0.2)
 
 
+## New arenas (volcanic, crystal): the picked concept pictures, by the name the cover/arena code uses.
+const CONCEPTS := "res://tools/pixellab/pvp_arenas_concepts/"
+const CONCEPT_FILES := {"slab_raw.png": "A_cover1.png", "basalt_raw.png": "A_cover2.png", "crystal_cluster_raw.png": "B_cluster1.png",
+	"crystal_wall_raw.png": "B_wall.png", "crystal_spire_raw.png": "B_spire.png", "crystal_small_raw.png": "B_cluster2.png",
+	"volcanic_back_raw.png": "A_back1.png", "volcanic_floor_raw.png": "A_floor1.png", "crystal_back_raw.png": "B_back1.png",
+	"crystal_floor_raw.png": "B_floor1.png", "geyser_erupt_raw.png": "A_geyser_erupt.png", "geyser_warn_raw.png": "A_geyser_warn.png"}
+
 func _load(name: String) -> Image:
-	var im := Image.load_from_file(ProjectSettings.globalize_path(RAW + name))
+	var path: String = (CONCEPTS + CONCEPT_FILES[name]) if CONCEPT_FILES.has(name) else (RAW + name)
+	var im := Image.load_from_file(ProjectSettings.globalize_path(path))
 	im.convert(Image.FORMAT_RGBA8)
 	return im
 
@@ -53,7 +61,10 @@ func _mirrored(src: Image, down: bool) -> Image:
 
 
 ## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
-const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37, "container_end": 41}
+const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37, "container_end": 41,
+	"slab": 43, "basalt": 47}
+## Crystal cover is INDESTRUCTIBLE: one picture each, no damage stages.
+const CRYSTALS := ["crystal_cluster", "crystal_wall", "crystal_spire", "crystal_small"]
 
 
 func _process(_delta: float) -> bool:
@@ -63,6 +74,7 @@ func _process(_delta: float) -> bool:
 	var deck := _load("floor_raw.png")
 	_save(deck.get_region(Rect2i(42, 26, 174, 70)), "floor.png")
 	_save(deck.get_region(Rect2i(42, 10, 174, 16)), "kerb.png")
+	_pack_new_arenas()
 	for name in COVER_SEEDS:
 		var raw := _load(name + "_raw.png")
 		var clean := raw.get_region(raw.get_used_rect())
@@ -245,3 +257,21 @@ func _trim_base(im: Image) -> Image:
 		bottom += 1
 	var out := im.get_region(Rect2i(mid.x, 0, mid.y - mid.x + 1, bottom))
 	return out
+
+
+# ---------------------------------------------------------------- volcanic and crystal arenas
+
+## The backdrops (a picture and its mirror, so they tile along the back), the deck floors (the middle of
+## the picture, mirrored both ways so the tiles meet with no seam), the geyser pictures, and the
+## indestructible crystal cover (one picture each). Run with the rest of this script.
+func _pack_new_arenas() -> void:
+	for arena in ["volcanic", "crystal"]:
+		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
+		var fl := _load(arena + "_floor_raw.png")
+		_save(_mirrored(fl, false), arena + "_floor.png")   # (the WHOLE picked floor, as drawn; only mirrored sideways so it tiles along the arena)
+	for name in ["geyser_erupt", "geyser_warn"]:
+		var raw := _load(name + "_raw.png")
+		_save(raw.get_region(raw.get_used_rect()), name + ".png")
+	for name in CRYSTALS:
+		var raw := _load(name + "_raw.png")
+		_save(raw.get_region(raw.get_used_rect()), name + "_0.png")

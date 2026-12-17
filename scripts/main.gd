@@ -143,6 +143,8 @@ func _ready() -> void:
 	stage_def = Stages.STAGES[stage_index]
 	quest = Stages.is_quest(stage_index)
 	pvp = Profile.pvp
+	if pvp:
+		pvp_arena = pvp_arena_fixed if pvp_arena_fixed != "" else Profile.pvp_arena_pick()
 	survival = Profile.survival and not pvp
 	Cfg.stage_width = PVP_WIDTH if pvp else Stages.width(stage_index)   # (before anything is built: the long stages are longer)
 	Cfg.LANE_TOP = PVP_LANE_TOP if pvp else Cfg.STREET_LANE_TOP     # (the arena has a much deeper floor)
@@ -583,12 +585,14 @@ func _build_world() -> void:
 	if pvp:
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
-		pvp_cover = pvp_cover_fixed if not pvp_cover_fixed.is_empty() else pvp_cover_layout(rng)
+		pvp_cover = pvp_cover_fixed if not pvp_cover_fixed.is_empty() else pvp_cover_layout(rng, pvp_arena)
 	for entry in (pvp_cover if pvp else Stages.props_for(stage_index)):
 		var prop = Prop.new()
 		prop.kind = entry[0]
 		prop.position = Vector2(entry[1], entry[2])
 		world.add_child(prop)
+	if pvp and pvp_arena == "volcanic":
+		_build_pvp_geysers()
 
 	player = _add_player(0, Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5))
 
@@ -1880,19 +1884,42 @@ const PVP_COVER_ROWS := [665.0, 925.0, 1185.0]
 const PVP_COVER_JITTER := Vector2(90.0, 60.0)
 const PVP_COVER_GAP := 70.0       # at least this much room between two pieces (to walk through)
 const PVP_COVER_MIDDLE := 0.7     # the chance of a piece in the middle
+## The arenas (user, 2026-12-16): steel deck (above), VOLCANIC (destructible basalt cover, lava geysers) and CRYSTAL
+## (indestructible crystal cover). Each has its own cover kinds (a kind may repeat: a piece is taken off the list each time).
+static var pvp_arena_fixed := ""   # (tests: force an arena)
+var pvp_arena := "steel"
+const PVP_ARENA_KINDS := {
+	"steel": ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums", "pvp_barrels", "pvp_crates"],
+	"volcanic": ["pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt"],
+	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"]}
+const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0}   # what counts as a tall piece to hide behind
+const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7}   # (volcanic: the middle belongs to a geyser)
+## Lava geysers: one in the middle and a pair point-symmetric round it (so the arena stays fair). Cover keeps clear of them.
+const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]
+const PVP_GEYSER_CLEAR := Vector2(150.0, 90.0)   # cover this close to a vent (x, y) is moved elsewhere
+const PVP_GEYSER_PHASE := [3.0, 0.0, 0.0]        # where in their cycle each vent starts (the sides erupt together, the middle in between)
+## The volcanic floor's glowing cracks hurt (user, 2026-12-16): a mech standing on the ground on lava takes PVP_LAVA_DAMAGE every
+## PVP_LAVA_TICK seconds, unless it is jumping (or dashing or diving) or standing on cover. Both players the same, no stun or
+## knock-back, not counted in the match stats. The feet cover PVP_LAVA_FOOT units (5 points) so thin cracks are fair. Guesses, untested.
+const PVP_LAVA_DAMAGE := 3
+const PVP_LAVA_TICK := 0.3
+const PVP_LAVA_FOOT := 18.0
+const PVP_LAVA_AIR := 6.0   # higher than this above the ground = jumping, safe
+var pvp_lava_img: Image = null
+var pvp_lava_timer := [0.0, 0.0]
 
 ## [[kind, x, y], ...] for one battle. rng: pass a seeded one for a fixed layout (tests).
-static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
+static func pvp_cover_layout(rng: RandomNumberGenerator, arena := "steel") -> Array:
 	for attempt in 40:
 		var out: Array = []
 		# each kind at most once (a pair, or the middle piece), in a random order
-		var kinds: Array = PVP_COVER_KINDS.duplicate()
+		var kinds: Array = PVP_ARENA_KINDS[arena].duplicate()
 		for i in range(kinds.size() - 1, 0, -1):
 			var j := rng.randi() % (i + 1)
 			var t = kinds[i]
 			kinds[i] = kinds[j]
 			kinds[j] = t
-		if rng.randf() < PVP_COVER_MIDDLE:
+		if rng.randf() < PVP_MIDDLE_CHANCE[arena]:
 			out.append([kinds.pop_back(), PVP_MIDDLE.x, PVP_MIDDLE.y])
 		var cells: Array = []
 		for cx in PVP_COVER_COLS:
@@ -1913,7 +1940,7 @@ static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
 			for tries in 8:
 				var at: Vector2 = cell + Vector2(rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.x, rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.y)
 				var twin: Vector2 = PVP_MIDDLE * 2.0 - at
-				if _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _cover_fits([[kind, at.x, at.y]], kind, twin):
+				if _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _geyser_clear(arena, kind, at) and _geyser_clear(arena, kind, twin) and _cover_fits([[kind, at.x, at.y]], kind, twin):
 					out.append([kind, at.x, at.y])
 					out.append([kind, twin.x, twin.y])
 					kinds.pop_back()
@@ -1922,13 +1949,23 @@ static func pvp_cover_layout(rng: RandomNumberGenerator) -> Array:
 		var tall := 0
 		var low := 0
 		for e in out:
-			if Prop.KINDS[e[0]].height > 130.0:
+			if Prop.KINDS[e[0]].height > PVP_TALL[arena]:
 				tall += 1
 			else:
 				low += 1
 		if out.size() >= 6 and tall > 0 and low > 0:
 			return out
 	return [["pvp_crates", 1280.0, 925.0], ["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
+
+
+static func _geyser_clear(arena: String, kind: String, at: Vector2) -> bool:
+	if arena != "volcanic":
+		return true
+	var me: Dictionary = Prop.KINDS[kind]
+	for g in PVP_GEYSERS:
+		if absf(g.x - at.x) < me.half_w + PVP_GEYSER_CLEAR.x and absf(g.y - at.y) < me.half_d + PVP_GEYSER_CLEAR.y:
+			return false
+	return true
 
 
 static func _cover_fits(placed: Array, kind: String, at: Vector2) -> bool:
@@ -1967,6 +2004,10 @@ const PVP_BAKE_RECT := Rect2(-200.0, -200.0, 2960.0, 1840.0)   # the part of the
 
 func _build_pvp_backdrop() -> void:
 	var art = PvpArenaArt.new()
+	art.arena = pvp_arena
+	if pvp_arena == "volcanic":
+		pvp_lava_img = (load("res://art/pvp_arena/volcanic_floor.png") as Texture2D).get_image()
+		pvp_lava_img.convert(Image.FORMAT_RGBA8)
 	var bake := SubViewport.new()
 	bake.disable_3d = true
 	bake.size = Vector2i(ceili(PVP_BAKE_RECT.size.x * PVP_ZOOM), ceili(PVP_BAKE_RECT.size.y * PVP_ZOOM))
@@ -1986,6 +2027,50 @@ func _build_pvp_backdrop() -> void:
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.z_index = -100
 	stage.add_child(picture)
+
+
+## Is this floor position on glowing lava (any of the 5 points under a mech's feet)? Only the volcanic arena has lava.
+func pvp_lava_at(pos: Vector2) -> bool:
+	if pvp_lava_img == null:
+		return false
+	for off in [Vector2.ZERO, Vector2(PVP_LAVA_FOOT, 0.0), Vector2(-PVP_LAVA_FOOT, 0.0), Vector2(0.0, PVP_LAVA_FOOT * 0.6), Vector2(0.0, -PVP_LAVA_FOOT * 0.6)]:
+		var px: Vector2i = PvpArenaArt.floor_pixel(pos + off, pvp_lava_img.get_width(), pvp_lava_img.get_height())
+		if PvpArenaArt.is_lava_pixel(pvp_lava_img.get_pixelv(px)):
+			return true
+	return false
+
+
+## Does the lava burn this mech right now? (on the ground, on lava, not on cover, not dashing or diving)
+func pvp_lava_burns(p) -> bool:
+	return pvp_lava_img != null and not p.dead and p.floor_h <= 1.0 and p.height <= p.floor_h + PVP_LAVA_AIR \
+		and p.dash_timer <= 0.0 and not p.diving and pvp_lava_at(p.position)
+
+
+func _update_pvp_lava(delta: float) -> void:
+	if pvp_lava_img == null:
+		return
+	for p in players:
+		if not pvp_lava_burns(p):
+			pvp_lava_timer[p.pid] = 0.0
+			continue
+		pvp_lava_timer[p.pid] -= delta
+		if pvp_lava_timer[p.pid] <= 0.0:
+			pvp_lava_timer[p.pid] = PVP_LAVA_TICK
+			if p.pvp_hittable():
+				p.pvp_hit(PVP_LAVA_DAMAGE, 0.0, false, true, true)
+				Cfg.sparks(world, p.position, 20.0, 0.0, Color("ff7a1a"), 3)
+				Audio.play("sizzle", 1.0, -4.0)
+
+
+## The volcanic arena's three lava geysers (pvp_geyser.gd), staggered, point-symmetric round the middle.
+func _build_pvp_geysers() -> void:
+	var Geyser = preload("res://scripts/pvp_geyser.gd")
+	for i in PVP_GEYSERS.size():
+		var g = Geyser.new()
+		g.position = PVP_GEYSERS[i]
+		g.clock = PVP_GEYSER_PHASE[i]
+		g.set_meta("start_clock", PVP_GEYSER_PHASE[i])
+		world.add_child(g)
 
 
 func _start_pvp() -> void:
@@ -2019,6 +2104,8 @@ func _pvp_new_round() -> void:
 	pvp_fighting = false
 	for r in get_tree().get_nodes_in_group("rivals"):
 		r.burn_timer = 0.0
+	for g in get_tree().get_nodes_in_group("pvp_geysers"):   # (every round starts with the vents quiet)
+		g.clock = g.get_meta("start_clock")
 	for p in players:
 		p.max_hp = PVP_EVEN_HP if Profile.data.get("pvp_even", true) else int(Mechs.MECHS[p.mech_id].hp)   # EVEN MATCH (user 2026-12-16)
 		p.respawn(PVP_SPAWN[p.pid])
@@ -2050,6 +2137,7 @@ func _update_pvp(delta: float) -> void:
 				Audio.play("fight")
 		"fight":
 			pvp_clock -= delta
+			_update_pvp_lava(delta)
 			pvp_energy += delta * PVP_ENERGY_RATE
 			if pvp_energy >= 1.0:
 				for p in players:

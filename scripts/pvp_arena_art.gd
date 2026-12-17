@@ -15,8 +15,27 @@ var stands: Texture2D = preload("res://art/pvp_arena/stands.png")
 var floor_tex: Texture2D = preload("res://art/pvp_arena/floor.png")
 var kerb: Texture2D = preload("res://art/pvp_arena/kerb.png")
 
+## Which arena (main.pvp_arena): "steel" is the original grandstand and steel deck. "volcanic" and "crystal" are open
+## battlegrounds (user, 2026-12-16: no audience): a wide backdrop picture, a deck floor and a glow along the horizon.
+var arena := "steel"
+var back: Texture2D = null
+var sky_color := Color("0b0d1c")
+const BACK_BOTTOM := 420.0
+const FLOOR_BOTTOM := 1500.0   # where the open arenas' floor picture ends (the camera never sees further)
+const ARENA_GLOW := {"volcanic": Color(1.0, 0.4, 0.1, 0.55), "crystal": Color(0.5, 0.8, 1.0, 0.5)}
+
+
+func _ready() -> void:
+	if arena != "steel":
+		back = load("res://art/pvp_arena/%s_back.png" % arena)
+		floor_tex = load("res://art/pvp_arena/%s_floor.png" % arena)
+		sky_color = back.get_image().get_pixel(0, 0)
+
 
 func _draw() -> void:
+	if arena != "steel":
+		_draw_open_arena()
+		return
 	var sw := stands.get_width() * 2.0
 	var sh := stands.get_height() * 2.0
 	var stands_top := STANDS_BOTTOM - sh
@@ -92,3 +111,42 @@ func _pic(tex: Texture2D, at: Vector2) -> void:
 	draw_set_transform(at, 0.0, Vector2(2.0, 2.0))
 	draw_texture(tex, Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The open arenas: sky colour, the backdrop picture tiled along the back (its foot on the horizon), the
+## perspective deck below it, a shade where the deck meets the backdrop and a glow along the line.
+func _draw_open_arena() -> void:
+	var bw := back.get_width() * 2.0
+	var bh := back.get_height() * 2.0
+	draw_rect(Rect2(LEFT, TOP, RIGHT - LEFT, BACK_BOTTOM - bh - TOP + 4.0), sky_color)
+	# the picked floor picture as it was drawn (it already has its own perspective): one picture deep, a picture and
+	# its mirror repeated along the arena
+	var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / floor_tex.get_height()
+	var fx := LEFT - fmod(LEFT, floor_tex.get_width() * fs) - floor_tex.get_width() * fs
+	while fx < RIGHT:
+		draw_texture_rect(floor_tex, Rect2(fx, BACK_BOTTOM - 4.0, floor_tex.get_width() * fs, floor_tex.get_height() * fs), false)
+		fx += floor_tex.get_width() * fs
+	var x := LEFT
+	while x < RIGHT:
+		_pic(back, Vector2(x, BACK_BOTTOM - bh))
+		x += bw
+	for k in 4:
+		draw_rect(Rect2(LEFT, BACK_BOTTOM - 4.0 + k * 10.0, RIGHT - LEFT, 10.0), Color(0.0, 0.0, 0.05, 0.4 - k * 0.1))
+	draw_rect(Rect2(LEFT, BACK_BOTTOM - 6.0, RIGHT - LEFT, 4.0), ARENA_GLOW[arena])
+
+
+## Where a floor position lands in the open arenas' floor picture (the pixel in <arena>_floor.png), exactly as
+## _draw_open_arena places it: one picture deep from the horizon to FLOOR_BOTTOM, a picture and its mirror along
+## the arena. The VOLCANIC arena's lava damage (main.pvp_lava_at) reads its glowing cracks from this.
+static func floor_pixel(pos: Vector2, pic_w: int, pic_h: int) -> Vector2i:
+	var fs := (FLOOR_BOTTOM - BACK_BOTTOM + 4.0) / pic_h
+	var pw := pic_w * fs
+	var fx0 := LEFT - fmod(LEFT, pw) - pw
+	var u := fposmod(pos.x - fx0, pw) / fs
+	var v := (pos.y - (BACK_BOTTOM - 4.0)) / fs
+	return Vector2i(clampi(int(u), 0, pic_w - 1), clampi(int(v), 0, pic_h - 1))
+
+
+## Is that pixel of the floor picture glowing lava (bright orange or yellow, not the dark red edge or the rock)?
+static func is_lava_pixel(c: Color) -> bool:
+	return c.a > 0.5 and c.r > 0.85 and c.b < 0.3 and c.g > 0.25

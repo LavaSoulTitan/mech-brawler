@@ -2082,7 +2082,8 @@ func pvp_hittable() -> bool:
 const PVP_INVULN := 0.2
 var shot_flash := 0.0   # a quick white flash when a shot hits (PvP)
 
-func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool) -> void:
+## `hazard`: the arena itself did it (a lava geyser, pvp_geyser.gd): not counted as the other mech's hit.
+func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := false) -> void:
 	if not pvp_hittable() or damage <= 0:
 		return
 	if glacior_set():
@@ -2090,7 +2091,8 @@ func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool) -> void:
 	hp = maxi(hp - damage, 0)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
-		game.pvp_count_hit(1 - pid, damage)   # (the other mech landed it: match stats)
+		if not hazard:
+			game.pvp_count_hit(1 - pid, damage)   # (the other mech landed it: match stats)
 	if shot:
 		knock_speed += dir * 50.0
 		shot_flash = 0.07
