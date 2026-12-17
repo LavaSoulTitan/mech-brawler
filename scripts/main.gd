@@ -1910,7 +1910,7 @@ const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0}   # what
 const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7}   # (volcanic: the middle belongs to a geyser)
 ## The pinned fallback layout of the lava geysers (the random one is pvp_geyser_layout): one in the middle and a pair point-symmetric round it.
 const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]
-const PVP_GEYSER_CLEAR := Vector2(150.0, 90.0)   # cover this close to a vent (x, y) is moved elsewhere
+const PVP_GEYSER_CLEAR := Vector2(150.0, 130.0)   # cover this close to a vent (x, y) is moved elsewhere
 const PVP_GEYSER_PHASE := [3.0, 0.0, 0.0]        # where in their cycle each vent starts (the sides erupt together, the middle in between)
 ## Lava geysers (user, 2026-12-17: "the cracks should only ever draw completely on the grey rock areas ... evenly distributed
 ## across the arena, although the positions can be random for each arena"): a NEW layout every battle, from the same rng as the
@@ -2061,10 +2061,10 @@ static func pvp_cover_layout(rng: RandomNumberGenerator, arena := "steel") -> Ar
 			if kinds.is_empty():
 				break
 			var kind: String = kinds.back()
-			for tries in 8:
+			for tries in (24 if arena == "volcanic" else 8):
 				var at: Vector2 = cell + Vector2(rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.x, rng.randf_range(-1.0, 1.0) * PVP_COVER_JITTER.y)
 				var twin: Vector2 = PVP_MIDDLE * 2.0 - at
-				if _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _geyser_clear(arena, kind, at) and _geyser_clear(arena, kind, twin) and _cover_fits([[kind, at.x, at.y]], kind, twin):
+				if _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _geyser_clear(arena, kind, at) and _geyser_clear(arena, kind, twin) and _cover_fits([[kind, at.x, at.y]], kind, twin) and _cover_on_rock(arena, kind, at) and _cover_on_rock(arena, kind, twin):
 					out.append([kind, at.x, at.y])
 					out.append([kind, twin.x, twin.y])
 					kinds.pop_back()
@@ -2079,7 +2079,64 @@ static func pvp_cover_layout(rng: RandomNumberGenerator, arena := "steel") -> Ar
 				low += 1
 		if out.size() >= 6 and tall > 0 and low > 0:
 			return out
+	if arena == "volcanic":
+		return _volcanic_cover_search()
 	return [["pvp_crates", 1280.0, 925.0], ["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
+
+
+## Volcanic cover (user, 2026-12-17: the same rule as the vents): the whole base of a piece (its width and depth plus
+## PVP_COVER_ROCK_MARGIN, sampled like the geyser footprint) must be bare grey rock of the lava mask.
+const PVP_COVER_ROCK_MARGIN := 24.0
+
+static func _cover_on_rock(arena: String, kind: String, at: Vector2) -> bool:
+	if arena != "volcanic":
+		return true
+	var img: Image = pvp_lava_image()
+	var me: Dictionary = Prop.KINDS[kind]
+	var hw: float = me.half_w + PVP_COVER_ROCK_MARGIN + 8.0
+	var hd: float = me.half_d + PVP_COVER_ROCK_MARGIN + 8.0
+	var y := -hd
+	while y <= hd:
+		var x := -hw
+		while x <= hw:
+			var px: Vector2i = PvpArenaArt.floor_pixel(at + Vector2(x, y), img.get_width(), img.get_height())
+			if not PvpArenaArt.is_rock_pixel(img.get_pixelv(px)):
+				return false
+			x += 8.0
+		y += 8.0
+	return true
+
+
+## The last resort when random tries all failed (volcanic only): three symmetric pairs on the best rock found by a grid search
+## over the left half (a tall basalt stack and two low slabs), each as far from the others and the vents as it can be.
+static func _volcanic_cover_search() -> Array:
+	var out: Array = []
+	for kind in ["pvp_basalt", "pvp_slab", "pvp_slab"]:
+		var best := Vector2.ZERO
+		var best_d := -1.0
+		var gy := 620.0
+		while gy <= 1230.0:
+			var gx := 460.0
+			while gx <= 1100.0:
+				var at := Vector2(gx, gy)
+				var twin: Vector2 = PVP_MIDDLE * 2.0 - at
+				var d := 99999.0
+				for e in out:
+					d = minf(d, at.distance_to(Vector2(e[1], e[2])))
+					d = minf(d, twin.distance_to(Vector2(e[1], e[2])))
+				for s in PVP_SPAWN:
+					d = minf(d, at.distance_to(s))
+				if d > best_d and _cover_fits(out, kind, at) and _cover_fits(out, kind, twin) and _geyser_clear("volcanic", kind, at) \
+						and _geyser_clear("volcanic", kind, twin) and _cover_on_rock("volcanic", kind, at) and _cover_on_rock("volcanic", kind, twin) \
+						and d >= 250.0 and _cover_fits([[kind, at.x, at.y]], kind, twin):
+					best_d = d
+					best = at
+				gx += 40.0
+			gy += 40.0
+		if best_d >= 0.0:
+			out.append([kind, best.x, best.y])
+			out.append([kind, PVP_MIDDLE.x * 2.0 - best.x, PVP_MIDDLE.y * 2.0 - best.y])
+	return out
 
 
 static func _geyser_clear(arena: String, kind: String, at: Vector2) -> bool:

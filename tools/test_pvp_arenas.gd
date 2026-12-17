@@ -272,7 +272,8 @@ func _check_layouts() -> void:
 	var Main = load("res://scripts/main.gd")
 	var Prop = load("res://scripts/prop.gd")
 	var kinds := {}
-	for n in 200:
+	var min_obst := 99999.0
+	for n in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = n
 		if arena == "volcanic":   # a random vent layout first, as in a real battle: the cover keeps clear of it
@@ -300,12 +301,25 @@ func _check_layouts() -> void:
 			if arena == "volcanic" and not Main._geyser_clear(arena, e[0], at):
 				problems.append("layout %d has cover on a geyser" % n)
 				return
+			if arena == "volcanic":
+				if not _rock_all_round(Main.pvp_lava_image(), at, Prop.KINDS[e[0]]):
+					problems.append("layout %d: %s is not wholly on rock" % [n, e[0]])
+					return
+				for g in Main.pvp_geyser_spots:
+					min_obst = minf(min_obst, at.distance_to(g))
+				for o in lay:
+					if o != e:
+						min_obst = minf(min_obst, at.distance_to(Vector2(o[1], o[2])))
 			for o in lay:
 				if o != e and absf(o[1] - at.x) < Prop.KINDS[o[0]].half_w + Prop.KINDS[e[0]].half_w and absf(o[2] - at.y) < Prop.KINDS[o[0]].half_d + Prop.KINDS[e[0]].half_d:
 					problems.append("layout %d has pieces on top of each other" % n)
 					return
 	Main.pvp_geyser_spots = []
 	print("%s layouts: kinds used %s" % [arena, kinds.keys()])
+	if arena == "volcanic":
+		print("volcanic obstacles: closest two (cover or vent) %.0f units apart" % min_obst)
+		if min_obst < 140.0:
+			problems.append("obstacles too close together (%.0f)" % min_obst)
 	if arena == "crystal":
 		for k in kinds:
 			if not Prop.KINDS[k].get("indestructible", false):
@@ -395,3 +409,18 @@ func _check_geyser_layouts() -> void:
 	print("geyser layouts: 300 ok, %d different, %.1f candidates per layout, closest vents %.0f apart, pair x %.0f..%.0f, lone x %.0f..%.0f" % [seen.size(), tries / 300.0, worst_apart, lo_x, hi_x, lo_c, hi_c])
 	if seen.size() < 290:
 		problems.append("geyser layouts barely differ (%d of 300)" % seen.size())
+
+
+## A fine look (every 3 units, the piece's width and depth + 24): no glowing lava or red gap edge anywhere under a cover piece.
+func _rock_all_round(img: Image, at: Vector2, kind: Dictionary) -> bool:
+	var Art = load("res://scripts/pvp_arena_art.gd")
+	var y: float = -(kind.half_d + 24.0)
+	while y <= kind.half_d + 24.0:
+		var x: float = -(kind.half_w + 24.0)
+		while x <= kind.half_w + 24.0:
+			var px: Vector2i = Art.floor_pixel(at + Vector2(x, y), img.get_width(), img.get_height())
+			if not Art.is_rock_pixel(img.get_pixelv(px)):
+				return false
+			x += 3.0
+		y += 3.0
+	return true
