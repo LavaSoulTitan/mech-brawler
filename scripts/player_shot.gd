@@ -467,8 +467,8 @@ static func chain_zap(tree: SceneTree, from_e, jumps: int, damage: int, weapon: 
 		src = best
 
 
-## THUNDERSTRIKE: the bolt jumps from the robot it hit to the nearest robot in THE SAME LANE (the lane rule:
-## the lane the shot flew in, widened by the robot's hit_grace like every other hit), up to `jumps` more,
+## THUNDERSTRIKE: the first robot is hit by the shot under the lane rule; after that the bolt jumps to the nearest robot in
+## ANY LANE (designer, 2026-12-17: it may cross lanes), within `reach` of the last one, up to `jumps` more,
 ## never the same robot twice. Each jump hits `fall` (0 to 1) as hard as the one before (never below 1),
 ## draws a bolt and a hit spark. Returns the robots it hit after the first, in order (the tests read it).
 static func thunder_chain(tree: SceneTree, from_e, lane_y: float, damage: int, jumps: int, fall: float,
@@ -483,8 +483,6 @@ static func thunder_chain(tree: SceneTree, from_e, lane_y: float, damage: int, j
 		var best_d := reach
 		for e in Cfg.foes(tree, by):
 			if e in done or not e.can_be_hit():
-				continue
-			if absf(e.position.y - lane_y) >= Cfg.LANE_TOLERANCE * e.hit_grace():
 				continue
 			var d: float = e.position.distance_to(src.position)
 			if d < best_d:

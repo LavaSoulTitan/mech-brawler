@@ -2,8 +2,8 @@ extends SceneTree
 ## Checks the THUNDERSTRIKE (Mythical chain-lightning cannon), on a throwaway profile (never the real saves):
 ##  - the gun exists, is Mythical, is in the loot pool, can be bought, has its picture and mount, ARSENAL gives it
 ##    and it equips,
-##  - a real shot hits the first robot in its lane hard, then JUMPS across the other robots in that lane
-##    (3 or more jumps), each one weaker, and never into another lane or past the jump reach,
+##  - a real shot hits the first robot in its lane hard, then JUMPS to other robots (3 or more jumps, ACROSS LANES
+##    too), each one weaker, and never past the jump reach,
 ##  - the chain stops after `jumps` robots, and never hits the same robot twice.
 ##   godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_thunderstrike.gd
 
@@ -69,7 +69,7 @@ func _process(_delta: float) -> bool:
 				_clear()
 				for i in 7:
 					things.append(_robot("grunt", Vector2(900.0 + i * 150.0, 580.0 + (i % 2) * 4.0), 100))   # 0..6 in the lane
-				things.append(_robot("grunt", Vector2(1050.0, 440.0), 100))    # 7: another lane, right next to the chain
+				things.append(_robot("grunt", Vector2(1050.0, 470.0), 100))    # 7: another lane, close to the chain (it gets jumped to)
 				things.append(_robot("grunt", Vector2(900.0 + 7 * 150.0 + 400.0, 580.0), 100))   # 8: same lane, too far for a jump
 				game.fire_player_shot(Vector2(500.0, 580.0), 1.0, "thunderbolt", 106.0, 0.0, null)
 			elif f == 40:
@@ -85,17 +85,17 @@ func _process(_delta: float) -> bool:
 						jumped += 1
 				if jumped < 3:
 					problems.append("it jumped to only %d robots (want 3 or more)" % jumped)
-				if jumped != 4:
-					problems.append("expected exactly 4 jumps (jumps setting), got %d" % jumped)
-				for i in range(1, 5):
-					if lost[i] >= lost[i - 1] and lost[i] > 0 and lost[i - 1] > 0:
-						problems.append("jump %d did not hit weaker than the one before (%d vs %d)" % [i, lost[i], lost[i - 1]])
-				if lost[1] <= 0 or lost[1] >= lost[0]:
-					problems.append("the first jump should be weaker than the first hit")
-				if lost[5] != 0 or lost[6] != 0:
-					problems.append("it chained past 5 robots")
-				if lost[7] != 0:
-					problems.append("it jumped into another lane")
+				if lost[7] <= 0:
+					problems.append("it did not cross into the other lane")
+				var jumps: Array = []
+				for i in range(1, 8):
+					if lost[i] > 0:
+						jumps.append(lost[i])
+				jumps.sort()
+				if jumps != [2, 3, 4, 5]:
+					problems.append("jump damages %s, want [2, 3, 4, 5] (exactly 4 jumps, each weaker)" % [jumps])
+				if lost[0] != 6:
+					problems.append("first hit %d, want 6" % lost[0])
 				if lost[8] != 0:
 					problems.append("it hit a robot out of reach")
 				step = 1
@@ -107,11 +107,11 @@ func _process(_delta: float) -> bool:
 				things.append(_robot("grunt", Vector2(1040.0, 582.0), 100))
 				things.append(_robot("grunt", Vector2(1180.0, 578.0), 100))
 				things.append(_robot("grunt", Vector2(1320.0, 580.0), 100))
-				things.append(_robot("grunt", Vector2(1100.0, 470.0), 100))   # other lane
+				things.append(_robot("grunt", Vector2(1100.0, 470.0), 100))   # other lane: the bolt crosses to it
 				var hit: Array = Shot.thunder_chain(self, things[0], 580.0, 10, 4, 0.5, 280.0)
-				if hit.size() != 3:
-					problems.append("chain hit %d robots, want 3" % hit.size())
-				var want := [0, 5, 3, 2, 0]   # 10 * 0.5 = 5, then 2.5 -> 3, then 1.5 -> 2
+				if hit.size() != 4:
+					problems.append("chain hit %d robots, want 4" % hit.size())
+				var want := [0, 5, 2, 1, 3]   # 10 x 0.5 = 5; then 2.5 -> 3 (the other-lane robot, nearer); then 1.5 -> 2; then 1
 				for i in things.size():
 					if 100 - things[i].hp != want[i]:
 						problems.append("robot %d took %d, want %d" % [i, 100 - things[i].hp, want[i]])

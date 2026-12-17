@@ -252,7 +252,7 @@ and ask"): all DONE, see below. Step 6 (tablet) deliberately skipped for now.
    2026-12-17; picture art/gun_thunderstrike.png from tools/pixellab/guns/thunderstrike.png, GUN_ART mount = the small
    nub under the barrel, muzzle = between the fork tines, look "tesla"): its "thunderbolt" shot (player_shot.KINDS,
    _draw_thunderbolt) hits the first robot in its lane for 6, then player_shot.thunder_chain JUMPS to the nearest robot
-   IN THE SAME LANE (Cfg.LANE_TOLERANCE x hit_grace, so never into another lane), up to "jumps" 4 more, within
+   in ANY lane (the first hit obeys the lane rule; the jumps may cross lanes, designer 2026-12-17), up to "jumps" 4 more, within
    "reach" 280 of the last one, each jump hitting "fall" 0.8 x the one before (6, 5, 4, 3, 2). Every jump draws a
    special_fx bolt, a hit spark and baton_zap. At the muzzle the flash "thunder" (player._draw_flash) paints the
    THUNDER CLAP: art/fx_thunder_clap.png (PixelLab, tools/pixellab/thunderstrike/fx_bolt_clap.png) plus two spreading

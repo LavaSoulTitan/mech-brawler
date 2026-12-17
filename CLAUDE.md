@@ -151,7 +151,7 @@ Shivertail's GLACIER RUSH (special id "blizzard_dash"; docs/architecture.md "Gla
 Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). All 17 playable characters now have redrawn specials.
 Weapon reach review (2026-12-16): long guns fly to the edge of the screen / PvP arena, short ones reach further and fade, shotgun and flame guns hit harder up close (player_shot.gd KINDS edge/fade/close; docs/architecture.md "Weapon reach and close-range damage").
 Painted shot pictures for 15 shot kinds (shot_art.gd, player_shot.TEXTURED, tools/shot_weapon_fx.gd; docs/architecture.md "Painted shot pictures").
-THUNDERSTRIKE (2026-12-17, Mythical chain-lightning cannon, Tesla-coil design; mount/muzzle provisional until pinned): bolt jumps robot to robot in its lane, thunder-clap muzzle flash (docs/architecture.md "THUNDERSTRIKE", tools/test_thunderstrike.gd).
+THUNDERSTRIKE (2026-12-17, Mythical chain-lightning cannon, Tesla-coil design; mount/muzzle provisional until pinned): bolt jumps robot to robot, across lanes, thunder-clap muzzle flash (docs/architecture.md "THUNDERSTRIKE", tools/test_thunderstrike.gd).
 In progress: PixelLab redo of the other mechs. Colossus, Glacior, Dreadblaze, Shivertail and Voltwing are merged (PRs 146 to 153).
 
 The full feature notes, with the code names and test command for every feature, are in
