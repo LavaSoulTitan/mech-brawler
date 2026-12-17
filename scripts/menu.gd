@@ -19,6 +19,7 @@ const Story = preload("res://scripts/story.gd")
 
 ## A little window that shows a mech's sprite, animated.
 class MechView extends Control:
+	const Defs = preload("res://scripts/sprite_defs.gd")
 	var sheet := "rustback"
 	var anim := "idle"
 	var zoom := 1.0
@@ -29,7 +30,16 @@ class MechView extends Control:
 
 	func _draw() -> void:
 		var frame := int(Time.get_ticks_msec() * (0.004 if anim == "idle" else 0.01))
-		draw_set_transform(Vector2(size.x * 0.5 - 10.0 * zoom, size.y - 6.0), 0.0, Vector2(zoom, zoom))
+		# a big redrawn mech is shrunk until its whole frame fits the box
+		var z := zoom
+		var cx := size.x * 0.5 - 10.0 * z
+		var d: Dictionary = Defs.SHEETS.get(sheet, {})
+		if not d.is_empty():
+			var u: float = d.get("unit", 2.0)
+			z = minf(z, (size.y - 16.0) / (d.h * u))
+			z = minf(z, (size.x - 12.0) / (d.w * u))
+			cx = size.x * 0.5 - (d.w * 0.5 - d.ox) * u * z     # the middle of the frame sits in the middle of the box
+		draw_set_transform(Vector2(cx, size.y - 6.0), 0.0, Vector2(z, z))
 		Sprites.draw(self, sheet, anim, frame, Color(0.15, 0.15, 0.2) if dim else Color.WHITE)
 
 
@@ -670,9 +680,10 @@ func show_hangar() -> void:
 	var m: Dictionary = Mechs.MECHS[hangar_pick]
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
+	right.add_theme_constant_override("separation", 10)
 	h.add_child(right)
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
 	right.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(hangar_pick)
@@ -695,7 +706,7 @@ func show_hangar() -> void:
 	info.add_child(_stat_bar("JUMP", m.jump / 1.2, ""))
 	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], 16, Color("8fb8ff"))
 	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
-	sp.custom_minimum_size.x = 520
+	sp.custom_minimum_size.x = 440
 	right.add_child(sp)
 	if m.get("double_jump", false):
 		right.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
@@ -704,12 +715,12 @@ func show_hangar() -> void:
 	if m.special == "inferno_burst":
 		var setl := Ui.label("With the INFERNO BLADE + INFERNO BEAM: blazes with flame, DOUBLE damage!", 16, Color("ff8a3a"))
 		setl.autowrap_mode = TextServer.AUTOWRAP_WORD
-		setl.custom_minimum_size.x = 520
+		setl.custom_minimum_size.x = 440
 		right.add_child(setl)
 	if m.special == "blizzard":
 		var setg := Ui.label("With the GLACIER FANG: the FROZEN SET. A frosty aura, DOUBLE damage and longer freezes!", 16, Color("9fe4ff"))
 		setg.autowrap_mode = TextServer.AUTOWRAP_WORD
-		setg.custom_minimum_size.x = 520
+		setg.custom_minimum_size.x = 440
 		right.add_child(setg)
 	if m.get("glide", false):
 		right.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
