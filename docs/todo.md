@@ -26,6 +26,7 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
   tried on the tablet. Check that the crawler's pounce no longer looks like rearing up on its back legs.
 
 ## Needs a playtest (numbers are guesses)
+- PvP additions (2026-12-17): Even Match 200 hp, lava crack damage (PVP_LAVA_*), geyser damage and timing, the sharper floors and Thunderstrike (damage 12/10/9/8/7/6, chain reach, bolt look); none on the tablet. Thunderstrike still has no thunder sound of its own.
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,
   friendly Riftborn, Evolution Quest difficulty and rewards, aim assist strength, nuke cores,
   mythical meter length and price, co-op difficulty, PvP arena damage (rival.gd MELEE_MULT / SHOT_MULT),
