@@ -19,6 +19,7 @@ const Story = preload("res://scripts/story.gd")
 
 ## A little window that shows a mech's sprite, animated.
 class MechView extends Control:
+	const Defs = preload("res://scripts/sprite_defs.gd")
 	var sheet := "rustback"
 	var anim := "idle"
 	var zoom := 1.0
@@ -29,7 +30,16 @@ class MechView extends Control:
 
 	func _draw() -> void:
 		var frame := int(Time.get_ticks_msec() * (0.004 if anim == "idle" else 0.01))
-		draw_set_transform(Vector2(size.x * 0.5 - 10.0 * zoom, size.y - 6.0), 0.0, Vector2(zoom, zoom))
+		# a big redrawn mech is shrunk until its whole frame fits the box
+		var z := zoom
+		var cx := size.x * 0.5 - 10.0 * z
+		var d: Dictionary = Defs.SHEETS.get(sheet, {})
+		if not d.is_empty():
+			var u: float = d.get("unit", 2.0)
+			z = minf(z, (size.y - 16.0) / (d.h * u))
+			z = minf(z, (size.x - 12.0) / (d.w * u))
+			cx = size.x * 0.5 - (d.w * 0.5 - d.ox) * u * z     # the middle of the frame sits in the middle of the box
+		draw_set_transform(Vector2(cx, size.y - 6.0), 0.0, Vector2(z, z))
 		Sprites.draw(self, sheet, anim, frame, Color(0.15, 0.15, 0.2) if dim else Color.WHITE)
 
 
