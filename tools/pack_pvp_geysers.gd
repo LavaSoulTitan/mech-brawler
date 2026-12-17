@@ -96,7 +96,7 @@ func _draw_crack(im: Image, ox: int, oy: int, variant: int, state: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 555 + variant * 17 + state
 	# [half width in pixels at the middle, glow 0..1, rim?]
-	var half: float = [0.0, 1.7, 2.6, 5.5, 6.0, 4.5, 3.0][state]
+	var half: float = [0.0, 2.4, 3.8, 14.5, 15.5, 10.0, 5.0][state]
 	var glow: float = [0.18, 0.55, 0.75, 1.0, 0.95, 0.5, 0.22][state]
 	var rim: bool = state >= 3
 	# the glow patch on the floor around it (warning and open): a soft dither of orange
@@ -112,8 +112,8 @@ func _draw_crack(im: Image, ox: int, oy: int, variant: int, state: int) -> void:
 		var a: Vector2 = path[i]
 		var b: Vector2 = path[i + 1]
 		var t := float(i) / float(path.size() - 2)
-		var taper := pow(sin(PI * clampf(t, 0.04, 0.96)), 0.8)
-		var w: float = half * taper
+		var taper: float = pow(sin(PI * clampf(t, 0.04, 0.96)), 0.6)
+		var w: float = half * taper * (0.8 + 0.4 * absf(sin(float(i) * 2.3 + float(variant))))   # jagged: the gash is ragged, not a smooth lens
 		var steps := int(a.distance_to(b)) * 2 + 1
 		for s in steps:
 			var p := a.lerp(b, float(s) / float(steps))
@@ -168,61 +168,83 @@ func _lava_colour(d: float, glow: float, rng: RandomNumberGenerator) -> Color:
 
 # ---------------------------------------------------------------- the column
 
-## Frame f of the eruption: flame tongues that sway and flicker, a bright core, a splash at the foot, smoke at the top,
-## sparks and lava droplets. Bottom middle of the cell is the vent.
+## Frame f of the eruption: a LAVA FOUNTAIN (user, 2026-12-17: "more lava-like"): a thick molten jet, hottest in the middle
+## and glowing red at the edges, with dark crust patches floating on it, clumps and blobs of lava thrown out in arcs
+## that flow up and fall back (they move a whole cycle over the FRAMES, so the animation loops), drips, a wide molten pool
+## at the foot and dark ash at the top. Bottom middle of the cell is the vent.
 func _draw_column(im: Image, ox: int, f: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31337 + f * 977
 	var cx := COL_W / 2
-	var base := COL_H - 14   # the vent's row in the cell (the splash sits round it)
+	var base := COL_H - 14
 	var phase := float(f) / float(FRAMES) * TAU
-	# smoke first (behind): dark puffs at the top, drifting sideways with the frame
-	for k in 9:
-		var sy := 6 + rng.randi_range(0, 22)
-		var sx := cx + int(sin(phase + k) * 10.0) + rng.randi_range(-9, 9)
+	# ash and smoke at the top (behind), lit red from below
+	for k in 8:
+		var sy := 4 + rng.randi_range(0, 20)
+		var sx := cx + int(sin(phase + k) * 9.0) + rng.randi_range(-10, 10)
 		var r := rng.randi_range(4, 8)
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
-				if dx * dx + dy * dy <= r * r and rng.randf() < 0.55:
-					_col_put(im, ox, sx + dx, sy + dy, SMOKE if (dx + dy + f) % 3 != 0 else CHAR2)
-	# flame tongues, outer layers first: [colour, width scale, height scale]
-	var layers := [[RED, 1.0, 1.0], [ORANGE, 0.78, 0.94], [AMBER, 0.55, 0.86], [YELLOW, 0.34, 0.72], [WHITE, 0.16, 0.5]]
-	var tongues := 7
-	for layer in layers:
-		for k in tongues:
-			var kk := float(k) / float(tongues - 1) - 0.5
-			var h: float = (86.0 + 34.0 * sin(phase * 2.0 + k * 1.9) + rng.randf_range(-8.0, 8.0)) * (1.0 - absf(kk) * 0.7) * layer[2]
-			var w0: float = (7.0 + 3.0 * cos(phase + k)) * layer[1]
-			var x0 := cx + kk * 30.0 * (1.0 if layer[0] != WHITE else 0.3)
-			for y in range(0, int(h)):
-				var u: float = float(y) / h
-				var sway: float = sin(phase + u * 4.0 + k * 1.3) * (3.0 + 7.0 * u) * (1.0 + kk * 0.5)
-				var hw: float = w0 * pow(1.0 - u, 0.7) + 0.6
-				var yy := base - y
-				for dx in range(-int(hw), int(hw) + 1):
-					# ragged edges: the outer layers flake away
-					if absf(float(dx)) > hw - 1.0 and rng.randf() < 0.35:
-						continue
-					_col_put(im, ox, int(x0 + sway) + dx, yy, layer[0])
-	# the splash at the foot: a bright squashed ellipse of lava
-	for y in range(-5, 6):
-		for x in range(-30, 31):
-			var e := (float(x) / 30.0) * (float(x) / 30.0) + (float(y) / 5.0) * (float(y) / 5.0)
-			if e <= 1.0:
-				var heat := 1.0 - e
-				var c := YELLOW if heat > 0.65 else (AMBER if heat > 0.4 else (ORANGE if heat > 0.2 else RED))
-				_col_put(im, ox, cx + x, base + y, c)
-	# lava droplets arcing out and falling back, and sparks
-	for k in 10:
-		var ang := rng.randf_range(-1.2, 1.2)
-		var life := rng.randf_range(0.2, 1.0)
-		var px := cx + int(sin(ang) * 46.0 * life)
-		var py := base - int((1.0 - (life * 2.0 - 1.0) * (life * 2.0 - 1.0)) * 70.0) - 6
-		_col_put(im, ox, px, py, ORANGE)
-		_col_put(im, ox, px + 1, py, AMBER)
-		_col_put(im, ox, px, py + 1, RED)
-	for k in 12:
-		_col_put(im, ox, cx + rng.randi_range(-34, 34), base - rng.randi_range(10, 120), YELLOW if k % 3 != 0 else WHITE)
+				if dx * dx + dy * dy <= r * r and rng.randf() < 0.6:
+					_col_put(im, ox, sx + dx, sy + dy, MAROON if dy > r / 2 and rng.randf() < 0.5 else (SMOKE if (dx + dy + f) % 3 != 0 else CHAR2))
+	# the jet: rows from the vent up; wide at the foot, pulsing, narrowing to the top, leaning a little with the frame
+	var top := 100 + int(8.0 * sin(phase * 2.0))
+	for y in range(0, top):
+		var u: float = float(y) / float(top)
+		var half: float = (10.5 * pow(1.0 - u, 0.5) + 3.0) * (1.0 + 0.3 * sin(phase + y * 0.16) + 0.12 * sin(phase * 2.0 + y * 0.43))
+		var lean: float = sin(phase + u * 3.0) * (2.0 + 6.0 * u)
+		for dx in range(-int(half) - 1, int(half) + 2):
+			var d: float = absf(float(dx)) / half
+			if d > 1.0:
+				continue
+			# heat: hot core, cooling towards the edge and the top, with noise so it looks like churning rock-and-lava
+			var heat: float = (1.0 - d) * (1.0 - u * 0.55) + rng.randf_range(-0.12, 0.12)
+			var c: Color
+			if heat > 0.78:
+				c = YELLOW if heat < 0.92 else WHITE
+			elif heat > 0.52:
+				c = AMBER if heat > 0.64 else ORANGE
+			elif heat > 0.32:
+				c = RED
+			else:
+				c = MAROON
+			# dark crust patches on the surface
+			if heat < 0.62 and rng.randf() < 0.1 + 0.08 * u:
+				c = CHAR2 if rng.randf() < 0.6 else MAROON
+			_col_put(im, ox, cx + int(lean) + dx, base - y, c)
+	# lava thrown out in arcs: heavy blobs that fly out, up and fall back (a full loop over the frames), lit from the
+	# upper left (bright top-left, dark red lower-right), stretched along their flight so they read as flung lava
+	var blobs := 14
+	for k in blobs:
+		var t: float = fposmod(float(k) / float(blobs) + float(f) / float(FRAMES), 1.0)
+		var side: float = -1.0 if k % 2 == 0 else 1.0
+		var reach: float = 20.0 + float((k * 7) % 5) * 7.0
+		var rise: float = 50.0 + float((k * 11) % 6) * 12.0
+		var bx: float = cx + side * reach * t
+		var by: float = base - (4.0 * rise * t * (1.0 - t)) - 8.0
+		var r: int = 2 + (k % 4)
+		for dy in range(-r, r + 2):
+			for dx in range(-r, r + 1):
+				var q: float = float(dx * dx) / float(r * r) + float(dy * dy) / float((r + 1) * (r + 1))   # a slightly tall blob
+				if q <= 1.0:
+					var lit: float = float(-dx - dy) / float(2 * r + 1) + 0.5 - q * 0.5
+					var col: Color = YELLOW if lit > 0.75 else (AMBER if lit > 0.5 else (ORANGE if lit > 0.28 else (RED if lit > 0.12 else MAROON)))
+					_col_put(im, ox, int(bx) + dx, int(by) + dy, col)
+		# the tail of the flight: a short trail of smaller embers behind the blob
+		_col_put(im, ox, int(bx - side * 2.0), int(by) + r + 2, RED)
+		_col_put(im, ox, int(bx - side * 3.0), int(by) + r + 4, MAROON)
+	# chunks of dark crust and rock thrown up with it
+	for k in 6:
+		var t2: float = fposmod(float(k) / 6.0 + float(f) / float(FRAMES), 1.0)
+		var sx2: float = cx + (1.0 if k % 2 == 0 else -1.0) * (10.0 + 9.0 * float(k % 3)) * t2
+		var sy2: float = base - 4.0 * (30.0 + 10.0 * float(k)) * t2 * (1.0 - t2) - 4.0
+		for dy in 2:
+			for dx in 3:
+				_col_put(im, ox, int(sx2) + dx, int(sy2) + dy, CHAR if (dx + dy) % 2 == 0 else CHAR2)
+	# (no flat pool at the foot: the lava pours out of the open fissure itself)
+	# a few sparks
+	for k in 8:
+		_col_put(im, ox, cx + rng.randi_range(-30, 30), base - rng.randi_range(40, 125), YELLOW if k % 3 != 0 else WHITE)
 
 
 func _col_put(im: Image, ox: int, x: int, y: int, c: Color) -> void:
