@@ -46,7 +46,7 @@ func _process(_delta: float) -> bool:
 		for i in 5:
 			var e = load("res://scripts/enemy.gd").new()
 			e.kind = "grunt"
-			e.position = Vector2(player.position.x + 300.0 + i * 130.0, 580.0 + (i % 2) * 6.0)
+			e.position = Vector2(player.position.x + 300.0 + i * 130.0, 580.0 + (i % 2) * 6.0 - (90.0 if i == 2 else 0.0))
 			e.entered = true
 			game.world.add_child(e)
 			e.set_physics_process(false)
@@ -58,7 +58,7 @@ func _process(_delta: float) -> bool:
 		t_fire = frames
 	if frames == t_fire + 2 and t_fire > 0:
 		root.get_texture().get_image().save_png(out + "_clap.png")
-	if frames == t_fire + 21 and t_fire > 0:
+	if frames == t_fire + 17 and t_fire > 0:
 		root.get_texture().get_image().save_png(out + "_chain.png")
 		print("saved ", out)
 		quit()

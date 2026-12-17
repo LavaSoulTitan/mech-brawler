@@ -82,9 +82,11 @@ const KINDS := {
 	"frostslash": {"speed": 1000.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chill": true, "freeze": 1.6},
 	"voltspit": {"speed": 1500.0, "damage": 2, "life": 0.45, "pierce": true, "chain": 1, "edge": true},
 	"voltslash": {"speed": 1050.0, "accel": -1600.0, "damage": 3, "life": 0.36, "pierce": true, "chain": 2},
-	# the Thunderstrike (Mythical): a furious bolt that hits the first robot in its lane, then JUMPS from robot to robot in that
-	# lane (thunder: jumps = more robots after the first, fall = damage x per jump, reach = how far a jump can go). All guesses.
-	"thunderbolt": {"speed": 2000.0, "damage": 6, "life": 0.45, "thunder": {"jumps": 4, "fall": 0.8, "reach": 280.0}, "edge": true},
+	# the Thunderstrike (Mythical): a furious bolt that hits the first robot in its lane, then JUMPS from robot to robot, across
+	# lanes too (thunder: jumps = more robots after the first, fall = damage x per jump, reach = how far a jump can go). The
+	# lightning is drawn all the way from the muzzle to what it hits (_thunder_strike). Raised 2026-12-17 after the first
+	# playtest (was 6 damage, 4 jumps, fall 0.8, reach 280, speed 2000). Still guesses.
+	"thunderbolt": {"speed": 3000.0, "damage": 12, "life": 0.45, "thunder": {"jumps": 5, "fall": 0.85, "reach": 340.0}, "edge": true},
 }
 
 ## How far lightning jumps from the robot it hit to the next one (voltspit, voltslash).
@@ -167,6 +169,13 @@ var game_ref = null      # main.gd (for the edges of the playing area)
 const EDGE_MARGIN := 60.0   # an "edge" shot is gone this far past the edge of the screen
 const EDGE_LIFE := 8.0      # ...and never lives longer than this, whatever happens
 const FADE_PART := 0.3      # a "fade" shot fades out over this much of its life
+## THUNDERSTRIKE: where the muzzle tip was when it fired (ground position, and height above the ground). When the
+## bolt ends, a lightning strike is drawn from there to where it ended (_thunder_strike), so the blast always reaches
+## from the cannon to the robot, however close the robot is.
+var origin := Vector2.ZERO
+var origin_lift := 0.0
+const THUNDER_TAIL := 1700.0    # the flying bolt's tail reaches back to the muzzle, up to this far
+const THUNDER_STEP := 0.045     # each jump of the chain shows this long after the one before, so you see it travel
 
 
 func _ready() -> void:
@@ -201,6 +210,8 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	drift = y_drift
 	speed = k.speed
 	floor_aim = Cfg.free_aim and by != null
+	origin = ground_pos + (Vector2(aim.x, -aim.y) if floor_aim else Vector2(aim.x, 0.0)) * start_back
+	origin_lift = lift + (0.0 if floor_aim else aim.y * start_back)
 	if floor_aim and drift != 0.0:   # a spread fans out round the aim, not across the lanes
 		aim = aim.rotated(-atan2(drift, speed))
 		drift = 0.0
@@ -240,6 +251,8 @@ static func _gun_of(shooter, shot_kind: String) -> String:
 
 
 func _stop() -> void:
+	if active and k.has("thunder"):
+		_thunder_strike()
 	active = false
 	visible = false
 	set_physics_process(false)
@@ -417,7 +430,8 @@ func _hit_enemy(e) -> void:
 		chain_zap(get_tree(), e, k.chain, maxi(1, k.damage), gun)
 	if k.has("thunder"):
 		var th: Dictionary = k.thunder
-		thunder_chain(get_tree(), e, position.y, damage, th.jumps, th.fall, th.reach, gun, by)
+		position.x = e.position.x    # (the lightning lands ON the robot, and the chain leaves from the same spot)
+		thunder_chain(get_tree(), e, position.y, damage, th.jumps, th.fall, th.reach, gun, by, lift)
 	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		game.shot_impact(position, lift, dir, Color(fx[0]), fx[1], fx[2], fx[3], fx[5])
@@ -472,8 +486,9 @@ static func chain_zap(tree: SceneTree, from_e, jumps: int, damage: int, weapon: 
 ## never the same robot twice. Each jump hits `fall` (0 to 1) as hard as the one before (never below 1),
 ## draws a bolt and a hit spark. Returns the robots it hit after the first, in order (the tests read it).
 static func thunder_chain(tree: SceneTree, from_e, lane_y: float, damage: int, jumps: int, fall: float,
-		reach: float, weapon: String = "", by = null) -> Array:
+		reach: float, weapon: String = "", by = null, from_lift: float = -1.0) -> Array:
 	var hit: Array = []
+	var src_lift := from_lift if from_lift >= 0.0 else _chest_of(from_e)
 	var done: Array = [from_e]
 	var src = from_e
 	var dmg := float(damage)
@@ -491,22 +506,55 @@ static func thunder_chain(tree: SceneTree, from_e, lane_y: float, damage: int, j
 		if best == null:
 			break
 		dmg = maxf(1.0, floorf(dmg * fall + 0.5))
+		# a fat forked bolt from robot to robot; each jump shows a moment after the one before, so the lightning is
+		# seen leaping down the crowd (the damage is done at once)
+		var to_lift := _chest_of(best)
 		var fx = load("res://scripts/special_fx.gd").new()
-		fx.kind = "bolt"
+		fx.kind = "thunder"
 		fx.color = Color("ffe45a")
-		fx.from = src.position + Vector2(0.0, -80.0)
-		fx.to = best.position + Vector2(0.0, -80.0)
+		fx.from = src.position + Vector2(0.0, -src_lift)
+		fx.to = best.position + Vector2(0.0, -to_lift)
+		fx.width = 0.85
+		fx.life = 0.42
+		fx.age = -THUNDER_STEP * (j + 1)
 		src.get_parent().add_child(fx)
 		if "last_weapon" in best:
 			best.last_weapon = weapon
 		var d_dir := signf(best.position.x - src.position.x + 0.01)
 		best.take_shot(int(dmg), d_dir, 0.8)
 		if game != null:
-			game.shot_impact(best.position, 80.0, d_dir, Color("fff08a"), 1, 1.0, 0.0, "baton_zap" if j < 2 else "")
+			game.shot_impact(best.position, to_lift, d_dir, Color("fff08a"), 2 if j < 2 else 1, 2.5, 0.0, "baton_zap" if j < 2 else "")
+			game.light(best.position, to_lift, 170.0, Color(1.0, 0.92, 0.45, 0.8), 0.3)
+		src_lift = to_lift
 		hit.append(best)
 		done.append(best)
 		src = best
 	return hit
+
+
+## Roughly chest height on a robot (where the chain lightning strikes it): the middle of a flyer's body.
+static func _chest_of(e) -> float:
+	if e.has_method("hit_bottom") and e.has_method("hit_top"):
+		return (maxf(e.hit_bottom(), 0.0) + e.hit_top()) * 0.5
+	var size: float = e.stats.get("size", 1.0) if "stats" in e and e.stats is Dictionary else 1.0
+	return 80.0 * size
+
+
+## THUNDERSTRIKE: the bolt has ended (on a robot, a prop, the ground or the edge of the screen). Draw the lightning
+## all the way from the muzzle to that spot, and let it crackle there for a moment. Without this a robot standing
+## right in front of the cannon was hit before the flying bolt had been drawn even once: the cannon flashed and
+## the robot was hurt, but no lightning showed (the parent, 2026-12-17).
+func _thunder_strike() -> void:
+	var fx = load("res://scripts/special_fx.gd").new()
+	fx.kind = "thunder"
+	fx.color = Color("ffe45a")
+	fx.from = origin + Vector2(0.0, -origin_lift)
+	fx.to = position + Vector2(0.0, -lift)
+	fx.width = 1.15
+	fx.life = 0.32
+	get_parent().add_child(fx)
+	if game_ref != null and is_instance_valid(game_ref) and game_ref.has_method("light"):
+		game_ref.light(position, lift, 190.0, Color(1.0, 0.92, 0.45, 0.85), 0.25)
 
 
 ## How strongly shots home in: most on a touch screen (thumbs on glass), a bit less with
@@ -846,9 +894,9 @@ func _draw_void(c: Vector2, t: float) -> void:
 ## The Thunderstrike bolt: a thick jagged yellow-white lightning bolt (glow, then core), re-rolled 30 times a second, with a
 ## white-hot head. Its tail never reaches back behind the muzzle tip (_tail).
 func _draw_thunderbolt(c: Vector2, t: float) -> void:
-	var back := _tail(260.0)
+	var back := _tail(THUNDER_TAIL)     # all the way back to the muzzle
 	var pts := PackedVector2Array()
-	var n := 9
+	var n := clampi(int(back / 36.0), 4, 40)
 	var frame := int(age * 30.0)
 	for i in n + 1:
 		var u := float(i) / n
@@ -856,9 +904,9 @@ func _draw_thunderbolt(c: Vector2, t: float) -> void:
 		if i > 0:
 			p.y += sin(seed_ * 13.0 + frame * 2.3 + i * 2.1) * 13.0 * minf(1.0, u * 4.0)
 		pts.append(p)
-	draw_polyline(pts, Color(1.0, 0.75, 0.2, 0.35), 18.0)
-	draw_polyline(pts, Color(1.0, 0.9, 0.35, 0.9), 8.0)
-	draw_polyline(pts, Color(1.0, 1.0, 0.9), 3.0)
+	draw_polyline(pts, Color(1.0, 0.7, 0.15, 0.32), 30.0)
+	draw_polyline(pts, Color(1.0, 0.9, 0.35, 0.9), 14.0)
+	draw_polyline(pts, Color(1.0, 1.0, 0.9), 5.0)
 	# a small fork off the middle
 	var mid: Vector2 = pts[n / 2]
 	draw_line(mid, mid + Vector2(-dir * 24.0, -sin(seed_ * 7.0 + frame) * 22.0 - 14.0), Color(1.0, 0.95, 0.5, 0.9), 3.0)
