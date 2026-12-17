@@ -36,6 +36,9 @@ func _process(_delta: float) -> bool:
 		# a fixed layout: two pieces of this arena's cover, well away from the geysers and the mechs
 		Main.pvp_cover_fixed = [["pvp_slab", 560.0, 650.0], ["pvp_basalt", 2000.0, 1200.0]] if arena == "volcanic" \
 			else [["pvp_cr_cluster", 1280.0, 1300.0], ["pvp_cr_spire", 900.0, 640.0], ["pvp_cr_wall", 1660.0, 1210.0]]
+		if arena == "volcanic":
+			Main.pvp_geysers_fixed = Main.PVP_GEYSERS.duplicate()   # (the old fixed vents: the damage checks below know where they are)
+			_check_geyser_layouts()
 		_check_layouts()
 		_check_options(profile)
 		game = load("res://main.tscn").instantiate()
@@ -269,9 +272,14 @@ func _check_layouts() -> void:
 	var Main = load("res://scripts/main.gd")
 	var Prop = load("res://scripts/prop.gd")
 	var kinds := {}
-	for n in 200:
+	var min_obst := 99999.0
+	for n in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = n
+		if arena == "volcanic":   # a random vent layout first, as in a real battle: the cover keeps clear of it
+			var rg := RandomNumberGenerator.new()
+			rg.seed = n + 5000
+			Main.pvp_geyser_spots = Main.pvp_geyser_layout(rg, Main.pvp_lava_image())
 		var lay: Array = Main.pvp_cover_layout(rng, arena)
 		if lay.size() < 4:
 			problems.append("layout %d is too small (%d)" % [n, lay.size()])
@@ -293,11 +301,25 @@ func _check_layouts() -> void:
 			if arena == "volcanic" and not Main._geyser_clear(arena, e[0], at):
 				problems.append("layout %d has cover on a geyser" % n)
 				return
+			if arena == "volcanic":
+				if not _rock_all_round(Main.pvp_lava_image(), at, Prop.KINDS[e[0]]):
+					problems.append("layout %d: %s is not wholly on rock" % [n, e[0]])
+					return
+				for g in Main.pvp_geyser_spots:
+					min_obst = minf(min_obst, at.distance_to(g))
+				for o in lay:
+					if o != e:
+						min_obst = minf(min_obst, at.distance_to(Vector2(o[1], o[2])))
 			for o in lay:
 				if o != e and absf(o[1] - at.x) < Prop.KINDS[o[0]].half_w + Prop.KINDS[e[0]].half_w and absf(o[2] - at.y) < Prop.KINDS[o[0]].half_d + Prop.KINDS[e[0]].half_d:
 					problems.append("layout %d has pieces on top of each other" % n)
 					return
+	Main.pvp_geyser_spots = []
 	print("%s layouts: kinds used %s" % [arena, kinds.keys()])
+	if arena == "volcanic":
+		print("volcanic obstacles: closest two (cover or vent) %.0f units apart" % min_obst)
+		if min_obst < 140.0:
+			problems.append("obstacles too close together (%.0f)" % min_obst)
 	if arena == "crystal":
 		for k in kinds:
 			if not Prop.KINDS[k].get("indestructible", false):
@@ -321,3 +343,84 @@ func _check_options(profile) -> void:
 	if profile.pvp_arena_pick() != "volcanic":
 		problems.append("a chosen arena should stay chosen")
 	profile.set_pvp_opt("arena", "steel")
+
+
+## RANDOM VENTS (volcanic): over 300 layouts every vent's whole fissure is on grey rock (also checked with a wider margin than
+## the layout uses), clear of the cover, the start spots and the edges, the vents are spread apart, the pair is point-symmetric,
+## and the layouts differ from seed to seed.
+func _check_geyser_layouts() -> void:
+	var Main = load("res://scripts/main.gd")
+	var Prop = load("res://scripts/prop.gd")
+	var img: Image = Main.pvp_lava_image()
+	var seen := {}
+	var tries := 0
+	var worst_apart := 99999.0
+	var lo_x := 99999.0
+	var hi_x := 0.0
+	var lo_c := 99999.0
+	var hi_c := 0.0
+	for n in 300:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 900 + n
+		var cover: Array = [["pvp_slab", 560.0, 650.0], ["pvp_basalt", 2000.0, 1200.0]] if n % 2 == 0 else []
+		var lay: Array = Main.pvp_geyser_layout(rng, img, cover)
+		tries += Main.pvp_geyser_tries
+		if lay.size() != Main.PVP_GEYSER_COUNT:
+			problems.append("geyser layout %d has %d vents" % [n, lay.size()])
+			return
+		seen[str(lay)] = true
+		lo_x = minf(lo_x, lay[1].x)
+		hi_x = maxf(hi_x, lay[1].x)
+		lo_c = minf(lo_c, lay[0].x)
+		hi_c = maxf(hi_c, lay[0].x)
+		for i in lay.size():
+			var at: Vector2 = lay[i]
+			if not Main.geyser_on_rock(img, at):
+				problems.append("geyser layout %d: vent %d is not wholly on rock" % [n, i])
+				return
+			# a finer look (24 angles x 3 rings): no glowing lava anywhere in the footprint
+			for a in 24:
+				for r in [1.0, 0.75, 0.4]:
+					var q: Vector2 = at + Vector2(cos(a * TAU / 24.0) * (Main.PVP_GEYSER_FOOT.x), sin(a * TAU / 24.0) * (Main.PVP_GEYSER_FOOT.y)) * r
+					var px: Vector2i = load("res://scripts/pvp_arena_art.gd").floor_pixel(q, img.get_width(), img.get_height())
+					if load("res://scripts/pvp_arena_art.gd").is_lava_pixel(img.get_pixelv(px)):
+						problems.append("geyser layout %d: lava near vent %d" % [n, i])
+						return
+			if at.x < Main.PVP_GEYSER_X.x or at.x > Main.PVP_GEYSER_X.y or at.y < Main.PVP_GEYSER_Y.x or at.y > Main.PVP_GEYSER_Y.y:
+				problems.append("geyser layout %d: vent %d near the edge" % [n, i])
+				return
+			for s in Main.PVP_SPAWN:
+				if at.distance_to(s) < Main.PVP_GEYSER_SPAWN_CLEAR:
+					problems.append("geyser layout %d: vent on a start spot" % n)
+					return
+			for j in range(i + 1, lay.size()):
+				worst_apart = minf(worst_apart, at.distance_to(lay[j]))
+				if at.distance_to(lay[j]) < Main.PVP_GEYSER_APART - 1.0:
+					problems.append("geyser layout %d: vents too close" % n)
+					return
+			for e in cover:
+				var me: Dictionary = Prop.KINDS[e[0]]
+				if absf(e[1] - at.x) < me.half_w + Main.PVP_GEYSER_CLEAR.x and absf(e[2] - at.y) < me.half_d + Main.PVP_GEYSER_CLEAR.y:
+					problems.append("geyser layout %d: vent in the cover" % n)
+					return
+		if lay[1].distance_to(Main.PVP_MIDDLE * 2.0 - lay[2]) > 1.0:
+			problems.append("geyser layout %d: the pair is not symmetric" % n)
+			return
+	print("geyser layouts: 300 ok, %d different, %.1f candidates per layout, closest vents %.0f apart, pair x %.0f..%.0f, lone x %.0f..%.0f" % [seen.size(), tries / 300.0, worst_apart, lo_x, hi_x, lo_c, hi_c])
+	if seen.size() < 290:
+		problems.append("geyser layouts barely differ (%d of 300)" % seen.size())
+
+
+## A fine look (every 3 units, the piece's width and depth + 24): no glowing lava or red gap edge anywhere under a cover piece.
+func _rock_all_round(img: Image, at: Vector2, kind: Dictionary) -> bool:
+	var Art = load("res://scripts/pvp_arena_art.gd")
+	var y: float = -(kind.half_d + 24.0)
+	while y <= kind.half_d + 24.0:
+		var x: float = -(kind.half_w + 24.0)
+		while x <= kind.half_w + 24.0:
+			var px: Vector2i = Art.floor_pixel(at + Vector2(x, y), img.get_width(), img.get_height())
+			if not Art.is_rock_pixel(img.get_pixelv(px)):
+				return false
+			x += 3.0
+		y += 3.0
+	return true
