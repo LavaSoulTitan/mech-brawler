@@ -2068,6 +2068,7 @@ func _build_pvp_geysers() -> void:
 	for i in PVP_GEYSERS.size():
 		var g = Geyser.new()
 		g.position = PVP_GEYSERS[i]
+		g.variant = i
 		g.clock = PVP_GEYSER_PHASE[i]
 		g.set_meta("start_clock", PVP_GEYSER_PHASE[i])
 		world.add_child(g)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c644n2ppiurtn"
-path="res://.godot/imported/geyser_erupt.png-bab3fcefe49cab693989198118b2bb78.ctex"
+uid="uid://bkjch5b2nr84e"
+path="res://.godot/imported/geyser_5_erupt_mid_a.png-ef5037020c34951df68beba9381b483f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pvp_arena/geyser_erupt.png"
-dest_files=["res://.godot/imported/geyser_erupt.png-bab3fcefe49cab693989198118b2bb78.ctex"]
+source_file="res://docs/concepts/pvp_arenas/shots/geyser/geyser_5_erupt_mid_a.png"
+dest_files=["res://.godot/imported/geyser_5_erupt_mid_a.png-ef5037020c34951df68beba9381b483f.ctex"]
 
 [params]
 

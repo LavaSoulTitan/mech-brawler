@@ -28,7 +28,7 @@ const CONCEPTS := "res://tools/pixellab/pvp_arenas_concepts/"
 const CONCEPT_FILES := {"slab_raw.png": "A_cover1.png", "basalt_raw.png": "A_cover2.png", "crystal_cluster_raw.png": "B_cluster1.png",
 	"crystal_wall_raw.png": "B_wall.png", "crystal_spire_raw.png": "B_spire.png", "crystal_small_raw.png": "B_cluster2.png",
 	"volcanic_back_raw.png": "A_back1.png", "volcanic_floor_raw.png": "A_floor1.png", "crystal_back_raw.png": "B_back1.png",
-	"crystal_floor_raw.png": "B_floor1.png", "geyser_erupt_raw.png": "A_geyser_erupt.png", "geyser_warn_raw.png": "A_geyser_warn.png"}
+	"crystal_floor_raw.png": "B_floor1.png"}
 
 func _load(name: String) -> Image:
 	var path: String = (CONCEPTS + CONCEPT_FILES[name]) if CONCEPT_FILES.has(name) else (RAW + name)
@@ -262,7 +262,7 @@ func _trim_base(im: Image) -> Image:
 # ---------------------------------------------------------------- volcanic and crystal arenas
 
 ## The backdrops (a picture and its mirror, so they tile along the back), the deck floors (the middle of
-## the picture, mirrored both ways so the tiles meet with no seam), the geyser pictures, and the
+## the picture, mirrored both ways so the tiles meet with no seam), and the
 ## indestructible crystal cover (one picture each). Run with the rest of this script.
 func _pack_new_arenas() -> void:
 	for arena in ["volcanic", "crystal"]:
@@ -272,9 +272,6 @@ func _pack_new_arenas() -> void:
 		_save(_upscale4(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
 		if arena == "volcanic":
 			_save(pair, arena + "_floor_lava.png")       # the original size: the volcanic lava damage reads its cracks from this one (main.pvp_lava_at)
-	for name in ["geyser_erupt", "geyser_warn"]:
-		var raw := _load(name + "_raw.png")
-		_save(raw.get_region(raw.get_used_rect()), name + ".png")
 	for name in CRYSTALS:
 		var raw := _load(name + "_raw.png")
 		_save(raw.get_region(raw.get_used_rect()), name + "_0.png")
