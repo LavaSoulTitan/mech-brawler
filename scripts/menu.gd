@@ -956,7 +956,7 @@ func _open_detail_mech(id: String) -> void:
 	if Profile.owns(id):
 		if Profile.data.selected != id:
 			buttons.append([hint.call("SELECT", "A"), _detail_do.bind(_hangar_press.bind(id))])
-		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
+		if id == Profile.EVO_FROM:
 			buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
 	elif m.get("evolved", false):
 		buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
@@ -979,7 +979,7 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
-		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
+		if id == Profile.EVO_FROM:   # Dreadferno's side quest
 			if not Pad.using_pad:
 				row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 270.0))
 	elif m.get("evolved", false):
@@ -1027,10 +1027,9 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		row.add_child(pv)
 	row.add_child(_details_button(_open_detail_mech.bind(id)))
 	if Pad.using_pad:
-		var hints := [["A", "select"]]
-		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
-			hints.append(["X", "evolution quest"])
-		hints.append_array([["Y", "details"], ["B", "back"]])
+		var hints := [["A", "select"], ["Y", "details"], ["B", "back"]]
+		if id == Profile.EVO_FROM or (Profile.data.players == 2 and p2_pick == Profile.EVO_FROM):
+			hints.append(["X", "evolution quest"])   # last in the row (P2 on Dreadferno counts too)
 		_set_top_hints(hints)
 	if Profile.data.players == 2:
 		var help := Control.new()
@@ -1042,6 +1041,7 @@ func _hangar_p2_input(event: InputEvent) -> void:
 	var dir := Vector2i.ZERO
 	var press := false
 	var back := false
+	var evo := false
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
 			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
@@ -1049,6 +1049,7 @@ func _hangar_p2_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
 			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
 			JOY_BUTTON_A: press = true
+			JOY_BUTTON_X: evo = true
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		var key := "%d_%d" % [event.device, event.axis]
@@ -1059,6 +1060,11 @@ func _hangar_p2_input(event: InputEvent) -> void:
 			var s := 1 if event.axis_value > 0.0 else -1
 			dir = Vector2i(s, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, s)
 	get_viewport().set_input_as_handled()   # player 2's controller never moves player 1's highlight
+	if evo:
+		if p2_pick == Profile.EVO_FROM:
+			Audio.play("click")
+			show_evolution()
+		return
 	if back:
 		show_team_hangar()
 		return
@@ -1345,7 +1351,7 @@ func _input(event: InputEvent) -> void:
 			var gid: String = fo.get_meta("gun")
 			_equip("secondary", "" if gid == Profile.data.secondary else gid)   # X = secondary gun (again on it = remove)
 			return
-		if hangar_on and fo != null and fo.get_meta("mech", "") in [Profile.EVO_FROM, Profile.EVO_TO]:
+		if hangar_on and fo != null and fo.get_meta("mech", "") == Profile.EVO_FROM:
 			get_viewport().set_input_as_handled()
 			Audio.play("click")
 			show_evolution()   # X = the Evolution Quest
