@@ -101,7 +101,7 @@ legendary code.)
 **Enemies:** grunts (melee), shooters (ranged), heavies (tanky), bosses with attack patterns.
 About 6 on screen at once. Easy early on with generous drops, tougher later.
 
-**Destructible scenery:** crates, barrels, signs (1 to 2 hits); vehicles, vending machines
+**Destructible scenery:** crates, barrels, signs (1 to 2 hits); vehicles
 (several hits or a special); breakable walls/pillars that open shortcuts; explosive barrels
 that hurt enemies and the player. Broken objects drop items.
 

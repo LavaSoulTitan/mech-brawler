@@ -1,7 +1,7 @@
 extends Node2D
 ## Breakable scenery. One script, several kinds (set `kind` before adding it):
 ##   crate, barrel, sign       - break in 1 or 2 hits
-##   vending, car              - take several hits
+##   car                       - takes several hits
 ##   explosive                 - blows up, hurting robots AND your mech nearby
 ##   wall                      - a cracked wall hiding a secret stash (titanium!)
 ##   hydrant                   - breaks into a water jet that knocks robots over
@@ -215,9 +215,6 @@ const KINDS := {
 	"sign": {"hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
-	"vending": {"hp": 6, "half_w": 40.0, "half_d": 16.0, "height": 130.0, "solid": true, "glass": true,
-		"colors": [Color("c43c4c"), Color("e8e8f0"), Color("5be3ff"), Color("454a54")],
-		"drops": [["gold", 1.0, 5, 8], ["repair", 1.0, 1, 1], ["energy", 0.6, 1, 1]]},
 	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1]]},
@@ -448,7 +445,7 @@ const KINDS := {
 }
 
 ## What each kind is made of, for its knock and break sounds.
-const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "metal", "vending": "metal",
+const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "metal",
 	"hydrant": "metal", "explosive": "metal", "wall": "stone",
 	"fence": "wood", "bin": "metal", "mailbox": "metal", "gnome": "stone", "minivan": "metal", "bbq": "metal",
 	"trampoline": "metal", "sprinkler": "metal", "shed": "wood",
@@ -805,7 +802,6 @@ func _draw() -> void:
 		"barrel": _draw_barrel(Color("3f7a5a"), false)
 		"explosive": _draw_barrel(Color("d6362f"), true)
 		"sign": _draw_sign()
-		"vending": _draw_vending()
 		"car": _draw_car()
 		"wall": _draw_wall()
 		"hydrant": _draw_hydrant()
@@ -1006,20 +1002,6 @@ func _draw_sign() -> void:
 	_box(Rect2(-26.0, -84.0, 52.0, 40.0), Color("e0a63a"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-14, -52), Vector2(10, -52), Vector2(10, -58), Vector2(18, -64), Vector2(10, -70), Vector2(10, -76), Vector2(-14, -76)]), Color("2b2018"))
 	_box(Rect2(-18.0, -6.0, 36.0, 6.0), Color("454a54"))
-
-
-func _draw_vending() -> void:
-	var w := 40.0
-	var h := 130.0
-	_box(Rect2(-w, -h, w * 2.0, h), Color("c43c4c"))
-	_box(Rect2(-w + 8.0, -h + 10.0, 48.0, 80.0), Color("1e2238"))   # glass front
-	for r in 4:
-		for c in 3:
-			var col: Color = [Color("ffcf3a"), Color("5ee35e"), Color("5be3ff")][(r + c) % 3]
-			draw_rect(Rect2(-w + 13.0 + c * 15.0, -h + 16.0 + r * 19.0, 10.0, 12.0), col)
-	_box(Rect2(14.0, -h + 20.0, 18.0, 30.0), Color("e8e8f0"))    # buttons panel
-	_box(Rect2(-w + 8.0, -28.0, 48.0, 16.0), Color("2c2f36"))    # tray
-	draw_rect(Rect2(-w, -h, w * 2.0, 10.0), Color("e8e8f0"))
 
 
 func _draw_car() -> void:
