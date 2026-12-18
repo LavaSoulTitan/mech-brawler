@@ -1511,7 +1511,7 @@ func _blizzard(game, enemies: Array) -> void:
 			e.take_shot(dmg, signf(e.position.x - position.x + 0.01), 0.0)
 			if e.has_method("freeze"):
 				e.freeze(hold)
-				if e.frozen > 0.0 and not e._freeze_hovers():
+				if "frozen" in e and e.frozen > 0.0 and not e._freeze_hovers():   # bosses are only chilled: no frozen var
 					# a crystal instead of the plain block: its back stands behind the robot, its front over it
 					e.ice_crystal = true
 					for shift in [-2.0, 2.0]:
@@ -1782,7 +1782,7 @@ func _update_ice_dash(delta: float) -> void:
 			e.take_shot(Mechs.ICE_DASH_DAMAGE * set_mult(), facing, 0.0)
 			if e.has_method("freeze"):
 				e.freeze(Mechs.ICE_DASH_FREEZE)
-				if e.frozen > 0.0 and not e._freeze_hovers():
+				if "frozen" in e and e.frozen > 0.0 and not e._freeze_hovers():   # bosses are only chilled: no frozen var
 					# locked in a crystal, like Absolute Zero: its back behind the robot, its front over it
 					e.ice_crystal = true
 					for shift in [-2.0, 2.0]:
