@@ -1,7 +1,7 @@
 extends Node2D
 ## Breakable scenery. One script, several kinds (set `kind` before adding it):
 ##   crate, barrel, sign       - break in 1 or 2 hits
-##   car                       - takes several hits
+##   car, vending machine      - take several hits
 ##   explosive                 - blows up, hurting robots AND your mech nearby
 ##   wall                      - a cracked wall hiding a secret stash (titanium!)
 ##   hydrant                   - breaks into a water jet that knocks robots over
@@ -215,6 +215,10 @@ const KINDS := {
 	"sign": {"pic": "sign", "hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
+	# the drinks machine: back on 2026-12-18 with a PixelLab picture, at a more realistic size (was 130 tall, 80 wide)
+	"vending": {"pic": "vending", "hp": 6, "half_w": 31.0, "half_d": 14.0, "height": 110.0, "solid": true, "glass": true,
+		"colors": [Color("c43c4c"), Color("e8e8f0"), Color("5be3ff"), Color("454a54")],
+		"drops": [["gold", 1.0, 5, 8], ["repair", 1.0, 1, 1], ["energy", 0.6, 1, 1]]},
 	"car": {"pic": "car", "hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1]]},
@@ -280,7 +284,7 @@ const KINDS := {
 		"drops": [["gold", 1.0, 12, 14], ["iron", 1.0, 2, 3], ["titanium", 1.0, 1, 1]]},
 
 	# ---- desert
-	"rock": {"hp": 6, "half_w": 58.0, "half_d": 22.0, "height": 104.0, "solid": true,
+	"rock": {"pic": "rock", "hp": 6, "half_w": 58.0, "half_d": 22.0, "height": 104.0, "solid": true,
 		"colors": [Color("b8784a"), Color("8a5434"), Color("d89a68")],
 		"drops": [["gold", 1.0, 3, 5], ["iron", 1.0, 1, 2], ["titanium", 0.08, 1, 1]]},
 	"cactus": {"pic": "cactus", "hp": 2, "half_w": 22.0, "half_d": 10.0, "height": 96.0, "solid": false, "prickly": true,
@@ -445,7 +449,7 @@ const KINDS := {
 }
 
 ## What each kind is made of, for its knock and break sounds.
-const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "metal",
+const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "metal", "vending": "metal",
 	"hydrant": "metal", "explosive": "metal", "wall": "stone",
 	"fence": "wood", "bin": "metal", "mailbox": "metal", "gnome": "stone", "minivan": "metal", "bbq": "metal",
 	"trampoline": "metal", "sprinkler": "metal", "shed": "wood",

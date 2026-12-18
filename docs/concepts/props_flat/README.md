@@ -18,5 +18,5 @@ cap). Those were made again with `no_background` off (grey backdrop) and keyed w
 Cost: about 125 generations, $0.78 of credit ($17.16 to $16.38).
 
 Picks (the parent, 2026-12-18) are built: see docs/architecture.md "Flat redraws of the code-drawn props" and `built.png`.
-Still open: `round2.png` (four more textured rocks to pick from, and the lifeboat without its crack: B is built).
+Later picks, also built: rock A and lifeboat A of `round2.png`, vending machine A of `vending.png` (back at 110 x 62).
 `tools/fill_flat_holes.gd` reports and fills insides the background remover emptied (shed, cargo).

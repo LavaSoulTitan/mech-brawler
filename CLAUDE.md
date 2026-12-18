@@ -101,7 +101,7 @@ legendary code.)
 **Enemies:** grunts (melee), shooters (ranged), heavies (tanky), bosses with attack patterns.
 About 6 on screen at once. Easy early on with generous drops, tougher later.
 
-**Destructible scenery:** crates, barrels, signs (1 to 2 hits); vehicles
+**Destructible scenery:** crates, barrels, signs (1 to 2 hits); vehicles, vending machines
 (several hits or a special); breakable walls/pillars that open shortcuts; explosive barrels
 that hurt enemies and the player. Broken objects drop items.
 
@@ -281,7 +281,7 @@ Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16"
   Groups "breakable" (and "solid" if it blocks walking).
 - Props with pictures (barrel, explosive, crate, chemdrum, pallet, tyres, generator, transformer): `prop.gd` KINDS "pic" -> `art/props/*.png`,
   packed from `tools/pixellab/props/` by `tools/pack_props.gd`; notes in docs/architecture.md. Round 2 adds dumpster, dumpster_neon, phonebooth, newsbox, wheeliebins, picnic, churns, haywagon, fuelpump, wreck1-3. Round 3: urn1-3, lantern1-3 (jungle). Round 4: frost, ember, skyport, deep and hollow props (30 kinds, see architecture.md). Test: `godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_props.gd`.
-  Flat redraws (2026-12-18): 44 of the props that were drawn in code (the alarm vehicles too) now have a flat PixelLab `pic` of their own name; code effects stay on top (prop._draw_pic_fx; docs/architecture.md "Flat redraws").
+  Flat redraws (2026-12-18): 45 of the props that were drawn in code (the alarm vehicles and the vending machine, now 110 x 62, too) now have a flat PixelLab `pic` of their own name; code effects stay on top (prop._draw_pic_fx; docs/architecture.md "Flat redraws").
 - pickup.gd: dropped item (pops out, bounces, magnet, 15 s lifetime). Group "pickups".
 - explosion.gd / floater.gd / impact.gd: explosion picture (damage is in main.explode),
   "+1 GOLD" text, and the hit star.

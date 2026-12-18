@@ -815,8 +815,10 @@ totem, iceblock, snowman, container, basalt, tiki, hut, tesla, cargo, windsock, 
 minisub, glowcap, crystal, pod, cocoon. Each is packed to the height of its old code drawing, so sizes and hit boxes
 are unchanged. The alarm vehicles car, minivan and tractor (option A) followed the same day: their alarm lights flash at
 `prop.ALARM_LIGHTS` over the picture. Not picked, so still drawn in code: hydrant, fence, trampoline, skull, pot,
-tumbleweed, rock (more options asked for), lavavent, windvent, anemone, riftvent. The vending machine was removed, then
-asked back with PixelLab art at a more realistic size (options in `docs/concepts/props_flat/vending.png`, not built yet).
+tumbleweed, lavavent, windvent, anemone, riftvent. The rock is the more textured option A of `round2.png`; the lifeboat
+is its riveted option A. The vending machine was removed, then
+asked back with PixelLab art at a more realistic size: option A of `docs/concepts/props_flat/vending.png`, 110 tall and
+62 wide (was 130 x 80), in its old stage mixes, Neon Street spots and drops (`stages.gd` is as it was).
 - Moving parts stay in code over the picture (`prop._draw_pic_fx`): lucky twinkles (`TWINKLE`), the secret stash's
   glint, barbecue smoke and blink, oil drum blink, bees, the broken sprinkler/trough stump and jet, geyser and sea vent
   rumble and eruption, tesla charge glow and bolts. The old `_draw_geyser` / `_draw_seavent` / `_draw_tesla` /
