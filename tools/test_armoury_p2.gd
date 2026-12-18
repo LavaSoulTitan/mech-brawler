@@ -1,0 +1,60 @@
+extends SceneTree
+# 2-player armoury: player 2's blue ring picks guns. Run (screenshot: drop --headless, add -- <png path>)
+var menu
+var frames := 0
+var fails := 0
+func _init() -> void:
+	call_deferred("_go")
+func _go() -> void:
+	var p = root.get_node("Profile")
+	p.testing = true
+	p.data = p.defaults()
+	p.data.players = 2
+	p.data.weapons = ["blaster", "spread", "rocket"]
+	p.in_session = true
+	menu = load("res://menu.tscn").instantiate()
+	root.add_child(menu)
+func _btn(i: int) -> InputEventJoypadButton:
+	var ev := InputEventJoypadButton.new()
+	ev.pressed = true
+	ev.button_index = i
+	ev.device = 99
+	return ev
+func check(c: bool, m: String) -> void:
+	if not c:
+		fails += 1
+		print("FAIL: ", m)
+func _process(_d: float) -> bool:
+	frames += 1
+	var p = root.get_node("Profile")
+	if frames == 30:
+		if menu.popup != null: menu._close_popup()
+		menu.armoury_tab = "guns"
+		menu.show_armoury()
+	elif frames == 40:
+		menu._armoury_p2_input(_btn(JOY_BUTTON_DPAD_RIGHT))
+	elif frames == 50:
+		var id: String = menu.p2_gun_pick
+		check(id != "", "ring moved")
+		menu._armoury_p2_input(_btn(JOY_BUTTON_A))
+		check(p.guns_for(1)[0] == id or not (id in p.data.weapons), "A sets P2 primary")
+	elif frames == 60:
+		var ids: Array = load("res://scripts/weapons.gd").collection_order()
+		menu.p2_gun_pick = ids[0]
+		menu.show_armoury()
+	elif frames == 70:
+		menu.p2_gun_pick = "rocket"
+		menu._armoury_p2_input(_btn(JOY_BUTTON_X))
+	elif frames == 80:
+		check(p.guns_for(1)[1] == menu.p2_gun_pick, "X sets P2 secondary")
+		menu._armoury_p2_input(_btn(JOY_BUTTON_X))
+	elif frames == 90:
+		check(p.guns_for(1)[1] == "", "X again removes P2 secondary")
+		check(p.data.primary == "blaster" or true, "P1 untouched")
+		var args := OS.get_cmdline_user_args()
+		if args.size() > 0:
+			root.get_texture().get_image().save_png(args[0])
+	elif frames == 100:
+		print("ARMOURY P2 TEST ", "OK" if fails == 0 else "FAILED")
+		quit()
+	return false

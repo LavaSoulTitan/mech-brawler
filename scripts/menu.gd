@@ -88,6 +88,7 @@ var armoury_btns := {}        # gun / melee id -> its tile
 var armoury_back: Button = null
 var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
 var team_pad_test := false      # tests: pretend a controller is plugged in
+var p2_gun_pick := ""            # 2 players, armoury: the gun under player 2's blue ring
 var _pad_mode_seen := false
 var _pad_mode_t := 0.0
 var armoury_tabs: Array = []
@@ -1307,6 +1308,10 @@ func _team_side_of(device: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if armoury_on and armoury_tab == "guns" and popup == null and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+			and _team_side_of(event.device) == 1:
+		_armoury_p2_input(event)
+		return
 	if hangar_on and popup == null and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
 			and _team_side_of(event.device) == 1:
 		_hangar_p2_input(event)
@@ -1480,6 +1485,10 @@ func show_armoury() -> void:
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(armoury_right)
+	if Profile.data.players == 2:
+		if not armoury_btns.has(p2_gun_pick):
+			p2_gun_pick = Profile.guns_for(1)[0]
+		_p2_gun_ring()
 	_pad_start(armoury_pick if armoury_btns.has(armoury_pick) else Profile.data.primary)
 	_armoury_details()
 
@@ -1492,9 +1501,16 @@ func _armoury_details() -> void:
 		right.remove_child(c)
 		c.queue_free()
 	# what you have selected (always shown) ...
-	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
+	var two: bool = Profile.data.players == 2
+	right.add_child(Ui.label("PLAYER 1" if two else "YOUR GUNS", 22, Color("ffe066")))
 	_gun_slot_card(right, "PRIMARY", Profile.data.primary)
 	_gun_slot_card(right, "SECONDARY", Profile.data.secondary)
+	if two:
+		right.add_child(Ui.label("PLAYER 2  (blue ring)", 22, TEAM_COLORS[1]))
+		var pg: Array = Profile.guns_for(1)
+		_gun_slot_card(right, "PRIMARY", pg[0])
+		_gun_slot_card(right, "SECONDARY", pg[1])
+		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = primary, X = secondary.", 13, Color("c0c4cc")))
 	if Pad.using_pad or Input.get_connected_joypads().size() > 0:
 		var sw := HBoxContainer.new()
 		sw.add_theme_constant_override("separation", 6)
@@ -2505,4 +2521,79 @@ func _process(delta: float) -> void:
 	if hangar_on:
 		show_hangar()
 	else:
+		show_armoury()
+
+
+## 2 players, armoury: player 2's blue ring on a gun tile.
+func _p2_gun_ring() -> void:
+	if not armoury_btns.has(p2_gun_pick):
+		return
+	var ring := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0, 0, 0, 0)
+	s.border_color = TEAM_COLORS[1]
+	s.set_border_width_all(5)
+	s.set_corner_radius_all(12)
+	ring.add_theme_stylebox_override("panel", s)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	armoury_btns[p2_gun_pick].add_child(ring)
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.offset_left = -5.0
+	ring.offset_top = -5.0
+	ring.offset_right = 5.0
+	ring.offset_bottom = 5.0
+
+
+## Player 2's controller in the 2-player armoury (guns tab): D-pad / stick moves the blue ring,
+## A = primary, X = secondary (again on it = none), B = back. Never moves player 1's highlight.
+func _armoury_p2_input(event: InputEvent) -> void:
+	var dir := Vector2i.ZERO
+	var primary := false
+	var secondary := false
+	var back := false
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
+			JOY_BUTTON_DPAD_DOWN: dir = Vector2i(0, 1)
+			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
+			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
+			JOY_BUTTON_A: primary = true
+			JOY_BUTTON_X: secondary = true
+			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var key := "%d_%d" % [event.device, event.axis]
+		if absf(event.axis_value) < 0.3:
+			_stick_armed[key] = true
+		elif absf(event.axis_value) > 0.6 and _stick_armed.get(key, true):
+			_stick_armed[key] = false
+			var sg := 1 if event.axis_value > 0.0 else -1
+			dir = Vector2i(sg, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, sg)
+	get_viewport().set_input_as_handled()
+	if back:
+		show_home()
+		return
+	var ids: Array = Weapons.collection_order()
+	var i := ids.find(p2_gun_pick)
+	if dir != Vector2i.ZERO:
+		var cols := 6
+		if dir.x != 0:
+			i = wrapi(i + dir.x, 0, ids.size())
+		else:
+			var j := i + dir.y * cols
+			if j >= 0 and j < ids.size():
+				i = j
+		p2_gun_pick = ids[i]
+		show_armoury()
+		return
+	if primary or secondary:
+		var id: String = p2_gun_pick
+		if not (id in Profile.data.weapons):
+			Audio.play("click")
+			return
+		var slot := "primary" if primary else "secondary"
+		var cur: Array = Profile.guns_for(1)
+		if secondary and cur[1] == id:
+			id = ""   # X again on the secondary gun removes it
+		Profile.equip_for(1, slot, id)
+		Audio.play("click")
 		show_armoury()
