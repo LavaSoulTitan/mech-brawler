@@ -967,17 +967,11 @@ func _open_detail_mech(id: String) -> void:
 func _hangar_actions(parent: Control, id: String) -> void:
 	var m: Dictionary = Mechs.MECHS[id]
 	parent.add_child(HSeparator.new())
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	parent.add_child(head)
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.add_child(Ui.label(m.name, 22, Color("ffe066")))
-	head.add_child(_tier_chip(m, 13))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	if Profile.owns(id):
-		var hint := "SELECTED" if Profile.data.selected == id else ("" if Pad.using_pad else "Tap to select")
+		var hint := "" if (Profile.data.selected == id or Pad.using_pad) else "Tap to select"
 		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
