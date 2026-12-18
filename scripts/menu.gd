@@ -85,6 +85,8 @@ var p2_pick := ""             # player 2's blue ring in the garage (2 players)
 var hangar_on := false
 var armoury_on := false
 var armoury_btns := {}        # gun / melee id -> its tile
+var armoury_back: Button = null
+var armoury_tabs: Array = []
 var armoury_right: VBoxContainer = null
 var hangar_btns := {}         # mech id -> its button in the garage grid
 var hangar_info: VBoxContainer = null
@@ -209,10 +211,11 @@ func _clear() -> void:
 	_refresh_header()
 
 
-func _back_row(parent: Control) -> void:
+func _back_row(parent: Control) -> Button:
 	var b := Ui.button("< BACK", show_home, 22, 160.0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(b)
+	return b
 
 
 # ---------------------------------------------------------------- title screen
@@ -940,10 +943,10 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
 		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
-			row.add_child(Ui.button("EVOLUTION QUEST (B)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 20, 270.0))
+			row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 20, 270.0))
 	elif m.get("evolved", false):
 		# Dreadferno's evolved form: only the Evolution Quest gives it
-		row.add_child(Ui.button("EVOLUTION QUEST (B)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 22, 270.0))
+		row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 22, 270.0))
 		var el := Ui.label("EVOLVE DREADFERNO: win all %d trials of its Evolution Quest (%d done)." % [Stages.QUEST_TRIALS, Profile.quest_next()]
 			if Profile.quest_open() else "Recruit DREADFERNO first, then take on its Evolution Quest.", 16, Color("ffb040"))
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -1253,16 +1256,16 @@ func _input(event: InputEvent) -> void:
 			and _team_side_of(event.device) == 1:
 		_hangar_p2_input(event)
 		return
-	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
+	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
 			get_viewport().set_input_as_handled()
-			_equip("secondary", fo.get_meta("gun"))   # B = secondary gun
+			_equip("secondary", fo.get_meta("gun"))   # X = secondary gun
 			return
 		if hangar_on and fo != null and fo.get_meta("mech", "") in [Profile.EVO_FROM, Profile.EVO_TO]:
 			get_viewport().set_input_as_handled()
 			Audio.play("click")
-			show_evolution()   # B = the Evolution Quest
+			show_evolution()   # X = the Evolution Quest
 			return
 	if not team_on or popup != null:
 		return
@@ -1331,33 +1334,37 @@ func show_armoury() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	_back_row(left)
+	armoury_back = _back_row(left)
 	# two tabs: guns (primary / secondary) and melee weapons (the ATTACK button)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	left.add_child(tabs)
+	armoury_tabs.clear()
 	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
 		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 150.0)
 		tb.custom_minimum_size.y = 40.0
 		if armoury_tab == t[1]:
 			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		tabs.add_child(tb)
+		armoury_tabs.append(tb)
 	if armoury_tab == "melee":
 		_show_melee_armoury(left, h)
 		return
 	var grid := GridContainer.new()
-	grid.columns = 5
+	var gun_ids: Array = Weapons.collection_order()
+	grid.columns = 6
+	var tile_h := _armoury_tile_h(gun_ids.size(), 6, 86.0)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	left.add_child(grid)
-	for id in Weapons.collection_order():
+	for id in gun_ids:
 		var g: Dictionary = Weapons.GUNS[id]
 		var owned: bool = id in Profile.data.weapons
 		var b := Ui.button("", _gun_press.bind(id), 12, 104.0)
 		b.set_meta("gun", id)
 		b.focus_entered.connect(_gun_focus.bind(id))
 		armoury_btns[id] = b
-		b.custom_minimum_size = Vector2(104, 86)
+		b.custom_minimum_size = Vector2(104, tile_h)
 		if id == Profile.data.primary:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		elif id == Profile.data.secondary:
@@ -1383,6 +1390,7 @@ func show_armoury() -> void:
 		n.clip_text = true
 		b.add_child(n)
 		grid.add_child(b)
+	_armoury_nav(grid)
 	left.add_child(Ui.label("%d / %d guns collected. Get more from LOOT BOXES." % [Profile.data.weapons.size(), Weapons.collection_order().size()], 16))
 
 	armoury_right = VBoxContainer.new()
@@ -1407,7 +1415,7 @@ func _armoury_details() -> void:
 	right.add_child(Ui.label("SECONDARY:  " + (Weapons.GUNS[Profile.data.secondary].name if Profile.data.secondary != "" else "(none)"), 18))
 	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
-		right.add_child(Ui.label("A = PRIMARY gun,  B = SECONDARY gun", 16, Color("ffe066")))
+		right.add_child(Ui.label("A = PRIMARY gun,  X = SECONDARY gun", 16, Color("ffe066")))
 	var sep := HSeparator.new()
 	right.add_child(sep)
 	if owned2:
@@ -1510,6 +1518,35 @@ func _claim_gift(id: String) -> void:
 		[["AWESOME!", _close_popup]])
 
 
+## Box height for an armoury grid so every row (and the line under it) fits the screen.
+func _armoury_tile_h(count: int, cols: int, max_h: float) -> float:
+	var rows := ceili(float(count) / cols)
+	var avail: float = get_viewport_rect().size.y - 40.0 - 64.0 - 40.0 - 40.0 - 12.0 - 8.0   # margins, BACK, tabs, caption, gaps
+	if header != null and header.visible:
+		avail -= header.size.y if header.size.y > 0.0 else 84.0
+	return clampf((avail - 6.0 * (rows - 1)) / rows, 52.0, max_h)
+
+
+## Focus order: BACK on top, down to the GUNS tab, left / right between GUNS and MELEE,
+## down from a tab into the grid, up from the top row to the current tab.
+func _armoury_nav(grid: GridContainer) -> void:
+	if armoury_back == null or armoury_tabs.size() < 2:
+		return
+	var cur: Button = armoury_tabs[0] if armoury_tab == "guns" else armoury_tabs[1]
+	armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
+	for i in 2:
+		var t: Button = armoury_tabs[i]
+		t.focus_neighbor_top = t.get_path_to(armoury_back)
+		t.focus_neighbor_bottom = t.get_path_to(grid.get_child(0))
+		if i == 0:
+			t.focus_neighbor_right = t.get_path_to(armoury_tabs[1])
+		else:
+			t.focus_neighbor_left = t.get_path_to(armoury_tabs[0])
+	for i in mini(grid.columns, grid.get_child_count()):
+		var b: Control = grid.get_child(i)
+		b.focus_neighbor_top = b.get_path_to(cur)
+
+
 ## The controller highlight starts on this tile of the armoury (and returns to it after a rebuild).
 func _pad_start(id: String) -> void:
 	if not armoury_btns.has(id):
@@ -1526,7 +1563,7 @@ func _gun_focus(id: String) -> void:
 		_armoury_details()
 
 
-## A on a gun you own = PRIMARY (B = SECONDARY, see _input). A tap only shows it (the buttons set it).
+## A on a gun you own = PRIMARY (X = SECONDARY, see _input). A tap only shows it (the buttons set it).
 func _gun_press(id: String) -> void:
 	armoury_pick = id
 	if Pad.using_pad and id in Profile.data.weapons:
@@ -1557,18 +1594,19 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 	if melee_pick == "":
 		melee_pick = Profile.data.melee if Profile.data.melee != "" else Weapons.MELEE_LOOT[0]
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
+	var tile_h := _armoury_tile_h(Weapons.MELEE_LOOT.size(), 5, 96.0)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	left.add_child(grid)
 	for id in Weapons.MELEE_LOOT:
 		var w: Dictionary = Weapons.MELEE[id]
 		var owned: bool = id in Profile.data.melee_owned
-		var b := Ui.button("", _melee_press.bind(id), 12, 120.0)
+		var b := Ui.button("", _melee_press.bind(id), 12, 112.0)
 		b.set_meta("melee", id)
 		b.focus_entered.connect(_melee_focus.bind(id))
 		armoury_btns[id] = b
-		b.custom_minimum_size = Vector2(120, 96)
+		b.custom_minimum_size = Vector2(112, tile_h)
 		if id == Profile.data.melee:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		var icon := GunIcon.new()
@@ -1586,6 +1624,7 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		n.clip_text = true
 		b.add_child(n)
 		grid.add_child(b)
+	_armoury_nav(grid)
 	left.add_child(Ui.label("%d / %d melee weapons collected. Get more from LOOT BOXES." % [Profile.data.melee_owned.size(), Weapons.MELEE_LOOT.size()], 16))
 
 	armoury_right = VBoxContainer.new()
