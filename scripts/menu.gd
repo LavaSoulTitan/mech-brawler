@@ -1439,21 +1439,27 @@ func show_armoury() -> void:
 	tabs.add_theme_constant_override("separation", 8)
 	left.add_child(tabs)
 	armoury_tabs.clear()
-	if Pad.using_pad:
-		var lb := Ui.ButtonBadge.new("LB", 26.0)
-		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tabs.add_child(lb)
 	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
-		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 150.0)
+		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 190.0)
 		tb.custom_minimum_size.y = 40.0
 		if armoury_tab == t[1]:
 			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		tabs.add_child(tb)
 		armoury_tabs.append(tb)
-	if Pad.using_pad:
-		var rb := Ui.ButtonBadge.new("RB", 26.0)
-		rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tabs.add_child(rb)
+		if Pad.using_pad:   # LB / RB sit on the tabs themselves
+			var bd := Ui.ButtonBadge.new("LB" if t[1] == "guns" else "RB", 26.0)
+			bd.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if t[1] == "guns" else Control.PRESET_CENTER_RIGHT)
+			var w: float = maxf(bd.custom_minimum_size.x, 40.0)
+			if t[1] == "guns":
+				bd.offset_left = 12.0
+				bd.offset_right = 12.0 + w
+			else:
+				bd.offset_left = -12.0 - w
+				bd.offset_right = -12.0
+			bd.offset_top = -13.0
+			bd.offset_bottom = 13.0
+			bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tb.add_child(bd)
 	if armoury_tab == "melee":
 		_show_melee_armoury(left, h)
 		return
