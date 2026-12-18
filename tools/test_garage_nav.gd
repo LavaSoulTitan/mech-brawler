@@ -168,6 +168,35 @@ func _process(_delta: float) -> bool:
 		menu._input(ev)
 		check(profile.data.secondary == third, "armoury: X sets the secondary gun")
 	elif frames == 100:
+		_shot("armoury")
+		_press_y()
+	elif frames == 105:
+		check(menu._detail_open(), "armoury: Y opens the detail overview")
+		_shot("armoury_modal")
+		_press_y()
+	elif frames == 115:
+		check(not menu._detail_open(), "armoury: Y again closes it")
+		var f := root.gui_get_focus_owner()
+		check(f != null and f.has_meta("gun"), "armoury: the highlight is back on a gun tile")
+		profile.data.players = 2
+		menu.hangar_pick = ""
+		menu.p2_pick = ""
+		menu._hangar_enter()
+	elif frames == 125:
+		_shot("garage_2p_card")
+		_press_y()
+	elif frames == 130:
+		check(menu._detail_open(), "garage: Y opens the detail overview")
+		_shot("garage_modal")
+		_press_y()
+	elif frames == 140:
+		check(not menu._detail_open(), "garage: Y again closes it")
+		profile.data.players = 1
+		menu.hangar_pick = ""
+		menu._hangar_enter()
+	elif frames == 150:
+		_shot("garage_1p_card")
+	elif frames == 200:
 		if problems.is_empty():
 			print("GARAGE TEST OK")
 		else:
@@ -187,3 +216,11 @@ func _check_fit(tag: String) -> void:
 func _shot(name: String) -> void:
 	if shots != "" and DisplayServer.get_name() != "headless":
 		root.get_texture().get_image().save_png(shots + "/" + name + ".png")
+
+
+func _press_y() -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.pressed = true
+	ev.device = 99   # not a real pad (a pad plugged into this PC would count as player 2 in the 2-player garage)
+	ev.button_index = JOY_BUTTON_Y
+	menu._input(ev)

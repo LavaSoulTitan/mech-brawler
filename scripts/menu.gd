@@ -851,9 +851,10 @@ func _hangar_details() -> void:
 			c.queue_free()
 	hangar_buy_btn = null
 	var two: bool = Profile.data.players == 2
-	_mech_details(hangar_info, hangar_pick, two, "PLAYER 1" if two else "", TEAM_COLORS[0], Profile.data.selected)
+	_mech_details(hangar_info, Profile.data.selected, true, "PLAYER 1  SELECTED" if two else "YOUR MECH", TEAM_COLORS[0], "")
 	if two:
-		_mech_details(hangar_info, p2_pick, true, "PLAYER 2", TEAM_COLORS[1], Profile.p2_mech())
+		_mech_details(hangar_info, Profile.p2_mech(), true, "PLAYER 2  SELECTED", TEAM_COLORS[1], "")
+		hangar_info.add_child(Ui.label("Blue ring on " + Mechs.MECHS[p2_pick].name + "  (A selects)", 13, TEAM_COLORS[1]))
 	_hangar_actions(hangar_actions, hangar_pick)
 	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
 	var first_act: Control = null
@@ -889,10 +890,10 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	parent.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(id)
-	view2.zoom = (0.95 if not compact else 0.62) * m.get("view", 1.0)
+	view2.zoom = (0.95 if not compact else 0.52) * m.get("view", 1.0)
 	view2.anim = "walk"
 	view2.dim = not Profile.owns(id)
-	view2.custom_minimum_size = Vector2(190, 220) if not compact else Vector2(130, 140)
+	view2.custom_minimum_size = Vector2(190, 220) if not compact else Vector2(112, 118)
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
@@ -931,14 +932,43 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 		parent.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
 
 
+## The Y detail overview of a mech (full picture, stats, notes) with its actions.
+func _open_detail_mech(id: String) -> void:
+	var m: Dictionary = Mechs.MECHS[id]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_mech_details(box, id, false, "", Color.WHITE, "")
+	var buttons := []
+	var hint := func(t: String, k: String) -> String: return t + ("  (" + k + ")" if Pad.using_pad else "")
+	if Profile.owns(id):
+		if Profile.data.selected != id:
+			buttons.append([hint.call("SELECT", "A"), _detail_do.bind(_hangar_press.bind(id))])
+		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
+			buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
+	elif m.get("evolved", false):
+		buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
+	elif m.get("rift", false):
+		if Profile.ally_ready(id):
+			buttons.append(["RECRUIT", func(): _close_popup(); _buy_mech(id)])
+	elif Profile.buy_block_reason(id) == "":
+		buttons.append(["BUY", func(): _close_popup(); _buy_mech(id)])
+	_detail_popup("MECH DETAILS", box, buttons)
+
+
 ## What the picked mech lets you do: select hint, BUY, RECRUIT or the Evolution Quest.
 func _hangar_actions(parent: Control, id: String) -> void:
 	var m: Dictionary = Mechs.MECHS[id]
+	parent.add_child(HSeparator.new())
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	parent.add_child(head)
+	head.add_child(Ui.label(m.name, 22, Color("ffe066")))
+	head.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 14, _tier_color(m.tier)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	if Profile.owns(id):
-		var hint := "SELECTED" if Profile.data.selected == id else ("Press A to select" if Pad.using_pad else "Tap to select")
+		var hint := "SELECTED" if Profile.data.selected == id else ("A  SELECT" if Pad.using_pad else "Tap to select")
 		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
@@ -986,8 +1016,11 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		elif m.tier == "Mythical":
 			pv.add_child(Ui.label("Mythical: the rarest mech of all!", 14, Color("ff5cf0")))
 		row.add_child(pv)
+	row.add_child(_details_button(_open_detail_mech.bind(id)))
+	if Pad.using_pad:
+		parent.add_child(Ui.label("A select   X evolution quest   Y details   B back", 13, Color("ffe066")))
 	if Profile.data.players == 2:
-		var help := Ui.label("Player 2: D-pad / stick moves the blue ring, A selects.", 14, TEAM_COLORS[1])
+		var help := Control.new()
 		parent.add_child(help)
 
 
@@ -1256,6 +1289,25 @@ func _input(event: InputEvent) -> void:
 			and _team_side_of(event.device) == 1:
 		_hangar_p2_input(event)
 		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y and (hangar_on or armoury_on):
+		var fy := get_viewport().gui_get_focus_owner()
+		if _detail_open():
+			get_viewport().set_input_as_handled()
+			_close_detail()
+			return
+		if popup == null and fy != null:
+			if hangar_on and fy.has_meta("mech"):
+				get_viewport().set_input_as_handled()
+				_open_detail_mech(fy.get_meta("mech"))
+				return
+			if armoury_on and fy.has_meta("gun"):
+				get_viewport().set_input_as_handled()
+				_open_detail_gun(fy.get_meta("gun"))
+				return
+			if armoury_on and fy.has_meta("melee"):
+				get_viewport().set_input_as_handled()
+				_open_detail_melee(fy.get_meta("melee"))
+				return
 	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
@@ -1408,77 +1460,180 @@ func _armoury_details() -> void:
 	for c in right.get_children():
 		right.remove_child(c)
 		c.queue_free()
-	var g2: Dictionary = Weapons.GUNS[armoury_pick]
-	var owned2: bool = armoury_pick in Profile.data.weapons
+	# what you have selected (always shown) ...
 	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
-	right.add_child(Ui.label("PRIMARY:  " + Weapons.GUNS[Profile.data.primary].name, 18))
-	right.add_child(Ui.label("SECONDARY:  " + (Weapons.GUNS[Profile.data.secondary].name if Profile.data.secondary != "" else "(none)"), 18))
-	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 14, Color("c0c4cc")))
-	if Pad.using_pad:
-		right.add_child(Ui.label("A = PRIMARY gun,  X = SECONDARY gun", 16, Color("ffe066")))
-	var sep := HSeparator.new()
-	right.add_child(sep)
+	_gun_slot_card(right, "PRIMARY", Profile.data.primary)
+	_gun_slot_card(right, "SECONDARY", Profile.data.secondary)
+	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
+	right.add_child(HSeparator.new())
+	# ... and the one under the highlight
+	var id: String = armoury_pick
+	var g2: Dictionary = Weapons.GUNS[id]
+	var owned2: bool = id in Profile.data.weapons
+	var for_sale: bool = not owned2 and not Weapons.buy_cost(id).is_empty()
+	var rc: Color = Weapons.RARITY_COLOR[g2.rarity]
+	if not (owned2 or for_sale):
+		right.add_child(Ui.label("???", 24, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 16))
+		right.add_child(_details_button(_open_detail_gun.bind(id)))
+		return
+	right.add_child(Ui.label(g2.name, 24, rc))
+	right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 14, rc))
+	var inf := Ui.label(g2.get("info", ""), 15)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 380
+	right.add_child(inf)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	right.add_child(row)
 	if owned2:
-		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
-		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
-		var inf := Ui.label(g2.get("info", ""), 18)
-		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf.custom_minimum_size.x = 360
-		right.add_child(inf)
-		right.add_child(_stat_bar("FIRE RATE", 0.1 / g2.rate, ""))
-		right.add_child(_stat_bar("HEAT", g2.heat / 40.0, ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		right.add_child(row)
-		var p := Ui.button("SET PRIMARY", _equip.bind("primary", armoury_pick), 20, 180.0)
-		p.disabled = Profile.data.primary == armoury_pick
+		var p := Ui.button("PRIMARY" + ("  (A)" if Pad.using_pad else ""), _equip.bind("primary", id), 18, 150.0)
+		p.disabled = Profile.data.primary == id
 		row.add_child(p)
-		var s := Ui.button("SET SECONDARY", _equip.bind("secondary", armoury_pick), 20, 180.0)
-		s.disabled = Profile.data.secondary == armoury_pick
+		var s := Ui.button("SECONDARY" + ("  (X)" if Pad.using_pad else ""), _equip.bind("secondary", id), 18, 150.0)
+		s.disabled = Profile.data.secondary == id
 		row.add_child(s)
+		row.add_child(_details_button(_open_detail_gun.bind(id)))
 		if Profile.data.secondary != "":
-			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
+			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 14, 180.0)
+			rm.custom_minimum_size.y = 40.0
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			right.add_child(rm)
-		if Weapons.uses_cores(armoury_pick):
+		if Weapons.uses_cores(id):
 			# a super weapon's ammo: nuke cores (Weapons.CORE_*), cheap and shared by both players
 			var crow := HBoxContainer.new()
 			crow.add_theme_constant_override("separation", 10)
 			right.add_child(crow)
-			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 20, Color("7dff6a")))
-			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 18, 220.0)
+			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 18, Color("7dff6a")))
+			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 16, 220.0)
+			bc.custom_minimum_size.y = 44.0
 			bc.disabled = Profile.data.gold < Weapons.CORE_PRICE
 			crow.add_child(bc)
 			var ci := Ui.label("One core a shot. +%d for every stage you clear. No cores = a smaller blast." % Weapons.CORE_STAGE,
-				14, Color("c0c4cc"))
+				13, Color("c0c4cc"))
 			ci.autowrap_mode = TextServer.AUTOWRAP_WORD
-			ci.custom_minimum_size.x = 360
+			ci.custom_minimum_size.x = 380
 			right.add_child(ci)
-	elif not Weapons.buy_cost(armoury_pick).is_empty():
+	else:
 		# Mythical guns are for sale too, so the player can save up for one
-		var c: Array = Weapons.buy_cost(armoury_pick)
-		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
-		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
-		var inf2 := Ui.label(g2.get("info", ""), 18)
-		inf2.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf2.custom_minimum_size.x = 360
-		right.add_child(inf2)
-		right.add_child(Ui.label("Find it in a loot box, or build it now:", 18))
-		right.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
-		var buy := Ui.button("BUY", _buy_gun.bind(armoury_pick), 24, 180.0)
+		var c: Array = Weapons.buy_cost(id)
+		right.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 18, Color("ffe066")))
+		var buy := Ui.button("BUY", _buy_gun.bind(id), 22, 150.0)
 		buy.disabled = not Profile.can_afford(c)
-		buy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		right.add_child(buy)
+		row.add_child(buy)
+		row.add_child(_details_button(_open_detail_gun.bind(id)))
 		if buy.disabled:
 			var need := []
 			for i in 3:
 				var have: int = Profile.data[["gold", "iron", "titanium"][i]]
 				if have < c[i]:
 					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
-			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 16, Color("c0c4cc")))
+			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
+	if Pad.using_pad:
+		right.add_child(Ui.label("A primary   X secondary   Y details   B back", 13, Color("ffe066")))
+
+
+## A small picture + name of the gun in a slot (the right-hand card).
+func _gun_slot_card(parent: Control, title: String, id: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	if id != "":
+		var icon := GunIcon.new()
+		icon.gun = id
+		icon.custom_minimum_size = Vector2(110, 50)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
 	else:
-		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
-		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+		var sp := Control.new()
+		sp.custom_minimum_size = Vector2(110, 50)
+		row.add_child(sp)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	v.add_child(Ui.label(title, 12, Color("c0c4cc")))
+	var nm: String = Weapons.GUNS[id].name if id != "" else "(none)"
+	v.add_child(Ui.label(nm, 19, Weapons.RARITY_COLOR[Weapons.GUNS[id].rarity] if id != "" else Color.WHITE))
+
+
+func _details_button(on_press: Callable) -> Button:
+	var b := Ui.button("DETAILS" + ("  (Y)" if Pad.using_pad else ""), on_press, 18, 150.0)
+	b.custom_minimum_size.y = 46.0
+	return b
+
+
+## Is the Y detail overview open?
+func _detail_open() -> bool:
+	return popup != null and is_instance_valid(popup) and popup.has_meta("detail")
+
+
+## The Y detail overview: a pop-up over the dimmed screen. buttons = [text, callable] pairs; DONE is added.
+func _detail_popup(title: String, box: Control, buttons: Array) -> void:
+	_close_popup()
+	var all := buttons.duplicate()
+	all.append(["DONE", _close_detail])
+	popup = Ui.panel(title, [], all, [box])
+	popup.set_meta("detail", true)
+	add_child(popup)
+
+
+func _close_detail() -> void:
+	_close_popup()
+	_refocus_tile.call_deferred()
+
+
+func _refocus_tile() -> void:
+	if not Pad.using_pad:
+		return
+	var id: String = hangar_pick if hangar_on else (melee_pick if armoury_tab == "melee" else armoury_pick)
+	var d: Dictionary = hangar_btns if hangar_on else armoury_btns
+	if d.has(id) and is_instance_valid(d[id]):
+		d[id].grab_focus()
+
+
+## Close the pop-up, then run an action (the screen is rebuilt by the action).
+func _detail_do(act: Callable) -> void:
+	_close_popup()
+	act.call()
+	_refocus_tile.call_deferred()
+
+
+func _open_detail_gun(id: String) -> void:
+	var g: Dictionary = Weapons.GUNS[id]
+	var owned: bool = id in Profile.data.weapons
+	var for_sale: bool = not owned and not Weapons.buy_cost(id).is_empty()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var buttons := []
+	if not (owned or for_sale):
+		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		box.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g.rarity.to_lower(), g.type], 20))
+		_detail_popup("UNKNOWN GUN", box, buttons)
+		return
+	var icon := GunIcon.new()
+	icon.gun = id
+	icon.owned = owned
+	icon.custom_minimum_size = Vector2(420, 130)
+	box.add_child(icon)
+	var rc: Color = Weapons.RARITY_COLOR[g.rarity]
+	var rl := Ui.label("%s   %s weapon" % [g.rarity.to_upper(), g.type.to_upper()], 18, rc)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rl)
+	var inf := Ui.label(g.get("info", ""), 20)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 520
+	box.add_child(inf)
+	box.add_child(_stat_bar("FIRE RATE", 0.1 / g.rate, ""))
+	box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
+	if owned:
+		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("primary", id))])
+		buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", id))])
+	else:
+		var c: Array = Weapons.buy_cost(id)
+		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
+		if Profile.can_afford(c):
+			buttons.append(["BUY", _detail_do.bind(_buy_gun.bind(id))])
+	_detail_popup(g.name, box, buttons)
 
 
 func _buy_cores() -> void:
@@ -1642,33 +1797,77 @@ func _melee_details() -> void:
 	for c in right.get_children():
 		right.remove_child(c)
 		c.queue_free()
+	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
+	var cur: String = Profile.data.melee
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 10)
+	right.add_child(crow)
+	if cur != "":
+		var icon := GunIcon.new()
+		icon.gun = cur
+		icon.custom_minimum_size = Vector2(110, 60)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		crow.add_child(icon)
+	crow.add_child(Ui.label(Weapons.MELEE[cur].name if cur != "" else "FISTS", 22))
+	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+	right.add_child(HSeparator.new())
 	var w2: Dictionary = Weapons.MELEE[melee_pick]
 	var owned2: bool = melee_pick in Profile.data.melee_owned
-	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
-	right.add_child(Ui.label(Weapons.MELEE[Profile.data.melee].name if Profile.data.melee != "" else "FISTS", 18))
-	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 14, Color("c0c4cc")))
-	right.add_child(HSeparator.new())
-	if owned2:
-		right.add_child(Ui.label(w2.name, 28, Weapons.RARITY_COLOR[w2.rarity]))
-		right.add_child(Ui.label("%s   MELEE weapon" % w2.rarity.to_upper(), 16, Weapons.RARITY_COLOR[w2.rarity]))
-		var inf := Ui.label(w2.info, 18)
-		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf.custom_minimum_size.x = 360
-		right.add_child(inf)
-		right.add_child(_stat_bar("POWER", (w2.damage + 1) / 5.0, ""))
-		right.add_child(_stat_bar("REACH", w2.reach / 120.0, ""))
-		right.add_child(_stat_bar("SPEED", w2.speed / 1.2, ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		right.add_child(row)
-		var e := Ui.button("EQUIP", func(): Profile.equip("melee", melee_pick); show_armoury(), 20, 180.0)
-		e.disabled = Profile.data.melee == melee_pick
-		row.add_child(e)
-		if Profile.data.melee != "":
-			row.add_child(Ui.button("USE FISTS", func(): Profile.equip("melee", ""); show_armoury(), 20, 180.0))
-	else:
-		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
-		right.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w2.rarity.to_lower(), 18))
+	if not owned2:
+		right.add_child(Ui.label("???", 24, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w2.rarity.to_lower(), 16))
+		right.add_child(_details_button(_open_detail_melee.bind(melee_pick)))
+		return
+	right.add_child(Ui.label(w2.name, 24, Weapons.RARITY_COLOR[w2.rarity]))
+	right.add_child(Ui.label("%s   MELEE weapon" % w2.rarity.to_upper(), 14, Weapons.RARITY_COLOR[w2.rarity]))
+	var inf := Ui.label(w2.info, 15)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 380
+	right.add_child(inf)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	right.add_child(row)
+	var e := Ui.button("EQUIP" + ("  (A)" if Pad.using_pad else ""), func(): Profile.equip("melee", melee_pick); show_armoury(), 18, 150.0)
+	e.disabled = Profile.data.melee == melee_pick
+	row.add_child(e)
+	row.add_child(_details_button(_open_detail_melee.bind(melee_pick)))
+	if Profile.data.melee != "":
+		var fb := Ui.button("USE FISTS", func(): Profile.equip("melee", ""); show_armoury(), 14, 150.0)
+		fb.custom_minimum_size.y = 40.0
+		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		right.add_child(fb)
+	if Pad.using_pad:
+		right.add_child(Ui.label("A equip   Y details   B back", 13, Color("ffe066")))
+
+
+func _open_detail_melee(id: String) -> void:
+	var w: Dictionary = Weapons.MELEE[id]
+	var owned: bool = id in Profile.data.melee_owned
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var buttons := []
+	if not owned:
+		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		box.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w.rarity.to_lower(), 20))
+		_detail_popup("UNKNOWN WEAPON", box, buttons)
+		return
+	var icon := GunIcon.new()
+	icon.gun = id
+	icon.custom_minimum_size = Vector2(420, 130)
+	box.add_child(icon)
+	var rl := Ui.label("%s   MELEE weapon" % w.rarity.to_upper(), 18, Weapons.RARITY_COLOR[w.rarity])
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rl)
+	var inf := Ui.label(w.info, 20)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 520
+	box.add_child(inf)
+	box.add_child(_stat_bar("POWER", (w.damage + 1) / 5.0, ""))
+	box.add_child(_stat_bar("REACH", w.reach / 120.0, ""))
+	box.add_child(_stat_bar("SPEED", w.speed / 1.2, ""))
+	if Profile.data.melee != id:
+		buttons.append(["EQUIP" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(func(): Profile.equip("melee", id); show_armoury())])
+	_detail_popup(w.name, box, buttons)
 
 
 func _equip(slot: String, id: String) -> void:
