@@ -889,10 +889,11 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	parent.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(id)
-	view2.zoom = (0.95 if not compact else 0.52) * m.get("view", 1.0)
+	var big: bool = compact and Profile.data.players != 2   # 1 player: the selected mech card has room for a 2x picture
+	view2.zoom = (0.95 if not compact else (1.04 if big else 0.52)) * m.get("view", 1.0)
 	view2.anim = "walk"
 	view2.dim = not Profile.owns(id)
-	view2.custom_minimum_size = Vector2(190, 220) if not compact else Vector2(112, 118)
+	view2.custom_minimum_size = Vector2(190, 220) if not compact else (Vector2(224, 236) if big else Vector2(112, 118))
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
@@ -900,7 +901,7 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18 if not compact else 13, _tier_color(m.tier)))
 	var info_l := Ui.label(m.info, 16 if not compact else 12)
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	info_l.custom_minimum_size.x = 250 if not compact else 270
+	info_l.custom_minimum_size.x = 250 if not compact else (230 if big else 270)
 	info.add_child(info_l)
 	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp), compact))
 	info.add_child(_stat_bar("SPEED", m.speed / 1.4, "", compact))
