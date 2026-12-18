@@ -49,6 +49,10 @@ func _process(_d: float) -> bool:
 	elif frames == 80:
 		check(p.guns_for(1)[1] == menu.p2_gun_pick, "X sets P2 secondary")
 		menu._armoury_p2_input(_btn(JOY_BUTTON_X))
+	elif frames == 85:
+		root.get_node("Pad").using_pad = true
+		menu.armoury_tab = "guns"
+		menu.show_armoury()
 	elif frames == 90:
 		check(p.guns_for(1)[1] == "", "X again removes P2 secondary")
 		check(p.data.primary == "blaster" or true, "P1 untouched")

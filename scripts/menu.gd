@@ -1533,6 +1533,16 @@ func _armoury_details() -> void:
 	_gun_slot_card(right, "PRIMARY", Profile.data.primary)
 	_gun_slot_card(right, "SECONDARY", Profile.data.secondary)
 	if two:
+		var gap := Control.new()   # a clear divider between the two players
+		gap.custom_minimum_size.y = 14.0
+		right.add_child(gap)
+		var gl := ColorRect.new()
+		gl.color = Color(1, 1, 1, 0.55)
+		gl.custom_minimum_size.y = 3.0
+		right.add_child(gl)
+		var gap2 := Control.new()
+		gap2.custom_minimum_size.y = 6.0
+		right.add_child(gap2)
 		right.add_child(Ui.label("PLAYER 2  (blue ring)", 22, TEAM_COLORS[1]))
 		var pg: Array = Profile.guns_for(1)
 		_gun_slot_card(right, "PRIMARY", pg[0])
@@ -1546,6 +1556,9 @@ func _armoury_details() -> void:
 		right.add_child(sw)
 	else:
 		right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # a controller: Y shows the details, so no text block for the highlighted gun
+		_set_top_hints([["A", "primary"], ["X", "remove secondary" if armoury_pick == Profile.data.secondary else "secondary"], ["Y", "details"], ["B", "back"]])
+		return
 	right.add_child(HSeparator.new())
 	# ... and the one under the highlight
 	var id: String = armoury_pick
@@ -1636,8 +1649,19 @@ func _gun_slot_card(parent: Control, title: String, id: String) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 	v.add_child(Ui.label(title, 12, Color("c0c4cc")))
-	var nm: String = Weapons.GUNS[id].name if id != "" else "(none)"
-	v.add_child(Ui.label(nm, 19, Weapons.RARITY_COLOR[Weapons.GUNS[id].rarity] if id != "" else Color.WHITE))
+	var nr := HBoxContainer.new()
+	nr.add_theme_constant_override("separation", 10)
+	v.add_child(nr)
+	if id != "":
+		var gd: Dictionary = Weapons.GUNS[id]
+		nr.add_child(Ui.label(gd.name, 19, Weapons.RARITY_COLOR[gd.rarity]))
+		nr.add_child(_rarity_chip(gd.rarity, 11))
+		var gi := Ui.label(gd.get("info", ""), 12, Color("c0c4cc"))
+		gi.autowrap_mode = TextServer.AUTOWRAP_WORD
+		gi.custom_minimum_size.x = 440
+		v.add_child(gi)
+	else:
+		nr.add_child(Ui.label("(none)", 19))
 
 
 func _details_button(on_press: Callable) -> Button:
