@@ -1439,6 +1439,10 @@ func show_armoury() -> void:
 	tabs.add_theme_constant_override("separation", 8)
 	left.add_child(tabs)
 	armoury_tabs.clear()
+	if Pad.using_pad:
+		var lb := Ui.ButtonBadge.new("LB", 26.0)
+		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tabs.add_child(lb)
 	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
 		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 150.0)
 		tb.custom_minimum_size.y = 40.0
@@ -1446,6 +1450,10 @@ func show_armoury() -> void:
 			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		tabs.add_child(tb)
 		armoury_tabs.append(tb)
+	if Pad.using_pad:
+		var rb := Ui.ButtonBadge.new("RB", 26.0)
+		rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tabs.add_child(rb)
 	if armoury_tab == "melee":
 		_show_melee_armoury(left, h)
 		return
@@ -1601,7 +1609,7 @@ func _armoury_details() -> void:
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
 		var x_text := "remove secondary" if (armoury_pick == Profile.data.secondary) else "secondary"
-		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["LB/RB", "tabs"], ["B", "back"]])
+		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]])
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1933,7 +1941,7 @@ func _melee_details() -> void:
 		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		right.add_child(fb)
 	if Pad.using_pad:
-		_set_top_hints([["A", "equip"], ["Y", "details"], ["LB/RB", "tabs"], ["B", "back"]])
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
 
 
 func _open_detail_melee(id: String, pid: int = 0) -> void:
