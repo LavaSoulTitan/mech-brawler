@@ -759,7 +759,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
 - Cannon mount (designer, 2026-12-14): the cab replaces the head. The shoulder cannon is no longer left/right: it sits centred on top of the cab (gun_pivot -12, 255: the middle of the cannon base is the anchor, centred on the old head spot), drawn in front in both facings. Only the melee weapon keeps the left-handed draw order.
 - Arch mount (designer's son's drawing, 2026-12-14): Rift Titan has no head. A support arch rises from the upper back, curves over the hull and ends in a flat platform above the chest; the cannon sits on the platform (gun_pivot 20, 322; middle of the cannon base). Every frame was redrawn from tools/pixellab/mech_rifttitan/concepts/base_redraw.png (the arch picture, "ar 1"); poses and takes as above. The cab dome tracking (hull_dome) is off, so the hull shift is found by matching the picture around the pivot. marks.json: poses 1, 5, 6, 8 were set by hand (the arch platform fools the automatic cuff finder in those). The arch top touches the top of the 184 px canvas.
 - Measured cannon mount (2026-12-14): tools/pixellab/mech_rifttitan/mounts.json holds, for every source frame, the middle of the dark socket on the arch platform ([x, y] in source pixels, found by a script and checked on overlays). pack_pixellab saves it as sockets.json "mount" (game units from the feet, y up) and player._mount_point() puts the cannon base there every frame (sprite_defs "mount_off" nudges it); sheets without mounts.json keep gun_pivot + hull shift. Same idea as the cuff marks, but found from the picture instead of a painted dot (a painted dot would have meant regenerating every frame).
-- GARAGE (the parent's testing code, 2026-12-14; Profile.GARAGE_CODE): typed on the Codes screen it adds every mech to the owned list (Titans, Mythicals, Riftborn and Dreadblaze included). Like ARSENAL for weapons. Check with `godot --headless --path . --fixed-fps 60 --quit-after 300 -s tools/test_garage.gd`.
+- GARAGE (the parent's testing code, 2026-12-14; Profile.GARAGE_CODE): typed on the Codes screen it adds every mech to the owned list (Titans, Mythicals, Riftborn and Dreadblaze included). Like ARSENAL for weapons. Check with `godot --headless --path . --fixed-fps 60 --quit-after 300 -s tools/test_garage_nav.gd`.
 
 ## Realistic industrial props (PixelLab pictures)
 Barrel, explosive barrel and crate now use pictures (the designer's picks B1, B4, C2 from `docs/concepts/props/`), and
@@ -1032,3 +1032,15 @@ The user asked that the first controller connected is always player 1 (the desig
   (banner "P1 = FIRST CONTROLLER"). A P1 pad that sleeps and wakes does not trigger that swap.
 - Test: tools/test_coop.gd (fake numbers 5 then 3 in Pad.order).
 - Not tested on the tablet: Fire OS may number a reconnected Bluetooth pad differently.
+
+## Garage controller UX (2026-12-18)
+The HANGAR / MECH SHOP (menu.show_hangar) is controller-first (user, 2026-12-18). The grid is 6 wide and its box height is
+sized from the screen so the bottom row and its names always fit. The controller highlight starts on the selected mech
+(button meta "pad_first", honoured by Pad._first_button) and has explicit focus neighbours (rows wrap, up from the top row
+is BACK, down from BACK is the picked mech, right from the last column is BUY / RECRUIT). A (or a tap) on an owned mech
+selects it and the highlight stays there; there is no SELECT button. On a mech you do not own, A moves the highlight to BUY.
+The details on the right follow the highlight (no rebuild of the grid, so focus never jumps).
+2 players: the yellow highlight is player 1's; player 2's controller (menu._team_side_of == 1) moves a blue ring
+(menu._hangar_p2_input; A selects via Profile.select_p2_mech, B goes back) and P1 / P2 tags sit on the tiles. The right side
+shows player 1's mech over player 2's, both compact. Check with
+`godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_garage_nav.gd` (add a folder after `--` and drop `--headless` for screenshots).
