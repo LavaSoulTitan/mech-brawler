@@ -813,8 +813,10 @@ picked option by option. 41 kinds now have a `pic` of their own name: sign, wall
 shed, haybale, woodfence, scarecrow, trough, beehive, barn, cactus, oildrum, geyser, shrine, log, palm, mushroom, statue,
 totem, iceblock, snowman, container, basalt, tiki, hut, tesla, cargo, windsock, seavent, lifeboat (no crack), coral, clam,
 minisub, glowcap, crystal, pod, cocoon. Each is packed to the height of its old code drawing, so sizes and hit boxes
-are unchanged. Not picked, so still drawn in code: car, minivan, tractor, hydrant, fence, trampoline, skull, pot,
-tumbleweed, rock (more options asked for), lavavent, windvent, anemone, riftvent. The vending machine was removed.
+are unchanged. The alarm vehicles car, minivan and tractor (option A) followed the same day: their alarm lights flash at
+`prop.ALARM_LIGHTS` over the picture. Not picked, so still drawn in code: hydrant, fence, trampoline, skull, pot,
+tumbleweed, rock (more options asked for), lavavent, windvent, anemone, riftvent. The vending machine was removed, then
+asked back with PixelLab art at a more realistic size (options in `docs/concepts/props_flat/vending.png`, not built yet).
 - Moving parts stay in code over the picture (`prop._draw_pic_fx`): lucky twinkles (`TWINKLE`), the secret stash's
   glint, barbecue smoke and blink, oil drum blink, bees, the broken sprinkler/trough stump and jet, geyser and sea vent
   rumble and eruption, tesla charge glow and bolts. The old `_draw_geyser` / `_draw_seavent` / `_draw_tesla` /

@@ -33,6 +33,8 @@ func _process(_delta: float) -> bool:
 			p.kind = k
 			p.position = Vector2(size.x * 0.5, size.y - 30.0)
 			p.process_mode = Node.PROCESS_MODE_DISABLED
+			if not only.is_empty() and st.get("alarm", false):
+				p.alarm = 4.0   # show the alarm lights
 			vp.add_child(p)
 			views[k] = vp
 	elif frames == 12:

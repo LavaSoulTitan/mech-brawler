@@ -22,7 +22,7 @@ const HEIGHTS := {"barrel_steel": 70.0, "barrel_chem": 70.0, "barrel_explosive":
 	"statue": 122.0, "totem": 161.0, "iceblock": 66.0, "snowman": 84.0, "container": 139.0, "basalt": 82.0, "tiki": 85.0, "hut": 140.0,
 	"tesla": 131.0, "cargo": 64.0, "windsock": 100.0, "seavent": 25.0, "coral": 92.0, "clam": 44.0, "minisub": 105.0, "glowcap": 54.0,
 	"crystal": 90.0, "pod": 50.0, "cocoon": 138.0, "wall": 152.0, "sprinkler": 24.0, "trough": 42.0, "beehive": 80.0, "cactus": 100.0,
-	"lifeboat": 111.0}
+	"lifeboat": 111.0, "car": 87.0, "minivan": 95.0, "tractor": 121.0}
 
 
 func _process(_delta: float) -> bool:

@@ -215,7 +215,7 @@ const KINDS := {
 	"sign": {"pic": "sign", "hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
-	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
+	"car": {"pic": "car", "hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3d6fb5"), Color("2a2c36"), Color("9fd0ff"), Color("c0c4cc")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.1, 1, 1]]},
 	"explosive": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true, "pic": "barrel_explosive",
@@ -241,7 +241,7 @@ const KINDS := {
 	"gnome": {"pic": "gnome", "hp": 1, "half_w": 14.0, "half_d": 8.0, "height": 42.0, "solid": false, "lucky": true,
 		"colors": [Color("e04a40"), Color("3d6fb5"), Color("f2f0e8"), Color("ffd0a0")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
-	"minivan": {"hp": 9, "half_w": 110.0, "half_d": 30.0, "height": 92.0, "solid": true, "alarm": true, "glass": true,
+	"minivan": {"pic": "minivan", "hp": 9, "half_w": 110.0, "half_d": 30.0, "height": 92.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("c8c4b8"), Color("2a2c36"), Color("9fd0ff"), Color("8a2a2a")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.12, 1, 1]]},
 	"bbq": {"pic": "bbq", "hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 58.0, "solid": true, "explode": true,
@@ -269,7 +269,7 @@ const KINDS := {
 	"trough": {"pic": "trough", "hp": 2, "half_w": 50.0, "half_d": 14.0, "height": 40.0, "solid": true, "spray": 1050.0,
 		"colors": [Color("8a6a4a"), Color("9fd0ff"), Color("5a4030")],
 		"drops": [["gold", 0.6, 1, 2]]},
-	"tractor": {"hp": 10, "half_w": 112.0, "half_d": 30.0, "height": 100.0, "solid": true, "alarm": true, "glass": true,
+	"tractor": {"pic": "tractor", "hp": 10, "half_w": 112.0, "half_d": 30.0, "height": 100.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3f9a3a"), Color("ffcf3a"), Color("2a2c36"), Color("9fd0ff")],
 		"drops": [["gold", 1.0, 7, 10], ["iron", 1.0, 3, 4], ["titanium", 0.2, 1, 1]]},
 	"beehive": {"pic": "beehive", "hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 70.0, "solid": false, "bees": true,
@@ -1804,6 +1804,10 @@ func _draw_pic() -> void:
 const TWINKLE := {"gnome": Vector2(6, -40), "snowman": Vector2(8, -78), "tiki": Vector2(10, -88), "windsock": Vector2(-6, -104),
 	"pod": Vector2(10, -52)}
 
+## Where a vehicle's alarm lights flash on its picture (head light and tail light; the tractor's roof beacon).
+const ALARM_LIGHTS := {"car": [Vector2(99, -43), Vector2(-100, -43)], "minivan": [Vector2(104, -55), Vector2(-105, -55)],
+	"tractor": [Vector2(-62, -116)]}
+
 
 func _draw_pic_fx() -> void:
 	var ms := Time.get_ticks_msec()
@@ -1841,6 +1845,10 @@ func _draw_pic_fx() -> void:
 			queue_redraw()
 		"geyser": _draw_geyser()
 		"seavent": _draw_seavent()
+		"car", "minivan", "tractor":
+			if alarm > 0.0 and int(alarm * 8.0) % 2 == 0:   # the alarm: the lights flash on and off
+				for at in ALARM_LIGHTS[kind]:
+					draw_circle(at, 16.0, Color(1.0, 0.75, 0.2, 0.6))
 		"tesla": _draw_tesla()
 
 

@@ -1,0 +1,2 @@
+VENDING MACHINE: NOW = the old code drawing, A to C = PixelLab options
+vending|ref/vending.png|raw/vending_70.png|raw/vending_100.png|raw/vending_130.png
