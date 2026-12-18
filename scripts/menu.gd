@@ -830,9 +830,8 @@ func _hangar_focus(id: String) -> void:
 ## A / tap / click on a mech: select it if it is yours (the highlight stays where it is).
 ## One you do not own shows its details; with a controller the highlight then jumps to BUY.
 func _hangar_press(id: String) -> void:
-	if id != hangar_pick:
-		hangar_pick = id
-		_hangar_details()
+	hangar_pick = id
+	_hangar_details()   # (also brings the touch buttons back after a tap)
 	if Profile.owns(id):
 		if Profile.data.selected != id:
 			Profile.select_mech(id)
@@ -973,10 +972,12 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
 		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
-			row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 20, 270.0))
+			if not Pad.using_pad:
+				row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 270.0))
 	elif m.get("evolved", false):
 		# Dreadferno's evolved form: only the Evolution Quest gives it
-		row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 22, 270.0))
+		if not Pad.using_pad:
+			row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 22, 270.0))
 		var el := Ui.label("EVOLVE DREADFERNO: win all %d trials of its Evolution Quest (%d done)." % [Stages.QUEST_TRIALS, Profile.quest_next()]
 			if Profile.quest_open() else "Recruit DREADFERNO first, then take on its Evolution Quest.", 16, Color("ffb040"))
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -1489,9 +1490,11 @@ func _armoury_details() -> void:
 	if owned2:
 		var p := Ui.button("PRIMARY" + ("  (A)" if Pad.using_pad else ""), _equip.bind("primary", id), 18, 150.0)
 		p.disabled = Profile.data.primary == id
+		p.visible = not Pad.using_pad   # a controller has A / X
 		row.add_child(p)
 		var s := Ui.button("SECONDARY" + ("  (X)" if Pad.using_pad else ""), _equip.bind("secondary", id), 18, 150.0)
 		s.disabled = Profile.data.secondary == id
+		s.visible = not Pad.using_pad
 		row.add_child(s)
 		row.add_child(_details_button(_open_detail_gun.bind(id)))
 		if Profile.data.secondary != "":
@@ -1559,6 +1562,7 @@ func _gun_slot_card(parent: Control, title: String, id: String) -> void:
 func _details_button(on_press: Callable) -> Button:
 	var b := Ui.button("DETAILS" + ("  (Y)" if Pad.using_pad else ""), on_press, 18, 150.0)
 	b.custom_minimum_size.y = 46.0
+	b.visible = not Pad.using_pad   # a controller has Y for this
 	return b
 
 
@@ -1829,6 +1833,7 @@ func _melee_details() -> void:
 	right.add_child(row)
 	var e := Ui.button("EQUIP" + ("  (A)" if Pad.using_pad else ""), func(): Profile.equip("melee", melee_pick); show_armoury(), 18, 150.0)
 	e.disabled = Profile.data.melee == melee_pick
+	e.visible = not Pad.using_pad
 	row.add_child(e)
 	row.add_child(_details_button(_open_detail_melee.bind(melee_pick)))
 	if Profile.data.melee != "":
