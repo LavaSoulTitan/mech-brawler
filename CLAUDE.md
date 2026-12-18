@@ -165,7 +165,7 @@ Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16"
 - Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
   134 to 137 (props), 138 (Medic), 139 (cannon seat for redrawn mechs, wrist anchor for melee; its Inferno was
   then rejected), 141 (street pipe removed). PR 117 closed. The old props-concepts branch (unbuilt wooden cask / extra crate concepts) was deleted on 2026-12-16; its files are in main under docs/concepts.
-- The tablet and PC are on versionCode 41 (v0.25), built 2026-12-16 from main at PR 154 (so without PR 155, the Ashen Trail bottom fill).
+- The tablet is on versionCode 41 (v0.25, built 2026-12-16 from main at PR 154). PC builds since then reached 0.28 / code 44 (main at PR 170); a later Thunderstrike PC build was 0.26 / 42 (PR 172, unmerged at the time).
   The bump is not committed: export_presets.cfg in main still says 39 / 0.23. The next build must be 42 or higher.
 - Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
   Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the

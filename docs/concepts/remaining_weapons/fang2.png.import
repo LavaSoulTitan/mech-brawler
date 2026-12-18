@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmpeshtmjrqht"
-path="res://.godot/imported/gun_pivot_sheet.png-305347da68d689d10bde5edb5e9a3939.ctex"
+uid="uid://b4wuhomrb8h8l"
+path="res://.godot/imported/fang2.png-1425358cfecbfeeab73276bfc4a031fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/concepts/idle_placement/gun_pivot_sheet.png"
-dest_files=["res://.godot/imported/gun_pivot_sheet.png-305347da68d689d10bde5edb5e9a3939.ctex"]
+source_file="res://docs/concepts/remaining_weapons/fang2.png"
+dest_files=["res://.godot/imported/fang2.png-1425358cfecbfeeab73276bfc4a031fc.ctex"]
 
 [params]
 

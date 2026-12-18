@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwegtkl0jnfme"
-path="res://.godot/imported/idle_after_pins.png-b31e19663aeffa0b61eaadb0260c88f4.ctex"
+uid="uid://4pcjdcufbwwg"
+path="res://.godot/imported/current_3.png-3d172e5b33997f20384610224725762e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/concepts/idle_placement/idle_after_pins.png"
-dest_files=["res://.godot/imported/idle_after_pins.png-b31e19663aeffa0b61eaadb0260c88f4.ctex"]
+source_file="res://docs/concepts/remaining_weapons/current_3.png"
+dest_files=["res://.godot/imported/current_3.png-3d172e5b33997f20384610224725762e.ctex"]
 
 [params]
 

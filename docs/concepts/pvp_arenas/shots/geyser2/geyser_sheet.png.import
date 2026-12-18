@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crvyf4cy4hkjs"
-path="res://.godot/imported/idle_sheet.png-728ddfbcfcd563bcafec32657fae2920.ctex"
+uid="uid://cxjnq3pycrlf"
+path="res://.godot/imported/geyser_sheet.png-2b0c827812236291ae52a9905eb5061c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/concepts/idle_placement/idle_sheet.png"
-dest_files=["res://.godot/imported/idle_sheet.png-728ddfbcfcd563bcafec32657fae2920.ctex"]
+source_file="res://docs/concepts/pvp_arenas/shots/geyser2/geyser_sheet.png"
+dest_files=["res://.godot/imported/geyser_sheet.png-2b0c827812236291ae52a9905eb5061c.ctex"]
 
 [params]
 

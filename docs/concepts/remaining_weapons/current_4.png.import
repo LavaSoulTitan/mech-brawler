@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwrip6rwr25uu"
-path="res://.godot/imported/attach_sheet.png-8309f83fd7c4d48ff358e94ed30c4bed.ctex"
+uid="uid://dl6r4ok1keqcp"
+path="res://.godot/imported/current_4.png-f7dec23eec8db85d893b2704ea0d111e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/concepts/idle_placement/attach_sheet.png"
-dest_files=["res://.godot/imported/attach_sheet.png-8309f83fd7c4d48ff358e94ed30c4bed.ctex"]
+source_file="res://docs/concepts/remaining_weapons/current_4.png"
+dest_files=["res://.godot/imported/current_4.png-f7dec23eec8db85d893b2704ea0d111e.ctex"]
 
 [params]
 

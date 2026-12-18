@@ -202,3 +202,31 @@ Concepts: `docs/concepts/remaining_five/` (overview.png, README). The parent's p
 - **Colossus: B** (bulkiest, hooded hull). **Glacior: B**, with the shoulder cannon mount on the shoulder AWAY from the camera.
 - **Shivertail: B** and **Voltwing: B**, both drawn at about Dreadferno's size (192x168 frame class) so they can evolve later.
 - Not animated or packed yet; waiting for the parent's go. Cuff sockets on Colossus and Glacior need checking at build time.
+
+## Decisions of 2026-12-16 and 17 (PvP, Thunderstrike, hangar, controllers)
+Notes for each feature are in docs/architecture.md ("PvP arena", "THUNDERSTRIKE").
+- **PvP is PC and Xbox controllers only** (the parent and son play it that way), so no keyboard or split-touch P2.
+  The designer is chiefly the son; the parent plays him, so fairness comes first.
+- **Fairness and rewards:** EVEN MATCH (equal 200 health, default ON) so a Common can meet a Titan. PvP pays nothing:
+  only a saved win tally and best streak, plus per-match stats (hits, damage). PVP OPTIONS: best of 1/3/5, round
+  time, player names, arena.
+- **Standing on cover:** your own shots skip the prop you stand on (it used to take the damage).
+- **Arenas are battlegrounds, never sporting events:** no crowds, stands or grandstands (the first Steel Deck has an
+  audience the parent dislikes; do not copy it). New arenas: VOLCANIC (lava geysers, damaging floor cracks) and
+  CRYSTAL (indestructible cover). Hazards hurt both players the same, and a jump avoids floor hazards.
+- **Pick the concept as drawn:** when the parent picks a concept picture, show that picture as drawn (stretched once,
+  not tiled or re-warped). Make it sharper with a free local upscale first (4x); PixelLab credit is limited, so
+  ask before spending any.
+- **Hazard art:** a geyser is a crack that opens in the ground with a lava jet, never a man-made pedestal or brick ring.
+  Cracks, geysers and volcanic cover must sit entirely on grey rock (no overlap with lava cracks, plus a margin),
+  spread evenly, random each match, point-symmetric where fairness needs it.
+- **Thunderstrike (Mythical cannon, designer's drawing):** Tesla-coil variation, no stock, magazine or grip pole, a
+  single mount nub, forked muzzle. First hit follows the lane rule; chain jumps may cross lanes. After the first
+  playtest the parent wanted a longer bolt (to the target), dramatic jumps, more damage; numbers are guesses.
+  Mount and muzzle guesses were accepted without pinning.
+- **Controllers:** the first controller switched on is always P1 (the son wants to be P1); see CLAUDE.md.
+- **Hangar:** big redrawn mechs are scaled to fit their boxes and the selected-mech panel, which wraps its text.
+- **Process:** threads work in their own worktree on a short-lived branch and the PC session builds; builds use a
+  clean worktree of main so the parent's uncommitted files stay untouched; finished worktrees and merged branches
+  are tidied when the parent says "tidy". The version bump is never committed, so check export_presets.cfg and use a
+  versionCode above every build so far (tablet 41; PC builds reached 44; Thunderstrike build was 0.26 / 42).
