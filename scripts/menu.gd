@@ -83,6 +83,9 @@ var popup = null
 var hangar_pick := ""
 var p2_pick := ""             # player 2's blue ring in the garage (2 players)
 var hangar_on := false
+var armoury_on := false
+var armoury_btns := {}        # gun / melee id -> its tile
+var armoury_right: VBoxContainer = null
 var hangar_btns := {}         # mech id -> its button in the garage grid
 var hangar_info: VBoxContainer = null
 var hangar_actions: VBoxContainer = null
@@ -200,6 +203,7 @@ func _clear() -> void:
 	content.visible = true    # (hidden while a loot box chest is being opened)
 	team_on = false
 	hangar_on = false
+	armoury_on = false
 	for c in content.get_children():
 		c.queue_free()
 	_refresh_header()
@@ -733,7 +737,7 @@ func show_hangar() -> void:
 		if down_i != i:
 			b.focus_neighbor_bottom = b.get_path_to(hangar_btns[ids[down_i]])
 		b.focus_neighbor_top = b.get_path_to(back) if up_i < 0 else b.get_path_to(hangar_btns[ids[up_i]])
-	back.focus_neighbor_bottom = back.get_path_to(hangar_btns[hangar_pick])
+	back.focus_neighbor_bottom = back.get_path_to(hangar_btns[ids[0]])
 	hangar_btns[Profile.data.selected].set_meta("pad_first", true)   # where the controller highlight starts (pad.gd)
 	if hangar_btns.has(hangar_pick):
 		hangar_btns[hangar_pick].set_meta("pad_first", true)
@@ -936,10 +940,10 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
 		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
-			row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 230.0))
+			row.add_child(Ui.button("EVOLUTION QUEST (B)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 20, 270.0))
 	elif m.get("evolved", false):
 		# Dreadferno's evolved form: only the Evolution Quest gives it
-		row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 22, 230.0))
+		row.add_child(Ui.button("EVOLUTION QUEST (B)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 22, 270.0))
 		var el := Ui.label("EVOLVE DREADFERNO: win all %d trials of its Evolution Quest (%d done)." % [Stages.QUEST_TRIALS, Profile.quest_next()]
 			if Profile.quest_open() else "Recruit DREADFERNO first, then take on its Evolution Quest.", 16, Color("ffb040"))
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -1249,6 +1253,17 @@ func _input(event: InputEvent) -> void:
 			and _team_side_of(event.device) == 1:
 		_hangar_p2_input(event)
 		return
+	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
+		var fo := get_viewport().gui_get_focus_owner()
+		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
+			get_viewport().set_input_as_handled()
+			_equip("secondary", fo.get_meta("gun"))   # B = secondary gun
+			return
+		if hangar_on and fo != null and fo.get_meta("mech", "") in [Profile.EVO_FROM, Profile.EVO_TO]:
+			get_viewport().set_input_as_handled()
+			Audio.play("click")
+			show_evolution()   # B = the Evolution Quest
+			return
 	if not team_on or popup != null:
 		return
 	var pid := -1
@@ -1307,6 +1322,8 @@ var _stick_armed := {}
 
 func show_armoury() -> void:
 	_clear()
+	armoury_on = true
+	armoury_btns.clear()
 	if armoury_pick == "":
 		armoury_pick = Profile.data.primary
 	var h := HBoxContainer.new()
@@ -1336,10 +1353,15 @@ func show_armoury() -> void:
 	for id in Weapons.collection_order():
 		var g: Dictionary = Weapons.GUNS[id]
 		var owned: bool = id in Profile.data.weapons
-		var b := Ui.button("", _pick_gun.bind(id), 12, 104.0)
+		var b := Ui.button("", _gun_press.bind(id), 12, 104.0)
+		b.set_meta("gun", id)
+		b.focus_entered.connect(_gun_focus.bind(id))
+		armoury_btns[id] = b
 		b.custom_minimum_size = Vector2(104, 86)
-		if id == armoury_pick:
+		if id == Profile.data.primary:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		elif id == Profile.data.secondary:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("1f4a5a"), TEAM_COLORS[1]))
 		var icon := GunIcon.new()
 		icon.gun = id
 		icon.owned = owned
@@ -1363,16 +1385,29 @@ func show_armoury() -> void:
 		grid.add_child(b)
 	left.add_child(Ui.label("%d / %d guns collected. Get more from LOOT BOXES." % [Profile.data.weapons.size(), Weapons.collection_order().size()], 16))
 
+	armoury_right = VBoxContainer.new()
+	armoury_right.add_theme_constant_override("separation", 8)
+	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(armoury_right)
+	_pad_start(armoury_pick if armoury_btns.has(armoury_pick) else Profile.data.primary)
+	_armoury_details()
+
+
+func _armoury_details() -> void:
+	var right := armoury_right
+	if right == null or not is_instance_valid(right):
+		return
+	for c in right.get_children():
+		right.remove_child(c)
+		c.queue_free()
 	var g2: Dictionary = Weapons.GUNS[armoury_pick]
 	var owned2: bool = armoury_pick in Profile.data.weapons
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(right)
 	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
 	right.add_child(Ui.label("PRIMARY:  " + Weapons.GUNS[Profile.data.primary].name, 18))
 	right.add_child(Ui.label("SECONDARY:  " + (Weapons.GUNS[Profile.data.secondary].name if Profile.data.secondary != "" else "(none)"), 18))
 	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 14, Color("c0c4cc")))
+	if Pad.using_pad:
+		right.add_child(Ui.label("A = PRIMARY gun,  B = SECONDARY gun", 16, Color("ffe066")))
 	var sep := HSeparator.new()
 	right.add_child(sep)
 	if owned2:
@@ -1475,10 +1510,46 @@ func _claim_gift(id: String) -> void:
 		[["AWESOME!", _close_popup]])
 
 
-func _pick_gun(id: String) -> void:
-	armoury_pick = id
-	show_armoury()
+## The controller highlight starts on this tile of the armoury (and returns to it after a rebuild).
+func _pad_start(id: String) -> void:
+	if not armoury_btns.has(id):
+		return
+	armoury_btns[id].set_meta("pad_first", true)
+	if Pad.using_pad:
+		armoury_btns[id].grab_focus.call_deferred()
 
+
+## The highlight moved onto a gun: show it on the right (the grid is not rebuilt, so focus stays put).
+func _gun_focus(id: String) -> void:
+	if id != armoury_pick:
+		armoury_pick = id
+		_armoury_details()
+
+
+## A on a gun you own = PRIMARY (B = SECONDARY, see _input). A tap only shows it (the buttons set it).
+func _gun_press(id: String) -> void:
+	armoury_pick = id
+	if Pad.using_pad and id in Profile.data.weapons:
+		Profile.equip("primary", id)
+		show_armoury()
+	else:
+		_armoury_details()
+
+
+func _melee_focus(id: String) -> void:
+	if id != melee_pick:
+		melee_pick = id
+		_melee_details()
+
+
+## A on a melee weapon you own equips it. A tap only shows it.
+func _melee_press(id: String) -> void:
+	melee_pick = id
+	if Pad.using_pad and id in Profile.data.melee_owned:
+		Profile.equip("melee", id)
+		show_armoury()
+	else:
+		_melee_details()
 
 ## The MELEE tab: collectable melee weapons. The equipped one replaces the bare fists
 ## for the ATTACK combo.
@@ -1493,9 +1564,12 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 	for id in Weapons.MELEE_LOOT:
 		var w: Dictionary = Weapons.MELEE[id]
 		var owned: bool = id in Profile.data.melee_owned
-		var b := Ui.button("", func(): melee_pick = id; show_armoury(), 12, 120.0)
+		var b := Ui.button("", _melee_press.bind(id), 12, 120.0)
+		b.set_meta("melee", id)
+		b.focus_entered.connect(_melee_focus.bind(id))
+		armoury_btns[id] = b
 		b.custom_minimum_size = Vector2(120, 96)
-		if id == melee_pick:
+		if id == Profile.data.melee:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		var icon := GunIcon.new()
 		icon.gun = id
@@ -1514,12 +1588,23 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		grid.add_child(b)
 	left.add_child(Ui.label("%d / %d melee weapons collected. Get more from LOOT BOXES." % [Profile.data.melee_owned.size(), Weapons.MELEE_LOOT.size()], 16))
 
+	armoury_right = VBoxContainer.new()
+	armoury_right.add_theme_constant_override("separation", 8)
+	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(armoury_right)
+	_pad_start(melee_pick)
+	_melee_details()
+
+
+func _melee_details() -> void:
+	var right := armoury_right
+	if right == null or not is_instance_valid(right):
+		return
+	for c in right.get_children():
+		right.remove_child(c)
+		c.queue_free()
 	var w2: Dictionary = Weapons.MELEE[melee_pick]
 	var owned2: bool = melee_pick in Profile.data.melee_owned
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(right)
 	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
 	right.add_child(Ui.label(Weapons.MELEE[Profile.data.melee].name if Profile.data.melee != "" else "FISTS", 18))
 	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 14, Color("c0c4cc")))
