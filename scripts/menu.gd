@@ -43,30 +43,6 @@ class MechView extends Control:
 		Sprites.draw(self, sheet, anim, frame, Color(0.15, 0.15, 0.2) if dim else Color.WHITE)
 
 
-## An Xbox-style controller button: a coloured circle with its letter (A green, B red, X blue, Y yellow).
-class ButtonBadge extends Control:
-	const COLORS := {"A": Color("5fb02f"), "B": Color("d9443a"), "X": Color("3b78d8"), "Y": Color("f0b928")}
-	var letter := "A"
-
-	func _init(l: String = "A", px: float = 26.0) -> void:
-		letter = l
-		custom_minimum_size = Vector2(px, px)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-
-	func _draw() -> void:
-		var r := minf(size.x, size.y) * 0.5
-		var c := size * 0.5
-		draw_circle(c, r, Color(0, 0, 0, 0.55))
-		draw_circle(c, r - 1.5, COLORS.get(letter, Color.WHITE))
-		draw_arc(c, r - 1.5, 0.0, TAU, 24, Color(1, 1, 1, 0.45), 1.5)
-		var font := ThemeDB.fallback_font
-		var fs := int(r * 1.25)
-		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, Vector2(c.x - w * 0.5, c.y + fs * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			Color(0.1, 0.08, 0.02) if letter == "Y" else Color.WHITE)
-
-
 ## A weapon icon: a coloured gun shape.
 class GunIcon extends Control:
 	const ICON_MAX_SCALE := 1.3
@@ -877,7 +853,11 @@ func _hangar_details() -> void:
 	_mech_details(hangar_info, Profile.data.selected, true, "PLAYER 1  SELECTED" if two else "YOUR MECH", TEAM_COLORS[0], "")
 	if two:
 		_mech_details(hangar_info, Profile.p2_mech(), true, "PLAYER 2  SELECTED", TEAM_COLORS[1], "")
-		hangar_info.add_child(Ui.label("Blue ring on " + Mechs.MECHS[p2_pick].name + "  (A selects)", 13, TEAM_COLORS[1]))
+		var rr := HBoxContainer.new()
+		rr.add_theme_constant_override("separation", 6)
+		rr.add_child(Ui.label("Blue ring on " + Mechs.MECHS[p2_pick].name + ":", 13, TEAM_COLORS[1]))
+		rr.add_child(Ui.pad_hints([["A", "selects"]], 20.0, 13))
+		hangar_info.add_child(rr)
 	_hangar_actions(hangar_actions, hangar_pick)
 	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
 	var first_act: Control = null
@@ -1052,7 +1032,7 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
 			hints.append(["X", "evolution quest"])
 		hints.append_array([["Y", "details"], ["B", "back"]])
-		parent.add_child(_pad_hints(hints))
+		parent.add_child(Ui.pad_hints(hints))
 	if Profile.data.players == 2:
 		var help := Control.new()
 		parent.add_child(help)
@@ -1176,14 +1156,17 @@ func show_team_hangar() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(Ui.button("MECH SHOP  (Y)", _open_shop, 20, 200.0))
+	var shop_btn := Ui.button("MECH SHOP", _open_shop, 20, 230.0)
+	if Input.get_connected_joypads().size() > 0 or Pad.using_pad:
+		Ui.badge_button(shop_btn, "Y")
+	top.add_child(shop_btn)
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 16)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(halves)
 	for pid in 2:
 		halves.add_child(_team_side(pid))
-	v.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
+	v.add_child(_team_help_node())
 
 
 ## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
@@ -1566,7 +1549,7 @@ func _armoury_details() -> void:
 					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
-		right.add_child(_pad_hints([["A", "primary"], ["X", "secondary"], ["Y", "details"], ["B", "back"]]))
+		right.add_child(Ui.pad_hints([["A", "primary"], ["X", "secondary"], ["Y", "details"], ["B", "back"]]))
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1876,7 +1859,7 @@ func _melee_details() -> void:
 		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		right.add_child(fb)
 	if Pad.using_pad:
-		right.add_child(_pad_hints([["A", "equip"], ["Y", "details"], ["B", "back"]]))
+		right.add_child(Ui.pad_hints([["A", "equip"], ["Y", "details"], ["B", "back"]]))
 
 
 func _open_detail_melee(id: String) -> void:
@@ -1931,7 +1914,12 @@ func show_loot() -> void:
 	if n <= 0:
 		v.add_child(Ui.label("No loot boxes right now. Win them by clearing stages, from daily rewards, and from big robots.", 20))
 	else:
-		v.add_child(Ui.label("You have %d! %s" % [n, "Press A on a chest to open it." if Pad.using_pad else "Tap a chest to open it."], 22))
+		var lr := HBoxContainer.new()
+		lr.add_theme_constant_override("separation", 12)
+		lr.add_child(Ui.label("You have %d! %s" % [n, "" if Pad.using_pad else "Tap a chest to open it."], 22))
+		if Pad.using_pad:
+			lr.add_child(Ui.pad_hints([["A", "open a chest"]], 28.0, 20))
+		v.add_child(lr)
 	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
 	if Profile.data.lucky_boxes > 0:
 		v.add_child(Ui.label("%d of them are LUCKY boxes from hard mode: better odds of a Rare or Legendary!" % Profile.data.lucky_boxes, 18, Color("ffb030")))
@@ -2392,6 +2380,23 @@ func _play_trial(index: int, from_checkpoint: bool) -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
 
 
+
+## In a pop-up: buttons whose text ends in "  (A)" get the badge instead; DONE gets B (controller only).
+func _badge_buttons(node: Node) -> void:
+	for c in node.get_children():
+		if c is Button:
+			var t: String = c.text
+			var letter := ""
+			if t.length() > 5 and t.substr(t.length() - 4, 2) == " (" and t.ends_with(")") and t[t.length() - 2] in ["A", "B", "X", "Y"]:
+				letter = t[t.length() - 2]
+				c.text = t.substr(0, t.length() - 4).strip_edges()
+			elif t == "DONE":
+				letter = "B"
+			if letter != "" and Pad.using_pad:
+				Ui.badge_button(c, letter)
+		_badge_buttons(c)
+
+
 ## The rank of a mech as a small coloured chip: COMMON / RARE / LEGENDARY / TITAN / MYTHICAL / KAIJU.
 func _tier_chip(m: Dictionary, size: int) -> Control:
 	var tier: String = "KAIJU" if m.get("creature", false) else m.tier.to_upper()
@@ -2408,40 +2413,17 @@ func _tier_chip(m: Dictionary, size: int) -> Control:
 	return chip
 
 
-## A row of controller hints: a button badge and what it does, e.g. [["A", "select"], ["B", "back"]].
-func _pad_hints(items: Array) -> Control:
+## The help line under the Team Hangar: button icons when controllers are plugged in.
+func _team_help_node() -> Control:
+	var n := Input.get_connected_joypads().size()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	for it in items:
-		row.add_child(ButtonBadge.new(it[0], 24.0))
-		var l := Ui.label(it[1], 14, Color("e8e8f0"))
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(l)
-		var gap := Control.new()
-		gap.custom_minimum_size.x = 10
-		row.add_child(gap)
+	row.add_theme_constant_override("separation", 10)
+	if n >= 2:
+		row.add_child(Ui.label("Each controller works its own side:", 15, Color("c0c4cc")))
+		row.add_child(Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "mech shop"], ["B", "back"]], 24.0, 15))
+	elif n == 1:
+		row.add_child(Ui.label("P1: mouse, touch or keyboard (WASD, M = shop).  P2 controller:", 15, Color("c0c4cc")))
+		row.add_child(Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "shop"]], 24.0, 15))
+	else:
+		row.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
 	return row
-
-
-## In a pop-up: buttons whose text ends in "  (A)" get the badge instead; DONE gets B (controller only).
-func _badge_buttons(node: Node) -> void:
-	for c in node.get_children():
-		if c is Button:
-			var t: String = c.text
-			var letter := ""
-			if t.length() > 5 and t.substr(t.length() - 4, 2) == " (" and t.ends_with(")") and t[t.length() - 2] in ["A", "B", "X", "Y"]:
-				letter = t[t.length() - 2]
-				c.text = t.substr(0, t.length() - 4).strip_edges()
-			elif t == "DONE":
-				letter = "B"
-			if letter != "" and Pad.using_pad:
-				var b := ButtonBadge.new(letter, 32.0)
-				b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-				b.offset_left = 12.0
-				b.offset_right = 44.0
-				b.offset_top = -16.0
-				b.offset_bottom = 16.0
-				c.add_child(b)
-				c.add_theme_constant_override("h_separation", 8)
-				c.text = "      " + c.text
-		_badge_buttons(c)
