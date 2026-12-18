@@ -894,10 +894,10 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(id)
 	var big: bool = compact and Profile.data.players != 2   # 1 player: the selected mech card has room for a 2x picture
-	view2.zoom = (0.95 if not compact else (1.04 if big else 0.52)) * m.get("view", 1.0)
+	view2.zoom = (1.43 if not compact else (1.04 if big else 0.52)) * m.get("view", 1.0)
 	view2.anim = "walk"
 	view2.dim = not Profile.owns(id)
-	view2.custom_minimum_size = Vector2(190, 220) if not compact else (Vector2(224, 236) if big else Vector2(112, 118))
+	view2.custom_minimum_size = Vector2(285, 330) if not compact else (Vector2(224, 236) if big else Vector2(112, 118))
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
