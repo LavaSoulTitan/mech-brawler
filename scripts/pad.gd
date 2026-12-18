@@ -121,6 +121,9 @@ func _first_button(scope: Node) -> Control:
 	var all := []
 	_buttons(scope, all)
 	for b in all:
+		if b.get_meta("pad_first", false):
+			return b
+	for b in all:
 		if scope.is_in_group("pad_scope") or not b.get_meta("pad_back", false):
 			return b
 	return all[0] if not all.is_empty() else null

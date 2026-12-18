@@ -81,6 +81,13 @@ var level_label: Label
 var xp_bar: ProgressBar
 var popup = null
 var hangar_pick := ""
+var p2_pick := ""             # player 2's blue ring in the garage (2 players)
+var hangar_on := false
+var hangar_btns := {}         # mech id -> its button in the garage grid
+var hangar_info: VBoxContainer = null
+var hangar_actions: VBoxContainer = null
+var hangar_buy_btn: Button = null
+var p2_ring: Panel = null
 var armoury_pick := ""
 var armoury_tab := "guns"      # "guns" or "melee"
 var melee_pick := ""
@@ -192,6 +199,7 @@ func _refresh_header() -> void:
 func _clear() -> void:
 	content.visible = true    # (hidden while a loot box chest is being opened)
 	team_on = false
+	hangar_on = false
 	for c in content.get_children():
 		c.queue_free()
 	_refresh_header()
@@ -350,7 +358,7 @@ func show_home() -> void:
 	if Profile.data.players == 2:
 		col.add_child(Ui.button("TEAM HANGAR  (2 players)", show_team_hangar, 26, 360.0))
 	else:
-		col.add_child(Ui.button("HANGAR  (mechs)", show_hangar, 26, 360.0))
+		col.add_child(Ui.button("HANGAR  (mechs)", _hangar_enter, 26, 360.0))
 	col.add_child(Ui.button("ARMOURY  (guns)", show_armoury, 26, 360.0))
 	if Profile.quest_open() and not Profile.evolved():   # Dreadferno's side quest
 		col.add_child(Ui.button("EVOLUTION QUEST  (%d / %d)" % [Profile.quest_next(), Stages.QUEST_TRIALS], show_evolution, 22, 360.0))
@@ -635,35 +643,66 @@ func _play(index: int) -> void:
 
 # ---------------------------------------------------------------- hangar
 
+## Entry from the home screen or the Team Hangar: start on the mech(s) each player has selected.
+func _hangar_enter() -> void:
+	hangar_pick = ""
+	p2_pick = ""
+	show_hangar()
+
+
+## The MECH GARAGE. Controller: the highlight starts on the mech you have selected, A selects the
+## mech under it (the highlight stays there) and buying is a second A on the BUY button.
+## 2 players: the yellow highlight is player 1's (any controller / mouse / keyboard that is
+## player 1's), the blue ring is player 2's and is moved by player 2's controller only.
 func show_hangar() -> void:
 	_clear()
+	hangar_on = true
 	if hangar_pick == "":
 		hangar_pick = Profile.data.selected
+	if p2_pick == "":
+		p2_pick = Profile.p2_mech()
+	hangar_btns.clear()
+	hangar_info = null
+	hangar_actions = null
+	var two: bool = Profile.data.players == 2
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
 	content.add_child(h)
 	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
 	h.add_child(left)
-	if Profile.data.players == 2:   # the MECH SHOP of the Team Hangar: back goes there
-		var b := Ui.button("< BACK", show_team_hangar, 22, 160.0)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		left.add_child(b)
+	var back: Button
+	if two:   # the MECH SHOP of the Team Hangar: back goes there
+		back = Ui.button("< BACK", show_team_hangar, 22, 160.0)
+		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(back)
 	else:
-		_back_row(left)
+		back = Ui.button("< BACK", show_home, 22, 160.0)
+		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(back)
+	back.custom_minimum_size.y = 52.0
+	# size the boxes so every row (names included) fits on the screen
+	var ids: Array = Mechs.ORDER
+	var cols := 6
+	var rows := ceili(float(ids.size()) / cols)
+	var avail: float = get_viewport_rect().size.y - 40.0 - 52.0 - 6.0 * 2.0   # content margins, back button, gaps
+	if header != null and header.visible:
+		avail -= header.size.y if header.size.y > 0.0 else 84.0
+	var tile_h := clampf((avail - 8.0 * (rows - 1)) / rows, 96.0, 140.0)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = cols
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	left.add_child(grid)
-	for id in Mechs.ORDER:
+	for id in ids:
 		var m: Dictionary = Mechs.MECHS[id]
-		var b := Ui.button("", _pick_mech.bind(id), 14, 112.0)
-		b.custom_minimum_size = Vector2(112, 140)
-		if id == hangar_pick:
-			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		var b := Ui.button("", _hangar_press.bind(id), 14, 112.0)
+		b.custom_minimum_size = Vector2(112, tile_h)
+		b.set_meta("mech", id)
+		b.focus_entered.connect(_hangar_focus.bind(id))
 		var view := MechView.new()
 		view.sheet = _sheet_for(id)
-		view.zoom = 0.55 / m.size * m.get("view", 1.0)
+		view.zoom = 0.55 / m.size * m.get("view", 1.0) * (tile_h / 140.0)
 		view.dim = not Profile.owns(id)
 		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -673,66 +712,230 @@ func show_hangar() -> void:
 		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		n.offset_top = -24.0
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(n)
 		grid.add_child(b)
+		hangar_btns[id] = b
+	_hangar_style()
+	# focus order: along the rows, up from the top row is BACK, down from BACK is the picked mech
+	var n_ids := ids.size()
+	for i in n_ids:
+		var b: Button = hangar_btns[ids[i]]
+		var r := i / cols
+		var c := i % cols
+		var left_i := i - 1 if c > 0 else mini(i + cols - 1, n_ids - 1)
+		var right_i := i + 1 if (c < cols - 1 and i + 1 < n_ids) else r * cols
+		var up_i := i - cols
+		var down_i := i + cols if i + cols < n_ids else (n_ids - 1 if r < rows - 1 else i)
+		b.focus_neighbor_left = b.get_path_to(hangar_btns[ids[left_i]])
+		b.focus_neighbor_right = b.get_path_to(hangar_btns[ids[right_i]])
+		if down_i != i:
+			b.focus_neighbor_bottom = b.get_path_to(hangar_btns[ids[down_i]])
+		b.focus_neighbor_top = b.get_path_to(back) if up_i < 0 else b.get_path_to(hangar_btns[ids[up_i]])
+	back.focus_neighbor_bottom = back.get_path_to(hangar_btns[hangar_pick])
+	hangar_btns[Profile.data.selected].set_meta("pad_first", true)   # where the controller highlight starts (pad.gd)
+	if hangar_btns.has(hangar_pick):
+		hangar_btns[hangar_pick].set_meta("pad_first", true)
+	if Pad.using_pad:
+		hangar_btns[hangar_pick].grab_focus.call_deferred()
 
-	# details of the picked mech
-	var m: Dictionary = Mechs.MECHS[hangar_pick]
+	# details on the right
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 10)
+	right.add_theme_constant_override("separation", 6)
 	h.add_child(right)
+	hangar_info = VBoxContainer.new()
+	hangar_info.add_theme_constant_override("separation", 6)
+	right.add_child(hangar_info)
+	hangar_actions = VBoxContainer.new()
+	right.add_child(hangar_actions)
+	_hangar_details()
+
+
+## Highlight the selected mechs on the grid: player 1's (gold), player 2's (blue, 2 players).
+func _hangar_style() -> void:
+	var two: bool = Profile.data.players == 2
+	var p1: String = Profile.data.selected
+	var p2: String = Profile.p2_mech()
+	for id in hangar_btns:
+		var b: Button = hangar_btns[id]
+		for c in b.get_children():
+			if c.has_meta("hangar_tag"):
+				c.queue_free()
+				b.remove_child(c)
+		var is1: bool = id == p1
+		var is2: bool = two and id == p2
+		if is1:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
+		elif is2:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("1f4a5a"), TEAM_COLORS[1]))
+		else:
+			b.remove_theme_stylebox_override("normal")
+			b.add_theme_stylebox_override("normal", Ui._box(Ui.BUTTON, Color(1, 1, 1, 0.35)))
+		if two:
+			var tags := ""
+			if is1:
+				tags = "P1"
+			if is2:
+				tags += (" " if tags != "" else "") + "P2"
+			if tags != "":
+				var t := Ui.label(tags, 12, Color("1a1426"))
+				t.set_meta("hangar_tag", true)
+				t.add_theme_stylebox_override("normal", Ui._box(TEAM_COLORS[1] if not is1 else TEAM_COLORS[0], Color(0, 0, 0, 0.4), 4))
+				t.position = Vector2(4, 4)
+				t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.add_child(t)
+	if two and hangar_btns.has(p2_pick):
+		_p2_ring_to(p2_pick)
+
+
+## The blue ring that is player 2's cursor.
+func _p2_ring_to(id: String) -> void:
+	if p2_ring != null and is_instance_valid(p2_ring) and p2_ring.get_parent() != null:
+		p2_ring.get_parent().remove_child(p2_ring)
+		p2_ring.queue_free()
+	if true:   # a fresh ring each time (the old one goes with its tile)
+		p2_ring = Panel.new()
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0, 0, 0, 0)
+		s.border_color = TEAM_COLORS[1]
+		s.set_border_width_all(5)
+		s.set_corner_radius_all(12)
+		p2_ring.add_theme_stylebox_override("panel", s)
+		p2_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b: Button = hangar_btns[id]
+	b.add_child(p2_ring)
+	p2_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p2_ring.offset_left = -5.0
+	p2_ring.offset_top = -5.0
+	p2_ring.offset_right = 5.0
+	p2_ring.offset_bottom = 5.0
+
+
+## The highlight moved onto a mech: show it on the right.
+func _hangar_focus(id: String) -> void:
+	if id != hangar_pick:
+		hangar_pick = id
+		_hangar_details()
+
+
+## A / tap / click on a mech: select it if it is yours (the highlight stays where it is).
+## One you do not own shows its details; with a controller the highlight then jumps to BUY.
+func _hangar_press(id: String) -> void:
+	if id != hangar_pick:
+		hangar_pick = id
+		_hangar_details()
+	if Profile.owns(id):
+		if Profile.data.selected != id:
+			Profile.select_mech(id)
+			_hangar_style()
+			_hangar_details()
+	elif Pad.using_pad and hangar_buy_btn != null and is_instance_valid(hangar_buy_btn) and not hangar_buy_btn.disabled:
+		hangar_buy_btn.grab_focus.call_deferred()
+
+
+func _hangar_details() -> void:
+	if hangar_info == null or not is_instance_valid(hangar_info):
+		return
+	for box in [hangar_info, hangar_actions]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	hangar_buy_btn = null
+	var two: bool = Profile.data.players == 2
+	_mech_details(hangar_info, hangar_pick, two, "PLAYER 1" if two else "", TEAM_COLORS[0], Profile.data.selected)
+	if two:
+		_mech_details(hangar_info, p2_pick, true, "PLAYER 2", TEAM_COLORS[1], Profile.p2_mech())
+	_hangar_actions(hangar_actions, hangar_pick)
+	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
+	var first_act: Control = null
+	var acts := []
+	_pad_buttons(hangar_actions, acts)
+	if not acts.is_empty():
+		first_act = acts[0]
+	var ids: Array = Mechs.ORDER
+	for i in ids.size():
+		var b: Button = hangar_btns[ids[i]]
+		var r := i / 6
+		if i % 6 == 5 or i == ids.size() - 1:
+			b.focus_neighbor_right = b.get_path_to(first_act) if first_act != null else b.get_path_to(hangar_btns[ids[r * 6]])
+	for a in acts:
+		a.focus_neighbor_left = a.get_path_to(hangar_btns[hangar_pick])
+
+
+func _pad_buttons(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is BaseButton and not c.disabled:
+			out.append(c)
+		_pad_buttons(c, out)
+
+
+## One mech's picture, name, stats and special. `compact` (2 players) is smaller so both fit.
+func _mech_details(parent: Control, id: String, compact: bool, who: String, who_color: Color, selected_id: String) -> void:
+	var m: Dictionary = Mechs.MECHS[id]
+	if who != "":
+		var tag := who + ("   SELECTED" if id == selected_id else "")
+		parent.add_child(Ui.label(tag, 16, who_color))
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 16)
-	right.add_child(top)
+	top.add_theme_constant_override("separation", 16 if not compact else 10)
+	parent.add_child(top)
 	var view2 := MechView.new()
-	view2.sheet = _sheet_for(hangar_pick)
-	view2.zoom = 1.1 * m.get("view", 1.0)
+	view2.sheet = _sheet_for(id)
+	view2.zoom = (0.95 if not compact else 0.62) * m.get("view", 1.0)
 	view2.anim = "walk"
-	view2.dim = not Profile.owns(hangar_pick)
-	view2.custom_minimum_size = Vector2(230, 240)
+	view2.dim = not Profile.owns(id)
+	view2.custom_minimum_size = Vector2(190, 220) if not compact else Vector2(130, 140)
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
-	info.add_child(Ui.label(m.name, 30, Color("ffe066")))
-	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18, _tier_color(m.tier)))
-	var info_l := Ui.label(m.info, 16)
+	info.add_child(Ui.label(m.name, 30 if not compact else 22, Color("ffe066")))
+	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18 if not compact else 13, _tier_color(m.tier)))
+	var info_l := Ui.label(m.info, 16 if not compact else 12)
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	info_l.custom_minimum_size.x = 300
+	info_l.custom_minimum_size.x = 250 if not compact else 270
 	info.add_child(info_l)
-	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp)))
-	info.add_child(_stat_bar("SPEED", m.speed / 1.4, ""))
-	info.add_child(_stat_bar("POWER", m.power / 2.2, ""))
-	info.add_child(_stat_bar("JUMP", m.jump / 1.2, ""))
-	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], 16, Color("8fb8ff"))
+	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp), compact))
+	info.add_child(_stat_bar("SPEED", m.speed / 1.4, "", compact))
+	info.add_child(_stat_bar("POWER", m.power / 2.2, "", compact))
+	info.add_child(_stat_bar("JUMP", m.jump / 1.2, "", compact))
+	var fs := 16 if not compact else 12
+	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], fs, Color("8fb8ff"))
 	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
-	sp.custom_minimum_size.x = 440
-	right.add_child(sp)
+	sp.custom_minimum_size.x = 440 if not compact else 400
+	parent.add_child(sp)
+	if compact:
+		return   # the extra notes are on the full panel (1 player)
 	if m.get("double_jump", false):
-		right.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
+		parent.add_child(Ui.label("Can DOUBLE JUMP (jump again in the air)", 16, Color("b8f4ff")))
 	if m.get("revive", false):
-		right.add_child(Ui.label("Comes back to life once per stage", 16, Color("ffb347")))
+		parent.add_child(Ui.label("Comes back to life once per stage", 16, Color("ffb347")))
 	if m.special == "inferno_burst":
 		var setl := Ui.label("With the INFERNO BLADE + INFERNO BEAM: blazes with flame, DOUBLE damage!", 16, Color("ff8a3a"))
 		setl.autowrap_mode = TextServer.AUTOWRAP_WORD
 		setl.custom_minimum_size.x = 440
-		right.add_child(setl)
+		parent.add_child(setl)
 	if m.special == "blizzard":
 		var setg := Ui.label("With the GLACIER FANG: the FROZEN SET. A frosty aura, DOUBLE damage and longer freezes!", 16, Color("9fe4ff"))
 		setg.autowrap_mode = TextServer.AUTOWRAP_WORD
 		setg.custom_minimum_size.x = 440
-		right.add_child(setg)
+		parent.add_child(setg)
 	if m.get("glide", false):
-		right.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
-	# buy or select
+		parent.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
+
+
+## What the picked mech lets you do: select hint, BUY, RECRUIT or the Evolution Quest.
+func _hangar_actions(parent: Control, id: String) -> void:
+	var m: Dictionary = Mechs.MECHS[id]
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	right.add_child(row)
-	if Profile.owns(hangar_pick):
-		var sel := Ui.button("SELECTED" if Profile.data.selected == hangar_pick else "SELECT", _select_mech.bind(hangar_pick), 26)
-		sel.disabled = Profile.data.selected == hangar_pick
-		row.add_child(sel)
-		if hangar_pick in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
+	parent.add_child(row)
+	if Profile.owns(id):
+		var hint := "SELECTED" if Profile.data.selected == id else ("Press A to select" if Pad.using_pad else "Tap to select")
+		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
+		sl.custom_minimum_size.y = 40.0
+		row.add_child(sl)
+		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
 			row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 230.0))
 	elif m.get("evolved", false):
 		# Dreadferno's evolved form: only the Evolution Quest gives it
@@ -744,12 +947,13 @@ func show_hangar() -> void:
 		row.add_child(el)
 	elif m.get("rift", false):
 		# a Riftborn ally: free, but only once the rift in its own region is reached
-		var found: bool = Profile.ally_ready(hangar_pick)
-		var join := Ui.button("RECRUIT", _buy_mech.bind(hangar_pick), 26, 180.0)
+		var found: bool = Profile.ally_ready(id)
+		var join := Ui.button("RECRUIT", _buy_mech.bind(id), 26, 180.0)
 		join.disabled = not found
+		hangar_buy_btn = join
 		row.add_child(join)
 		var msg := "It has left the Hollow Deep to fight on our side. Free!" if found \
-			else "LOCKED: %s and find its rift first." % Profile.ally_where(hangar_pick).to_upper()
+			else "LOCKED: %s and find its rift first." % Profile.ally_where(id).to_upper()
 		var ml := Ui.label(msg, 16, Color("9dff5a") if found else Color("ff8a7a"))
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD
 		ml.custom_minimum_size.x = 320
@@ -761,9 +965,10 @@ func show_hangar() -> void:
 			price += " + %d IRON" % c[1]
 		if c[2] > 0:
 			price += " + %d TITANIUM" % c[2]
-		var reason := Profile.buy_block_reason(hangar_pick)
-		var buy := Ui.button("BUY", _buy_mech.bind(hangar_pick), 26, 160.0)
+		var reason := Profile.buy_block_reason(id)
+		var buy := Ui.button("BUY", _buy_mech.bind(id), 26, 160.0)
 		buy.disabled = reason != ""
+		hangar_buy_btn = buy
 		row.add_child(buy)
 		var pv := VBoxContainer.new()
 		pv.add_child(Ui.label(price, 18))
@@ -774,22 +979,76 @@ func show_hangar() -> void:
 		elif m.tier == "Mythical":
 			pv.add_child(Ui.label("Mythical: the rarest mech of all!", 14, Color("ff5cf0")))
 		row.add_child(pv)
+	if Profile.data.players == 2:
+		var help := Ui.label("Player 2: D-pad / stick moves the blue ring, A selects.", 14, TEAM_COLORS[1])
+		parent.add_child(help)
 
 
-func _stat_bar(name: String, frac: float, text: String) -> Control:
+## Player 2's controller in the garage (2 players): moves the blue ring, A selects, B goes back.
+func _hangar_p2_input(event: InputEvent) -> void:
+	var dir := Vector2i.ZERO
+	var press := false
+	var back := false
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
+			JOY_BUTTON_DPAD_DOWN: dir = Vector2i(0, 1)
+			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
+			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
+			JOY_BUTTON_A: press = true
+			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var key := "%d_%d" % [event.device, event.axis]
+		if absf(event.axis_value) < 0.3:
+			_stick_armed[key] = true
+		elif absf(event.axis_value) > 0.6 and _stick_armed.get(key, true):
+			_stick_armed[key] = false
+			var s := 1 if event.axis_value > 0.0 else -1
+			dir = Vector2i(s, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, s)
+	get_viewport().set_input_as_handled()   # player 2's controller never moves player 1's highlight
+	if back:
+		show_team_hangar()
+		return
+	var ids: Array = Mechs.ORDER
+	var i := ids.find(p2_pick)
+	if dir != Vector2i.ZERO:
+		var cols := 6
+		if dir.x != 0:
+			i = wrapi(i + dir.x, 0, ids.size())
+		else:
+			var j := i + dir.y * cols
+			if j >= 0 and j < ids.size():
+				i = j
+			elif dir.y > 0:
+				i = (i % cols) if i / cols < (ids.size() - 1) / cols else i
+				i = mini(i, ids.size() - 1)
+		p2_pick = ids[i]
+		_p2_ring_to(p2_pick)
+		Audio.play("click")
+		_hangar_details()
+	elif press:
+		if Profile.owns(p2_pick):
+			Profile.select_p2_mech(p2_pick)
+			Audio.play("click")
+			_hangar_style()
+			_hangar_details()
+
+
+
+func _stat_bar(name: String, frac: float, text: String, compact: bool = false) -> Control:
 	var h := HBoxContainer.new()
-	var l := Ui.label(name, 14)
-	l.custom_minimum_size.x = 80
+	var l := Ui.label(name, 14 if not compact else 11)
+	l.custom_minimum_size.x = 80 if not compact else 56
 	h.add_child(l)
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(200, 14)
+	bar.custom_minimum_size = Vector2(200, 14) if not compact else Vector2(150, 9)
 	bar.max_value = 1.0
 	bar.value = clampf(frac, 0.05, 1.0)
 	bar.show_percentage = false
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bar)
 	if text != "":
-		h.add_child(Ui.label(text, 14))
+		h.add_child(Ui.label(text, 14 if not compact else 11))
 	return h
 
 
@@ -797,16 +1056,6 @@ func _tier_color(tier: String) -> Color:
 	return {"Common": Color("c0c4cc"), "Rare": Color("6fb6ff"), "Legendary": Color("ffb030"), "Titan": Color("ff6a5a"),
 		"Riftborn": Color("ff8a3a"),
 		"Mythical": Color("ff5cf0")}.get(tier, Color.WHITE)
-
-
-func _pick_mech(id: String) -> void:
-	hangar_pick = id
-	show_hangar()
-
-
-func _select_mech(id: String) -> void:
-	Profile.select_mech(id)
-	show_hangar()
 
 
 
@@ -867,7 +1116,7 @@ func show_team_hangar() -> void:
 ## opens it too: the controllers work the two halves here, so they can't reach the button.
 func _open_shop() -> void:
 	team_on = false
-	show_hangar()
+	_hangar_enter()
 
 
 func _leave_team() -> void:
@@ -996,6 +1245,10 @@ func _team_side_of(device: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if hangar_on and popup == null and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+			and _team_side_of(event.device) == 1:
+		_hangar_p2_input(event)
+		return
 	if not team_on or popup != null:
 		return
 	var pid := -1

@@ -1031,3 +1031,15 @@ The user asked that the first controller connected is always player 1 (the desig
   (banner "P1 = FIRST CONTROLLER"). A P1 pad that sleeps and wakes does not trigger that swap.
 - Test: tools/test_coop.gd (fake numbers 5 then 3 in Pad.order).
 - Not tested on the tablet: Fire OS may number a reconnected Bluetooth pad differently.
+
+## Garage controller UX (2026-12-18)
+The HANGAR / MECH SHOP (menu.show_hangar) is controller-first (user, 2026-12-18). The grid is 6 wide and its box height is
+sized from the screen so the bottom row and its names always fit. The controller highlight starts on the selected mech
+(button meta "pad_first", honoured by Pad._first_button) and has explicit focus neighbours (rows wrap, up from the top row
+is BACK, down from BACK is the picked mech, right from the last column is BUY / RECRUIT). A (or a tap) on an owned mech
+selects it and the highlight stays there; there is no SELECT button. On a mech you do not own, A moves the highlight to BUY.
+The details on the right follow the highlight (no rebuild of the grid, so focus never jumps).
+2 players: the yellow highlight is player 1's; player 2's controller (menu._team_side_of == 1) moves a blue ring
+(menu._hangar_p2_input; A selects via Profile.select_p2_mech, B goes back) and P1 / P2 tags sit on the tiles. The right side
+shows player 1's mech over player 2's, both compact. Check with
+`godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_garage.gd` (add a folder after `--` and drop `--headless` for screenshots).
