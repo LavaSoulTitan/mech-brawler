@@ -1931,7 +1931,15 @@ func _melee_details() -> void:
 		else:
 			nr.add_child(Ui.label("FISTS", 22))
 			cv.add_child(Ui.label("Your mech's own punches.", 13, Color("c0c4cc")))
-	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # the X button icon instead of "J / X"
+		var ar := HBoxContainer.new()
+		ar.add_theme_constant_override("separation", 6)
+		ar.add_child(Ui.label("ATTACK", 13, Color("c0c4cc")))
+		ar.add_child(Ui.ButtonBadge.new("X", 20.0))
+		ar.add_child(Ui.label("swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+		right.add_child(ar)
+	else:
+		right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
 	if Pad.using_pad:   # a controller: Y shows the details, so no description block here
 		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
 		return
