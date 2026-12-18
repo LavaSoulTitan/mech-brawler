@@ -1048,3 +1048,5 @@ shows player 1's mech over player 2's, both compact. Check with
 Follow-up (2026-12-18): in the garage B on Dreadferno / Dreadblaze opens the EVOLUTION QUEST, and down from BACK goes to the top-left tile.
 The ARMOURY works the same way (focus-driven details, no rebuild on focus move): A on an owned gun = PRIMARY, B = SECONDARY
 (menu._input), A on a melee weapon equips it; the highlight stays on the tile. Primary tile is gold, secondary blue. Touch taps only preview.
+
+Follow-up 2 (2026-12-18): B ALWAYS goes back. The second action is X: in the garage X on Dreadferno / Dreadblaze opens the EVOLUTION QUEST, in the armoury X on an owned gun = SECONDARY (A = primary). The armoury grids are 6 / 5 wide with box height fitted to the screen (menu._armoury_tile_h) and the focus order is BACK, GUNS tab, grid; left / right between the GUNS and MELEE tabs (menu._armoury_nav).

@@ -117,15 +117,24 @@ func _process(_delta: float) -> bool:
 	elif frames == 74:
 		var ev := InputEventJoypadButton.new()
 		ev.pressed = true
-		ev.button_index = JOY_BUTTON_B
+		ev.button_index = JOY_BUTTON_X
 		menu._input(ev)
-		check(menu.content.get_child_count() > 0 and not menu.hangar_on, "B on Dreadferno opens the Evolution Quest")
+		check(menu.content.get_child_count() > 0 and not menu.hangar_on, "X on Dreadferno opens the Evolution Quest")
 		profile.data.weapons = ["blaster", "spread", "rocket"]
 		menu.armoury_pick = ""
 		menu.show_armoury()
 	elif frames == 84:
 		var f := root.gui_get_focus_owner()
 		check(f != null and f.get_meta("gun", "") == profile.data.primary, "armoury: highlight starts on the primary gun (got %s)" % (str(f.get_meta("gun", "")) if f else "none"))
+		# armoury focus order and fit
+		check(menu.armoury_back.focus_neighbor_bottom == menu.armoury_back.get_path_to(menu.armoury_tabs[0]), "armoury: down from BACK is the GUNS tab")
+		check(menu.armoury_tabs[0].focus_neighbor_right == menu.armoury_tabs[0].get_path_to(menu.armoury_tabs[1]), "armoury: right from GUNS is MELEE")
+		var first: Control = menu.armoury_tabs[0].get_node(menu.armoury_tabs[0].focus_neighbor_bottom)
+		check(first.has_meta("gun"), "armoury: down from the GUNS tab enters the grid")
+		check(first.get_node(first.focus_neighbor_top) == menu.armoury_tabs[0], "armoury: up from the top row is the GUNS tab")
+		var hh: float = root.get_visible_rect().size.y
+		for id in menu.armoury_btns:
+			check(menu.armoury_btns[id].get_global_rect().end.y <= hh, "armoury: %s box on screen" % id)
 		var ids: Array = menu.armoury_btns.keys()
 		var other: String = ""
 		for i in ids:
@@ -155,9 +164,9 @@ func _process(_delta: float) -> bool:
 		var third: String = menu.get_meta("third")
 		var ev := InputEventJoypadButton.new()
 		ev.pressed = true
-		ev.button_index = JOY_BUTTON_B
+		ev.button_index = JOY_BUTTON_X
 		menu._input(ev)
-		check(profile.data.secondary == third, "armoury: B sets the secondary gun")
+		check(profile.data.secondary == third, "armoury: X sets the secondary gun")
 	elif frames == 100:
 		if problems.is_empty():
 			print("GARAGE TEST OK")
