@@ -1,0 +1,12 @@
+1 CITY and SUBURBS: NOW = drawn in code, A and B = PixelLab options
+sign|ref/sign.png|raw/sign_80.png|raw/sign_120.png
+hydrant|ref/hydrant.png|raw/hydrant_80.png|raw/hydrant_120.png
+wall|ref/wall.png|raw/wall_80.png|raw/wall_120.png
+fence|ref/fence.png|raw/fence_80.png|raw/fence_120.png
+bin|ref/bin.png|raw/bin_80.png|raw/bin_120.png
+mailbox|ref/mailbox.png|raw/mailbox_80.png|raw/mailbox_120.png
+gnome|ref/gnome.png|raw/gnome_80.png|raw/gnome_120.png
+bbq|ref/bbq.png|raw/bbq_80.png|raw/bbq_120.png
+trampoline|ref/trampoline.png|raw/trampoline_80.png|raw/trampoline_120.png
+sprinkler|ref/sprinkler.png|raw/sprinkler_80.png|raw/sprinkler_120.png
+shed|ref/shed.png|raw/shed_80.png|raw/shed_120.png

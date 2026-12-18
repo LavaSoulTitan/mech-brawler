@@ -1,0 +1,15 @@
+2 FARM and DESERT: NOW = drawn in code, A and B = PixelLab options
+haybale|ref/haybale.png|raw/haybale_80.png|raw/haybale_120.png
+woodfence|ref/woodfence.png|raw/woodfence_80.png|raw/woodfence_120.png
+scarecrow|ref/scarecrow.png|raw/scarecrow_80.png|raw/scarecrow_120.png
+trough|ref/trough.png|raw/trough_80.png|raw/trough_120.png
+beehive|ref/beehive.png|raw/beehive_80.png|raw/beehive_120.png
+barn|ref/barn.png|raw/barn_80.png|raw/barn_120.png
+rock|ref/rock.png|raw/rock_80.png|raw/rock_120.png
+cactus|ref/cactus.png|raw/cactus_80.png|raw/cactus_120.png
+skull|ref/skull.png|raw/skull_80.png|raw/skull_120.png
+oildrum|ref/oildrum.png|raw/oildrum_80.png|raw/oildrum_120.png
+pot|ref/pot.png|raw/pot_80.png|raw/pot_120.png
+geyser|ref/geyser.png|raw/geyser_80.png|raw/geyser_120.png
+tumbleweed|ref/tumbleweed.png|raw/tumbleweed_80.png|raw/tumbleweed_120.png
+shrine|ref/shrine.png|raw/shrine_80.png|raw/shrine_120.png

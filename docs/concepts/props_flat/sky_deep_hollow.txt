@@ -1,0 +1,16 @@
+4 SKYPORT, DEEP SEA and HOLLOW: NOW = drawn in code, A and B = PixelLab options
+windvent|ref/windvent.png|raw/windvent_80.png|raw/windvent_120.png
+tesla|ref/tesla.png|raw/tesla_80.png|raw/tesla_120.png
+cargo|ref/cargo.png|raw/cargo_80.png|raw/cargo_120.png
+windsock|ref/windsock.png|raw/windsock_80.png|raw/windsock_120.png
+lifeboat|ref/lifeboat.png|raw/lifeboat_80.png|raw/lifeboat_120.png
+seavent|ref/seavent.png|raw/seavent_80.png|raw/seavent_120.png
+anemone|ref/anemone.png|raw/anemone_80.png|raw/anemone_120.png
+coral|ref/coral.png|raw/coral_80.png|raw/coral_120.png
+clam|ref/clam.png|raw/clam_80.png|raw/clam_120.png
+minisub|ref/minisub.png|raw/minisub_80.png|raw/minisub_120.png
+riftvent|ref/riftvent.png|raw/riftvent_80.png|raw/riftvent_120.png
+glowcap|ref/glowcap.png|raw/glowcap_80.png|raw/glowcap_120.png
+crystal|ref/crystal.png|raw/crystal_80.png|raw/crystal_120.png
+pod|ref/pod.png|raw/pod_80.png|raw/pod_120.png
+cocoon|ref/cocoon.png|raw/cocoon_80.png|raw/cocoon_120.png

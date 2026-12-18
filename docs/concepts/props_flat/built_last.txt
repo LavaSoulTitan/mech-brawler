@@ -1,0 +1,4 @@
+LAST PICKS BUILT: NOW = the old code drawing, A = in the game now
+rock|ref/rock.png|built/rock.png
+lifeboat|ref/lifeboat_nocrack.png|built/lifeboat.png
+vending (old size, new size)|ref/vending.png|built/vending.png

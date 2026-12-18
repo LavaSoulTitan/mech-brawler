@@ -1,0 +1,4 @@
+VEHICLES BUILT: NOW = the old code drawing, A = in the game now, with the alarm lights flashing
+car|ref/car.png|built/car.png
+minivan|ref/minivan.png|built/minivan.png
+tractor|ref/tractor.png|built/tractor.png

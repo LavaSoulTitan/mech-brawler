@@ -1,0 +1,13 @@
+3 JUNGLE, FROST and EMBER: NOW = drawn in code, A and B = PixelLab options
+log|ref/log.png|raw/log_80.png|raw/log_120.png
+palm|ref/palm.png|raw/palm_80.png|raw/palm_120.png
+mushroom|ref/mushroom.png|raw/mushroom_80.png|raw/mushroom_120.png
+statue|ref/statue.png|raw/statue_80.png|raw/statue_120.png
+totem|ref/totem.png|raw/totem_80.png|raw/totem_120.png
+iceblock|ref/iceblock.png|raw/iceblock_80.png|raw/iceblock_120.png
+snowman|ref/snowman.png|raw/snowman_80.png|raw/snowman_120.png
+container|ref/container.png|raw/container_80.png|raw/container_120.png
+lavavent|ref/lavavent.png|raw/lavavent_80.png|raw/lavavent_120.png
+basalt|ref/basalt.png|raw/basalt_80.png|raw/basalt_120.png
+tiki|ref/tiki.png|raw/tiki_80.png|raw/tiki_120.png
+hut|ref/hut.png|raw/hut_80.png|raw/hut_120.png

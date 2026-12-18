@@ -807,6 +807,28 @@ Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT.
 (`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
 `tools/test_props.gd` checks every stage of those biomes places both props.
 
+### Flat redraws of the code-drawn props (2026-12-18)
+The parent asked for the props still drawn in code to be redrawn with PixelLab but kept flat (2D, no perspective), and
+picked option by option. 41 kinds now have a `pic` of their own name: sign, wall, bin, mailbox, bbq, gnome, sprinkler,
+shed, haybale, woodfence, scarecrow, trough, beehive, barn, cactus, oildrum, geyser, shrine, log, palm, mushroom, statue,
+totem, iceblock, snowman, container, basalt, tiki, hut, tesla, cargo, windsock, seavent, lifeboat (no crack), coral, clam,
+minisub, glowcap, crystal, pod, cocoon. Each is packed to the height of its old code drawing, so sizes and hit boxes
+are unchanged. The alarm vehicles car, minivan and tractor (option A) followed the same day: their alarm lights flash at
+`prop.ALARM_LIGHTS` over the picture. Not picked, so still drawn in code: hydrant, fence, trampoline, skull, pot,
+tumbleweed, lavavent, windvent, anemone, riftvent. The rock is the more textured option A of `round2.png`; the lifeboat
+is its riveted option A. The vending machine was removed, then
+asked back with PixelLab art at a more realistic size: option A of `docs/concepts/props_flat/vending.png`, 110 tall and
+62 wide (was 130 x 80), in its old stage mixes, Neon Street spots and drops (`stages.gd` is as it was).
+- Moving parts stay in code over the picture (`prop._draw_pic_fx`): lucky twinkles (`TWINKLE`), the secret stash's
+  glint, barbecue smoke and blink, oil drum blink, bees, the broken sprinkler/trough stump and jet, geyser and sea vent
+  rumble and eruption, tesla charge glow and bolts. The old `_draw_geyser` / `_draw_seavent` / `_draw_tesla` /
+  `_draw_sprinkler` skip the body when the kind has a `pic`. The mushroom picture squashes under a bounce.
+- Lost for now: the clam's opening lid, the wind sock's flapping, the glow-cap and pod pulse, the palm's coconut count.
+- `pic_dy` (geyser) lowers a picture whose drawing dips below the ground line. Secret stashes show no extra damage cracks.
+- How they were made: `docs/concepts/props_flat/README.md` (img2img from the code drawing). Tools: `shot_code_props.gd`,
+  `prep_flat_init.gd`, `fetch_flat.sh`, `key_flat_bg.gd`, `fill_flat_holes.gd` (PixelLab emptied the shed and cargo crate
+  bodies; filled from the code drawing), `make_flat_sheet.gd`. Before/after: `docs/concepts/props_flat/built.png`.
+
 ### Inferno's cut-out arm (2026-12-16)
 PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
 cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
