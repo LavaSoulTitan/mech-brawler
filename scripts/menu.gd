@@ -1902,12 +1902,12 @@ func _melee_details() -> void:
 		if cur != "":
 			var icon := GunIcon.new()
 			icon.gun = cur
-			icon.custom_minimum_size = Vector2(110, 60)
+			icon.custom_minimum_size = Vector2(220, 120)
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			crow.add_child(icon)
 		else:
 			var sp := Control.new()
-			sp.custom_minimum_size = Vector2(110, 60)
+			sp.custom_minimum_size = Vector2(220, 120)
 			crow.add_child(sp)
 		var cv := VBoxContainer.new()
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1921,7 +1921,7 @@ func _melee_details() -> void:
 			nr.add_child(_rarity_chip(mw.rarity, 12))
 			var mi := Ui.label(mw.info, 13, Color("c0c4cc"))
 			mi.autowrap_mode = TextServer.AUTOWRAP_WORD
-			mi.custom_minimum_size.x = 400
+			mi.custom_minimum_size.x = 340
 			cv.add_child(mi)
 		else:
 			nr.add_child(Ui.label("FISTS", 22))
