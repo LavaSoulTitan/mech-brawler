@@ -87,6 +87,7 @@ var armoury_on := false
 var armoury_btns := {}        # gun / melee id -> its tile
 var armoury_back: Button = null
 var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
+var team_pad_test := false      # tests: pretend a controller is plugged in
 var _pad_mode_seen := false
 var _pad_mode_t := 0.0
 var armoury_tabs: Array = []
@@ -1149,23 +1150,28 @@ func show_team_hangar() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	v.add_child(top)
-	var back := Ui.button("< BACK", _leave_team, 22, 160.0)
-	top.add_child(back)
+	var pad_mode: bool = team_pad_test or Input.get_connected_joypads().size() > 0   # a controller: button hints instead of BACK / MECH SHOP
+	if pad_mode:
+		var hints := Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "mech shop"], ["B", "back"]], 32.0, 18)
+		hints.custom_minimum_size.y = 52.0
+		top.add_child(hints)
+	else:
+		top.add_child(Ui.button("< BACK", _leave_team, 22, 160.0))
 	top.add_child(Ui.label("TEAM HANGAR", 30, Color("ffe066")))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	var shop_btn := Ui.button("MECH SHOP", _open_shop, 20, 230.0)
-	if Input.get_connected_joypads().size() > 0 or Pad.using_pad:
-		Ui.badge_button(shop_btn, "Y")
-	top.add_child(shop_btn)
+	if not pad_mode:
+		top.add_child(Ui.button("MECH SHOP", _open_shop, 20, 230.0))
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 16)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(halves)
 	for pid in 2:
 		halves.add_child(_team_side(pid))
-	v.add_child(_team_help_node())
+	var help := _team_help_node(pad_mode)
+	if help != null:
+		v.add_child(help)
 
 
 ## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
@@ -2438,19 +2444,14 @@ func _tier_chip(m: Dictionary, size: int) -> Control:
 
 
 ## The help line under the Team Hangar: button icons when controllers are plugged in.
-func _team_help_node() -> Control:
+func _team_help_node(pad_mode: bool = false) -> Control:
 	var n := Input.get_connected_joypads().size()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	if n >= 2:
-		row.add_child(Ui.label("Each controller works its own side:", 15, Color("c0c4cc")))
-		row.add_child(Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "mech shop"], ["B", "back"]], 24.0, 15))
-	elif n == 1:
-		row.add_child(Ui.label("P1: mouse, touch or keyboard (WASD, M = shop).  P2 controller:", 15, Color("c0c4cc")))
-		row.add_child(Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "shop"]], 24.0, 15))
-	else:
-		row.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
-	return row
+	if pad_mode:
+		# the button hints are at the top; only the keyboard / touch player needs a line here
+		if n == 1:
+			return Ui.label("P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller.", 15, Color("c0c4cc"))
+		return null
+	return Ui.label(_team_help(), 15, Color("c0c4cc"))
 
 
 ## The top-left of the garage / armoury: a BACK button, or (controller mode) the row of button hints.
