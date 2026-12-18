@@ -911,9 +911,9 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	info_l.custom_minimum_size.x = 250 if not compact else (230 if big else 270)
 	info.add_child(info_l)
 	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp), compact))
-	info.add_child(_stat_bar("SPEED", m.speed / 1.4, "", compact))
-	info.add_child(_stat_bar("POWER", m.power / 2.2, "", compact))
-	info.add_child(_stat_bar("JUMP", m.jump / 1.2, "", compact))
+	info.add_child(_stat_bar("SPEED", m.speed / 1.4, String.num(m.speed, 2), compact))
+	info.add_child(_stat_bar("POWER", m.power / 2.2, String.num(m.power, 2), compact))
+	info.add_child(_stat_bar("JUMP", m.jump / 1.2, String.num(m.jump, 2), compact))
 	var fs := 16 if not compact else 12
 	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], fs, Color("8fb8ff"))
 	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
