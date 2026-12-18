@@ -1543,7 +1543,7 @@ func _armoury_details() -> void:
 		var gap2 := Control.new()
 		gap2.custom_minimum_size.y = 6.0
 		right.add_child(gap2)
-		right.add_child(Ui.label("PLAYER 2  (blue ring)", 22, TEAM_COLORS[1]))
+		right.add_child(Ui.label("PLAYER 2", 22, TEAM_COLORS[1]))
 		var pg: Array = Profile.guns_for(1)
 		_gun_slot_card(right, "PRIMARY", pg[0])
 		_gun_slot_card(right, "SECONDARY", pg[1])
@@ -1923,7 +1923,7 @@ func _melee_details() -> void:
 		c.queue_free()
 	var two: bool = Profile.data.players == 2
 	for pid in (2 if two else 1):
-		right.add_child(Ui.label(("PLAYER %d" % (pid + 1) + ("" if pid == 0 else "  (blue ring)")) if two else "YOUR MELEE WEAPON", 22, TEAM_COLORS[pid] if two else Color("ffe066")))
+		right.add_child(Ui.label(("PLAYER %d" % (pid + 1) + "") if two else "YOUR MELEE WEAPON", 22, TEAM_COLORS[pid] if two else Color("ffe066")))
 		var cur: String = Profile.melee_for(pid)
 		var crow := HBoxContainer.new()
 		crow.add_theme_constant_override("separation", 10)
