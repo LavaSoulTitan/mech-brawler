@@ -854,11 +854,6 @@ func _hangar_details() -> void:
 	_mech_details(hangar_info, Profile.data.selected, true, "PLAYER 1  SELECTED" if two else "YOUR MECH", TEAM_COLORS[0], "")
 	if two:
 		_mech_details(hangar_info, Profile.p2_mech(), true, "PLAYER 2  SELECTED", TEAM_COLORS[1], "")
-		var rr := HBoxContainer.new()
-		rr.add_theme_constant_override("separation", 6)
-		rr.add_child(Ui.label("Blue ring on " + Mechs.MECHS[p2_pick].name + ":", 13, TEAM_COLORS[1]))
-		rr.add_child(Ui.pad_hints([["A", "selects"]], 20.0, 13))
-		hangar_info.add_child(rr)
 	_hangar_actions(hangar_actions, hangar_pick)
 	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
 	var first_act: Control = null
