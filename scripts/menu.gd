@@ -1460,7 +1460,9 @@ func show_armoury() -> void:
 		b.add_child(n)
 		grid.add_child(b)
 	_armoury_nav(grid)
-	left.add_child(Ui.label("%d / %d guns collected. Get more from LOOT BOXES." % [Profile.data.weapons.size(), Weapons.collection_order().size()], 16))
+	var have_g: int = Profile.data.weapons.size()
+	var all_g: int = Weapons.collection_order().size()
+	left.add_child(Ui.label("%d / %d guns collected.%s" % [have_g, all_g, "" if have_g >= all_g else " Get more from LOOT BOXES."], 16))
 
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
@@ -1801,7 +1803,9 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		b.add_child(n)
 		grid.add_child(b)
 	_armoury_nav(grid)
-	left.add_child(Ui.label("%d / %d melee weapons collected. Get more from LOOT BOXES." % [Profile.data.melee_owned.size(), Weapons.MELEE_LOOT.size()], 16))
+	var have_m: int = Profile.data.melee_owned.size()
+	var all_m: int = Weapons.MELEE_LOOT.size()
+	left.add_child(Ui.label("%d / %d melee weapons collected.%s" % [have_m, all_m, "" if have_m >= all_m else " Get more from LOOT BOXES."], 16))
 
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
