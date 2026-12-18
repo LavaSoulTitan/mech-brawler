@@ -807,10 +807,6 @@ Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT.
 (`docs/concepts/props/redraws4.png`, `redraws4b.png`; before/after); the rest are the concept art as drawn. They are added to each biome's `mix` (including the quest stages).
 `tools/test_props.gd` checks every stage of those biomes places both props.
 
-### Inferno's cut-out arm (2026-12-16)
-PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
-cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
-
 ### Flat redraws of the code-drawn props (2026-12-18)
 The parent asked for the props still drawn in code to be redrawn with PixelLab but kept flat (2D, no perspective), and
 picked option by option. 41 kinds now have a `pic` of their own name: sign, wall, bin, mailbox, bbq, gnome, sprinkler,
@@ -828,6 +824,10 @@ tumbleweed, rock (more options asked for), lavavent, windvent, anemone, riftvent
 - How they were made: `docs/concepts/props_flat/README.md` (img2img from the code drawing). Tools: `shot_code_props.gd`,
   `prep_flat_init.gd`, `fetch_flat.sh`, `key_flat_bg.gd`, `fill_flat_holes.gd` (PixelLab emptied the shed and cargo crate
   bodies; filled from the code drawing), `make_flat_sheet.gd`. Before/after: `docs/concepts/props_flat/built.png`.
+
+### Inferno's cut-out arm (2026-12-16)
+PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
+cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
 arm (`rig/fore.png`), pivoting on the shell's shoulder pod, turned to the angles in the tool's tables for idle, walk,
 jump, hurt and the 8 strike poses. Walk frames are the armless standing body on the walking legs (`legs/`). The tool
 also writes `marks.json` (the cuff, exact). Rules agreed with the parent: the elbow never sits on a leg and the
