@@ -1913,6 +1913,9 @@ func _melee_details() -> void:
 	if two:
 		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = equip, X = fists.", 13, Color("c0c4cc")))
 	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # a controller: Y shows the details, so no description block here
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
+		return
 	right.add_child(HSeparator.new())
 	var w2: Dictionary = Weapons.MELEE[melee_pick]
 	var owned2: bool = melee_pick in Profile.data.melee_owned
