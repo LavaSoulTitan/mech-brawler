@@ -1312,7 +1312,15 @@ func _team_side_of(device: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
-	if armoury_on and armoury_tab == "guns" and popup == null and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+	if armoury_on and event is InputEventJoypadButton and event.pressed and popup == null \
+			and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		get_viewport().set_input_as_handled()   # LB / RB: GUNS / MELEE tabs, either player
+		var want := "guns" if event.button_index == JOY_BUTTON_LEFT_SHOULDER else "melee"
+		if want != armoury_tab:
+			armoury_tab = want
+			show_armoury()
+		return
+	if armoury_on and armoury_tab == "guns" and (popup == null or _detail_open()) and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
 			and _team_side_of(event.device) == 1:
 		_armoury_p2_input(event)
 		return
@@ -1592,7 +1600,7 @@ func _armoury_details() -> void:
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
 		var x_text := "remove secondary" if (armoury_pick == Profile.data.secondary) else "secondary"
-		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]])
+		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["LB/RB", "tabs"], ["B", "back"]])
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1662,7 +1670,7 @@ func _detail_do(act: Callable) -> void:
 	_refocus_tile.call_deferred()
 
 
-func _open_detail_gun(id: String) -> void:
+func _open_detail_gun(id: String, pid: int = 0) -> void:
 	var g: Dictionary = Weapons.GUNS[id]
 	var owned: bool = id in Profile.data.weapons
 	var for_sale: bool = not owned and not Weapons.buy_cost(id).is_empty()
@@ -1690,11 +1698,11 @@ func _open_detail_gun(id: String) -> void:
 	box.add_child(_stat_bar("FIRE RATE", 0.1 / g.rate, ""))
 	box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
 	if owned:
-		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("primary", id))])
-		if Profile.data.secondary == id:
-			buttons.append(["REMOVE SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", ""))])
+		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "primary", id))])
+		if Profile.guns_for(pid)[1] == id:
+			buttons.append(["REMOVE SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "secondary", ""))])
 		else:
-			buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", id))])
+			buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "secondary", id))])
 	else:
 		var c: Array = Weapons.buy_cost(id)
 		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
@@ -1909,7 +1917,7 @@ func _melee_details() -> void:
 		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		right.add_child(fb)
 	if Pad.using_pad:
-		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["LB/RB", "tabs"], ["B", "back"]])
 
 
 func _open_detail_melee(id: String) -> void:
@@ -1940,6 +1948,11 @@ func _open_detail_melee(id: String) -> void:
 	if Profile.data.melee != id:
 		buttons.append(["EQUIP" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(func(): Profile.equip("melee", id); show_armoury())])
 	_detail_popup(w.name, box, buttons)
+
+
+func _equip_pid(pid: int, slot: String, id: String) -> void:
+	Profile.equip_for(pid, slot, id)
+	show_armoury()
 
 
 func _equip(slot: String, id: String) -> void:
@@ -2555,6 +2568,7 @@ func _armoury_p2_input(event: InputEvent) -> void:
 	var primary := false
 	var secondary := false
 	var back := false
+	var detail := false
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
 			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
@@ -2563,6 +2577,7 @@ func _armoury_p2_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
 			JOY_BUTTON_A: primary = true
 			JOY_BUTTON_X: secondary = true
+			JOY_BUTTON_Y: detail = true
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		var key := "%d_%d" % [event.device, event.axis]
@@ -2573,7 +2588,17 @@ func _armoury_p2_input(event: InputEvent) -> void:
 			var sg := 1 if event.axis_value > 0.0 else -1
 			dir = Vector2i(sg, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, sg)
 	get_viewport().set_input_as_handled()
-	if back:
+	if _detail_open():   # the details pop-up is up: Y / B close it, A / X still pick for player 2
+		if detail or back:
+			_close_detail()
+			return
+		if not (primary or secondary):
+			return
+		_close_popup()
+	elif detail:
+		_open_detail_gun(p2_gun_pick, 1)
+		return
+	elif back:
 		show_home()
 		return
 	var ids: Array = Weapons.collection_order()

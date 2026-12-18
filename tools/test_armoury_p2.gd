@@ -54,6 +54,17 @@ func _process(_d: float) -> bool:
 		var args := OS.get_cmdline_user_args()
 		if args.size() > 0:
 			root.get_texture().get_image().save_png(args[0])
+	elif frames == 92:
+		menu._armoury_p2_input(_btn(JOY_BUTTON_Y))
+		check(menu._detail_open(), "P2 Y opens the details pop-up")
+	elif frames == 94:
+		menu._armoury_p2_input(_btn(JOY_BUTTON_Y))
+		check(not menu._detail_open(), "P2 Y closes it again")
+		menu._input(_btn(JOY_BUTTON_RIGHT_SHOULDER))
+		check(menu.armoury_tab == "melee", "RB opens the MELEE tab")
+	elif frames == 96:
+		menu._input(_btn(JOY_BUTTON_LEFT_SHOULDER))
+		check(menu.armoury_tab == "guns", "LB goes back to GUNS")
 	elif frames == 100:
 		print("ARMOURY P2 TEST ", "OK" if fails == 0 else "FAILED")
 		quit()
