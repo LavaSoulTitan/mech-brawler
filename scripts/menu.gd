@@ -971,7 +971,6 @@ func _open_detail_mech(id: String) -> void:
 ## What the picked mech lets you do: select hint, BUY, RECRUIT or the Evolution Quest.
 func _hangar_actions(parent: Control, id: String) -> void:
 	var m: Dictionary = Mechs.MECHS[id]
-	parent.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
