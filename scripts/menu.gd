@@ -753,7 +753,7 @@ func show_hangar() -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 6)
-	h.add_child(right)
+	_side_panel(h, right)
 	hangar_info = VBoxContainer.new()
 	hangar_info.add_theme_constant_override("separation", 6)
 	right.add_child(hangar_info)
@@ -1511,7 +1511,7 @@ func show_armoury() -> void:
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(armoury_right)
+	_side_panel(h, armoury_right)
 	if Profile.data.players == 2:
 		if not armoury_btns.has(p2_gun_pick):
 			p2_gun_pick = Profile.guns_for(1)[0]
@@ -1658,7 +1658,7 @@ func _gun_slot_card(parent: Control, title: String, id: String) -> void:
 		nr.add_child(_rarity_chip(gd.rarity, 11))
 		var gi := Ui.label(gd.get("info", ""), 12, Color("c0c4cc"))
 		gi.autowrap_mode = TextServer.AUTOWRAP_WORD
-		gi.custom_minimum_size.x = 440
+		gi.custom_minimum_size.x = 380
 		v.add_child(gi)
 	else:
 		nr.add_child(Ui.label("(none)", 19))
@@ -1905,7 +1905,7 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(armoury_right)
+	_side_panel(h, armoury_right)
 	if Profile.data.players == 2:
 		if not armoury_btns.has(p2_melee_pick):
 			p2_melee_pick = Profile.melee_for(1) if Profile.melee_for(1) != "" else Weapons.MELEE_LOOT[0]
@@ -2744,3 +2744,24 @@ func _rarity_chip(rarity: String, size: int) -> Control:
 	chip.add_theme_stylebox_override("normal", box)
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return chip
+
+
+## The right-hand column of the garage / armoury: a dark, see-through panel so the text stays readable
+## over the busy skyline.
+func _side_panel(h: HBoxContainer, content: Control) -> void:
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.04, 0.08, 0.72)
+	sb.border_color = Color(1, 1, 1, 0.16)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	pc.add_theme_stylebox_override("panel", sb)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.add_child(content)
+	h.add_child(pc)
