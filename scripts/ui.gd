@@ -145,7 +145,20 @@ static func settings_panel(on_done: Callable) -> Control:
 		fx_show.call())
 	fx_row.add_child(fx_toggle)
 	fx_row.add_child(label("Drifting clouds, far hills, lava and rift glow.\nOFF = smoother on a slow tablet.", 16, Color("c0c4cc")))
-	return panel("SETTINGS", ["Slide all the way left to turn it off."], [["DONE", on_done]], [music, sfx, game_row, fx_row])
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 12)
+	var hl := label("CONTROL HINTS", 24)
+	hl.custom_minimum_size.x = 230
+	hint_row.add_child(hl)
+	var h_toggle := button("", Callable(), 26, 140.0)
+	var h_show := func(): h_toggle.text = "ON" if Audio.show_hints else "OFF"
+	h_show.call()
+	h_toggle.pressed.connect(func():
+		Audio.set_show_hints(not Audio.show_hints)
+		h_show.call())
+	hint_row.add_child(h_toggle)
+	hint_row.add_child(label("The button help line on screen in stages.\nOFF = a clean screen.", 16, Color("c0c4cc")))
+	return panel("SETTINGS", ["Slide all the way left to turn it off."], [["DONE", on_done]], [music, sfx, game_row, fx_row, hint_row])
 
 
 static func _volume_row(text: String, value: float, on_change: Callable) -> Control:

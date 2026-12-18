@@ -216,12 +216,13 @@ func _process(delta: float) -> void:
 	camera.zoom = Vector2.ONE / float(PIXEL_SCALE) * view_zoom
 	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), view_y)   # (the arena: one fixed screen)
 	# help line: the controller buttons once a controller is used (also on the tablet)
-	help_label.text = "" if Pad.using_pad else KEY_HELP
-	pad_help_row.visible = Pad.using_pad
-	help_label.position.y = 172.0 if Pad.using_pad else 140.0
+	var hints_on: bool = Audio.show_hints   # SETTINGS > CONTROL HINTS (off by default)
+	help_label.text = "" if (Pad.using_pad or not hints_on) else KEY_HELP
+	pad_help_row.visible = Pad.using_pad and hints_on
+	help_label.position.y = 172.0 if (Pad.using_pad and hints_on) else 140.0
 	if coop:
 		help_label.text += ("" if help_label.text == "" else "\n") + _coop_help()
-	help_label.visible = Pad.using_pad or not OS.has_feature("mobile")
+	help_label.visible = (hints_on and (Pad.using_pad or not OS.has_feature("mobile"))) or coop
 	# PC: hold the right mouse button to aim at the pointer (the mech fires that way)
 	player.mouse_aim = Vector2.ZERO
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not get_tree().paused:
