@@ -43,6 +43,30 @@ class MechView extends Control:
 		Sprites.draw(self, sheet, anim, frame, Color(0.15, 0.15, 0.2) if dim else Color.WHITE)
 
 
+## An Xbox-style controller button: a coloured circle with its letter (A green, B red, X blue, Y yellow).
+class ButtonBadge extends Control:
+	const COLORS := {"A": Color("5fb02f"), "B": Color("d9443a"), "X": Color("3b78d8"), "Y": Color("f0b928")}
+	var letter := "A"
+
+	func _init(l: String = "A", px: float = 26.0) -> void:
+		letter = l
+		custom_minimum_size = Vector2(px, px)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		var r := minf(size.x, size.y) * 0.5
+		var c := size * 0.5
+		draw_circle(c, r, Color(0, 0, 0, 0.55))
+		draw_circle(c, r - 1.5, COLORS.get(letter, Color.WHITE))
+		draw_arc(c, r - 1.5, 0.0, TAU, 24, Color(1, 1, 1, 0.45), 1.5)
+		var font := ThemeDB.fallback_font
+		var fs := int(r * 1.25)
+		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2(c.x - w * 0.5, c.y + fs * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(0.1, 0.08, 0.02) if letter == "Y" else Color.WHITE)
+
+
 ## A weapon icon: a coloured gun shape.
 class GunIcon extends Control:
 	const ICON_MAX_SCALE := 1.3
@@ -972,7 +996,7 @@ func _hangar_actions(parent: Control, id: String) -> void:
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	if Profile.owns(id):
-		var hint := "SELECTED" if Profile.data.selected == id else ("A  SELECT" if Pad.using_pad else "Tap to select")
+		var hint := "SELECTED" if Profile.data.selected == id else ("" if Pad.using_pad else "Tap to select")
 		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
@@ -1024,7 +1048,11 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		row.add_child(pv)
 	row.add_child(_details_button(_open_detail_mech.bind(id)))
 	if Pad.using_pad:
-		parent.add_child(Ui.label("A select   X evolution quest   Y details   B back", 13, Color("ffe066")))
+		var hints := [["A", "select"]]
+		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
+			hints.append(["X", "evolution quest"])
+		hints.append_array([["Y", "details"], ["B", "back"]])
+		parent.add_child(_pad_hints(hints))
 	if Profile.data.players == 2:
 		var help := Control.new()
 		parent.add_child(help)
@@ -1538,7 +1566,7 @@ func _armoury_details() -> void:
 					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
-		right.add_child(Ui.label("A primary   X secondary   Y details   B back", 13, Color("ffe066")))
+		right.add_child(_pad_hints([["A", "primary"], ["X", "secondary"], ["Y", "details"], ["B", "back"]]))
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1583,6 +1611,7 @@ func _detail_popup(title: String, box: Control, buttons: Array) -> void:
 	all.append(["DONE", _close_detail])
 	popup = Ui.panel(title, [], all, [box])
 	popup.set_meta("detail", true)
+	_badge_buttons(popup)
 	add_child(popup)
 
 
@@ -1847,7 +1876,7 @@ func _melee_details() -> void:
 		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		right.add_child(fb)
 	if Pad.using_pad:
-		right.add_child(Ui.label("A equip   Y details   B back", 13, Color("ffe066")))
+		right.add_child(_pad_hints([["A", "equip"], ["Y", "details"], ["B", "back"]]))
 
 
 func _open_detail_melee(id: String) -> void:
@@ -2377,3 +2406,42 @@ func _tier_chip(m: Dictionary, size: int) -> Control:
 	chip.add_theme_stylebox_override("normal", box)
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return chip
+
+
+## A row of controller hints: a button badge and what it does, e.g. [["A", "select"], ["B", "back"]].
+func _pad_hints(items: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for it in items:
+		row.add_child(ButtonBadge.new(it[0], 24.0))
+		var l := Ui.label(it[1], 14, Color("e8e8f0"))
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(l)
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 10
+		row.add_child(gap)
+	return row
+
+
+## In a pop-up: buttons whose text ends in "  (A)" get the badge instead; DONE gets B (controller only).
+func _badge_buttons(node: Node) -> void:
+	for c in node.get_children():
+		if c is Button:
+			var t: String = c.text
+			var letter := ""
+			if t.length() > 5 and t.substr(t.length() - 4, 2) == " (" and t.ends_with(")") and t[t.length() - 2] in ["A", "B", "X", "Y"]:
+				letter = t[t.length() - 2]
+				c.text = t.substr(0, t.length() - 4).strip_edges()
+			elif t == "DONE":
+				letter = "B"
+			if letter != "" and Pad.using_pad:
+				var b := ButtonBadge.new(letter, 32.0)
+				b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+				b.offset_left = 12.0
+				b.offset_right = 44.0
+				b.offset_top = -16.0
+				b.offset_bottom = 16.0
+				c.add_child(b)
+				c.add_theme_constant_override("h_separation", 8)
+				c.text = "      " + c.text
+		_badge_buttons(c)
