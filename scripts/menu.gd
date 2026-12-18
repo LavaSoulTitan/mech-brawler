@@ -1537,7 +1537,6 @@ func _armoury_details() -> void:
 		var pg: Array = Profile.guns_for(1)
 		_gun_slot_card(right, "PRIMARY", pg[0])
 		_gun_slot_card(right, "SECONDARY", pg[1])
-		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = primary, X = secondary.", 13, Color("c0c4cc")))
 	if Pad.using_pad or Input.get_connected_joypads().size() > 0:
 		var sw := HBoxContainer.new()
 		sw.add_theme_constant_override("separation", 6)
@@ -1932,8 +1931,6 @@ func _melee_details() -> void:
 		else:
 			nr.add_child(Ui.label("FISTS", 22))
 			cv.add_child(Ui.label("Your mech's own punches.", 13, Color("c0c4cc")))
-	if two:
-		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = equip, X = fists.", 13, Color("c0c4cc")))
 	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
 	if Pad.using_pad:   # a controller: Y shows the details, so no description block here
 		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
