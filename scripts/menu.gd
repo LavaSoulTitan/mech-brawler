@@ -1812,9 +1812,27 @@ func _armoury_nav(grid: GridContainer) -> void:
 			t.focus_neighbor_right = t.get_path_to(armoury_tabs[1])
 		else:
 			t.focus_neighbor_left = t.get_path_to(armoury_tabs[0])
+	# every tile gets explicit neighbours (like the garage grid), so right / left move along the row
+	var n := grid.get_child_count()
+	var cols := grid.columns
+	for i in n:
+		var b: Control = grid.get_child(i)
+		var row_start := (i / cols) * cols
+		var row_end := mini(row_start + cols, n) - 1
+		var l := i - 1 if i > row_start else row_end
+		var r := i + 1 if i < row_end else row_start
+		if l != i:
+			b.focus_neighbor_left = b.get_path_to(grid.get_child(l))
+			b.focus_neighbor_right = b.get_path_to(grid.get_child(r))
+		if i >= cols:
+			b.focus_neighbor_top = b.get_path_to(grid.get_child(i - cols))
+		if i + cols < n:
+			b.focus_neighbor_bottom = b.get_path_to(grid.get_child(i + cols))
+		elif i + cols >= n and i / cols < (n - 1) / cols:
+			b.focus_neighbor_bottom = b.get_path_to(grid.get_child(n - 1))   # a short last row: down goes to its last tile
 	for i in mini(grid.columns, grid.get_child_count()):
 		var b: Control = grid.get_child(i)
-		b.focus_neighbor_top = b.get_path_to(cur)
+		b.focus_neighbor_top = b.get_path_to(cur)   # the top row goes up to the current tab
 
 
 ## The controller highlight starts on this tile of the armoury (and returns to it after a rebuild).

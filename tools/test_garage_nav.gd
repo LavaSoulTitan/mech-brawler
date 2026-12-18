@@ -125,6 +125,12 @@ func _process(_delta: float) -> bool:
 		# armoury focus order and fit
 
 		check(menu.armoury_tabs[0].focus_neighbor_right == menu.armoury_tabs[0].get_path_to(menu.armoury_tabs[1]), "armoury: right from GUNS is MELEE")
+		var gids: Array = load("res://scripts/weapons.gd").collection_order()
+		var g0: Control = menu.armoury_btns[gids[0]]
+		check(g0.get_node(g0.focus_neighbor_right) == menu.armoury_btns[gids[1]], "armoury: right from the first gun is the second gun")
+		check(g0.get_node(g0.focus_neighbor_top) == menu.armoury_tabs[0], "armoury: up from the first gun is the GUNS tab")
+		var g5: Control = menu.armoury_btns[gids[5]]
+		check(g5.get_node(g5.focus_neighbor_right) == g0, "armoury: right from the end of the row wraps to its start")
 		var first: Control = menu.armoury_tabs[0].get_node(menu.armoury_tabs[0].focus_neighbor_bottom)
 		check(first.has_meta("gun"), "armoury: down from the GUNS tab enters the grid")
 		check(first.get_node(first.focus_neighbor_top) == menu.armoury_tabs[0], "armoury: up from the top row is the GUNS tab")
