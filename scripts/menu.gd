@@ -1483,7 +1483,15 @@ func _armoury_details() -> void:
 	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
 	_gun_slot_card(right, "PRIMARY", Profile.data.primary)
 	_gun_slot_card(right, "SECONDARY", Profile.data.secondary)
-	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
+	if Pad.using_pad or Input.get_connected_joypads().size() > 0:
+		var sw := HBoxContainer.new()
+		sw.add_theme_constant_override("separation", 6)
+		sw.add_child(Ui.label("In a fight", 13, Color("c0c4cc")))
+		sw.add_child(Ui.ButtonBadge.new("Y", 22.0))
+		sw.add_child(Ui.label("switches between them.", 13, Color("c0c4cc")))
+		right.add_child(sw)
+	else:
+		right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
 	right.add_child(HSeparator.new())
 	# ... and the one under the highlight
 	var id: String = armoury_pick
