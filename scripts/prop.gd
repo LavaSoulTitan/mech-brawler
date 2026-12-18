@@ -212,7 +212,7 @@ const KINDS := {
 	"pipes3": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 120.0, "solid": false, "pic": "pipes3",
 		"colors": [Color("3f7a7a"), Color("8a5a3a"), Color("5fe8c8")],
 		"drops": [["iron", 1.0, 1, 2], ["gold", 0.6, 1, 2], ["energy", 0.3, 1, 1]]},
-	"sign": {"hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
+	"sign": {"pic": "sign", "hp": 1, "half_w": 26.0, "half_d": 8.0, "height": 84.0, "solid": false,
 		"colors": [Color("e0a63a"), Color("2b2018"), Color("f2f2f2")],
 		"drops": [["gold", 0.6, 1, 1]]},
 	"car": {"hp": 8, "half_w": 105.0, "half_d": 28.0, "height": 78.0, "solid": true, "alarm": true, "glass": true,
@@ -224,7 +224,7 @@ const KINDS := {
 	"hydrant": {"hp": 2, "half_w": 16.0, "half_d": 10.0, "height": 50.0, "solid": true, "spray": 1150.0,
 		"colors": [Color("d6362f"), Color("ffcf3a"), Color("9fd0ff")],
 		"drops": [["gold", 0.5, 1, 1]]},
-	"wall": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
+	"wall": {"pic": "wall", "hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
 		"colors": [Color("8a8f99"), Color("6a6e77"), Color("b0b4bc")],
 		"drops": [["gold", 1.0, 10, 10], ["iron", 1.0, 2, 2], ["titanium", 1.0, 1, 1]]},
 
@@ -232,50 +232,50 @@ const KINDS := {
 	"fence": {"hp": 1, "half_w": 52.0, "half_d": 6.0, "height": 52.0, "solid": false,
 		"colors": [Color("f2f0e8"), Color("c8c4b8"), Color("5fae48")],
 		"drops": [["gold", 0.5, 1, 1]]},
-	"bin": {"hp": 2, "half_w": 22.0, "half_d": 14.0, "height": 64.0, "solid": true,
+	"bin": {"pic": "bin", "hp": 2, "half_w": 22.0, "half_d": 14.0, "height": 64.0, "solid": true,
 		"colors": [Color("3f7a4a"), Color("2c5534"), Color("c8c4b8"), Color("8a6a4a")],
 		"drops": [["gold", 0.6, 1, 2], ["iron", 0.4, 1, 1], ["energy", 0.15, 1, 1]]},
-	"mailbox": {"hp": 1, "half_w": 16.0, "half_d": 8.0, "height": 72.0, "solid": false,
+	"mailbox": {"pic": "mailbox", "hp": 1, "half_w": 16.0, "half_d": 8.0, "height": 72.0, "solid": false,
 		"colors": [Color("3d6fb5"), Color("f2f0e8"), Color("e04a40")],
 		"drops": [["gold", 1.0, 2, 3]]},
-	"gnome": {"hp": 1, "half_w": 14.0, "half_d": 8.0, "height": 42.0, "solid": false, "lucky": true,
+	"gnome": {"pic": "gnome", "hp": 1, "half_w": 14.0, "half_d": 8.0, "height": 42.0, "solid": false, "lucky": true,
 		"colors": [Color("e04a40"), Color("3d6fb5"), Color("f2f0e8"), Color("ffd0a0")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
 	"minivan": {"hp": 9, "half_w": 110.0, "half_d": 30.0, "height": 92.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("c8c4b8"), Color("2a2c36"), Color("9fd0ff"), Color("8a2a2a")],
 		"drops": [["gold", 1.0, 6, 9], ["iron", 1.0, 2, 3], ["titanium", 0.12, 1, 1]]},
-	"bbq": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 58.0, "solid": true, "explode": true,
+	"bbq": {"pic": "bbq", "hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 58.0, "solid": true, "explode": true,
 		"colors": [Color("2c2f36"), Color("ff8a1a"), Color("6e7682")],
 		"drops": []},
 	"trampoline": {"hp": 1, "half_w": 46.0, "half_d": 18.0, "height": 30.0, "solid": true, "tough": true, "bounce": 1500.0,
 		"colors": [Color("2a2c36")], "drops": []},
-	"sprinkler": {"hp": 1, "half_w": 12.0, "half_d": 8.0, "height": 22.0, "solid": false, "spray": 1000.0,
+	"sprinkler": {"pic": "sprinkler", "hp": 1, "half_w": 12.0, "half_d": 8.0, "height": 22.0, "solid": false, "spray": 1000.0,
 		"colors": [Color("4a8a4a"), Color("9fd0ff")],
 		"drops": [["gold", 0.6, 1, 2]]},
-	"shed": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
+	"shed": {"pic": "shed", "hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
 		"colors": [Color("a87a4a"), Color("7a4f26"), Color("6a4a3a")],
 		"drops": [["gold", 1.0, 10, 12], ["iron", 1.0, 2, 3], ["titanium", 1.0, 1, 1]]},
 
 	# ---- country
-	"haybale": {"hp": 2, "half_w": 40.0, "half_d": 16.0, "height": 58.0, "solid": true,
+	"haybale": {"pic": "haybale", "hp": 2, "half_w": 40.0, "half_d": 16.0, "height": 58.0, "solid": true,
 		"colors": [Color("e8c860"), Color("c8a040"), Color("fff0a0")],
 		"drops": [["gold", 0.6, 1, 2], ["repair", 0.1, 1, 1], ["energy", 0.12, 1, 1]]},
-	"woodfence": {"hp": 1, "half_w": 56.0, "half_d": 6.0, "height": 50.0, "solid": false,
+	"woodfence": {"pic": "woodfence", "hp": 1, "half_w": 56.0, "half_d": 6.0, "height": 50.0, "solid": false,
 		"colors": [Color("9a6a3a"), Color("6a4a2a")],
 		"drops": [["gold", 0.5, 1, 1]]},
-	"scarecrow": {"hp": 1, "half_w": 24.0, "half_d": 8.0, "height": 110.0, "solid": false,
+	"scarecrow": {"pic": "scarecrow", "hp": 1, "half_w": 24.0, "half_d": 8.0, "height": 110.0, "solid": false,
 		"colors": [Color("e8c860"), Color("3d6fb5"), Color("8a5a2a"), Color("c84a3a")],
 		"drops": [["gold", 1.0, 2, 3], ["energy", 0.4, 1, 1]]},
-	"trough": {"hp": 2, "half_w": 50.0, "half_d": 14.0, "height": 40.0, "solid": true, "spray": 1050.0,
+	"trough": {"pic": "trough", "hp": 2, "half_w": 50.0, "half_d": 14.0, "height": 40.0, "solid": true, "spray": 1050.0,
 		"colors": [Color("8a6a4a"), Color("9fd0ff"), Color("5a4030")],
 		"drops": [["gold", 0.6, 1, 2]]},
 	"tractor": {"hp": 10, "half_w": 112.0, "half_d": 30.0, "height": 100.0, "solid": true, "alarm": true, "glass": true,
 		"colors": [Color("3f9a3a"), Color("ffcf3a"), Color("2a2c36"), Color("9fd0ff")],
 		"drops": [["gold", 1.0, 7, 10], ["iron", 1.0, 3, 4], ["titanium", 0.2, 1, 1]]},
-	"beehive": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 70.0, "solid": false, "bees": true,
+	"beehive": {"pic": "beehive", "hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 70.0, "solid": false, "bees": true,
 		"colors": [Color("f0c040"), Color("c8902a"), Color("6a4a2a")],
 		"drops": [["gold", 1.0, 2, 3], ["repair", 0.3, 1, 1]]},
-	"barn": {"hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
+	"barn": {"pic": "barn", "hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 150.0, "solid": true, "secret": true,
 		"colors": [Color("b03a2a"), Color("f2f0e8"), Color("7a2a1a")],
 		"drops": [["gold", 1.0, 12, 14], ["iron", 1.0, 2, 3], ["titanium", 1.0, 1, 1]]},
 
@@ -283,51 +283,51 @@ const KINDS := {
 	"rock": {"hp": 6, "half_w": 58.0, "half_d": 22.0, "height": 104.0, "solid": true,
 		"colors": [Color("b8784a"), Color("8a5434"), Color("d89a68")],
 		"drops": [["gold", 1.0, 3, 5], ["iron", 1.0, 1, 2], ["titanium", 0.08, 1, 1]]},
-	"cactus": {"hp": 2, "half_w": 22.0, "half_d": 10.0, "height": 96.0, "solid": false, "prickly": true,
+	"cactus": {"pic": "cactus", "hp": 2, "half_w": 22.0, "half_d": 10.0, "height": 96.0, "solid": false, "prickly": true,
 		"colors": [Color("4a9a4a"), Color("2f6a30"), Color("ffe080")],
 		"drops": [["gold", 0.7, 1, 2], ["energy", 0.2, 1, 1]]},
 	"skull": {"hp": 1, "half_w": 22.0, "half_d": 8.0, "height": 30.0, "solid": false,
 		"colors": [Color("f0e8d0"), Color("c8b898")],
 		"drops": [["gold", 1.0, 2, 3], ["titanium", 0.05, 1, 1]]},
-	"oildrum": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
+	"oildrum": {"pic": "oildrum", "hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 70.0, "solid": true, "explode": true,
 		"colors": [Color("8a3a1a"), Color("2c2f36"), Color("ffcf3a")],
 		"drops": []},
 	"pot": {"hp": 1, "half_w": 18.0, "half_d": 10.0, "height": 46.0, "solid": false,
 		"colors": [Color("c8704a"), Color("8a4a2a"), Color("f0d098")],
 		"drops": [["gold", 1.0, 2, 4], ["repair", 0.15, 1, 1], ["energy", 0.15, 1, 1]]},
-	"geyser": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1250.0,
+	"geyser": {"pic_dy": 10.0, "pic": "geyser", "hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1250.0,
 		"colors": [Color("8a6a4a")], "drops": []},
 	"tumbleweed": {"hp": 1, "half_w": 24.0, "half_d": 12.0, "height": 44.0, "solid": false, "roll": true,
 		"colors": [Color("c8a060"), Color("8a6a3a")],
 		"drops": [["gold", 1.0, 2, 3]]},
-	"shrine": {"hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
+	"shrine": {"pic": "shrine", "hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 140.0, "solid": true, "secret": true,
 		"colors": [Color("d8b080"), Color("a8804a"), Color("f0d8a8")],
 		"drops": [["gold", 1.0, 12, 14], ["iron", 1.0, 3, 3], ["titanium", 1.0, 1, 2]]},
 
 	# ---- jungle
-	"log": {"hp": 3, "half_w": 78.0, "half_d": 16.0, "height": 42.0, "solid": true,
+	"log": {"pic": "log", "hp": 3, "half_w": 78.0, "half_d": 16.0, "height": 42.0, "solid": true,
 		"colors": [Color("7a4f26"), Color("5a3a1a"), Color("c99a5b"), Color("4a8a3a")],
 		"drops": [["gold", 1.0, 2, 3], ["iron", 0.3, 1, 1]]},
-	"palm": {"hp": 4, "half_w": 18.0, "half_d": 10.0, "height": 210.0, "solid": false, "coconuts": true,
+	"palm": {"pic": "palm", "hp": 4, "half_w": 18.0, "half_d": 10.0, "height": 210.0, "solid": false, "coconuts": true,
 		"colors": [Color("8a6a3a"), Color("3f9a3a"), Color("5a3a1a")],
 		"drops": [["gold", 1.0, 2, 3], ["repair", 0.3, 1, 1]]},
-	"mushroom": {"hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1650.0,
+	"mushroom": {"pic": "mushroom", "hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1650.0,
 		"colors": [Color("e04a8a")], "drops": []},
-	"statue": {"hp": 4, "half_w": 30.0, "half_d": 12.0, "height": 120.0, "solid": true,
+	"statue": {"pic": "statue", "hp": 4, "half_w": 30.0, "half_d": 12.0, "height": 120.0, "solid": true,
 		"colors": [Color("7a8a6a"), Color("5a6a50"), Color("4a8a3a")],
 		"drops": [["gold", 1.0, 4, 6], ["iron", 1.0, 1, 2], ["titanium", 0.15, 1, 1]]},
-	"totem": {"hp": 3, "half_w": 60.0, "half_d": 10.0, "height": 160.0, "solid": true, "secret": true,
+	"totem": {"pic": "totem", "hp": 3, "half_w": 60.0, "half_d": 10.0, "height": 160.0, "solid": true, "secret": true,
 		"colors": [Color("8a9a7a"), Color("5a6a50"), Color("3f8a3a")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 3], ["titanium", 1.0, 2, 2]]},
 
 	# ---- Frostbite Harbour (the Rift War)
-	"iceblock": {"hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 64.0, "solid": true,
+	"iceblock": {"pic": "iceblock", "hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 64.0, "solid": true,
 		"colors": [Color("bfe8f8"), Color("8ac8e8"), Color("f4fcff")],
 		"drops": [["gold", 0.8, 1, 3], ["iron", 0.3, 1, 1], ["energy", 0.15, 1, 1]]},
-	"snowman": {"hp": 1, "half_w": 22.0, "half_d": 10.0, "height": 76.0, "solid": false, "lucky": true,
+	"snowman": {"pic": "snowman", "hp": 1, "half_w": 22.0, "half_d": 10.0, "height": 76.0, "solid": false, "lucky": true,
 		"colors": [Color("f4f8fc"), Color("e05a30"), Color("2a2e38")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
-	"container": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+	"container": {"pic": "container", "hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("b84a3a"), Color("8a3428"), Color("eef6fc")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 
@@ -335,13 +335,13 @@ const KINDS := {
 	# blasts a jet that launches a mech high (no harm) and sets robots on fire ("lava").
 	"lavavent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1250.0,
 		"lava": true, "colors": [Color("3a2a2a")], "drops": []},
-	"basalt": {"hp": 3, "half_w": 30.0, "half_d": 16.0, "height": 80.0, "solid": true,
+	"basalt": {"pic": "basalt", "hp": 3, "half_w": 30.0, "half_d": 16.0, "height": 80.0, "solid": true,
 		"colors": [Color("4a4044"), Color("2e2628"), Color("ff7a1a")],
 		"drops": [["gold", 0.8, 1, 3], ["iron", 0.4, 1, 1], ["titanium", 0.06, 1, 1]]},
-	"tiki": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 80.0, "solid": false, "lucky": true,
+	"tiki": {"pic": "tiki", "hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 80.0, "solid": false, "lucky": true,
 		"colors": [Color("9a6a3a"), Color("6a4422"), Color("ffd23a")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
-	"hut": {"hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+	"hut": {"pic": "hut", "hp": 3, "half_w": 70.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("8a6a4a"), Color("5a4028"), Color("d8b060")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 
@@ -349,32 +349,32 @@ const KINDS := {
 	# a tesla coil zaps every robot near it, in any lane, every TESLA_TIME seconds.
 	"windvent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1400.0,
 		"wind": true, "colors": [Color("3a4250")], "drops": []},
-	"tesla": {"hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 110.0, "solid": true, "tough": true, "tesla": true,
+	"tesla": {"pic": "tesla", "hp": 1, "half_w": 22.0, "half_d": 12.0, "height": 110.0, "solid": true, "tough": true, "tesla": true,
 		"colors": [Color("4a5262"), Color("b87a3a"), Color("8fd8ff")], "drops": []},
-	"cargo": {"hp": 3, "half_w": 36.0, "half_d": 16.0, "height": 62.0, "solid": true,
+	"cargo": {"pic": "cargo", "hp": 3, "half_w": 36.0, "half_d": 16.0, "height": 62.0, "solid": true,
 		"colors": [Color("5a6a8a"), Color("3a4660"), Color("f0c040")],
 		"drops": [["gold", 0.9, 2, 3], ["iron", 0.5, 1, 2], ["energy", 0.2, 1, 1]]},
-	"windsock": {"hp": 1, "half_w": 18.0, "half_d": 8.0, "height": 100.0, "solid": false, "lucky": true,
+	"windsock": {"pic": "windsock", "hp": 1, "half_w": 18.0, "half_d": 8.0, "height": 100.0, "solid": false, "lucky": true,
 		"colors": [Color("8a8e98"), Color("ff6a2a"), Color("f4f4f4")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.2, 1, 1]]},
-	"lifeboat": {"hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 110.0, "solid": true, "secret": true,
+	"lifeboat": {"pic": "lifeboat", "hp": 3, "half_w": 72.0, "half_d": 10.0, "height": 110.0, "solid": true, "secret": true,
 		"colors": [Color("e8e0d0"), Color("b84a3a"), Color("5a6270")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 
 	# ---- the Abyssal Trench (the Rift War, Act 3). A sea vent is a geyser of hot bubbles
 	# ("bubble"); a sea anemone stings robots that touch it ("prickly", like a cactus).
-	"seavent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1300.0,
+	"seavent": {"pic": "seavent", "hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1300.0,
 		"bubble": true, "colors": [Color("3a3430")], "drops": []},
 	"anemone": {"hp": 2, "half_w": 24.0, "half_d": 10.0, "height": 50.0, "solid": false, "prickly": true,
 		"colors": [Color("ff7ad8"), Color("b04a9a"), Color("ffe0f4")],
 		"drops": [["gold", 0.7, 1, 2], ["energy", 0.2, 1, 1]]},
-	"coral": {"hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 66.0, "solid": true,
+	"coral": {"pic": "coral", "hp": 3, "half_w": 34.0, "half_d": 16.0, "height": 66.0, "solid": true,
 		"colors": [Color("e0704a"), Color("b0503a"), Color("ffd0a0")],
 		"drops": [["gold", 0.9, 1, 3], ["iron", 0.3, 1, 1], ["titanium", 0.06, 1, 1]]},
-	"clam": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 34.0, "solid": false, "lucky": true,
+	"clam": {"pic": "clam", "hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 34.0, "solid": false, "lucky": true,
 		"colors": [Color("8a7ab0"), Color("5a4a80"), Color("fff6f0")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.25, 1, 1]]},
-	"minisub": {"hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 100.0, "solid": true, "secret": true,
+	"minisub": {"pic": "minisub", "hp": 3, "half_w": 74.0, "half_d": 10.0, "height": 100.0, "solid": true, "secret": true,
 		"colors": [Color("e0b030"), Color("8a6a20"), Color("8fd8ff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 2]]},
 
@@ -382,15 +382,15 @@ const KINDS := {
 	# ("riftgas"); a glow-cap is a bouncy alien mushroom (like the jungle's).
 	"riftvent": {"hp": 1, "half_w": 26.0, "half_d": 12.0, "height": 16.0, "solid": false, "tough": true, "geyser": 1350.0,
 		"riftgas": true, "colors": [Color("2a1a34")], "drops": []},
-	"glowcap": {"hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1700.0,
+	"glowcap": {"pic": "glowcap", "hp": 1, "half_w": 42.0, "half_d": 18.0, "height": 52.0, "solid": true, "tough": true, "bounce": 1700.0,
 		"colors": [Color("7aff9a")], "drops": []},
-	"crystal": {"hp": 3, "half_w": 28.0, "half_d": 14.0, "height": 90.0, "solid": true,
+	"crystal": {"pic": "crystal", "hp": 3, "half_w": 28.0, "half_d": 14.0, "height": 90.0, "solid": true,
 		"colors": [Color("b05ae0"), Color("6a2a9a"), Color("f0d0ff")],
 		"drops": [["gold", 1.0, 2, 3], ["iron", 0.4, 1, 1], ["titanium", 0.12, 1, 1]]},
-	"pod": {"hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 50.0, "solid": false, "lucky": true,
+	"pod": {"pic": "pod", "hp": 1, "half_w": 20.0, "half_d": 10.0, "height": 50.0, "solid": false, "lucky": true,
 		"colors": [Color("4a2a5a"), Color("7aff9a"), Color("f0fff4")],
 		"drops": [["gold", 1.0, 4, 6], ["titanium", 0.25, 1, 1]]},
-	"cocoon": {"hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
+	"cocoon": {"pic": "cocoon", "hp": 3, "half_w": 66.0, "half_d": 10.0, "height": 130.0, "solid": true, "secret": true,
 		"colors": [Color("5a3a6a"), Color("3a2246"), Color("c86aff")],
 		"drops": [["gold", 1.0, 14, 16], ["iron", 1.0, 3, 4], ["titanium", 1.0, 2, 3]]},
 
@@ -793,8 +793,13 @@ func _draw() -> void:
 	var sx := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
 	draw_set_transform(Vector2(sx, 0.0), 0.0, Vector2.ONE)
 	if stats.has("pic"):
+		if kind == "mushroom" and squash > 0.0:   # squashes under a bounce, like the code drawing did
+			var sq := squash / 0.25
+			draw_set_transform(Vector2(sx, 0.0), 0.0, Vector2(1.0 + sq * 0.12, 1.0 - sq * 0.18))
 		_draw_pic()
-		if hp < max_hp and not broken:
+		draw_set_transform(Vector2(sx, 0.0), 0.0, Vector2.ONE)
+		_draw_pic_fx()
+		if hp < max_hp and not broken and not stats.get("secret", false):
 			_draw_cracks()
 		return
 	match kind:
@@ -1152,7 +1157,7 @@ func _draw_trampoline() -> void:
 
 
 func _draw_sprinkler() -> void:
-	if not broken:
+	if not broken and not stats.has("pic"):
 		_box(Rect2(-6.0, -16.0, 12.0, 16.0), Color("4a8a4a"))
 		_box(Rect2(-12.0, -22.0, 24.0, 6.0), Color("9aa3ad"))
 		return
@@ -1353,8 +1358,9 @@ func _draw_pot() -> void:
 
 
 func _draw_geyser() -> void:
-	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("6a4a30"))
-	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 16.0, 5.0, 12), Color("2a1a10"))
+	if not stats.has("pic"):
+		draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 30.0, 10.0, 16), Color("6a4a30"))
+		draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 16.0, 5.0, 12), Color("2a1a10"))
 	var t := Time.get_ticks_msec() * 0.001
 	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
 		# rumbling: puffs of steam and a shaking rim (get ready!)
@@ -1540,14 +1546,19 @@ func _draw_windvent() -> void:
 ## fires, bolts jump to the robots it zapped.
 func _draw_tesla() -> void:
 	var c: Array = stats.colors
-	_box(Rect2(-22.0, -20.0, 44.0, 20.0), c[0])
-	draw_rect(Rect2(-8.0, -90.0, 16.0, 70.0), c[0].darkened(0.2))
-	for i in 5:
-		draw_rect(Rect2(-14.0, -84.0 + i * 13.0, 28.0, 6.0), c[1])
+	var pic: bool = stats.has("pic")
+	if not pic:
+		_box(Rect2(-22.0, -20.0, 44.0, 20.0), c[0])
+		draw_rect(Rect2(-8.0, -90.0, 16.0, 70.0), c[0].darkened(0.2))
+		for i in 5:
+			draw_rect(Rect2(-14.0, -84.0 + i * 13.0, 28.0, 6.0), c[1])
 	var charge := 1.0 - clampf(tick / TESLA_TIME, 0.0, 1.0)
 	var ball := Vector2(0.0, -102.0)
 	draw_circle(ball, 18.0 + 6.0 * charge, Color(c[2], 0.2 + 0.3 * charge))
-	draw_circle(ball, 12.0, c[2].lerp(Color.WHITE, charge * 0.6))
+	if pic:
+		draw_circle(ball, 12.0, Color(1, 1, 1, charge * 0.5))
+	else:
+		draw_circle(ball, 12.0, c[2].lerp(Color.WHITE, charge * 0.6))
 	for i in 3:   # little crackles, more as it charges
 		if randf() < charge:
 			var a := randf() * TAU
@@ -1591,8 +1602,9 @@ func _draw_windsock() -> void:
 ## A sea vent: a chimney of dark rock. Rumbles (a few bubbles), then a column of hot
 ## bubbles rushes up and throws a mech high (and knocks robots down).
 func _draw_seavent() -> void:
-	draw_colored_polygon(PackedVector2Array([Vector2(-28, 0), Vector2(-14, -20), Vector2(14, -20), Vector2(28, 0)]), Color("3a3430"))
-	draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -20), 14.0, 5.0, 12), Color("1a1412"))
+	if not stats.has("pic"):
+		draw_colored_polygon(PackedVector2Array([Vector2(-28, 0), Vector2(-14, -20), Vector2(14, -20), Vector2(28, 0)]), Color("3a3430"))
+		draw_colored_polygon(Cfg.ellipse_points(Vector2(0, -20), 14.0, 5.0, 12), Color("1a1412"))
 	var t := Time.get_ticks_msec() * 0.001
 	if clock >= GEYSER_RUMBLE and clock < GEYSER_ERUPT:
 		for i in 3:
@@ -1784,7 +1796,52 @@ func _draw_pic() -> void:
 	if tex == null:
 		return
 	var s := tex.get_size() * 2.0
-	draw_texture_rect(tex, Rect2(Vector2(-s.x * 0.5, -s.y), s), false)
+	draw_texture_rect(tex, Rect2(Vector2(-s.x * 0.5, -s.y + stats.get("pic_dy", 0.0)), s), false)
+
+
+## The moving parts that stay drawn in code over a prop's picture: twinkles, smoke, bees, water jets, eruptions, sparks.
+## (The props that were drawn in code until 2026-12-18; their old drawing functions skip the body when there is a picture.)
+const TWINKLE := {"gnome": Vector2(6, -40), "snowman": Vector2(8, -78), "tiki": Vector2(10, -88), "windsock": Vector2(-6, -104),
+	"pod": Vector2(10, -52)}
+
+
+func _draw_pic_fx() -> void:
+	var ms := Time.get_ticks_msec()
+	if broken:
+		match kind:
+			"sprinkler": _draw_sprinkler()
+			"trough": _draw_trough()
+		return
+	if TWINKLE.has(kind):
+		if int(ms * 0.002) % 4 == 0:
+			draw_circle(TWINKLE[kind], 2.0, Color("fff0a0"))   # a lucky twinkle
+		queue_redraw()
+	elif stats.get("secret", false):
+		if int(ms * 0.002) % 3 == 0:   # the glint of treasure behind the crack
+			draw_circle(Vector2(2.0, -stats.height * 0.6), 3.0, Color("5be3ff"))
+		queue_redraw()
+	match kind:
+		"bbq":
+			var t := ms * 0.004
+			for i in 3:
+				var y := -54.0 - fmod(t * 10.0 + i * 12.0, 30.0)
+				draw_circle(Vector2(-10.0 + i * 10.0 + sin(t + i) * 3.0, y), 3.0, Color(0.8, 0.8, 0.8, 0.4))   # smoke
+			if int(ms * 0.003) % 2 == 0:
+				draw_circle(Vector2(18.0, -58.0), 4.0, Color("ffef8a"))   # blinking: it can blow up!
+			queue_redraw()
+		"oildrum":
+			if int(ms * 0.003) % 2 == 0:
+				draw_circle(Vector2(0.0, -76.0), 4.0, Color("ffef8a"))
+			queue_redraw()
+		"beehive":
+			var t := ms * 0.003
+			for i in 3:
+				var p := Vector2(cos(t + i * 2.1) * 26.0, -60.0 + sin(t * 1.3 + i) * 14.0)
+				draw_rect(Rect2(p.x - 2.0, p.y - 1.5, 4.0, 3.0), Color("ffd040"))
+			queue_redraw()
+		"geyser": _draw_geyser()
+		"seavent": _draw_seavent()
+		"tesla": _draw_tesla()
 
 
 ## Props with "shock" zap the robots close to them as they burst.

@@ -16,3 +16,7 @@ Trap: with `no_background` on, PixelLab removed big flat areas (barn wall, conta
 cap). Those were made again with `no_background` off (grey backdrop) and keyed with `tools/key_flat_bg.gd`.
 
 Cost: about 125 generations, $0.78 of credit ($17.16 to $16.38).
+
+Picks (the parent, 2026-12-18) are built: see docs/architecture.md "Flat redraws of the code-drawn props" and `built.png`.
+Still open: `round2.png` (four more textured rocks to pick from, and the lifeboat without its crack: B is built).
+`tools/fill_flat_holes.gd` reports and fills insides the background remover emptied (shed, cargo).

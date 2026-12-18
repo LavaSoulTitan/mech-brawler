@@ -15,7 +15,14 @@ const HEIGHTS := {"barrel_steel": 70.0, "barrel_chem": 70.0, "barrel_explosive":
 	"obsidian1": 130.0, "obsidian2": 130.0, "obsidian3": 70.0, "brazier1": 64.0, "brazier2": 110.0, "brazier3": 64.0,
 	"sporepod1": 130.0, "sporepod2": 64.0, "sporepod3": 130.0, "bonepile1": 70.0, "bonepile2": 70.0, "bonepile3": 70.0,
 	"propane1": 70.0, "propane2": 70.0, "propane3": 70.0, "trolley1": 70.0, "trolley2": 70.0, "trolley3": 70.0,
-	"o2rack1": 70.0, "o2rack2": 70.0, "o2rack3": 70.0, "pipes1": 70.0, "pipes2": 70.0, "pipes3": 120.0}
+	"o2rack1": 70.0, "o2rack2": 70.0, "o2rack3": 70.0, "pipes1": 70.0, "pipes2": 70.0, "pipes3": 120.0,
+	# flat redraws of the props that were drawn in code (2026-12-18): the height of the code drawing, so nothing changes size
+	"sign": 86.0, "bin": 71.0, "mailbox": 79.0, "bbq": 66.0, "gnome": 46.0, "shed": 147.0, "haybale": 69.0, "woodfence": 50.0,
+	"scarecrow": 113.0, "barn": 153.0, "oildrum": 78.0, "geyser": 20.0, "shrine": 152.0, "log": 47.0, "palm": 249.0, "mushroom": 63.0,
+	"statue": 122.0, "totem": 161.0, "iceblock": 66.0, "snowman": 84.0, "container": 139.0, "basalt": 82.0, "tiki": 85.0, "hut": 140.0,
+	"tesla": 131.0, "cargo": 64.0, "windsock": 100.0, "seavent": 25.0, "coral": 92.0, "clam": 44.0, "minisub": 105.0, "glowcap": 54.0,
+	"crystal": 90.0, "pod": 50.0, "cocoon": 138.0, "wall": 152.0, "sprinkler": 24.0, "trough": 42.0, "beehive": 80.0, "cactus": 100.0,
+	"lifeboat": 111.0}
 
 
 func _process(_delta: float) -> bool:

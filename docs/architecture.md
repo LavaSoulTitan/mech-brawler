@@ -810,6 +810,24 @@ Obsidian, braziers and spore pods light the street through `glow.gd` PROP_LIGHT.
 ### Inferno's cut-out arm (2026-12-16)
 PixelLab drew a different arm in every Inferno frame (detached, swapped, extra hands), so its arm is a jointed
 cut-out built by `tools/rig_inferno_arm.gd`: one armless body (`tools/pixellab/mech_inferno/rig/body.png`) and one
+
+### Flat redraws of the code-drawn props (2026-12-18)
+The parent asked for the props still drawn in code to be redrawn with PixelLab but kept flat (2D, no perspective), and
+picked option by option. 41 kinds now have a `pic` of their own name: sign, wall, bin, mailbox, bbq, gnome, sprinkler,
+shed, haybale, woodfence, scarecrow, trough, beehive, barn, cactus, oildrum, geyser, shrine, log, palm, mushroom, statue,
+totem, iceblock, snowman, container, basalt, tiki, hut, tesla, cargo, windsock, seavent, lifeboat (no crack), coral, clam,
+minisub, glowcap, crystal, pod, cocoon. Each is packed to the height of its old code drawing, so sizes and hit boxes
+are unchanged. Not picked, so still drawn in code: car, minivan, tractor, hydrant, fence, trampoline, skull, pot,
+tumbleweed, rock (more options asked for), lavavent, windvent, anemone, riftvent. The vending machine was removed.
+- Moving parts stay in code over the picture (`prop._draw_pic_fx`): lucky twinkles (`TWINKLE`), the secret stash's
+  glint, barbecue smoke and blink, oil drum blink, bees, the broken sprinkler/trough stump and jet, geyser and sea vent
+  rumble and eruption, tesla charge glow and bolts. The old `_draw_geyser` / `_draw_seavent` / `_draw_tesla` /
+  `_draw_sprinkler` skip the body when the kind has a `pic`. The mushroom picture squashes under a bounce.
+- Lost for now: the clam's opening lid, the wind sock's flapping, the glow-cap and pod pulse, the palm's coconut count.
+- `pic_dy` (geyser) lowers a picture whose drawing dips below the ground line. Secret stashes show no extra damage cracks.
+- How they were made: `docs/concepts/props_flat/README.md` (img2img from the code drawing). Tools: `shot_code_props.gd`,
+  `prep_flat_init.gd`, `fetch_flat.sh`, `key_flat_bg.gd`, `fill_flat_holes.gd` (PixelLab emptied the shed and cargo crate
+  bodies; filled from the code drawing), `make_flat_sheet.gd`. Before/after: `docs/concepts/props_flat/built.png`.
 arm (`rig/fore.png`), pivoting on the shell's shoulder pod, turned to the angles in the tool's tables for idle, walk,
 jump, hurt and the 8 strike poses. Walk frames are the armless standing body on the walking legs (`legs/`). The tool
 also writes `marks.json` (the cuff, exact). Rules agreed with the parent: the elbow never sits on a leg and the

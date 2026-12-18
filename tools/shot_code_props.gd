@@ -1,10 +1,12 @@
 extends SceneTree
 ## Saves a picture of every prop that is still DRAWN IN CODE (no "pic", no PvP cover), one PNG each on a clear
 ## background, in game units (1 px = 1 game unit). They are the references for the PixelLab redraws: flat, side-on.
-##   godot --path . --rendering-driver opengl3 --quit-after 200 -s tools/shot_code_props.gd -- <out folder>
+##   godot --path . --rendering-driver opengl3 --quit-after 200 -s tools/shot_code_props.gd -- <out folder> [kinds]
+## With a comma list of kinds it saves those instead, picture or not (to compare a redraw with the old drawing).
 var frames := 0
 var views := {}
 var out := "docs/concepts/props_flat/ref"
+var only := PackedStringArray()
 
 
 func _process(_delta: float) -> bool:
@@ -13,11 +15,13 @@ func _process(_delta: float) -> bool:
 		var args := OS.get_cmdline_user_args()
 		if args.size() > 0:
 			out = args[0]
+		if args.size() > 1:
+			only = args[1].split(",")
 		DirAccess.make_dir_recursive_absolute(out)
 		var Prop = load("res://scripts/prop.gd")
 		for k in Prop.KINDS:
 			var st: Dictionary = Prop.KINDS[k]
-			if st.has("pic") or st.has("cover"):
+			if (only.is_empty() and (st.has("pic") or st.has("cover"))) or (not only.is_empty() and k not in only):
 				continue
 			var size := Vector2i(int(st.half_w * 2.0) + 160, int(st.height) + 200)
 			var vp := SubViewport.new()
