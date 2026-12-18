@@ -1909,7 +1909,23 @@ func _melee_details() -> void:
 			var sp := Control.new()
 			sp.custom_minimum_size = Vector2(110, 60)
 			crow.add_child(sp)
-		crow.add_child(Ui.label(Weapons.MELEE[cur].name if cur != "" else "FISTS", 22))
+		var cv := VBoxContainer.new()
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		crow.add_child(cv)
+		var nr := HBoxContainer.new()
+		nr.add_theme_constant_override("separation", 10)
+		cv.add_child(nr)
+		if cur != "":
+			var mw: Dictionary = Weapons.MELEE[cur]
+			nr.add_child(Ui.label(mw.name, 22, Weapons.RARITY_COLOR[mw.rarity]))
+			nr.add_child(_rarity_chip(mw.rarity, 12))
+			var mi := Ui.label(mw.info, 13, Color("c0c4cc"))
+			mi.autowrap_mode = TextServer.AUTOWRAP_WORD
+			mi.custom_minimum_size.x = 400
+			cv.add_child(mi)
+		else:
+			nr.add_child(Ui.label("FISTS", 22))
+			cv.add_child(Ui.label("Your mech's own punches.", 13, Color("c0c4cc")))
 	if two:
 		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = equip, X = fists.", 13, Color("c0c4cc")))
 	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
@@ -2678,3 +2694,18 @@ func _armoury_p2_input(event: InputEvent) -> void:
 		Profile.equip_for(1, slot, id)
 		Audio.play("click")
 		show_armoury()
+
+
+## A weapon's class (rarity) as a coloured chip, like the mech tier chip.
+func _rarity_chip(rarity: String, size: int) -> Control:
+	var col: Color = Weapons.RARITY_COLOR.get(rarity, Color.WHITE)
+	var chip := Ui.label(rarity.to_upper(), size, col.lightened(0.25))
+	var box := Ui._box(Color(col.r, col.g, col.b, 0.22), col, 8)
+	box.set_border_width_all(2)
+	box.content_margin_left = 9
+	box.content_margin_right = 9
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("normal", box)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return chip
