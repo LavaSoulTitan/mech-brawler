@@ -853,6 +853,16 @@ func _hangar_details() -> void:
 	var two: bool = Profile.data.players == 2
 	_mech_details(hangar_info, Profile.data.selected, true, "PLAYER 1  SELECTED" if two else "YOUR MECH", TEAM_COLORS[0], "")
 	if two:
+		var gap := Control.new()   # a clear divider between the two players
+		gap.custom_minimum_size.y = 18.0
+		hangar_info.add_child(gap)
+		var line := ColorRect.new()
+		line.color = Color(1, 1, 1, 0.55)
+		line.custom_minimum_size.y = 3.0
+		hangar_info.add_child(line)
+		var gap2 := Control.new()
+		gap2.custom_minimum_size.y = 10.0
+		hangar_info.add_child(gap2)
 		_mech_details(hangar_info, Profile.p2_mech(), true, "PLAYER 2  SELECTED", TEAM_COLORS[1], "")
 	_hangar_actions(hangar_actions, hangar_pick)
 	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
