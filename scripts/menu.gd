@@ -1329,7 +1329,8 @@ func _input(event: InputEvent) -> void:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
 			get_viewport().set_input_as_handled()
-			_equip("secondary", fo.get_meta("gun"))   # X = secondary gun
+			var gid: String = fo.get_meta("gun")
+			_equip("secondary", "" if gid == Profile.data.secondary else gid)   # X = secondary gun (again on it = remove)
 			return
 		if hangar_on and fo != null and fo.get_meta("mech", "") in [Profile.EVO_FROM, Profile.EVO_TO]:
 			get_viewport().set_input_as_handled()
@@ -1523,7 +1524,7 @@ func _armoury_details() -> void:
 		s.visible = not Pad.using_pad
 		row.add_child(s)
 		row.add_child(_details_button(_open_detail_gun.bind(id)))
-		if Profile.data.secondary != "":
+		if Profile.data.secondary != "" and not Pad.using_pad:   # a controller: X on the secondary gun removes it
 			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 14, 180.0)
 			rm.custom_minimum_size.y = 40.0
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1559,7 +1560,8 @@ func _armoury_details() -> void:
 					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
-		right.add_child(Ui.pad_hints([["A", "primary"], ["X", "secondary"], ["Y", "details"], ["B", "back"]]))
+		var x_text := "remove secondary" if (armoury_pick == Profile.data.secondary) else "secondary"
+		right.add_child(Ui.pad_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]]))
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1658,7 +1660,10 @@ func _open_detail_gun(id: String) -> void:
 	box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
 	if owned:
 		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("primary", id))])
-		buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", id))])
+		if Profile.data.secondary == id:
+			buttons.append(["REMOVE SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", ""))])
+		else:
+			buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip.bind("secondary", id))])
 	else:
 		var c: Array = Weapons.buy_cost(id)
 		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))

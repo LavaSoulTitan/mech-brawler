@@ -167,6 +167,12 @@ func _process(_delta: float) -> bool:
 		ev.button_index = JOY_BUTTON_X
 		menu._input(ev)
 		check(profile.data.secondary == third, "armoury: X sets the secondary gun")
+	elif frames == 98:
+		var ev := InputEventJoypadButton.new()
+		ev.pressed = true
+		ev.button_index = JOY_BUTTON_X
+		menu._input(ev)
+		check(profile.data.secondary == "", "armoury: X again on the secondary gun removes it")
 	elif frames == 100:
 		_shot("armoury")
 		_press_y()
