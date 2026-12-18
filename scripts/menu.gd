@@ -86,6 +86,9 @@ var hangar_on := false
 var armoury_on := false
 var armoury_btns := {}        # gun / melee id -> its tile
 var armoury_back: Button = null
+var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
+var _pad_mode_seen := false
+var _pad_mode_t := 0.0
 var armoury_tabs: Array = []
 var armoury_right: VBoxContainer = null
 var hangar_btns := {}         # mech id -> its button in the garage grid
@@ -664,6 +667,7 @@ func _hangar_enter() -> void:
 func show_hangar() -> void:
 	_clear()
 	hangar_on = true
+	_pad_mode_seen = Pad.using_pad
 	if hangar_pick == "":
 		hangar_pick = Profile.data.selected
 	if p2_pick == "":
@@ -678,16 +682,7 @@ func show_hangar() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 6)
 	h.add_child(left)
-	var back: Button
-	if two:   # the MECH SHOP of the Team Hangar: back goes there
-		back = Ui.button("< BACK", show_team_hangar, 22, 160.0)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		left.add_child(back)
-	else:
-		back = Ui.button("< BACK", show_home, 22, 160.0)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		left.add_child(back)
-	back.custom_minimum_size.y = 52.0
+	var back: Button = _top_bar(left, show_team_hangar if two else show_home)   # (null in controller mode: hints instead)
 	# size the boxes so every row (names included) fits on the screen
 	var ids: Array = Mechs.ORDER
 	var cols := 6
@@ -739,8 +734,12 @@ func show_hangar() -> void:
 		b.focus_neighbor_right = b.get_path_to(hangar_btns[ids[right_i]])
 		if down_i != i:
 			b.focus_neighbor_bottom = b.get_path_to(hangar_btns[ids[down_i]])
-		b.focus_neighbor_top = b.get_path_to(back) if up_i < 0 else b.get_path_to(hangar_btns[ids[up_i]])
-	back.focus_neighbor_bottom = back.get_path_to(hangar_btns[ids[0]])
+		if up_i >= 0:
+			b.focus_neighbor_top = b.get_path_to(hangar_btns[ids[up_i]])
+		elif back != null:
+			b.focus_neighbor_top = b.get_path_to(back)
+	if back != null:
+		back.focus_neighbor_bottom = back.get_path_to(hangar_btns[ids[0]])
 	hangar_btns[Profile.data.selected].set_meta("pad_first", true)   # where the controller highlight starts (pad.gd)
 	if hangar_btns.has(hangar_pick):
 		hangar_btns[hangar_pick].set_meta("pad_first", true)
@@ -1032,7 +1031,7 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		if id in [Profile.EVO_FROM, Profile.EVO_TO]:
 			hints.append(["X", "evolution quest"])
 		hints.append_array([["Y", "details"], ["B", "back"]])
-		parent.add_child(Ui.pad_hints(hints))
+		_set_top_hints(hints)
 	if Profile.data.players == 2:
 		var help := Control.new()
 		parent.add_child(help)
@@ -1325,6 +1324,11 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_open_detail_melee(fy.get_meta("melee"))
 				return
+	if popup == null and (hangar_on or armoury_on) and Pad.using_pad and top_hint_slot != null and event is InputEventJoypadButton \
+			and event.pressed and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_BACK]:
+		get_viewport().set_input_as_handled()   # no BACK button in controller mode: B is back
+		_back_action()
+		return
 	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
@@ -1396,6 +1400,7 @@ var _stick_armed := {}
 func show_armoury() -> void:
 	_clear()
 	armoury_on = true
+	_pad_mode_seen = Pad.using_pad
 	armoury_btns.clear()
 	if armoury_pick == "":
 		armoury_pick = Profile.data.primary
@@ -1404,7 +1409,7 @@ func show_armoury() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	armoury_back = _back_row(left)
+	armoury_back = _top_bar(left, show_home)
 	# two tabs: guns (primary / secondary) and melee weapons (the ATTACK button)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
@@ -1561,7 +1566,7 @@ func _armoury_details() -> void:
 			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
 	if Pad.using_pad:
 		var x_text := "remove secondary" if (armoury_pick == Profile.data.secondary) else "secondary"
-		right.add_child(Ui.pad_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]]))
+		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]])
 
 
 ## A small picture + name of the gun in a slot (the right-hand card).
@@ -1721,13 +1726,15 @@ func _armoury_tile_h(count: int, cols: int, max_h: float) -> float:
 ## Focus order: BACK on top, down to the GUNS tab, left / right between GUNS and MELEE,
 ## down from a tab into the grid, up from the top row to the current tab.
 func _armoury_nav(grid: GridContainer) -> void:
-	if armoury_back == null or armoury_tabs.size() < 2:
+	if armoury_tabs.size() < 2:
 		return
 	var cur: Button = armoury_tabs[0] if armoury_tab == "guns" else armoury_tabs[1]
-	armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
+	if armoury_back != null:
+		armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
 	for i in 2:
 		var t: Button = armoury_tabs[i]
-		t.focus_neighbor_top = t.get_path_to(armoury_back)
+		if armoury_back != null:
+			t.focus_neighbor_top = t.get_path_to(armoury_back)
 		t.focus_neighbor_bottom = t.get_path_to(grid.get_child(0))
 		if i == 0:
 			t.focus_neighbor_right = t.get_path_to(armoury_tabs[1])
@@ -1876,7 +1883,7 @@ func _melee_details() -> void:
 		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		right.add_child(fb)
 	if Pad.using_pad:
-		right.add_child(Ui.pad_hints([["A", "equip"], ["Y", "details"], ["B", "back"]]))
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
 
 
 func _open_detail_melee(id: String) -> void:
@@ -2444,3 +2451,57 @@ func _team_help_node() -> Control:
 	else:
 		row.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
 	return row
+
+
+## The top-left of the garage / armoury: a BACK button, or (controller mode) the row of button hints.
+func _top_bar(left: VBoxContainer, back_cb: Callable) -> Button:
+	top_hint_slot = null
+	if Pad.using_pad:
+		var slot := HBoxContainer.new()
+		slot.custom_minimum_size = Vector2(0, 52)
+		left.add_child(slot)
+		top_hint_slot = slot
+		return null
+	var b := Ui.button("< BACK", back_cb, 22, 160.0)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.y = 52.0
+	left.add_child(b)
+	return b
+
+
+## Controller mode: show these [key, text] hints in the top-left slot.
+func _set_top_hints(items: Array) -> void:
+	if top_hint_slot == null or not is_instance_valid(top_hint_slot):
+		return
+	for c in top_hint_slot.get_children():
+		top_hint_slot.remove_child(c)
+		c.queue_free()
+	top_hint_slot.add_child(Ui.pad_hints(items, 32.0, 18))
+
+
+## B goes back in the garage / armoury when there is no BACK button (controller mode).
+func _back_action() -> void:
+	if hangar_on and Profile.data.players == 2:
+		show_team_hangar()
+	else:
+		show_home()
+
+
+## Switching between controller and touch / mouse rebuilds the garage and armoury, so BACK
+## (touch) and the button hints (controller) swap places. Waits for a finger to lift first.
+func _process(delta: float) -> void:
+	if not (hangar_on or armoury_on) or popup != null:
+		_pad_mode_seen = Pad.using_pad
+		return
+	if Pad.using_pad == _pad_mode_seen:
+		_pad_mode_t = 0.0
+		return
+	_pad_mode_t += delta
+	if _pad_mode_t < 0.35 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	_pad_mode_seen = Pad.using_pad
+	_pad_mode_t = 0.0
+	if hangar_on:
+		show_hangar()
+	else:
+		show_armoury()
