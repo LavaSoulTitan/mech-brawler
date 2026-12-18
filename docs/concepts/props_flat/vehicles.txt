@@ -1,0 +1,4 @@
+Alarm vehicles: NOW = drawn in code, A B C = PixelLab options
+car|ref/car.png|raw/car_70.png|raw/car_100.png|raw/car_130.png
+minivan|ref/minivan.png|raw/minivan_70.png|raw/minivan_100.png|raw/minivan_130.png
+tractor|ref/tractor.png|raw/tractor_70.png|raw/tractor_100.png|raw/tractor_130.png
