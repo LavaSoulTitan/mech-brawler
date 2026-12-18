@@ -2752,6 +2752,7 @@ func _side_panel(h: HBoxContainer, content: Control) -> void:
 	var pc := PanelContainer.new()
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pc.custom_minimum_size.y = 560.0   # one fixed height, sized for the item with the most text
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.04, 0.04, 0.08, 0.72)
 	sb.border_color = Color(1, 1, 1, 0.16)
