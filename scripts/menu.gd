@@ -89,6 +89,7 @@ var armoury_back: Button = null
 var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
 var team_pad_test := false      # tests: pretend a controller is plugged in
 var p2_gun_pick := ""            # 2 players, armoury: the gun under player 2's blue ring
+var p2_melee_pick := ""          # same, on the MELEE tab
 var _pad_mode_seen := false
 var _pad_mode_t := 0.0
 var armoury_tabs: Array = []
@@ -1320,7 +1321,7 @@ func _input(event: InputEvent) -> void:
 			armoury_tab = want
 			show_armoury()
 		return
-	if armoury_on and armoury_tab == "guns" and (popup == null or _detail_open()) and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+	if armoury_on and (popup == null or _detail_open()) and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
 			and _team_side_of(event.device) == 1:
 		_armoury_p2_input(event)
 		return
@@ -1839,6 +1840,8 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		b.focus_entered.connect(_melee_focus.bind(id))
 		armoury_btns[id] = b
 		b.custom_minimum_size = Vector2(112, tile_h)
+		if Profile.data.players == 2 and id == Profile.melee_for(1) and id != Profile.data.melee:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("1f4a5a"), TEAM_COLORS[1]))
 		if id == Profile.data.melee:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		var icon := GunIcon.new()
@@ -1848,7 +1851,8 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.offset_bottom = -22.0
 		b.add_child(icon)
-		var n := Ui.label(("[E] " if id == Profile.data.melee else "") + (w.name if owned else "???"), 10,
+		var tag2 := ("[E] " if id == Profile.data.melee else "") + ("[P2] " if (Profile.data.players == 2 and id == Profile.melee_for(1)) else "")
+		var n := Ui.label(tag2 + (w.name if owned else "???"), 10,
 			Weapons.RARITY_COLOR[w.rarity] if owned else Color(0.5, 0.5, 0.55))
 		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		n.offset_top = -22.0
@@ -1865,6 +1869,10 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(armoury_right)
+	if Profile.data.players == 2:
+		if not armoury_btns.has(p2_melee_pick):
+			p2_melee_pick = Profile.melee_for(1) if Profile.melee_for(1) != "" else Weapons.MELEE_LOOT[0]
+		_p2_gun_ring(p2_melee_pick)
 	_pad_start(melee_pick)
 	_melee_details()
 
@@ -1876,18 +1884,26 @@ func _melee_details() -> void:
 	for c in right.get_children():
 		right.remove_child(c)
 		c.queue_free()
-	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
-	var cur: String = Profile.data.melee
-	var crow := HBoxContainer.new()
-	crow.add_theme_constant_override("separation", 10)
-	right.add_child(crow)
-	if cur != "":
-		var icon := GunIcon.new()
-		icon.gun = cur
-		icon.custom_minimum_size = Vector2(110, 60)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		crow.add_child(icon)
-	crow.add_child(Ui.label(Weapons.MELEE[cur].name if cur != "" else "FISTS", 22))
+	var two: bool = Profile.data.players == 2
+	for pid in (2 if two else 1):
+		right.add_child(Ui.label(("PLAYER %d" % (pid + 1) + ("" if pid == 0 else "  (blue ring)")) if two else "YOUR MELEE WEAPON", 22, TEAM_COLORS[pid] if two else Color("ffe066")))
+		var cur: String = Profile.melee_for(pid)
+		var crow := HBoxContainer.new()
+		crow.add_theme_constant_override("separation", 10)
+		right.add_child(crow)
+		if cur != "":
+			var icon := GunIcon.new()
+			icon.gun = cur
+			icon.custom_minimum_size = Vector2(110, 60)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crow.add_child(icon)
+		else:
+			var sp := Control.new()
+			sp.custom_minimum_size = Vector2(110, 60)
+			crow.add_child(sp)
+		crow.add_child(Ui.label(Weapons.MELEE[cur].name if cur != "" else "FISTS", 22))
+	if two:
+		right.add_child(Ui.label("P2 controller: D-pad moves the blue ring, A = equip, X = fists.", 13, Color("c0c4cc")))
 	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
 	right.add_child(HSeparator.new())
 	var w2: Dictionary = Weapons.MELEE[melee_pick]
@@ -1920,7 +1936,7 @@ func _melee_details() -> void:
 		_set_top_hints([["A", "equip"], ["Y", "details"], ["LB/RB", "tabs"], ["B", "back"]])
 
 
-func _open_detail_melee(id: String) -> void:
+func _open_detail_melee(id: String, pid: int = 0) -> void:
 	var w: Dictionary = Weapons.MELEE[id]
 	var owned: bool = id in Profile.data.melee_owned
 	var box := VBoxContainer.new()
@@ -1945,8 +1961,8 @@ func _open_detail_melee(id: String) -> void:
 	box.add_child(_stat_bar("POWER", (w.damage + 1) / 5.0, ""))
 	box.add_child(_stat_bar("REACH", w.reach / 120.0, ""))
 	box.add_child(_stat_bar("SPEED", w.speed / 1.2, ""))
-	if Profile.data.melee != id:
-		buttons.append(["EQUIP" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(func(): Profile.equip("melee", id); show_armoury())])
+	if Profile.melee_for(pid) != id:
+		buttons.append(["EQUIP" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(func(): Profile.equip_melee_for(pid, id); show_armoury())])
 	_detail_popup(w.name, box, buttons)
 
 
@@ -2542,8 +2558,10 @@ func _process(delta: float) -> void:
 
 
 ## 2 players, armoury: player 2's blue ring on a gun tile.
-func _p2_gun_ring() -> void:
-	if not armoury_btns.has(p2_gun_pick):
+func _p2_gun_ring(id: String = "") -> void:
+	if id == "":
+		id = p2_gun_pick
+	if not armoury_btns.has(id):
 		return
 	var ring := Panel.new()
 	var s := StyleBoxFlat.new()
@@ -2553,7 +2571,7 @@ func _p2_gun_ring() -> void:
 	s.set_corner_radius_all(12)
 	ring.add_theme_stylebox_override("panel", s)
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	armoury_btns[p2_gun_pick].add_child(ring)
+	armoury_btns[id].add_child(ring)
 	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ring.offset_left = -5.0
 	ring.offset_top = -5.0
@@ -2596,26 +2614,49 @@ func _armoury_p2_input(event: InputEvent) -> void:
 			return
 		_close_popup()
 	elif detail:
-		_open_detail_gun(p2_gun_pick, 1)
+		if armoury_tab == "melee":
+			_open_detail_melee(p2_melee_pick, 1)
+		else:
+			_open_detail_gun(p2_gun_pick, 1)
 		return
 	elif back:
 		show_home()
 		return
-	var ids: Array = Weapons.collection_order()
-	var i := ids.find(p2_gun_pick)
+	var melee := armoury_tab == "melee"
+	var ids: Array = Weapons.MELEE_LOOT if melee else Weapons.collection_order()
+	var pick: String = p2_melee_pick if melee else p2_gun_pick
+	var i := ids.find(pick)
 	if dir != Vector2i.ZERO:
-		var cols := 6
+		var cols := 5 if melee else 6
 		if dir.x != 0:
 			i = wrapi(i + dir.x, 0, ids.size())
 		else:
 			var j := i + dir.y * cols
 			if j >= 0 and j < ids.size():
 				i = j
-		p2_gun_pick = ids[i]
+		if melee:
+			p2_melee_pick = ids[i]
+		else:
+			p2_gun_pick = ids[i]
+		show_armoury()
+		return
+	if melee:
+		# A = equip, X = fists
+		if primary:
+			if pick in Profile.data.melee_owned:
+				Profile.equip_melee_for(1, pick)
+			else:
+				Audio.play("click")
+				return
+		elif secondary:
+			Profile.equip_melee_for(1, "")
+		else:
+			return
+		Audio.play("click")
 		show_armoury()
 		return
 	if primary or secondary:
-		var id: String = p2_gun_pick
+		var id: String = pick
 		if not (id in Profile.data.weapons):
 			Audio.play("click")
 			return

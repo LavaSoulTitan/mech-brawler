@@ -11,6 +11,7 @@ func _go() -> void:
 	p.data = p.defaults()
 	p.data.players = 2
 	p.data.weapons = ["blaster", "spread", "rocket"]
+	p.data.melee_owned = ["shock_baton"]
 	p.in_session = true
 	menu = load("res://menu.tscn").instantiate()
 	root.add_child(menu)
@@ -65,6 +66,25 @@ func _process(_d: float) -> bool:
 	elif frames == 96:
 		menu._input(_btn(JOY_BUTTON_LEFT_SHOULDER))
 		check(menu.armoury_tab == "guns", "LB goes back to GUNS")
+	elif frames == 97:
+		menu._input(_btn(JOY_BUTTON_RIGHT_SHOULDER))
+	elif frames == 98:
+		menu.p2_melee_pick = "shock_baton"
+		menu._armoury_p2_input(_btn(JOY_BUTTON_A))
+		check(p.melee_for(1) == "shock_baton", "P2 A equips the melee weapon")
+		check(p.melee_for(0) == "", "P1 melee untouched")
+		menu._armoury_p2_input(_btn(JOY_BUTTON_Y))
+		check(menu._detail_open(), "P2 Y opens melee details")
+		menu._armoury_p2_input(_btn(JOY_BUTTON_Y))
+		menu._armoury_p2_input(_btn(JOY_BUTTON_X))
+		check(p.melee_for(1) == "", "P2 X = fists")
+		menu._armoury_p2_input(_btn(JOY_BUTTON_A))
+		root.get_node("Pad").using_pad = true
+		menu.show_armoury()
+	elif frames == 99:
+		var args2 := OS.get_cmdline_user_args()
+		if args2.size() > 1:
+			root.get_texture().get_image().save_png(args2[1])
 	elif frames == 100:
 		print("ARMOURY P2 TEST ", "OK" if fails == 0 else "FAILED")
 		quit()
