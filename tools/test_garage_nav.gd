@@ -49,7 +49,7 @@ func _process(_delta: float) -> bool:
 		var up: Control = f.get_node(f.focus_neighbor_top)
 		check(up.text == "< BACK", "1P: up from the top row is BACK")
 		var dn: Control = up.get_node(up.focus_neighbor_bottom)
-		check(dn.get_meta("mech", "") == "grunt", "1P: down from BACK returns to the picked mech")
+		check(dn.get_meta("mech", "") == "rustback", "1P: down from BACK goes to the top row")
 		b.grab_focus()
 	elif frames == 24:
 		var f := root.gui_get_focus_owner()
@@ -101,7 +101,64 @@ func _process(_delta: float) -> bool:
 		_shot("garage_1p")
 	elif frames == 48:
 		_shot("garage_2p")
-	elif frames == 52:
+	elif frames == 60:
+		# follow-up: BACK goes down to the top row, B opens the Evolution Quest, armoury A / B
+		profile.data.players = 1
+		profile.data.owned.append("dreadferno")
+		profile.data.selected = "grunt"
+		menu.hangar_pick = ""
+		menu._hangar_enter()
+	elif frames == 70:
+		var f := root.gui_get_focus_owner()
+		var up: Control = f.get_node(f.focus_neighbor_top)
+		var dn: Control = up.get_node(up.focus_neighbor_bottom)
+		check(dn.get_meta("mech", "") == "rustback", "BACK goes down to the first tile of the top row")
+		menu.hangar_btns["dreadferno"].grab_focus()
+	elif frames == 74:
+		var ev := InputEventJoypadButton.new()
+		ev.pressed = true
+		ev.button_index = JOY_BUTTON_B
+		menu._input(ev)
+		check(menu.content.get_child_count() > 0 and not menu.hangar_on, "B on Dreadferno opens the Evolution Quest")
+		profile.data.weapons = ["blaster", "spread", "rocket"]
+		menu.armoury_pick = ""
+		menu.show_armoury()
+	elif frames == 84:
+		var f := root.gui_get_focus_owner()
+		check(f != null and f.get_meta("gun", "") == profile.data.primary, "armoury: highlight starts on the primary gun (got %s)" % (str(f.get_meta("gun", "")) if f else "none"))
+		var ids: Array = menu.armoury_btns.keys()
+		var other: String = ""
+		for i in ids:
+			if i in profile.data.weapons and i != profile.data.primary:
+				other = i
+				break
+		menu.armoury_btns[other].grab_focus()
+		menu.set_meta("other", other)
+	elif frames == 88:
+		var other: String = menu.get_meta("other")
+		var f := root.gui_get_focus_owner()
+		check(menu.armoury_pick == other, "armoury: details follow the highlight")
+		f.pressed.emit()
+		check(profile.data.primary == other, "armoury: A sets the primary gun")
+	elif frames == 92:
+		var other: String = menu.get_meta("other")
+		var f := root.gui_get_focus_owner()
+		check(f != null and f.get_meta("gun", "") == other, "armoury: highlight stays on the gun after A")
+		var third: String = ""
+		for i in menu.armoury_btns:
+			if i in profile.data.weapons and i != other:
+				third = i
+				break
+		menu.armoury_btns[third].grab_focus()
+		menu.set_meta("third", third)
+	elif frames == 96:
+		var third: String = menu.get_meta("third")
+		var ev := InputEventJoypadButton.new()
+		ev.pressed = true
+		ev.button_index = JOY_BUTTON_B
+		menu._input(ev)
+		check(profile.data.secondary == third, "armoury: B sets the secondary gun")
+	elif frames == 100:
 		if problems.is_empty():
 			print("GARAGE TEST OK")
 		else:

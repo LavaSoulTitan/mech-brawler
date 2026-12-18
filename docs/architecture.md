@@ -1044,3 +1044,7 @@ The details on the right follow the highlight (no rebuild of the grid, so focus 
 (menu._hangar_p2_input; A selects via Profile.select_p2_mech, B goes back) and P1 / P2 tags sit on the tiles. The right side
 shows player 1's mech over player 2's, both compact. Check with
 `godot --headless --path . --fixed-fps 60 --quit-after 600 -s tools/test_garage_nav.gd` (add a folder after `--` and drop `--headless` for screenshots).
+
+Follow-up (2026-12-18): in the garage B on Dreadferno / Dreadblaze opens the EVOLUTION QUEST, and down from BACK goes to the top-left tile.
+The ARMOURY works the same way (focus-driven details, no rebuild on focus move): A on an owned gun = PRIMARY, B = SECONDARY
+(menu._input), A on a melee weapon equips it; the highlight stays on the tile. Primary tile is gold, secondary blue. Touch taps only preview.
