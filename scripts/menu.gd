@@ -897,8 +897,11 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
-	info.add_child(Ui.label(m.name, 30 if not compact else 22, Color("ffe066")))
-	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18 if not compact else 13, _tier_color(m.tier)))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	name_row.add_child(Ui.label(m.name, 30 if not compact else 22, Color("ffe066")))
+	name_row.add_child(_tier_chip(m, 15 if not compact else 12))
+	info.add_child(name_row)
 	var info_l := Ui.label(m.info, 16 if not compact else 12)
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	info_l.custom_minimum_size.x = 250 if not compact else (230 if big else 270)
@@ -962,8 +965,9 @@ func _hangar_actions(parent: Control, id: String) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	parent.add_child(head)
+	head.alignment = BoxContainer.ALIGNMENT_BEGIN
 	head.add_child(Ui.label(m.name, 22, Color("ffe066")))
-	head.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 14, _tier_color(m.tier)))
+	head.add_child(_tier_chip(m, 13))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
@@ -2357,3 +2361,19 @@ func _play_trial(index: int, from_checkpoint: bool) -> void:
 	Profile.use_checkpoint = from_checkpoint
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://main.tscn")
+
+
+## The rank of a mech as a small coloured chip: COMMON / RARE / LEGENDARY / TITAN / MYTHICAL / KAIJU.
+func _tier_chip(m: Dictionary, size: int) -> Control:
+	var tier: String = "KAIJU" if m.get("creature", false) else m.tier.to_upper()
+	var col := _tier_color(m.tier)
+	var chip := Ui.label(tier, size, col.lightened(0.25))
+	var box := Ui._box(Color(col.r, col.g, col.b, 0.22), col, 8)
+	box.set_border_width_all(2)
+	box.content_margin_left = 9
+	box.content_margin_right = 9
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("normal", box)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return chip
