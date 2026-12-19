@@ -161,17 +161,14 @@ static func settings_panel(on_done: Callable) -> Control:
 	return panel("SETTINGS", ["Slide all the way left to turn it off."], [["DONE", on_done]], [music, sfx, game_row, fx_row, hint_row])
 
 
-static func _volume_row(text: String, value: float, on_change: Callable) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var l := label(text, 24)
-	l.custom_minimum_size.x = 230
-	row.add_child(l)
+## A chunky slider (a big round knob and a thick bar, easy to drag with a finger). A controller moves it with the
+## - and + buttons next to it (see slider_row), so the slider itself takes no focus.
+static func make_slider(min_v: float, max_v: float, step_v: float, value: float) -> HSlider:
 	var slider := HSlider.new()
-	slider.min_value = 0
-	slider.max_value = 10
-	slider.step = 1
-	slider.value = roundf(value * 10.0)
+	slider.min_value = min_v
+	slider.max_value = max_v
+	slider.step = step_v
+	slider.value = value
 	slider.custom_minimum_size = Vector2(380, 64)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -199,6 +196,16 @@ static func _volume_row(text: String, value: float, on_change: Callable) -> Cont
 	fill.content_margin_bottom = 8
 	slider.add_theme_stylebox_override("grabber_area", fill)
 	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	return slider
+
+
+static func _volume_row(text: String, value: float, on_change: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := label(text, 24)
+	l.custom_minimum_size.x = 230
+	row.add_child(l)
+	var slider := make_slider(0, 10, 1, roundf(value * 10.0))
 	var shown := label("", 24, Color("ffe066"))
 	shown.custom_minimum_size.x = 60
 	var show_value := func(v: float): shown.text = "OFF" if v <= 0.0 else str(int(v))
@@ -281,3 +288,134 @@ static func badge_button(b: Button, letter: String) -> void:
 	badge.offset_bottom = 16.0
 	b.add_child(badge)
 	b.text = "      " + b.text
+
+
+# ---------------------------------------------------------------- option rows and a scrolling options panel
+## (user, 2026-12-19: "sliders or toggles for adjusting values... ok if the menu scrolls vertically within its panel")
+
+const ROW_LABEL_W := 230.0
+const HELP_COLOR := Color("c0c4cc")
+
+
+## A label with a small grey help line under it.
+static func with_help(row: Control, help: String) -> Control:
+	if help == "":
+		return row
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.add_child(row)
+	var h := label(help, 16, HELP_COLOR)
+	h.custom_minimum_size.x = ROW_LABEL_W
+	box.add_child(h)
+	return box
+
+
+## NAME  [-] ====o==== [+]  value. `fmt`: Callable(value) -> String for the number shown. on_change gets the value.
+static func slider_row(text: String, min_v: float, max_v: float, step_v: float, value: float, fmt: Callable, on_change: Callable, help := "") -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := label(text, 24)
+	l.custom_minimum_size.x = ROW_LABEL_W
+	row.add_child(l)
+	var slider := make_slider(min_v, max_v, step_v, value)
+	slider.custom_minimum_size.x = 300.0
+	var shown := label(fmt.call(slider.value), 24, Color("ffe066"))
+	shown.custom_minimum_size.x = 120.0
+	slider.value_changed.connect(func(v: float):
+		shown.text = fmt.call(v)
+		on_change.call(v))
+	row.add_child(button("-", func(): slider.value -= step_v, 30, 64.0))
+	row.add_child(slider)
+	row.add_child(button("+", func(): slider.value += step_v, 30, 64.0))
+	row.add_child(shown)
+	return with_help(row, help)
+
+
+## NAME  [ON]  : a switch. on_change gets true / false.
+static func toggle_row(text: String, value: bool, on_change: Callable, help := "") -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := label(text, 24)
+	l.custom_minimum_size.x = ROW_LABEL_W
+	row.add_child(l)
+	var b := button("", Callable(), 26, 140.0)
+	var state := [value]
+	var show := func(): b.text = "ON" if state[0] else "OFF"
+	show.call()
+	b.pressed.connect(func():
+		state[0] = not state[0]
+		show.call()
+		on_change.call(state[0]))
+	row.add_child(b)
+	return with_help(row, help)
+
+
+## NAME  [<]  choice  [>] : steps through a few named choices. on_change gets the new index.
+static func choice_row(text: String, names: Array, index: int, on_change: Callable, help := "") -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := label(text, 24)
+	l.custom_minimum_size.x = ROW_LABEL_W
+	row.add_child(l)
+	var state := [index]
+	var shown := label(names[index], 24, Color("ffe066"))
+	shown.custom_minimum_size.x = 250.0
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var step := func(d: int):
+		state[0] = posmod(state[0] + d, names.size())
+		shown.text = names[state[0]]
+		on_change.call(state[0])
+	row.add_child(button("<", func(): step.call(-1), 30, 64.0))
+	row.add_child(shown)
+	row.add_child(button(">", func(): step.call(1), 30, 64.0))
+	return with_help(row, help)
+
+
+## A pop-up like panel(), but its rows sit in a scrolling area `scroll_h` tall (never wider than the screen, never taller
+## than it): the title and the buttons stay put, the rows scroll up and down (mouse wheel, a finger, or the controller
+## highlight moving down the rows). `rows` are controls such as slider_row / toggle_row / choice_row.
+static func scroll_panel(title: String, lines: Array, rows: Array, buttons: Array, scroll_h: float) -> Control:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_to_group("pad_scope")
+	root.set_meta("born", Time.get_ticks_msec())
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", panel_style())
+	center.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	pc.add_child(v)
+	var t := label(title, 48, Color("ffe066"))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	for line in lines:
+		var l := label(line, 22)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.custom_minimum_size = Vector2(880.0, scroll_h)
+	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
+	v.add_child(scroll)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 12)
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+	for r in rows:
+		inner.add_child(r)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	for b in buttons:
+		row.add_child(button(b[0], b[1]))
+	return root

@@ -190,16 +190,16 @@ func has_save() -> bool:
 
 ## Write the save. It goes to a temporary file first and is then swapped in, so
 ## a crash or a flat battery in the middle of saving can never break the save.
-## PVP ARENA options (menu.show_pvp_options, user 2026-12-16): best of N rounds (wins needed = N/2 rounded up),
+## PVP ARENA options (menu.show_pvp_options, user 2026-12-16 and 19): best of N rounds (wins needed = N/2 rounded up),
 ## round length in seconds and the two players' names. Saved in data.pvp_opts.
 const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel", "mode": "duel", "dmg": 100, "twist": "none"}
-## MODE, DAMAGE and TWIST (menu.show_pvp_rules, user 2026-12-19; main.gd "PvP variety"):
+## MODE, DAMAGE and TWIST (PVP OPTIONS in the menu, user 2026-12-19; main.gd "PvP variety"):
 ## mode "duel" (knock the other mech out) or "zones" (ZONE CONTROL: stand in the glowing zone to score, it moves);
 ## dmg: how much of their normal damage the mechs do to each other, in percent (lower = longer fights);
 ## twist: a rule change for the match ("random" = a different one every round).
 const PVP_MODES := ["duel", "zones"]
 const PVP_MODE_NAMES := {"duel": "DUEL", "zones": "ZONE CONTROL"}
-const PVP_DMG := [100, 75, 50, 25]
+const PVP_DMG_RANGE := Vector2i(10, 100)   # the DAMAGE slider (percent, steps of 5)
 const PVP_TWISTS := ["none", "mob", "lowgrav", "turbo", "random"]
 const PVP_TWIST_NAMES := {"none": "NONE", "mob": "MOB FRENZY", "lowgrav": "LOW GRAVITY", "turbo": "TURBO", "random": "RANDOM"}
 const PVP_TWIST_HELP := {"none": "No twist: a plain fight.", "mob": "Mobs of robots charge in and attack everyone. Smash the most!",
@@ -225,7 +225,7 @@ func pvp_opts() -> Dictionary:
 		o.mode = "duel"
 	if not (o.twist in PVP_TWISTS):
 		o.twist = "none"
-	o.dmg = int(o.dmg) if int(o.dmg) in PVP_DMG else 100
+	o.dmg = clampi(int(round(float(o.dmg) / 5.0)) * 5, PVP_DMG_RANGE.x, PVP_DMG_RANGE.y)
 	for key in ["p1", "p2"]:
 		o[key] = String(o[key]).strip_edges().left(12)
 		if o[key] == "":
