@@ -50,7 +50,6 @@ a mech and gun collection, and a story with a world map.
   one design language (military paint, riveted plates, visible cockpit, gun pod on the hull,
   melee socket on the right forearm); Riftborn machines will be organic and glow purple.
   Pilot order: Rustback (done, PR 42), then every other mech (all done by PR 153);
-  then other Common, Rare and up.
 
 ## Architecture in brief (see architecture.md)
 - Everything is built in code; data lives in tables (`mechs.gd`, `weapons.gd`, `stages.gd`,
