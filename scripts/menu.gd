@@ -246,8 +246,12 @@ func show_title() -> void:
 	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
+	var cards := []
 	for n in range(1, Profile.SLOTS + 1):
-		row.add_child(_slot_card(n))
+		var card := _slot_card(n)
+		row.add_child(card)
+		cards.append(card)
+	_wire_slot_focus(cards)
 	var note := Ui.label("The game saves by itself as you play.", 16, Color("c0c4cc"))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
@@ -285,10 +289,12 @@ func _slot_card(n: int) -> Control:
 		play.custom_minimum_size.y = 76.0
 		play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(play)
+		card.set_meta("main", play)
 		var del := Ui.button("delete", func(): _ask_delete(n), 14, 90.0)
 		del.custom_minimum_size.y = 34.0
 		del.size_flags_horizontal = Control.SIZE_SHRINK_END
 		v.add_child(del)
+		card.set_meta("del", del)
 	else:
 		var l := Ui.label("Empty", 22, Color("c0c4cc"))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -300,7 +306,24 @@ func _slot_card(n: int) -> Control:
 		ng.custom_minimum_size.y = 76.0
 		ng.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ng)
+		card.set_meta("main", ng)
 	return card
+
+
+## Controller / keyboard focus on the save cards: left and right only ever move
+## between the PLAY / NEW GAME buttons; "delete" is reached only by pressing down
+## from PLAY, and up goes back. Left and right on "delete" do nothing.
+func _wire_slot_focus(cards: Array) -> void:
+	for i in cards.size():
+		var main: Control = cards[i].get_meta("main")
+		var del: Control = cards[i].get_meta("del", null)
+		main.focus_neighbor_left = (cards[maxi(i - 1, 0)].get_meta("main") as Control).get_path()
+		main.focus_neighbor_right = (cards[mini(i + 1, cards.size() - 1)].get_meta("main") as Control).get_path()
+		if del != null:
+			main.focus_neighbor_bottom = del.get_path()
+			del.focus_neighbor_top = main.get_path()
+			del.focus_neighbor_left = del.get_path()
+			del.focus_neighbor_right = del.get_path()
 
 
 func _play_slot(n: int) -> void:
