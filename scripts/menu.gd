@@ -86,6 +86,13 @@ var hangar_on := false
 var armoury_on := false
 var armoury_btns := {}        # gun / melee id -> its tile
 var armoury_back: Button = null
+var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
+var team_pad_test := false      # tests: pretend a controller is plugged in
+var armoury_from_team := false  # the armoury was opened from the Team Hangar: back returns there
+var p2_gun_pick := ""            # 2 players, armoury: the gun under player 2's blue ring
+var p2_melee_pick := ""          # same, on the MELEE tab
+var _pad_mode_seen := false
+var _pad_mode_t := 0.0
 var armoury_tabs: Array = []
 var armoury_right: VBoxContainer = null
 var hangar_btns := {}         # mech id -> its button in the garage grid
@@ -346,6 +353,7 @@ func _enter_home() -> void:
 func show_home() -> void:
 	_clear()
 	evo_from_map = false
+	armoury_from_team = false
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 40)
 	content.add_child(h)
@@ -664,6 +672,7 @@ func _hangar_enter() -> void:
 func show_hangar() -> void:
 	_clear()
 	hangar_on = true
+	_pad_mode_seen = Pad.using_pad
 	if hangar_pick == "":
 		hangar_pick = Profile.data.selected
 	if p2_pick == "":
@@ -678,16 +687,7 @@ func show_hangar() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 6)
 	h.add_child(left)
-	var back: Button
-	if two:   # the MECH SHOP of the Team Hangar: back goes there
-		back = Ui.button("< BACK", show_team_hangar, 22, 160.0)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		left.add_child(back)
-	else:
-		back = Ui.button("< BACK", show_home, 22, 160.0)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		left.add_child(back)
-	back.custom_minimum_size.y = 52.0
+	var back: Button = _top_bar(left, show_team_hangar if two else show_home)   # (null in controller mode: hints instead)
 	# size the boxes so every row (names included) fits on the screen
 	var ids: Array = Mechs.ORDER
 	var cols := 6
@@ -739,8 +739,12 @@ func show_hangar() -> void:
 		b.focus_neighbor_right = b.get_path_to(hangar_btns[ids[right_i]])
 		if down_i != i:
 			b.focus_neighbor_bottom = b.get_path_to(hangar_btns[ids[down_i]])
-		b.focus_neighbor_top = b.get_path_to(back) if up_i < 0 else b.get_path_to(hangar_btns[ids[up_i]])
-	back.focus_neighbor_bottom = back.get_path_to(hangar_btns[ids[0]])
+		if up_i >= 0:
+			b.focus_neighbor_top = b.get_path_to(hangar_btns[ids[up_i]])
+		elif back != null:
+			b.focus_neighbor_top = b.get_path_to(back)
+	if back != null:
+		back.focus_neighbor_bottom = back.get_path_to(hangar_btns[ids[0]])
 	hangar_btns[Profile.data.selected].set_meta("pad_first", true)   # where the controller highlight starts (pad.gd)
 	if hangar_btns.has(hangar_pick):
 		hangar_btns[hangar_pick].set_meta("pad_first", true)
@@ -751,7 +755,7 @@ func show_hangar() -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 6)
-	h.add_child(right)
+	_side_panel(h, right, _panel_h("mechs"))
 	hangar_info = VBoxContainer.new()
 	hangar_info.add_theme_constant_override("separation", 6)
 	right.add_child(hangar_info)
@@ -830,9 +834,8 @@ func _hangar_focus(id: String) -> void:
 ## A / tap / click on a mech: select it if it is yours (the highlight stays where it is).
 ## One you do not own shows its details; with a controller the highlight then jumps to BUY.
 func _hangar_press(id: String) -> void:
-	if id != hangar_pick:
-		hangar_pick = id
-		_hangar_details()
+	hangar_pick = id
+	_hangar_details()   # (also brings the touch buttons back after a tap)
 	if Profile.owns(id):
 		if Profile.data.selected != id:
 			Profile.select_mech(id)
@@ -851,9 +854,19 @@ func _hangar_details() -> void:
 			c.queue_free()
 	hangar_buy_btn = null
 	var two: bool = Profile.data.players == 2
-	_mech_details(hangar_info, hangar_pick, two, "PLAYER 1" if two else "", TEAM_COLORS[0], Profile.data.selected)
+	_mech_details(hangar_info, Profile.data.selected, true, "PLAYER 1  SELECTED" if two else "YOUR MECH", TEAM_COLORS[0], "")
 	if two:
-		_mech_details(hangar_info, p2_pick, true, "PLAYER 2", TEAM_COLORS[1], Profile.p2_mech())
+		var gap := Control.new()   # a clear divider between the two players
+		gap.custom_minimum_size.y = 18.0
+		hangar_info.add_child(gap)
+		var line := ColorRect.new()
+		line.color = Color(1, 1, 1, 0.55)
+		line.custom_minimum_size.y = 3.0
+		hangar_info.add_child(line)
+		var gap2 := Control.new()
+		gap2.custom_minimum_size.y = 10.0
+		hangar_info.add_child(gap2)
+		_mech_details(hangar_info, Profile.p2_mech(), true, "PLAYER 2  SELECTED", TEAM_COLORS[1], "")
 	_hangar_actions(hangar_actions, hangar_pick)
 	# the last column: right goes on to BUY / RECRUIT / EVOLUTION QUEST when there is one
 	var first_act: Control = null
@@ -889,23 +902,27 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 	parent.add_child(top)
 	var view2 := MechView.new()
 	view2.sheet = _sheet_for(id)
-	view2.zoom = (0.95 if not compact else 0.62) * m.get("view", 1.0)
+	var big: bool = compact and Profile.data.players != 2   # 1 player: the selected mech card has room for a 2x picture
+	view2.zoom = (1.43 if not compact else (1.04 if big else 0.73)) * m.get("view", 1.0)
 	view2.anim = "walk"
 	view2.dim = not Profile.owns(id)
-	view2.custom_minimum_size = Vector2(190, 220) if not compact else Vector2(130, 140)
+	view2.custom_minimum_size = Vector2(285, 330) if not compact else (Vector2(224, 236) if big else Vector2(157, 165))
 	top.add_child(view2)
 	var info := VBoxContainer.new()
 	top.add_child(info)
-	info.add_child(Ui.label(m.name, 30 if not compact else 22, Color("ffe066")))
-	info.add_child(Ui.label("RIFTBORN ALLY" if m.get("creature", false) else m.tier.to_upper() + " MECH", 18 if not compact else 13, _tier_color(m.tier)))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	name_row.add_child(Ui.label(m.name, 30 if not compact else 22, Color("ffe066")))
+	name_row.add_child(_tier_chip(m, 15 if not compact else 12))
+	info.add_child(name_row)
 	var info_l := Ui.label(m.info, 16 if not compact else 12)
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	info_l.custom_minimum_size.x = 250 if not compact else 270
+	info_l.custom_minimum_size.x = 250 if not compact else (230 if big else 270)
 	info.add_child(info_l)
 	info.add_child(_stat_bar("HEALTH", m.hp / 300.0, str(m.hp), compact))
-	info.add_child(_stat_bar("SPEED", m.speed / 1.4, "", compact))
-	info.add_child(_stat_bar("POWER", m.power / 2.2, "", compact))
-	info.add_child(_stat_bar("JUMP", m.jump / 1.2, "", compact))
+	info.add_child(_stat_bar("SPEED", m.speed / 1.4, String.num(m.speed, 2), compact))
+	info.add_child(_stat_bar("POWER", m.power / 2.2, String.num(m.power, 2), compact))
+	info.add_child(_stat_bar("JUMP", m.jump / 1.2, String.num(m.jump, 2), compact))
 	var fs := 16 if not compact else 12
 	var sp := Ui.label("SPECIAL: " + Mechs.SPECIALS[m.special], fs, Color("8fb8ff"))
 	sp.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -931,6 +948,29 @@ func _mech_details(parent: Control, id: String, compact: bool, who: String, who_
 		parent.add_child(Ui.label("Hold JUMP in the air to GLIDE", 16, Color("fff08a")))
 
 
+## The Y detail overview of a mech (full picture, stats, notes) with its actions.
+func _open_detail_mech(id: String) -> void:
+	var m: Dictionary = Mechs.MECHS[id]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_mech_details(box, id, false, "", Color.WHITE, "")
+	var buttons := []
+	var hint := func(t: String, k: String) -> String: return t + ("  (" + k + ")" if Pad.using_pad else "")
+	if Profile.owns(id):
+		if Profile.data.selected != id:
+			buttons.append([hint.call("SELECT", "A"), _detail_do.bind(_hangar_press.bind(id))])
+		if id == Profile.EVO_FROM:
+			buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
+	elif m.get("evolved", false):
+		buttons.append([hint.call("EVOLUTION QUEST", "X"), func(): _close_popup(); show_evolution()])
+	elif m.get("rift", false):
+		if Profile.ally_ready(id):
+			buttons.append(["RECRUIT", func(): _close_popup(); _buy_mech(id)])
+	elif Profile.buy_block_reason(id) == "":
+		buttons.append(["BUY", func(): _close_popup(); _buy_mech(id)])
+	_detail_popup("MECH DETAILS", box, buttons)
+
+
 ## What the picked mech lets you do: select hint, BUY, RECRUIT or the Evolution Quest.
 func _hangar_actions(parent: Control, id: String) -> void:
 	var m: Dictionary = Mechs.MECHS[id]
@@ -938,15 +978,17 @@ func _hangar_actions(parent: Control, id: String) -> void:
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	if Profile.owns(id):
-		var hint := "SELECTED" if Profile.data.selected == id else ("Press A to select" if Pad.using_pad else "Tap to select")
+		var hint := "" if (Profile.data.selected == id or Pad.using_pad) else "Tap to select"
 		var sl := Ui.label(hint if Profile.data.players != 2 or Profile.data.selected != id else "", 22, Color("ffe066") if Profile.data.selected == id else Color("c0c4cc"))
 		sl.custom_minimum_size.y = 40.0
 		row.add_child(sl)
-		if id in [Profile.EVO_FROM, Profile.EVO_TO]:   # Dreadferno's side quest
-			row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 20, 270.0))
+		if id == Profile.EVO_FROM:   # Dreadferno's side quest
+			if not Pad.using_pad:
+				row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 20, 270.0))
 	elif m.get("evolved", false):
 		# Dreadferno's evolved form: only the Evolution Quest gives it
-		row.add_child(Ui.button("EVOLUTION QUEST (X)" if Pad.using_pad else "EVOLUTION QUEST", show_evolution, 22, 270.0))
+		if not Pad.using_pad:
+			row.add_child(Ui.button("EVOLUTION QUEST", show_evolution, 22, 270.0))
 		var el := Ui.label("EVOLVE DREADFERNO: win all %d trials of its Evolution Quest (%d done)." % [Stages.QUEST_TRIALS, Profile.quest_next()]
 			if Profile.quest_open() else "Recruit DREADFERNO first, then take on its Evolution Quest.", 16, Color("ffb040"))
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -986,8 +1028,14 @@ func _hangar_actions(parent: Control, id: String) -> void:
 		elif m.tier == "Mythical":
 			pv.add_child(Ui.label("Mythical: the rarest mech of all!", 14, Color("ff5cf0")))
 		row.add_child(pv)
+	row.add_child(_details_button(_open_detail_mech.bind(id)))
+	if Pad.using_pad:
+		var hints := [["A", "select"], ["Y", "details"], ["B", "back"]]
+		if id == Profile.EVO_FROM or (Profile.data.players == 2 and p2_pick == Profile.EVO_FROM):
+			hints.append(["X", "evolution quest"])   # last in the row (P2 on Dreadferno counts too)
+		_set_top_hints(hints)
 	if Profile.data.players == 2:
-		var help := Ui.label("Player 2: D-pad / stick moves the blue ring, A selects.", 14, TEAM_COLORS[1])
+		var help := Control.new()
 		parent.add_child(help)
 
 
@@ -996,6 +1044,7 @@ func _hangar_p2_input(event: InputEvent) -> void:
 	var dir := Vector2i.ZERO
 	var press := false
 	var back := false
+	var evo := false
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
 			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
@@ -1003,6 +1052,7 @@ func _hangar_p2_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
 			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
 			JOY_BUTTON_A: press = true
+			JOY_BUTTON_X: evo = true
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		var key := "%d_%d" % [event.device, event.axis]
@@ -1013,6 +1063,11 @@ func _hangar_p2_input(event: InputEvent) -> void:
 			var s := 1 if event.axis_value > 0.0 else -1
 			dir = Vector2i(s, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, s)
 	get_viewport().set_input_as_handled()   # player 2's controller never moves player 1's highlight
+	if evo:
+		if p2_pick == Profile.EVO_FROM:
+			Audio.play("click")
+			show_evolution()
+		return
 	if back:
 		show_team_hangar()
 		return
@@ -1087,7 +1142,7 @@ func _buy_mech(id: String) -> void:
 ## up / down picks a line, left / right changes it, B goes back. Controllers are
 ## shared out the same way as in a stage (main._assign_controllers): with one
 ## controller it is player 2's, and player 1 uses the mouse, touch or keyboard
-## (WASD / arrows). Buying mechs is in the MECH SHOP (the 1-player Hangar).
+## (WASD / arrows). Buying mechs is in the HANGAR (the 1-player Hangar).
 const TEAM_ROWS := ["mech", "primary", "secondary", "melee"]
 const TEAM_COLORS := [Color("ffd34a"), Color("5be3ff")]
 var team_on := false
@@ -1097,30 +1152,46 @@ var team_row := [0, 0]      # the highlighted line on each side
 func show_team_hangar() -> void:
 	_clear()
 	team_on = true
+	armoury_from_team = false
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	content.add_child(v)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	v.add_child(top)
-	var back := Ui.button("< BACK", _leave_team, 22, 160.0)
-	top.add_child(back)
+	var pad_mode: bool = team_pad_test or Input.get_connected_joypads().size() > 0   # a controller: button hints instead of BACK / HANGAR
+	if pad_mode:
+		var hints := Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "hangar"], ["X", "armoury"], ["B", "back"]], 32.0, 18)
+		hints.custom_minimum_size.y = 52.0
+		top.add_child(hints)
+	else:
+		top.add_child(Ui.button("< BACK", _leave_team, 22, 160.0))
 	top.add_child(Ui.label("TEAM HANGAR", 30, Color("ffe066")))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(Ui.button("MECH SHOP  (Y)", _open_shop, 20, 200.0))
+	if not pad_mode:
+		top.add_child(Ui.button("ARMOURY", _open_team_armoury, 20, 200.0))
+		top.add_child(Ui.button("HANGAR", _open_shop, 20, 200.0))
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 16)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(halves)
 	for pid in 2:
 		halves.add_child(_team_side(pid))
-	v.add_child(Ui.label(_team_help(), 15, Color("c0c4cc")))
+	var help := _team_help_node(pad_mode)
+	if help != null:
+		v.add_child(help)
 
 
 ## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
 ## opens it too: the controllers work the two halves here, so they can't reach the button.
+func _open_team_armoury() -> void:
+	team_on = false
+	armoury_from_team = true
+	show_armoury()
+
+
 func _open_shop() -> void:
 	team_on = false
 	_hangar_enter()
@@ -1134,10 +1205,10 @@ func _leave_team() -> void:
 func _team_help() -> String:
 	var n := Input.get_connected_joypads().size()
 	if n >= 2:
-		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = MECH SHOP,  B = back."
+		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = HANGAR,  X = ARMOURY,  B = back."
 	if n == 1:
-		return "P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller (up/down, left/right, Y = shop)."
-	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = MECH SHOP.  Plug in a controller for player 2."
+		return "P1: mouse, touch or keyboard (WASD, M = hangar).  P2: the controller (up/down, left/right, Y = hangar, X = armoury)."
+	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = HANGAR.  Plug in a controller for player 2."
 
 
 func _team_mech(pid: int) -> String:
@@ -1252,17 +1323,54 @@ func _team_side_of(device: int) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if armoury_on and event is InputEventJoypadButton and event.pressed and popup == null \
+			and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		get_viewport().set_input_as_handled()   # LB / RB: GUNS / MELEE tabs, either player
+		var want := "guns" if event.button_index == JOY_BUTTON_LEFT_SHOULDER else "melee"
+		if want != armoury_tab:
+			armoury_tab = want
+			show_armoury()
+		return
+	if armoury_on and (popup == null or _detail_open()) and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+			and _team_side_of(event.device) == 1:
+		_armoury_p2_input(event)
+		return
 	if hangar_on and popup == null and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
 			and _team_side_of(event.device) == 1:
 		_hangar_p2_input(event)
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y and (hangar_on or armoury_on):
+		var fy := get_viewport().gui_get_focus_owner()
+		if _detail_open():
+			get_viewport().set_input_as_handled()
+			_close_detail()
+			return
+		if popup == null and fy != null:
+			if hangar_on and fy.has_meta("mech"):
+				get_viewport().set_input_as_handled()
+				_open_detail_mech(fy.get_meta("mech"))
+				return
+			if armoury_on and fy.has_meta("gun"):
+				get_viewport().set_input_as_handled()
+				_open_detail_gun(fy.get_meta("gun"))
+				return
+			if armoury_on and fy.has_meta("melee"):
+				get_viewport().set_input_as_handled()
+				_open_detail_melee(fy.get_meta("melee"))
+				return
+	if popup == null and (hangar_on or armoury_on) and Pad.using_pad and top_hint_slot != null and event is InputEventJoypadButton \
+			and event.pressed and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_BACK]:
+		get_viewport().set_input_as_handled()   # no BACK button in controller mode: B is back
+		_back_action()
 		return
 	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
 			get_viewport().set_input_as_handled()
-			_equip("secondary", fo.get_meta("gun"))   # X = secondary gun
+			var gid: String = fo.get_meta("gun")
+			_equip("secondary", "" if gid == Profile.data.secondary else gid)   # X = secondary gun (again on it = remove)
 			return
-		if hangar_on and fo != null and fo.get_meta("mech", "") in [Profile.EVO_FROM, Profile.EVO_TO]:
+		if hangar_on and fo != null and fo.get_meta("mech", "") == Profile.EVO_FROM:
 			get_viewport().set_input_as_handled()
 			Audio.play("click")
 			show_evolution()   # X = the Evolution Quest
@@ -1273,6 +1381,7 @@ func _input(event: InputEvent) -> void:
 	var dir := Vector2i.ZERO
 	var back := false
 	var shop := false
+	var armoury := false
 	if event is InputEventJoypadButton and event.pressed:
 		pid = _team_side_of(event.device)
 		match event.button_index:
@@ -1282,6 +1391,7 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A: dir = Vector2i(1, 0)
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
 			JOY_BUTTON_Y: shop = true
+			JOY_BUTTON_X: armoury = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		pid = _team_side_of(event.device)
 		# one step per push of the stick: act when it crosses 0.6, re-arm below 0.3
@@ -1303,9 +1413,12 @@ func _input(event: InputEvent) -> void:
 			KEY_M: shop = true
 	else:
 		return
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop or armoury:
 		get_viewport().set_input_as_handled()   # the controller works this screen, not the menu highlight
-	if shop:
+	if armoury:
+		Audio.play("click")
+		_open_team_armoury.call_deferred()
+	elif shop:
 		Audio.play("click")
 		_open_shop.call_deferred()
 	elif back:
@@ -1326,6 +1439,7 @@ var _stick_armed := {}
 func show_armoury() -> void:
 	_clear()
 	armoury_on = true
+	_pad_mode_seen = Pad.using_pad
 	armoury_btns.clear()
 	if armoury_pick == "":
 		armoury_pick = Profile.data.primary
@@ -1334,19 +1448,33 @@ func show_armoury() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	armoury_back = _back_row(left)
+	armoury_back = _top_bar(left, show_team_hangar if armoury_from_team else show_home)
 	# two tabs: guns (primary / secondary) and melee weapons (the ATTACK button)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	left.add_child(tabs)
 	armoury_tabs.clear()
 	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
-		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 150.0)
+		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 190.0)
 		tb.custom_minimum_size.y = 40.0
 		if armoury_tab == t[1]:
 			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		tabs.add_child(tb)
 		armoury_tabs.append(tb)
+		if Pad.using_pad:   # LB / RB sit on the tabs themselves
+			var bd := Ui.ButtonBadge.new("LB" if t[1] == "guns" else "RB", 26.0)
+			bd.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if t[1] == "guns" else Control.PRESET_CENTER_RIGHT)
+			var w: float = maxf(bd.custom_minimum_size.x, 40.0)
+			if t[1] == "guns":
+				bd.offset_left = 12.0
+				bd.offset_right = 12.0 + w
+			else:
+				bd.offset_left = -12.0 - w
+				bd.offset_right = -12.0
+			bd.offset_top = -13.0
+			bd.offset_bottom = 13.0
+			bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tb.add_child(bd)
 	if armoury_tab == "melee":
 		_show_melee_armoury(left, h)
 		return
@@ -1391,12 +1519,18 @@ func show_armoury() -> void:
 		b.add_child(n)
 		grid.add_child(b)
 	_armoury_nav(grid)
-	left.add_child(Ui.label("%d / %d guns collected. Get more from LOOT BOXES." % [Profile.data.weapons.size(), Weapons.collection_order().size()], 16))
+	var have_g: int = Profile.data.weapons.size()
+	var all_g: int = Weapons.collection_order().size()
+	left.add_child(Ui.label("%d / %d guns collected.%s" % [have_g, all_g, "" if have_g >= all_g else " Get more from LOOT BOXES."], 16))
 
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(armoury_right)
+	_side_panel(h, armoury_right, _panel_h("guns"))
+	if Profile.data.players == 2:
+		if not armoury_btns.has(p2_gun_pick):
+			p2_gun_pick = Profile.guns_for(1)[0]
+		_p2_gun_ring()
 	_pad_start(armoury_pick if armoury_btns.has(armoury_pick) else Profile.data.primary)
 	_armoury_details()
 
@@ -1408,77 +1542,226 @@ func _armoury_details() -> void:
 	for c in right.get_children():
 		right.remove_child(c)
 		c.queue_free()
-	var g2: Dictionary = Weapons.GUNS[armoury_pick]
-	var owned2: bool = armoury_pick in Profile.data.weapons
-	right.add_child(Ui.label("YOUR GUNS", 22, Color("ffe066")))
-	right.add_child(Ui.label("PRIMARY:  " + Weapons.GUNS[Profile.data.primary].name, 18))
-	right.add_child(Ui.label("SECONDARY:  " + (Weapons.GUNS[Profile.data.secondary].name if Profile.data.secondary != "" else "(none)"), 18))
-	right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 14, Color("c0c4cc")))
-	if Pad.using_pad:
-		right.add_child(Ui.label("A = PRIMARY gun,  X = SECONDARY gun", 16, Color("ffe066")))
-	var sep := HSeparator.new()
-	right.add_child(sep)
+	# what you have selected (always shown) ...
+	var two: bool = Profile.data.players == 2
+	right.add_child(Ui.label("PLAYER 1" if two else "YOUR GUNS", 22, Color("ffe066")))
+	_gun_slot_card(right, "PRIMARY", Profile.data.primary)
+	_gun_slot_card(right, "SECONDARY", Profile.data.secondary)
+	if two:
+		var gap := Control.new()   # a clear divider between the two players
+		gap.custom_minimum_size.y = 14.0
+		right.add_child(gap)
+		var gl := ColorRect.new()
+		gl.color = Color(1, 1, 1, 0.55)
+		gl.custom_minimum_size.y = 3.0
+		right.add_child(gl)
+		var gap2 := Control.new()
+		gap2.custom_minimum_size.y = 6.0
+		right.add_child(gap2)
+		right.add_child(Ui.label("PLAYER 2", 22, TEAM_COLORS[1]))
+		var pg: Array = Profile.guns_for(1)
+		_gun_slot_card(right, "PRIMARY", pg[0])
+		_gun_slot_card(right, "SECONDARY", pg[1])
+	if Pad.using_pad or Input.get_connected_joypads().size() > 0:
+		var sw := HBoxContainer.new()
+		sw.add_theme_constant_override("separation", 6)
+		sw.add_child(Ui.label("In a fight", 13, Color("c0c4cc")))
+		sw.add_child(Ui.ButtonBadge.new("Y", 22.0))
+		sw.add_child(Ui.label("switches between them.", 13, Color("c0c4cc")))
+		right.add_child(sw)
+	else:
+		right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # a controller: Y shows the details, so no text block for the highlighted gun
+		_set_top_hints([["A", "primary"], ["X", "remove secondary" if armoury_pick == Profile.data.secondary else "secondary"], ["Y", "details"], ["B", "back"]])
+		return
+	right.add_child(HSeparator.new())
+	# ... and the one under the highlight
+	var id: String = armoury_pick
+	var g2: Dictionary = Weapons.GUNS[id]
+	var owned2: bool = id in Profile.data.weapons
+	var for_sale: bool = not owned2 and not Weapons.buy_cost(id).is_empty()
+	var rc: Color = Weapons.RARITY_COLOR[g2.rarity]
+	if not (owned2 or for_sale):
+		right.add_child(Ui.label("???", 24, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 16))
+		right.add_child(_details_button(_open_detail_gun.bind(id)))
+		return
+	right.add_child(Ui.label(g2.name, 24, rc))
+	right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 14, rc))
+	var inf := Ui.label(g2.get("info", ""), 15)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 380
+	right.add_child(inf)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	right.add_child(row)
 	if owned2:
-		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
-		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
-		var inf := Ui.label(g2.get("info", ""), 18)
-		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf.custom_minimum_size.x = 360
-		right.add_child(inf)
-		right.add_child(_stat_bar("FIRE RATE", 0.1 / g2.rate, ""))
-		right.add_child(_stat_bar("HEAT", g2.heat / 40.0, ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		right.add_child(row)
-		var p := Ui.button("SET PRIMARY", _equip.bind("primary", armoury_pick), 20, 180.0)
-		p.disabled = Profile.data.primary == armoury_pick
+		var p := Ui.button("PRIMARY" + ("  (A)" if Pad.using_pad else ""), _equip.bind("primary", id), 18, 150.0)
+		p.disabled = Profile.data.primary == id
+		p.visible = not Pad.using_pad   # a controller has A / X
 		row.add_child(p)
-		var s := Ui.button("SET SECONDARY", _equip.bind("secondary", armoury_pick), 20, 180.0)
-		s.disabled = Profile.data.secondary == armoury_pick
+		var s := Ui.button("SECONDARY" + ("  (X)" if Pad.using_pad else ""), _equip.bind("secondary", id), 18, 150.0)
+		s.disabled = Profile.data.secondary == id
+		s.visible = not Pad.using_pad
 		row.add_child(s)
-		if Profile.data.secondary != "":
-			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 16, 180.0)
+		row.add_child(_details_button(_open_detail_gun.bind(id)))
+		if Profile.data.secondary != "" and not Pad.using_pad:   # a controller: X on the secondary gun removes it
+			var rm := Ui.button("REMOVE SECONDARY", _equip.bind("secondary", ""), 14, 180.0)
+			rm.custom_minimum_size.y = 40.0
 			rm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			right.add_child(rm)
-		if Weapons.uses_cores(armoury_pick):
+		if Weapons.uses_cores(id):
 			# a super weapon's ammo: nuke cores (Weapons.CORE_*), cheap and shared by both players
 			var crow := HBoxContainer.new()
 			crow.add_theme_constant_override("separation", 10)
 			right.add_child(crow)
-			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 20, Color("7dff6a")))
-			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 18, 220.0)
+			crow.add_child(Ui.label("NUKE CORES: %d" % int(Profile.data.cores), 18, Color("7dff6a")))
+			var bc := Ui.button("BUY %d FOR %d GOLD" % [Weapons.CORE_PACK, Weapons.CORE_PRICE], _buy_cores, 16, 220.0)
+			bc.custom_minimum_size.y = 44.0
 			bc.disabled = Profile.data.gold < Weapons.CORE_PRICE
 			crow.add_child(bc)
 			var ci := Ui.label("One core a shot. +%d for every stage you clear. No cores = a smaller blast." % Weapons.CORE_STAGE,
-				14, Color("c0c4cc"))
+				13, Color("c0c4cc"))
 			ci.autowrap_mode = TextServer.AUTOWRAP_WORD
-			ci.custom_minimum_size.x = 360
+			ci.custom_minimum_size.x = 380
 			right.add_child(ci)
-	elif not Weapons.buy_cost(armoury_pick).is_empty():
+	else:
 		# Mythical guns are for sale too, so the player can save up for one
-		var c: Array = Weapons.buy_cost(armoury_pick)
-		right.add_child(Ui.label(g2.name, 28, Weapons.RARITY_COLOR[g2.rarity]))
-		right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 16, Weapons.RARITY_COLOR[g2.rarity]))
-		var inf2 := Ui.label(g2.get("info", ""), 18)
-		inf2.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf2.custom_minimum_size.x = 360
-		right.add_child(inf2)
-		right.add_child(Ui.label("Find it in a loot box, or build it now:", 18))
-		right.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
-		var buy := Ui.button("BUY", _buy_gun.bind(armoury_pick), 24, 180.0)
+		var c: Array = Weapons.buy_cost(id)
+		right.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 18, Color("ffe066")))
+		var buy := Ui.button("BUY", _buy_gun.bind(id), 22, 150.0)
 		buy.disabled = not Profile.can_afford(c)
-		buy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		right.add_child(buy)
+		row.add_child(buy)
+		row.add_child(_details_button(_open_detail_gun.bind(id)))
 		if buy.disabled:
 			var need := []
 			for i in 3:
 				var have: int = Profile.data[["gold", "iron", "titanium"][i]]
 				if have < c[i]:
 					need.append("%d %s" % [c[i] - have, ["GOLD", "IRON", "TITANIUM"][i]])
-			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 16, Color("c0c4cc")))
+			right.add_child(Ui.label("You need " + ", ".join(need) + " more.", 14, Color("c0c4cc")))
+	if Pad.using_pad:
+		var x_text := "remove secondary" if (armoury_pick == Profile.data.secondary) else "secondary"
+		_set_top_hints([["A", "primary"], ["X", x_text], ["Y", "details"], ["B", "back"]])
+
+
+## A small picture + name of the gun in a slot (the right-hand card).
+func _gun_slot_card(parent: Control, title: String, id: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	if id != "":
+		var icon := GunIcon.new()
+		icon.gun = id
+		icon.custom_minimum_size = Vector2(110, 50)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
 	else:
-		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
-		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 18))
+		var sp := Control.new()
+		sp.custom_minimum_size = Vector2(110, 50)
+		row.add_child(sp)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	v.add_child(Ui.label(title, 12, Color("c0c4cc")))
+	var nr := HBoxContainer.new()
+	nr.add_theme_constant_override("separation", 10)
+	v.add_child(nr)
+	if id != "":
+		var gd: Dictionary = Weapons.GUNS[id]
+		nr.add_child(Ui.label(gd.name, 19, Weapons.RARITY_COLOR[gd.rarity]))
+		nr.add_child(_rarity_chip(gd.rarity, 11))
+		var gi := Ui.label(gd.get("info", ""), 12, Color("c0c4cc"))
+		gi.autowrap_mode = TextServer.AUTOWRAP_WORD
+		gi.custom_minimum_size.x = 380
+		v.add_child(gi)
+	else:
+		nr.add_child(Ui.label("(none)", 19))
+
+
+func _details_button(on_press: Callable) -> Button:
+	var b := Ui.button("DETAILS" + ("  (Y)" if Pad.using_pad else ""), on_press, 18, 150.0)
+	b.custom_minimum_size.y = 46.0
+	b.visible = not Pad.using_pad   # a controller has Y for this
+	return b
+
+
+## Is the Y detail overview open?
+func _detail_open() -> bool:
+	return popup != null and is_instance_valid(popup) and popup.has_meta("detail")
+
+
+## The Y detail overview: a pop-up over the dimmed screen. buttons = [text, callable] pairs; DONE is added.
+func _detail_popup(title: String, box: Control, buttons: Array) -> void:
+	_close_popup()
+	var all := buttons.duplicate()
+	all.append(["DONE", _close_detail])
+	popup = Ui.panel(title, [], all, [box])
+	popup.set_meta("detail", true)
+	_badge_buttons(popup)
+	add_child(popup)
+
+
+func _close_detail() -> void:
+	_close_popup()
+	_refocus_tile.call_deferred()
+
+
+func _refocus_tile() -> void:
+	if not Pad.using_pad:
+		return
+	var id: String = hangar_pick if hangar_on else (melee_pick if armoury_tab == "melee" else armoury_pick)
+	var d: Dictionary = hangar_btns if hangar_on else armoury_btns
+	if d.has(id) and is_instance_valid(d[id]):
+		d[id].grab_focus()
+
+
+## Close the pop-up, then run an action (the screen is rebuilt by the action).
+func _detail_do(act: Callable) -> void:
+	_close_popup()
+	act.call()
+	_refocus_tile.call_deferred()
+
+
+func _open_detail_gun(id: String, pid: int = 0) -> void:
+	var g: Dictionary = Weapons.GUNS[id]
+	var owned: bool = id in Profile.data.weapons
+	var for_sale: bool = not owned and not Weapons.buy_cost(id).is_empty()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var buttons := []
+	if not (owned or for_sale):
+		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		box.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g.rarity.to_lower(), g.type], 20))
+		_detail_popup("UNKNOWN GUN", box, buttons)
+		return
+	var icon := GunIcon.new()
+	icon.gun = id
+	icon.owned = owned
+	icon.custom_minimum_size = Vector2(420, 130)
+	box.add_child(icon)
+	var rc: Color = Weapons.RARITY_COLOR[g.rarity]
+	var rl := Ui.label("%s   %s weapon" % [g.rarity.to_upper(), g.type.to_upper()], 18, rc)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rl)
+	var inf := Ui.label(g.get("info", ""), 20)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 520
+	box.add_child(inf)
+	box.add_child(_stat_bar("FIRE RATE", 0.1 / g.rate, ""))
+	box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
+	if owned:
+		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "primary", id))])
+		if Profile.guns_for(pid)[1] == id:
+			buttons.append(["REMOVE SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "secondary", ""))])
+		else:
+			buttons.append(["SECONDARY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "secondary", id))])
+	else:
+		var c: Array = Weapons.buy_cost(id)
+		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
+		if Profile.can_afford(c):
+			buttons.append(["BUY", _detail_do.bind(_buy_gun.bind(id))])
+	_detail_popup(g.name, box, buttons)
 
 
 func _buy_cores() -> void:
@@ -1530,21 +1813,41 @@ func _armoury_tile_h(count: int, cols: int, max_h: float) -> float:
 ## Focus order: BACK on top, down to the GUNS tab, left / right between GUNS and MELEE,
 ## down from a tab into the grid, up from the top row to the current tab.
 func _armoury_nav(grid: GridContainer) -> void:
-	if armoury_back == null or armoury_tabs.size() < 2:
+	if armoury_tabs.size() < 2:
 		return
 	var cur: Button = armoury_tabs[0] if armoury_tab == "guns" else armoury_tabs[1]
-	armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
+	if armoury_back != null:
+		armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
 	for i in 2:
 		var t: Button = armoury_tabs[i]
-		t.focus_neighbor_top = t.get_path_to(armoury_back)
+		if armoury_back != null:
+			t.focus_neighbor_top = t.get_path_to(armoury_back)
 		t.focus_neighbor_bottom = t.get_path_to(grid.get_child(0))
 		if i == 0:
 			t.focus_neighbor_right = t.get_path_to(armoury_tabs[1])
 		else:
 			t.focus_neighbor_left = t.get_path_to(armoury_tabs[0])
+	# every tile gets explicit neighbours (like the garage grid), so right / left move along the row
+	var n := grid.get_child_count()
+	var cols := grid.columns
+	for i in n:
+		var b: Control = grid.get_child(i)
+		var row_start := (i / cols) * cols
+		var row_end := mini(row_start + cols, n) - 1
+		var l := i - 1 if i > row_start else row_end
+		var r := i + 1 if i < row_end else row_start
+		if l != i:
+			b.focus_neighbor_left = b.get_path_to(grid.get_child(l))
+			b.focus_neighbor_right = b.get_path_to(grid.get_child(r))
+		if i >= cols:
+			b.focus_neighbor_top = b.get_path_to(grid.get_child(i - cols))
+		if i + cols < n:
+			b.focus_neighbor_bottom = b.get_path_to(grid.get_child(i + cols))
+		elif i + cols >= n and i / cols < (n - 1) / cols:
+			b.focus_neighbor_bottom = b.get_path_to(grid.get_child(n - 1))   # a short last row: down goes to its last tile
 	for i in mini(grid.columns, grid.get_child_count()):
 		var b: Control = grid.get_child(i)
-		b.focus_neighbor_top = b.get_path_to(cur)
+		b.focus_neighbor_top = b.get_path_to(cur)   # the top row goes up to the current tab
 
 
 ## The controller highlight starts on this tile of the armoury (and returns to it after a rebuild).
@@ -1607,6 +1910,8 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		b.focus_entered.connect(_melee_focus.bind(id))
 		armoury_btns[id] = b
 		b.custom_minimum_size = Vector2(112, tile_h)
+		if Profile.data.players == 2 and id == Profile.melee_for(1) and id != Profile.data.melee:
+			b.add_theme_stylebox_override("normal", Ui._box(Color("1f4a5a"), TEAM_COLORS[1]))
 		if id == Profile.data.melee:
 			b.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		var icon := GunIcon.new()
@@ -1616,7 +1921,8 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.offset_bottom = -22.0
 		b.add_child(icon)
-		var n := Ui.label(("[E] " if id == Profile.data.melee else "") + (w.name if owned else "???"), 10,
+		var tag2 := ("[E] " if id == Profile.data.melee else "") + ("[P2] " if (Profile.data.players == 2 and id == Profile.melee_for(1)) else "")
+		var n := Ui.label(tag2 + (w.name if owned else "???"), 10,
 			Weapons.RARITY_COLOR[w.rarity] if owned else Color(0.5, 0.5, 0.55))
 		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		n.offset_top = -22.0
@@ -1625,12 +1931,18 @@ func _show_melee_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
 		b.add_child(n)
 		grid.add_child(b)
 	_armoury_nav(grid)
-	left.add_child(Ui.label("%d / %d melee weapons collected. Get more from LOOT BOXES." % [Profile.data.melee_owned.size(), Weapons.MELEE_LOOT.size()], 16))
+	var have_m: int = Profile.data.melee_owned.size()
+	var all_m: int = Weapons.MELEE_LOOT.size()
+	left.add_child(Ui.label("%d / %d melee weapons collected.%s" % [have_m, all_m, "" if have_m >= all_m else " Get more from LOOT BOXES."], 16))
 
 	armoury_right = VBoxContainer.new()
 	armoury_right.add_theme_constant_override("separation", 8)
 	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(armoury_right)
+	_side_panel(h, armoury_right, _panel_h("melee"))
+	if Profile.data.players == 2:
+		if not armoury_btns.has(p2_melee_pick):
+			p2_melee_pick = Profile.melee_for(1) if Profile.melee_for(1) != "" else Weapons.MELEE_LOOT[0]
+		_p2_gun_ring(p2_melee_pick)
 	_pad_start(melee_pick)
 	_melee_details()
 
@@ -1642,33 +1954,116 @@ func _melee_details() -> void:
 	for c in right.get_children():
 		right.remove_child(c)
 		c.queue_free()
+	var two: bool = Profile.data.players == 2
+	for pid in (2 if two else 1):
+		right.add_child(Ui.label(("PLAYER %d" % (pid + 1) + "") if two else "YOUR MELEE WEAPON", 22, TEAM_COLORS[pid] if two else Color("ffe066")))
+		var cur: String = Profile.melee_for(pid)
+		var crow := HBoxContainer.new()
+		crow.add_theme_constant_override("separation", 10)
+		right.add_child(crow)
+		if cur != "":
+			var icon := GunIcon.new()
+			icon.gun = cur
+			icon.custom_minimum_size = Vector2(220, 120)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crow.add_child(icon)
+		else:
+			var sp := Control.new()
+			sp.custom_minimum_size = Vector2(220, 120)
+			crow.add_child(sp)
+		var cv := VBoxContainer.new()
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		crow.add_child(cv)
+		var nr := HBoxContainer.new()
+		nr.add_theme_constant_override("separation", 10)
+		cv.add_child(nr)
+		if cur != "":
+			var mw: Dictionary = Weapons.MELEE[cur]
+			nr.add_child(Ui.label(mw.name, 22, Weapons.RARITY_COLOR[mw.rarity]))
+			nr.add_child(_rarity_chip(mw.rarity, 12))
+			var mi := Ui.label(mw.info, 13, Color("c0c4cc"))
+			mi.autowrap_mode = TextServer.AUTOWRAP_WORD
+			mi.custom_minimum_size.x = 340
+			cv.add_child(mi)
+		else:
+			nr.add_child(Ui.label("FISTS", 22))
+			cv.add_child(Ui.label("Your mech's own punches.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # the X button icon instead of "J / X"
+		var ar := HBoxContainer.new()
+		ar.add_theme_constant_override("separation", 6)
+		ar.add_child(Ui.label("ATTACK", 13, Color("c0c4cc")))
+		ar.add_child(Ui.ButtonBadge.new("X", 20.0))
+		ar.add_child(Ui.label("swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+		right.add_child(ar)
+	else:
+		right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 13, Color("c0c4cc")))
+	if Pad.using_pad:   # a controller: Y shows the details, so no description block here
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
+		return
+	right.add_child(HSeparator.new())
 	var w2: Dictionary = Weapons.MELEE[melee_pick]
 	var owned2: bool = melee_pick in Profile.data.melee_owned
-	right.add_child(Ui.label("YOUR MELEE WEAPON", 22, Color("ffe066")))
-	right.add_child(Ui.label(Weapons.MELEE[Profile.data.melee].name if Profile.data.melee != "" else "FISTS", 18))
-	right.add_child(Ui.label("ATTACK (or J / X) swings it in a 3-hit combo.", 14, Color("c0c4cc")))
-	right.add_child(HSeparator.new())
-	if owned2:
-		right.add_child(Ui.label(w2.name, 28, Weapons.RARITY_COLOR[w2.rarity]))
-		right.add_child(Ui.label("%s   MELEE weapon" % w2.rarity.to_upper(), 16, Weapons.RARITY_COLOR[w2.rarity]))
-		var inf := Ui.label(w2.info, 18)
-		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
-		inf.custom_minimum_size.x = 360
-		right.add_child(inf)
-		right.add_child(_stat_bar("POWER", (w2.damage + 1) / 5.0, ""))
-		right.add_child(_stat_bar("REACH", w2.reach / 120.0, ""))
-		right.add_child(_stat_bar("SPEED", w2.speed / 1.2, ""))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		right.add_child(row)
-		var e := Ui.button("EQUIP", func(): Profile.equip("melee", melee_pick); show_armoury(), 20, 180.0)
-		e.disabled = Profile.data.melee == melee_pick
-		row.add_child(e)
-		if Profile.data.melee != "":
-			row.add_child(Ui.button("USE FISTS", func(): Profile.equip("melee", ""); show_armoury(), 20, 180.0))
-	else:
-		right.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
-		right.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w2.rarity.to_lower(), 18))
+	if not owned2:
+		right.add_child(Ui.label("???", 24, Color(0.6, 0.6, 0.65)))
+		right.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w2.rarity.to_lower(), 16))
+		right.add_child(_details_button(_open_detail_melee.bind(melee_pick)))
+		return
+	right.add_child(Ui.label(w2.name, 24, Weapons.RARITY_COLOR[w2.rarity]))
+	right.add_child(Ui.label("%s   MELEE weapon" % w2.rarity.to_upper(), 14, Weapons.RARITY_COLOR[w2.rarity]))
+	var inf := Ui.label(w2.info, 15)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 380
+	right.add_child(inf)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	right.add_child(row)
+	var e := Ui.button("EQUIP" + ("  (A)" if Pad.using_pad else ""), func(): Profile.equip("melee", melee_pick); show_armoury(), 18, 150.0)
+	e.disabled = Profile.data.melee == melee_pick
+	e.visible = not Pad.using_pad
+	row.add_child(e)
+	row.add_child(_details_button(_open_detail_melee.bind(melee_pick)))
+	if Profile.data.melee != "":
+		var fb := Ui.button("USE FISTS", func(): Profile.equip("melee", ""); show_armoury(), 14, 150.0)
+		fb.custom_minimum_size.y = 40.0
+		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		right.add_child(fb)
+	if Pad.using_pad:
+		_set_top_hints([["A", "equip"], ["Y", "details"], ["B", "back"]])
+
+
+func _open_detail_melee(id: String, pid: int = 0) -> void:
+	var w: Dictionary = Weapons.MELEE[id]
+	var owned: bool = id in Profile.data.melee_owned
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var buttons := []
+	if not owned:
+		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		box.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w.rarity.to_lower(), 20))
+		_detail_popup("UNKNOWN WEAPON", box, buttons)
+		return
+	var icon := GunIcon.new()
+	icon.gun = id
+	icon.custom_minimum_size = Vector2(420, 130)
+	box.add_child(icon)
+	var rl := Ui.label("%s   MELEE weapon" % w.rarity.to_upper(), 18, Weapons.RARITY_COLOR[w.rarity])
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rl)
+	var inf := Ui.label(w.info, 20)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 520
+	box.add_child(inf)
+	box.add_child(_stat_bar("POWER", (w.damage + 1) / 5.0, ""))
+	box.add_child(_stat_bar("REACH", w.reach / 120.0, ""))
+	box.add_child(_stat_bar("SPEED", w.speed / 1.2, ""))
+	if Profile.melee_for(pid) != id:
+		buttons.append(["EQUIP" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(func(): Profile.equip_melee_for(pid, id); show_armoury())])
+	_detail_popup(w.name, box, buttons)
+
+
+func _equip_pid(pid: int, slot: String, id: String) -> void:
+	Profile.equip_for(pid, slot, id)
+	show_armoury()
 
 
 func _equip(slot: String, id: String) -> void:
@@ -1693,7 +2088,12 @@ func show_loot() -> void:
 	if n <= 0:
 		v.add_child(Ui.label("No loot boxes right now. Win them by clearing stages, from daily rewards, and from big robots.", 20))
 	else:
-		v.add_child(Ui.label("You have %d! %s" % [n, "Press A on a chest to open it." if Pad.using_pad else "Tap a chest to open it."], 22))
+		var lr := HBoxContainer.new()
+		lr.add_theme_constant_override("separation", 12)
+		lr.add_child(Ui.label("You have %d! %s" % [n, "" if Pad.using_pad else "Tap a chest to open it."], 22))
+		if Pad.using_pad:
+			lr.add_child(Ui.pad_hints([["A", "open a chest"]], 28.0, 20))
+		v.add_child(lr)
 	v.add_child(Ui.label("Each one holds a gun to keep for ever. If you already have it, it turns into iron.", 16, Color("c0c4cc")))
 	if Profile.data.lucky_boxes > 0:
 		v.add_child(Ui.label("%d of them are LUCKY boxes from hard mode: better odds of a Rare or Legendary!" % Profile.data.lucky_boxes, 18, Color("ffb030")))
@@ -2152,3 +2552,263 @@ func _play_trial(index: int, from_checkpoint: bool) -> void:
 	Profile.use_checkpoint = from_checkpoint
 	Profile.save_game()
 	get_tree().change_scene_to_file("res://main.tscn")
+
+
+
+## In a pop-up: buttons whose text ends in "  (A)" get the badge instead; DONE gets B (controller only).
+func _badge_buttons(node: Node) -> void:
+	for c in node.get_children():
+		if c is Button:
+			var t: String = c.text
+			var letter := ""
+			if t.length() > 5 and t.substr(t.length() - 4, 2) == " (" and t.ends_with(")") and t[t.length() - 2] in ["A", "B", "X", "Y"]:
+				letter = t[t.length() - 2]
+				c.text = t.substr(0, t.length() - 4).strip_edges()
+			elif t == "DONE":
+				letter = "B"
+			if letter != "" and Pad.using_pad:
+				Ui.badge_button(c, letter)
+		_badge_buttons(c)
+
+
+## The rank of a mech as a small coloured chip: COMMON / RARE / LEGENDARY / TITAN / MYTHICAL / KAIJU.
+func _tier_chip(m: Dictionary, size: int) -> Control:
+	var tier: String = "KAIJU" if m.get("creature", false) else m.tier.to_upper()
+	var col := _tier_color(m.tier)
+	var chip := Ui.label(tier, size, col.lightened(0.25))
+	var box := Ui._box(Color(col.r, col.g, col.b, 0.22), col, 8)
+	box.set_border_width_all(2)
+	box.content_margin_left = 9
+	box.content_margin_right = 9
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("normal", box)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return chip
+
+
+## The help line under the Team Hangar: button icons when controllers are plugged in.
+func _team_help_node(pad_mode: bool = false) -> Control:
+	var n := Input.get_connected_joypads().size()
+	if pad_mode:
+		# the button hints are at the top; only the keyboard / touch player needs a line here
+		if n == 1:
+			return Ui.label("P1: mouse, touch or keyboard (WASD, M = hangar).  P2: the controller.", 15, Color("c0c4cc"))
+		return null
+	return Ui.label(_team_help(), 15, Color("c0c4cc"))
+
+
+## The top-left of the garage / armoury: a BACK button, or (controller mode) the row of button hints.
+func _top_bar(left: VBoxContainer, back_cb: Callable) -> Button:
+	top_hint_slot = null
+	if Pad.using_pad:
+		var slot := HBoxContainer.new()
+		slot.custom_minimum_size = Vector2(0, 52)
+		left.add_child(slot)
+		top_hint_slot = slot
+		return null
+	var b := Ui.button("< BACK", back_cb, 22, 160.0)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.y = 52.0
+	left.add_child(b)
+	return b
+
+
+## Controller mode: show these [key, text] hints in the top-left slot.
+func _set_top_hints(items: Array) -> void:
+	if top_hint_slot == null or not is_instance_valid(top_hint_slot):
+		return
+	for c in top_hint_slot.get_children():
+		top_hint_slot.remove_child(c)
+		c.queue_free()
+	top_hint_slot.add_child(Ui.pad_hints(items, 32.0, 18))
+
+
+## B goes back in the garage / armoury when there is no BACK button (controller mode).
+func _back_action() -> void:
+	if (hangar_on and Profile.data.players == 2) or (armoury_on and armoury_from_team):
+		show_team_hangar()
+	else:
+		show_home()
+
+
+## Switching between controller and touch / mouse rebuilds the garage and armoury, so BACK
+## (touch) and the button hints (controller) swap places. Waits for a finger to lift first.
+func _process(delta: float) -> void:
+	if not (hangar_on or armoury_on) or popup != null:
+		_pad_mode_seen = Pad.using_pad
+		return
+	if Pad.using_pad == _pad_mode_seen:
+		_pad_mode_t = 0.0
+		return
+	_pad_mode_t += delta
+	if _pad_mode_t < 0.35 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	_pad_mode_seen = Pad.using_pad
+	_pad_mode_t = 0.0
+	if hangar_on:
+		show_hangar()
+	else:
+		show_armoury()
+
+
+## 2 players, armoury: player 2's blue ring on a gun tile.
+func _p2_gun_ring(id: String = "") -> void:
+	if id == "":
+		id = p2_gun_pick
+	if not armoury_btns.has(id):
+		return
+	var ring := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0, 0, 0, 0)
+	s.border_color = TEAM_COLORS[1]
+	s.set_border_width_all(5)
+	s.set_corner_radius_all(12)
+	ring.add_theme_stylebox_override("panel", s)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	armoury_btns[id].add_child(ring)
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.offset_left = -5.0
+	ring.offset_top = -5.0
+	ring.offset_right = 5.0
+	ring.offset_bottom = 5.0
+
+
+## Player 2's controller in the 2-player armoury (guns tab): D-pad / stick moves the blue ring,
+## A = primary, X = secondary (again on it = none), B = back. Never moves player 1's highlight.
+func _armoury_p2_input(event: InputEvent) -> void:
+	var dir := Vector2i.ZERO
+	var primary := false
+	var secondary := false
+	var back := false
+	var detail := false
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: dir = Vector2i(0, -1)
+			JOY_BUTTON_DPAD_DOWN: dir = Vector2i(0, 1)
+			JOY_BUTTON_DPAD_LEFT: dir = Vector2i(-1, 0)
+			JOY_BUTTON_DPAD_RIGHT: dir = Vector2i(1, 0)
+			JOY_BUTTON_A: primary = true
+			JOY_BUTTON_X: secondary = true
+			JOY_BUTTON_Y: detail = true
+			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var key := "%d_%d" % [event.device, event.axis]
+		if absf(event.axis_value) < 0.3:
+			_stick_armed[key] = true
+		elif absf(event.axis_value) > 0.6 and _stick_armed.get(key, true):
+			_stick_armed[key] = false
+			var sg := 1 if event.axis_value > 0.0 else -1
+			dir = Vector2i(sg, 0) if event.axis == JOY_AXIS_LEFT_X else Vector2i(0, sg)
+	get_viewport().set_input_as_handled()
+	if _detail_open():   # the details pop-up is up: Y / B close it, A / X still pick for player 2
+		if detail or back:
+			_close_detail()
+			return
+		if not (primary or secondary):
+			return
+		_close_popup()
+	elif detail:
+		if armoury_tab == "melee":
+			_open_detail_melee(p2_melee_pick, 1)
+		else:
+			_open_detail_gun(p2_gun_pick, 1)
+		return
+	elif back:
+		_back_action()
+		return
+	var melee := armoury_tab == "melee"
+	var ids: Array = Weapons.MELEE_LOOT if melee else Weapons.collection_order()
+	var pick: String = p2_melee_pick if melee else p2_gun_pick
+	var i := ids.find(pick)
+	if dir != Vector2i.ZERO:
+		var cols := 5 if melee else 6
+		if dir.x != 0:
+			i = wrapi(i + dir.x, 0, ids.size())
+		else:
+			var j := i + dir.y * cols
+			if j >= 0 and j < ids.size():
+				i = j
+		if melee:
+			p2_melee_pick = ids[i]
+		else:
+			p2_gun_pick = ids[i]
+		show_armoury()
+		return
+	if melee:
+		# A = equip, X = fists
+		if primary:
+			if pick in Profile.data.melee_owned:
+				Profile.equip_melee_for(1, pick)
+			else:
+				Audio.play("click")
+				return
+		elif secondary:
+			Profile.equip_melee_for(1, "")
+		else:
+			return
+		Audio.play("click")
+		show_armoury()
+		return
+	if primary or secondary:
+		var id: String = pick
+		if not (id in Profile.data.weapons):
+			Audio.play("click")
+			return
+		var slot := "primary" if primary else "secondary"
+		var cur: Array = Profile.guns_for(1)
+		if secondary and cur[1] == id:
+			id = ""   # X again on the secondary gun removes it
+		Profile.equip_for(1, slot, id)
+		Audio.play("click")
+		show_armoury()
+
+
+## A weapon's class (rarity) as a coloured chip, like the mech tier chip.
+func _rarity_chip(rarity: String, size: int) -> Control:
+	var col: Color = Weapons.RARITY_COLOR.get(rarity, Color.WHITE)
+	var chip := Ui.label(rarity.to_upper(), size, col.lightened(0.25))
+	var box := Ui._box(Color(col.r, col.g, col.b, 0.22), col, 8)
+	box.set_border_width_all(2)
+	box.content_margin_left = 9
+	box.content_margin_right = 9
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("normal", box)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return chip
+
+
+## The right-hand column of the garage / armoury: a dark, see-through panel so the text stays readable
+## over the busy skyline.
+func _side_panel(h: HBoxContainer, content: Control, min_h: float = 0.0) -> void:
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pc.custom_minimum_size.y = min_h
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.04, 0.08, 0.72)
+	sb.border_color = Color(1, 1, 1, 0.16)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	pc.add_theme_stylebox_override("panel", sb)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.add_child(content)
+	h.add_child(pc)
+
+
+## Height of the right-hand panel on one screen: sized for the item with the most text on THAT screen
+## (measured over every gun / melee weapon / mech), so it stays put while the highlight moves.
+func _panel_h(screen: String) -> float:
+	var two: bool = Profile.data.players == 2
+	var pad: bool = Pad.using_pad
+	match screen:
+		"guns":
+			return (450.0 if two else 240.0) if pad else (610.0 if two else 520.0)
+		"melee":
+			return (390.0 if two else 220.0) if pad else (595.0 if two else 430.0)
+	return 610.0 if two else 390.0   # mechs

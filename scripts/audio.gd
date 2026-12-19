@@ -70,6 +70,7 @@ var game_music := true       # false = no music in stages and boss fights (menu 
 ## SETTINGS > EXTRA EFFECTS: drifting clouds, the most distant hills and the extra glow
 ## from lava, rift energy and burning robots. OFF = a little lighter for slow tablets.
 var extra_effects := true
+var show_hints := false      # the control help line in stages (off by default)
 
 var _sfx := {}               # name -> AudioStream
 var _music := {}             # name -> AudioStream (loaded the first time it plays)
@@ -246,6 +247,12 @@ func set_game_music(on: bool) -> void:
 		play_music(wanted_music, 0.4)
 
 
+## Show or hide the control hints in stages.
+func set_show_hints(on: bool) -> void:
+	show_hints = on
+	_save_settings()
+
+
 ## Switch the extra effects on or off (the backdrop layers change from the next stage).
 func set_extra_effects(on: bool) -> void:
 	extra_effects = on
@@ -280,6 +287,7 @@ func _load_settings() -> void:
 		sfx_volume = clampf(float(cfg.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
 		game_music = bool(cfg.get_value("audio", "game_music", game_music))
 		extra_effects = bool(cfg.get_value("video", "extra_effects", extra_effects))
+		show_hints = bool(cfg.get_value("video", "show_hints", show_hints))
 
 
 func _save_settings() -> void:
@@ -290,4 +298,5 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("audio", "game_music", game_music)
 	cfg.set_value("video", "extra_effects", extra_effects)
+	cfg.set_value("video", "show_hints", show_hints)
 	cfg.save(SETTINGS_FILE)

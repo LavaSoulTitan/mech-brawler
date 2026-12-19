@@ -97,6 +97,7 @@ var ui_layer: CanvasLayer
 var controls
 var fps_label: Label
 var help_label: Label            # keyboard or controller help line
+var pad_help_row: Control = null    # the controller help line, with button icons
 
 var bullets: Array = []
 var shots: Array = []       # the mech's own shots (pooled)
@@ -215,10 +216,13 @@ func _process(delta: float) -> void:
 	camera.zoom = Vector2.ONE / float(PIXEL_SCALE) * view_zoom
 	camera.position = PVP_CAMERA if pvp else Vector2(_focus_x(), view_y)   # (the arena: one fixed screen)
 	# help line: the controller buttons once a controller is used (also on the tablet)
-	help_label.text = PAD_HELP if Pad.using_pad else KEY_HELP
+	var hints_on: bool = Audio.show_hints   # SETTINGS > CONTROL HINTS (off by default)
+	help_label.text = "" if (Pad.using_pad or not hints_on) else KEY_HELP
+	pad_help_row.visible = Pad.using_pad and hints_on
+	help_label.position.y = 172.0 if (Pad.using_pad and hints_on) else 140.0
 	if coop:
-		help_label.text += "\n" + _coop_help()
-	help_label.visible = Pad.using_pad or not OS.has_feature("mobile")
+		help_label.text += ("" if help_label.text == "" else "\n") + _coop_help()
+	help_label.visible = (hints_on and (Pad.using_pad or not OS.has_feature("mobile"))) or coop
 	# PC: hold the right mouse button to aim at the pointer (the mech fires that way)
 	player.mouse_aim = Vector2.ZERO
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not get_tree().paused:
@@ -318,7 +322,7 @@ const PAD_MAP := {
 	"pause": [JOY_BUTTON_START, JOY_BUTTON_BACK],
 }
 const KEY_HELP := "WASD: move  Arrows or right mouse: aim + fire  L: fire  Space: jump  J: punch  I: special  1/2 or Q: gun  Esc: pause"
-const PAD_HELP := "Left stick: move  Right stick: aim + fire  A: jump  X: punch  B: special  LB/RB: gun 1/2  START: pause"
+# (the controller help line is built with button icons in setup: pad_help_row)
 
 
 ## Who plays with what, in co-op (shown under the help line).
@@ -788,6 +792,10 @@ func _build_ui() -> void:
 	title.position = Vector2(16.0, 140.0)
 	title.visible = not OS.has_feature("mobile")   # keyboard help is for the PC only (see _process)
 	ui_layer.add_child(title)
+	pad_help_row = Ui.pad_hints([["LS", "move"], ["RS", "aim + fire"], ["A", "jump"], ["X", "punch"], ["B", "special"], ["LB/RB", "gun 1/2"], ["START", "pause"]], 22.0, 13)
+	pad_help_row.position = Vector2(16.0, 140.0)
+	pad_help_row.visible = false
+	ui_layer.add_child(pad_help_row)
 
 	fps_label = Ui.label("", 16)
 	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

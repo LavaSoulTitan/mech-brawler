@@ -46,10 +46,8 @@ func _process(_delta: float) -> bool:
 		# step right with the focus neighbours: next mech, then back to BACK from the top row
 		var b: Control = f.get_node(f.focus_neighbor_right)
 		check(b.get_meta("mech", "") == "stormcaller", "1P: right of Grunt is Stormcaller")
-		var up: Control = f.get_node(f.focus_neighbor_top)
-		check(up.text == "< BACK", "1P: up from the top row is BACK")
-		var dn: Control = up.get_node(up.focus_neighbor_bottom)
-		check(dn.get_meta("mech", "") == "rustback", "1P: down from BACK goes to the top row")
+		check(menu.top_hint_slot != null, "1P controller mode: the button hints take the place of BACK")
+		check(f.focus_neighbor_top.is_empty(), "1P: nothing above the top row")
 		b.grab_focus()
 	elif frames == 24:
 		var f := root.gui_get_focus_owner()
@@ -110,9 +108,7 @@ func _process(_delta: float) -> bool:
 		menu._hangar_enter()
 	elif frames == 70:
 		var f := root.gui_get_focus_owner()
-		var up: Control = f.get_node(f.focus_neighbor_top)
-		var dn: Control = up.get_node(up.focus_neighbor_bottom)
-		check(dn.get_meta("mech", "") == "rustback", "BACK goes down to the first tile of the top row")
+		check(menu.armoury_back == null and menu.top_hint_slot != null, "controller mode has no BACK button")
 		menu.hangar_btns["dreadferno"].grab_focus()
 	elif frames == 74:
 		var ev := InputEventJoypadButton.new()
@@ -127,8 +123,14 @@ func _process(_delta: float) -> bool:
 		var f := root.gui_get_focus_owner()
 		check(f != null and f.get_meta("gun", "") == profile.data.primary, "armoury: highlight starts on the primary gun (got %s)" % (str(f.get_meta("gun", "")) if f else "none"))
 		# armoury focus order and fit
-		check(menu.armoury_back.focus_neighbor_bottom == menu.armoury_back.get_path_to(menu.armoury_tabs[0]), "armoury: down from BACK is the GUNS tab")
+
 		check(menu.armoury_tabs[0].focus_neighbor_right == menu.armoury_tabs[0].get_path_to(menu.armoury_tabs[1]), "armoury: right from GUNS is MELEE")
+		var gids: Array = load("res://scripts/weapons.gd").collection_order()
+		var g0: Control = menu.armoury_btns[gids[0]]
+		check(g0.get_node(g0.focus_neighbor_right) == menu.armoury_btns[gids[1]], "armoury: right from the first gun is the second gun")
+		check(g0.get_node(g0.focus_neighbor_top) == menu.armoury_tabs[0], "armoury: up from the first gun is the GUNS tab")
+		var g5: Control = menu.armoury_btns[gids[5]]
+		check(g5.get_node(g5.focus_neighbor_right) == g0, "armoury: right from the end of the row wraps to its start")
 		var first: Control = menu.armoury_tabs[0].get_node(menu.armoury_tabs[0].focus_neighbor_bottom)
 		check(first.has_meta("gun"), "armoury: down from the GUNS tab enters the grid")
 		check(first.get_node(first.focus_neighbor_top) == menu.armoury_tabs[0], "armoury: up from the top row is the GUNS tab")
@@ -167,7 +169,50 @@ func _process(_delta: float) -> bool:
 		ev.button_index = JOY_BUTTON_X
 		menu._input(ev)
 		check(profile.data.secondary == third, "armoury: X sets the secondary gun")
+	elif frames == 98:
+		var ev := InputEventJoypadButton.new()
+		ev.pressed = true
+		ev.button_index = JOY_BUTTON_X
+		menu._input(ev)
+		check(profile.data.secondary == "", "armoury: X again on the secondary gun removes it")
 	elif frames == 100:
+		_shot("armoury")
+		_press_y()
+	elif frames == 105:
+		check(menu._detail_open(), "armoury: Y opens the detail overview")
+		_shot("armoury_modal")
+		_press_y()
+	elif frames == 115:
+		check(not menu._detail_open(), "armoury: Y again closes it")
+		var f := root.gui_get_focus_owner()
+		check(f != null and f.has_meta("gun"), "armoury: the highlight is back on a gun tile")
+		profile.data.players = 2
+		menu.hangar_pick = ""
+		menu.p2_pick = ""
+		menu._hangar_enter()
+	elif frames == 125:
+		_shot("garage_2p_card")
+		_press_y()
+	elif frames == 130:
+		check(menu._detail_open(), "garage: Y opens the detail overview")
+		_shot("garage_modal")
+		_press_y()
+	elif frames == 140:
+		check(not menu._detail_open(), "garage: Y again closes it")
+		profile.data.players = 1
+		menu.hangar_pick = ""
+		menu._hangar_enter()
+	elif frames == 150:
+		_shot("garage_1p_card")
+	elif frames == 160:
+		root.get_node("Pad").using_pad = false
+		menu.hangar_pick = ""
+		menu._hangar_enter()
+	elif frames == 170:
+		check(menu.top_hint_slot == null, "touch mode: a BACK button, no hint row")
+		var any: Control = menu.hangar_btns["rustback"]
+		check(any.focus_neighbor_top.is_empty() == false, "touch mode: up from the top row is BACK")
+	elif frames == 200:
 		if problems.is_empty():
 			print("GARAGE TEST OK")
 		else:
@@ -187,3 +232,11 @@ func _check_fit(tag: String) -> void:
 func _shot(name: String) -> void:
 	if shots != "" and DisplayServer.get_name() != "headless":
 		root.get_texture().get_image().save_png(shots + "/" + name + ".png")
+
+
+func _press_y() -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.pressed = true
+	ev.device = 99   # not a real pad (a pad plugged into this PC would count as player 2 in the 2-player garage)
+	ev.button_index = JOY_BUTTON_Y
+	menu._input(ev)
