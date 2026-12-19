@@ -82,9 +82,9 @@ func _process(_delta: float) -> bool:
 				hurt += 1
 		print("pulse: drained %d from %d robots, medic %d, partner %d" % [total, hurt, p.hp, p2.hp])
 		_expect(hurt == 4, "drained %d robots, not 4" % hurt)
-		_expect(total == 12, "drained %d, not 12" % total)
+		_expect(total == 16, "drained %d, not 16" % total)
 		_expect(far.hp == 30, "drained a robot out of range")
-		_expect(p.hp == 106 and p2.hp == 106, "even split failed: %d / %d" % [p.hp, p2.hp])
+		_expect(p.hp == 124 and p2.hp == 124, "even split failed: %d / %d" % [p.hp, p2.hp])
 		_clear()
 		# never kills
 		var weak = _one(Vector2(60.0, 0.0), 2)
@@ -107,13 +107,13 @@ func _process(_delta: float) -> bool:
 		p.hp = 100
 		p.drain_self = 0
 		p.life_drain_pulse(true)
-		_expect(p.hp == 105, "empty pulse should give the Medic 5 health, hp is %d" % p.hp)
-		# robots but no partner: the Medic gets all 12
+		_expect(p.hp == 120, "empty pulse should give the Medic 5 health, hp is %d" % p.hp)
+		# robots but no partner: the Medic gets all 48
 		p.hp = 100
 		p.drain_self = 0
 		_spawn(4, 40.0)
 		p.life_drain_pulse(false)
-		_expect(p.hp == 112 and p2.hp == 106, "no partner in range: medic %d, partner %d" % [p.hp, p2.hp])
+		_expect(p.hp == 148 and p2.hp == 128, "no partner in range: medic %d, partner %d" % [p.hp, p2.hp])
 		_clear()
 		# the whole special through try_special: three pulses over about 3 seconds
 		p.hp = 100

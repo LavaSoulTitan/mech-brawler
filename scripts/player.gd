@@ -1927,11 +1927,13 @@ func heal(amount: int) -> void:
 ## evenly with the nearest other living mech within SHARE_RANGE. The Medic gets at least DRAIN_SELF_MIN back per use.
 const DRAIN_TICKS := 3
 const DRAIN_GAP := 1.0
-const DRAIN_HP := 3
+const DRAIN_HP := 4
+const DRAIN_HEAL_MULT := 3   # each point stolen from a robot heals this many (robots have 4-10 health, a mech 200: 1:1 healed almost nothing)
+const DRAIN_PVP_HP := 10     # PvP: health taken from the other mech per pulse (healed 1:1)
 const DRAIN_COUNT := 4
 const DRAIN_RANGE_X := 300.0
 const DRAIN_RANGE_Y := 110.0
-const DRAIN_SELF_MIN := 5
+const DRAIN_SELF_MIN := 20
 const SHARE_RANGE := 400.0
 
 
@@ -1954,7 +1956,7 @@ func _update_life_drain(delta: float) -> void:
 func life_drain_pulse(last: bool) -> int:
 	var found: Array = []
 	for e in Cfg.foes(get_tree(), self):
-		if e.is_in_group("rivals") or not e.can_be_hit():
+		if not e.can_be_hit():
 			continue
 		var dx := absf(e.position.x - position.x)
 		var dy := absf(e.position.y - position.y)
@@ -1963,8 +1965,22 @@ func life_drain_pulse(last: bool) -> int:
 	found.sort_custom(func(a, b): return a[0] < b[0])
 	var total := 0
 	drain_targets.clear()
-	for i in mini(found.size(), DRAIN_COUNT):
+	var pvp_taken := 0
+	var robots := 0
+	for i in found.size():
 		var e = found[i][1]
+		if e.is_in_group("rivals"):
+			# PvP: steal from the other mech (a shot-style hit: it chips health, no stun-lock), healed 1:1
+			var foe = e.mech
+			if is_instance_valid(foe):
+				var before: int = foe.hp
+				foe.pvp_hit(DRAIN_PVP_HP, signf(foe.position.x - position.x), false, true)
+				pvp_taken += before - foe.hp
+				if before > foe.hp:
+					drain_targets.append(foe)
+			continue
+		if robots >= DRAIN_COUNT:
+			continue
 		var take: int = DRAIN_HP / 2 if e.is_in_group("bosses") else DRAIN_HP
 		take = mini(take, e.hp - 1)
 		if take <= 0:
@@ -1972,7 +1988,10 @@ func life_drain_pulse(last: bool) -> int:
 		e.hp -= take
 		e.flash = 0.1
 		total += take
+		robots += 1
 		drain_targets.append(e)
+	var drained := total
+	total = total * DRAIN_HEAL_MULT + pvp_taken
 	var partner = _drain_partner()
 	var gain := split_heal(total, max_hp - hp, (partner.max_hp - partner.hp) if partner != null else 0, partner != null)
 	var mine: int = gain[0]
@@ -1985,7 +2004,7 @@ func life_drain_pulse(last: bool) -> int:
 	if partner != null and gain[1] > 0:
 		partner.heal(gain[1])
 		_drain_floater(partner, gain[1])
-	return total
+	return drained + pvp_taken
 
 
 ## How drained health is shared: [for the Medic, for the partner]. An even split (the Medic takes the odd point);
@@ -2007,6 +2026,8 @@ static func split_heal(pool: int, self_room: int, partner_room: int, has_partner
 
 ## The nearest other living mech within SHARE_RANGE (co-op), or null.
 func _drain_partner():
+	if get_tree().get_node_count_in_group("rivals") > 0:
+		return null   # PvP: the other mech is the victim, never a partner
 	var best = null
 	var best_d := SHARE_RANGE
 	for p in get_tree().get_nodes_in_group("players"):
