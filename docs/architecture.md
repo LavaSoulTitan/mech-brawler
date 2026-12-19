@@ -673,8 +673,8 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   (Cfg.free_aim, set by main._ready) a mech's shots fly ACROSS THE FLOOR at any angle: aim up = into the screen,
   aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). The shot keeps
   its height and hits any mech its path crosses whatever the height (a flat floor fight); cover stops it by its footprint
-  on the floor (its real base since 2026-12-19, see "AIMING AND COVER"), so shots can be angled round it. A spread fans out round the aim; aim
-  assist bends shots across the floor. Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
+  on the floor (its real base since 2026-12-19, see "AIMING AND COVER"), so shots can be angled round it. A spread fans out round the aim; a light aim
+  help bends shots across the floor (see "AIMING AND COVER"). Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
   Street stages are unchanged (free_aim false). Checked in tools/test_pvp.gd ("free aim, diagonal").
   The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
 - Zoom: the stage SubViewport is drawn at full resolution (main.view_shrink 1 instead of PIXEL_SCALE) with the same camera
@@ -716,11 +716,29 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   more than FAN_KEEP (3 degrees) off the middle then fly straight (they used to be aimed at the target one by one, so a fan
   closed into a line inside the help's reach). F5 every arena shot has a mark on the floor under it (`_draw_floor_shadow`:
   a dark shadow with the shot's own glow; the painted kinds had lost theirs, and a plain shadow does not show on the dark
-  decks). NOT changed, waiting for the parent's picks (docs/todo.md): the aim help's fixed reach and cone (a hard lock
-  inside ASSIST_RANGE 760, nothing beyond it, in a 2560 wide arena), the 6 degree click (AIM_SNAP), bolts drawn far above
-  their floor path, hit depth the same for every mech size, jumping never dodging, piercing shots going through cover
-  (crystal too), a mech on top of cover only being hittable near its edge, and box cover drawn leaning but blocking square.
-  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd`. Not playtested.
+  decks).
+  Five PICKS by the parent the same day (these change how aiming feels; arena only, street stages keep their own rules):
+  P1 LIGHT AIM HELP across the whole arena. It used to be a hard lock 30 degrees either side inside ASSIST_RANGE 760 and
+  nothing beyond, with the mechs starting 2040 apart. Now there is no reach limit and the cone narrows with distance
+  (`floor_cone`, FLOOR_CONES: 20 degrees at 300 units or less, 8 at 1000, 5 at 2400, straight lines between); as it is
+  fired the shot is turned FLOOR_PULL (0.6) of the way to the target, not snapped onto it, and it then bends at most
+  FLOOR_TURN (0.6 radians a second, times assist_strength) instead of ASSIST_TURN 7. "Light" was the parent's choice of
+  strength: a mech that side-steps gets out of the way (at 300 units a second from 1000 away the bolt misses), one that
+  stands still or dawdles is hit. P2 the click onto the 8 directions is ARENA_AIM_SNAP (2 degrees) in the arena, AIM_SNAP
+  (6) in a stage (`Player.snap_aim`): with 6 no aim between 0 and 6 degrees off a direction existed. P4 a MECH's hit box
+  grows with its size in depth as well as width (`_floor_box`: 34 x size wide, LANE_TOLERANCE x size deep; a Titan was as
+  thin as a Sparrow-X); robots in Mob Frenzy keep the lane depth. P7 PIERCING guns stop at cover (`_hit_cover`): plasma,
+  zap, laser, sonic, saw, rail, lava, the creatures' breaths (dreadfire, blazefire, voltspit), voidstream and frostlance
+  used to mark cover and fly on, through the indestructible crystal too. They still go through mechs and robots. Only the
+  three beam SPECIALS that cross the whole arena (KINDS "screen": dreadbeam, blazebeam, riftlance) burn through, like
+  every other special. P8 cover does not shield a mech standing ON it: a shot whose line reaches that mech's box
+  (`_aimed_at_rider`, within RIDER_REACH) ignores the piece underneath (`_cover_under`), the aim help counts the line to it
+  as clear, and a piercing shot that went through the mech flies on over that piece. A shot that is not heading for the
+  mech on top is stopped by the piece as before.
+  NOT changed (picks the parent has not made, docs/todo.md): bolts drawn far above their floor path (P3), jumping never
+  dodging (P5), box cover drawn leaning but blocking square (P6).
+  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd` (12 checks). Not
+  playtested: every number here is a guess.
 - Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the

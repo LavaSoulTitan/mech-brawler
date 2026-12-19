@@ -164,6 +164,17 @@ const COVER_PAD := 6.0
 ## target itself, so a fan closed into one line inside the aim help's reach.)
 const FAN_KEEP := deg_to_rad(3.0)
 var fan := 0.0           # free aim: how far this pellet is turned off the middle of its fan
+## FREE AIM, the AIM HELP (the parent's picks, 2026-12-19: "P1, strength light"). The street stages' help is a hard
+## lock inside ASSIST_RANGE (760) and nothing beyond it; in the 2560 wide arena that was a cliff a third of the way
+## across. In the arena the help reaches the whole floor and is LIGHT: it makes up for a thumb that is a few degrees
+## off, it does not home. FLOOR_CONES: how far off the aim may be at each distance ([distance, degrees], straight
+## lines in between; wide up close, narrow far away). A shot inside the cone is turned FLOOR_PULL of the way to the
+## other mech as it is fired (never all the way: aiming ahead of a moving mech still counts) and then bends towards
+## it at no more than FLOOR_TURN radians a second (the stages use ASSIST_TURN, 7), which reaches a mech that stands
+## still or dawdles but not one that side-steps. All three are guesses until it is played.
+const FLOOR_CONES := [[300.0, 20.0], [1000.0, 8.0], [2400.0, 5.0]]
+const FLOOR_PULL := 0.6
+const FLOOR_TURN := 0.6
 ## A mech's shot starts a little BEHIND the muzzle (so a robot right in its face is still hit). Nothing of the
 ## shot is drawn behind the muzzle tip: its picture is cut off there until it has flown clear (the parent,
 ## 2026-12-16: shots looked as if they came out of the back of the cannon).
@@ -409,8 +420,7 @@ func _floor_hits(from: Vector2) -> bool:
 			continue
 		if lob and (lift > 150.0 * e.stats.size or (e.has_method("hit_bottom") and lift < e.hit_bottom())):
 			continue   # a grenade sails over until it comes down
-		var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
-		var t := _enter(from, position, e.position, Vector2(34.0 * e.stats.size * grace, tol * grace))
+		var t := _enter(from, position, e.position, _floor_box(e, tol))
 		if t >= 0.0:
 			met.append([t, e, false])
 	var step := from.distance_to(position)
@@ -419,7 +429,7 @@ func _floor_hits(from: Vector2) -> bool:
 		var skip := clampf(1.0 - past / step, 0.0, 1.0)     # the part of this step that is still behind the tip
 		var a := from.lerp(position, skip)
 		for c in get_tree().get_nodes_in_group("breakable"):
-			if c in hit_ids or _shooter_on(c):
+			if c in hit_ids or _shooter_on(c) or _aimed_at_rider(c, a, tol):
 				continue
 			if lob and lift > c.stats.get("height", 60.0) + 20.0:
 				continue   # a grenade sails over until it comes down
@@ -436,23 +446,61 @@ func _floor_hits(from: Vector2) -> bool:
 		if m[2]:
 			_hit_cover(m[1])
 		else:
+			var under = _cover_under(m[1])
 			_hit_enemy(m[1])
+			if active and under != null and not (under in hit_ids):
+				hit_ids.append(under)     # a piercing shot that went through a mech on top flies on over that piece
 		if not active:
 			return true
 	return false
 
 
-## The shot has struck a piece of cover (or any breakable thing): a rocket blows up, a piercing shot marks it and
-## flies on, anything else stops there.
+## FREE AIM: the shot has struck a piece of cover. A rocket blows up, everything else stops there, PIERCING shots
+## too (the parent's pick P7, 2026-12-19: lasers, rail guns, plasma, beams and the creatures' breaths used to mark
+## cover and fly on, through the indestructible crystal as well). They still pierce mechs and robots. Only the
+## three beam SPECIALS that reach right across the arena (KINDS "screen": the Dread Beam, the Blaze Lance, the
+## Rift Lance) burn through, like the other specials, which take no notice of cover either.
 func _hit_cover(c) -> void:
 	if k.get("boom", false):
 		_boom()
 		return
 	c.hit(dir, 1)
-	if k.get("pierce", false):
+	if k.get("pierce", false) and k.get("screen", false):
 		hit_ids.append(c)
 	else:
 		_stop()
+
+
+## FREE AIM: the box on the floor round a mech's (or a robot's) feet that a shot must cross to hit it. A MECH's box
+## grows with its size in depth as well as in width (the parent's pick P4, 2026-12-19: a Titan was as thin as a
+## Sparrow-X, 68 units deep whatever its size); robots keep the lane rule's depth.
+func _floor_box(e, tol: float) -> Vector2:
+	var grace: float = e.hit_grace()   # small and flying ones are easier to hit than they look
+	var deep: float = e.stats.size if e.is_in_group("rivals") else 1.0
+	return Vector2(34.0 * e.stats.size * grace, tol * deep * grace)
+
+
+## FREE AIM: the piece of cover this mech is standing ON (its stand-in `e`), or null. Cover does not shield a mech
+## on top of it (the parent's pick P8, 2026-12-19): height is ignored in the arena, so the cover under a mech used
+## to stop every shot before it reached the box round its feet.
+func _cover_under(e):
+	var m = e.get("mech")
+	if m == null or not is_instance_valid(m) or m.floor_h <= 0.0:
+		return null
+	for c in get_tree().get_nodes_in_group("breakable"):
+		if c.top_at(m.position) > 0.0:
+			return c
+	return null
+
+
+## Is this shot, flying on from `a`, going to reach a mech that stands on top of cover `c`? Then `c` is not in its way.
+func _aimed_at_rider(c, a: Vector2, tol: float) -> bool:
+	var on := Vector2(aim.x, -aim.y) * RIDER_REACH
+	for e in Cfg.foes(get_tree(), by):
+		if e.can_be_hit() and not (e in hit_ids) and _cover_under(e) == c and _enter(a, a + on, e.position, _floor_box(e, tol)) >= 0.0:
+			return true
+	return false
+const RIDER_REACH := 700.0     # (further than the longest piece of cover: 420)
 
 
 ## FREE AIM, as a shot is fired: cover that the GUN reaches over (the muzzle tip is over its base, or beyond it:
@@ -486,11 +534,11 @@ func _shooter_on(c) -> bool:
 
 ## The first piece of cover the straight line from a to b crosses on the floor (its real base plus COVER_PAD), or
 ## null. Used for a gun poking through cover (fire) and for the aim help, which never bends a shot into cover.
-func _cover_between(a: Vector2, b: Vector2):
+func _cover_between(a: Vector2, b: Vector2, but = null):
 	var best = null
 	var best_t := INF
 	for c in get_tree().get_nodes_in_group("breakable"):
-		if _shooter_on(c):
+		if _shooter_on(c) or c == but:
 			continue
 		var t := _enter(a, b, c.position, Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD))
 		if t >= 0.0 and t < best_t:
@@ -742,12 +790,12 @@ func _pick_target() -> void:
 			continue
 		var v := _to_target(e)
 		var dist := v.length()
-		if dist > ASSIST_RANGE:
+		if dist > ASSIST_RANGE and not floor_aim:
 			continue
 		var ang := 0.0 if dist < 1.0 else absf(middle.angle_to(v))
-		if ang > cone:
+		if ang > (floor_cone(dist) if floor_aim else cone):
 			continue
-		if floor_aim and _cover_between(origin, e.position) != null:
+		if floor_aim and _cover_between(origin, e.position, _cover_under(e)) != null:
 			continue   # cover is in the way: the shot keeps the player's own aim (it may be aimed round it)
 		var score := rad_to_deg(ang) + dist / 40.0
 		if score < best_score:
@@ -755,13 +803,24 @@ func _pick_target() -> void:
 			best = e
 	target = best
 	if target != null:
-		# start off already pointing at it (the gun was a little off)
+		# start off already pointing at it (the gun was a little off); in the arena only part of the way
 		var v := _to_target(target)
 		if v.length() > 1.0:
-			aim = v.normalized().rotated(fan)
+			aim = (middle.rotated(middle.angle_to(v) * FLOOR_PULL) if floor_aim else v.normalized()).rotated(fan)
 			dir = 1.0 if aim.x >= 0.0 else -1.0
 		if absf(fan) > FAN_KEEP:
 			target = null     # the fan was turned as one; its outer pellets fly straight from here
+
+
+## FREE AIM: how far off the aim (radians) the help still reaches a target this far away (FLOOR_CONES).
+static func floor_cone(dist: float) -> float:
+	var last: Array = FLOOR_CONES[0]
+	for row in FLOOR_CONES:
+		if dist <= row[0]:
+			var t: float = 0.0 if row[0] <= last[0] else (dist - last[0]) / (row[0] - last[0])
+			return deg_to_rad(lerpf(last[1], row[1], clampf(t, 0.0, 1.0)))
+		last = row
+	return deg_to_rad(last[1])
 
 
 ## From the shot to a target, in the shot's own aim space: along the street and up to the
@@ -781,11 +840,12 @@ func _assist(delta: float) -> void:
 	if v.dot(aim) < -10.0:
 		target = null   # flown past it
 		return
-	if floor_aim and _cover_between(position, target.position) != null:
+	if floor_aim and _cover_between(position, target.position, _cover_under(target)) != null:
 		target = null   # it has stepped behind cover: fly straight on
 		return
 	if v.length() > 1.0:
-		var turn := clampf(aim.angle_to(v), -ASSIST_TURN * assist * delta, ASSIST_TURN * assist * delta)
+		var most := (FLOOR_TURN if floor_aim else ASSIST_TURN) * assist * delta
+		var turn := clampf(aim.angle_to(v), -most, most)
 		aim = aim.rotated(turn)
 		if absf(aim.x) > 0.05:
 			dir = signf(aim.x)

@@ -63,6 +63,9 @@ const CLAW_FREEZE := 1.5
 ## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
 ## values were tuned with these so a gun fires about 2.5x as long before overheating.
 const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions clicks onto it
+## ...in the PvP arena only this close (the parent's pick P2, 2026-12-19): with a 6 degree click no aim between 0 and 6
+## degrees off the 8 directions exists, and across the arena that is a target up to 150 units off the line
+const ARENA_AIM_SNAP := 2.0
 const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
@@ -625,10 +628,7 @@ func _physics_process(delta: float) -> void:
 			# Full 360 degree aim from an analogue stick, the touch aim stick or the mouse
 			# (screen down -> aim up is +y). Within AIM_SNAP of one of the 8 arcade directions
 			# it clicks onto it, so dead ahead and straight up are easy to hold.
-			var ang := atan2(-aim_in.y, aim_in.x)
-			var snap := snappedf(ang, PI / 4.0)
-			if absf(angle_difference(ang, snap)) < deg_to_rad(AIM_SNAP):
-				ang = snap
+			var ang := snap_aim(atan2(-aim_in.y, aim_in.x))
 			aim_dir = Vector2(cos(ang), sin(ang))
 			if absf(aim_dir.x) < 0.01:
 				aim_dir.x = 0.0
@@ -804,6 +804,15 @@ func _update_gun(delta: float) -> void:
 			changed = true
 	if changed:
 		weapon_changed.emit()
+
+
+## The aim angle (radians) after the click onto the 8 arcade directions: AIM_SNAP degrees either side of each in a
+## stage, ARENA_AIM_SNAP in the PvP arena (free aim).
+static func snap_aim(ang: float) -> float:
+	var snap := snappedf(ang, PI / 4.0)
+	if absf(angle_difference(ang, snap)) < deg_to_rad(ARENA_AIM_SNAP if Cfg.free_aim else AIM_SNAP):
+		return snap
+	return ang
 
 
 func try_fire() -> void:

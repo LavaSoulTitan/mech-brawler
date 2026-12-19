@@ -7,11 +7,19 @@ extends SceneTree
 ##   4. the aim help never turns a shot into cover, and still helps when the line is clear,
 ##   5. a fan (the Spread Blaster) keeps its spread inside the aim help's reach,
 ##   6. a fast shot cannot skip the corner of a piece of cover, and
-##   7. a mech in front of cover is hit, a mech behind it is not.
+##   7. a mech in front of cover is hit, a mech behind it is not,
+## and the parent's picks of 2026-12-19:
+##   8. P1 the LIGHT aim help reaches the whole arena (no cliff at 760 units), brings a shot in on a mech that stands
+##      still or dawdles, and is dodged by a side-step,
+##   9. P2 the 8 direction click is 2 degrees in the arena (6 in a stage),
+##  10. P4 a mech's hit area grows with its size in depth,
+##  11. P7 piercing guns stop at cover (the three beam specials do not),
+##  12. P8 cover does not shield a mech standing on top of it.
 ##   godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd
 
 const DT := 1.0 / 60.0
-const COVER := [["pvp_barrier", 1280.0, 925.0], ["pvp_crates", 700.0, 700.0], ["pvp_barrier_v", 1900.0, 700.0]]
+const COVER := [["pvp_barrier", 1280.0, 925.0], ["pvp_crates", 700.0, 700.0], ["pvp_barrier_v", 1900.0, 700.0],
+	["pvp_container", 1280.0, 600.0]]
 var frames := 0
 var game
 var p1
@@ -49,6 +57,11 @@ func _process(_delta: float) -> bool:
 			_fan()
 			_corner()
 			_shielded()
+			_light_help()
+			_click()
+			_depth_by_size()
+			_piercing()
+			_on_top()
 		print("PROBLEMS: ", problems if not problems.is_empty() else "none")
 		quit(1 if not problems.is_empty() else 0)
 	return false
@@ -88,11 +101,16 @@ func _clear_shots() -> void:
 
 
 ## Step every flying shot to its end. Returns what was hit: "p2", the cover's kind, or "".
-func _fly() -> String:
+## `walk`: the other mech walks this way (units a second) while the shots fly.
+func _fly(walk := Vector2.ZERO) -> String:
 	var n := 0
 	var any := true
 	while any and n < 600:
 		any = false
+		if walk != Vector2.ZERO:
+			p2.position += walk * DT
+			for r in get_nodes_in_group("rivals"):
+				r._follow()
 		for s in game.shots:
 			if s.active:
 				s._physics_process(DT)
@@ -109,7 +127,7 @@ func _fly() -> String:
 
 
 ## One shot from a floor point, with or without the aim help.
-func _shot(pos: Vector2, aim: Vector2, kind: String, help: bool, drift := 0.0) -> Dictionary:
+func _shot(pos: Vector2, aim: Vector2, kind: String, help: bool, drift := 0.0, walk := Vector2.ZERO) -> Dictionary:
 	_clear_shots()
 	game.fire_player_shot(pos, aim, kind, lift, drift, p1, 0.0)
 	var s = null
@@ -123,7 +141,7 @@ func _shot(pos: Vector2, aim: Vector2, kind: String, help: bool, drift := 0.0) -
 		s.aim = aim.normalized()
 		s.dir = 1.0 if s.aim.x >= 0.0 else -1.0
 	var left: Vector2 = s.aim
-	return {"hit": _fly(), "left": left}
+	return {"hit": _fly(walk), "left": left}
 
 
 ## The real thing: the mech fires its gun along `aim`.
@@ -233,10 +251,10 @@ func _aim_help() -> void:
 	# open floor: the help still helps
 	_place(p1, Vector2(300.0, 1250.0))
 	_place(p2, Vector2(900.0, 1250.0), -1.0)
-	a = deg_to_rad(15.0)
+	a = deg_to_rad(10.0)
 	r = _shot(p1.position, Vector2(cos(a), sin(a)), "bolt", true)
 	if r.hit != "p2":
-		problems.append("open floor, 600 apart, aimed 15 degrees off: the aim help should bring the shot in (hit '%s')" % r.hit)
+		problems.append("open floor, 600 apart, aimed 10 degrees off: the aim help should bring the shot in (hit '%s')" % r.hit)
 	print("4 aim help and cover: checked")
 
 
@@ -253,8 +271,9 @@ func _fan() -> void:
 		left.append(rad_to_deg(r.left.angle()) - straight)
 		hits += 1 if r.hit == "p2" else 0
 	print("5 fan at a mech 600 away, off the aim: pellets leave %.1f / %.1f / %.1f degrees from the line to it, %d hit" % [left[0], left[1], left[2], hits])
-	if absf(left[1]) > 0.5 or absf(left[0]) < 8.0 or absf(left[2]) < 8.0 or signf(left[0]) == signf(left[2]):
-		problems.append("the fan should be turned to the target as a whole and keep its spread (pellets left at %s)" % [left])
+	# (the light help turns the fan most of the way at the muzzle, FLOOR_PULL, and bends the middle pellet the rest)
+	if absf(left[1]) > 7.0 or left[0] - left[1] < 8.0 or left[1] - left[2] < 8.0:
+		problems.append("the fan should be turned towards the target as a whole and keep its spread (pellets left at %s)" % [left])
 	if hits != 1:
 		problems.append("only the middle pellet of the fan should reach a mech 600 away (%d did)" % hits)
 
@@ -296,3 +315,116 @@ func _shielded() -> void:
 	if r.hit != "pvp_barrier":
 		problems.append("a fast shot at a mech behind the barrier should stop on the barrier (hit '%s')" % r.hit)
 	print("7 shielded: checked")
+
+
+# 8. P1: the light aim help
+func _light_help() -> void:
+	var shot_script = load("res://scripts/player_shot.gd")
+	var line := ""
+	for kind in ["bolt", "rail"]:
+		for dist in [300.0, 700.0, 800.0, 1200.0, 2000.0]:
+			_place(p1, Vector2(250.0, 1290.0))
+			_place(p2, Vector2(250.0 + dist, 1290.0), -1.0)
+			var cone: float = shot_script.floor_cone(dist)
+			var inside := _shot(p1.position, Vector2.RIGHT.rotated(cone * 0.8), kind, true)
+			var outside := _shot(p1.position, Vector2.RIGHT.rotated(cone * 1.6), kind, true)
+			if kind == "bolt":
+				line += "  %d: %.1f" % [dist, rad_to_deg(cone)]
+			if inside.hit != "p2":
+				problems.append("%s at a mech standing %d away, aimed %.1f degrees off (inside the help's cone): hit '%s'" % [kind, dist, rad_to_deg(cone * 0.8), inside.hit])
+			if outside.hit == "p2":
+				problems.append("%s at a mech %d away, aimed %.1f degrees off (well outside the cone) should miss" % [kind, dist, rad_to_deg(cone * 1.6)])
+	print("8 light aim help, cone in degrees by distance:", line)
+	# light: a side-step dodges, a dawdle does not
+	_place(p1, Vector2(250.0, 1290.0))
+	_place(p2, Vector2(1250.0, 1290.0), -1.0)
+	var dodge := _shot(p1.position, Vector2(1, 0), "bolt", true, 0.0, Vector2(0.0, -300.0))
+	_place(p2, Vector2(1250.0, 1290.0), -1.0)
+	var dawdle := _shot(p1.position, Vector2(1, 0), "bolt", true, 0.0, Vector2(0.0, -40.0))
+	print("  1000 away, walking across the shot at 300: '%s'; at 40: '%s'" % [dodge.hit, dawdle.hit])
+	if dodge.hit == "p2":
+		problems.append("a mech side-stepping at full speed, 1000 away, should dodge a bolt (the help is LIGHT)")
+	if dawdle.hit != "p2":
+		problems.append("a mech dawdling at 40 units a second, 1000 away, should still be hit (hit '%s')" % dawdle.hit)
+
+
+# 9. P2: the click
+func _click() -> void:
+	var player_script = load("res://scripts/player.gd")
+	var cfg = load("res://scripts/config.gd")
+	var a4: float = rad_to_deg(player_script.snap_aim(deg_to_rad(4.0)))
+	var a1: float = rad_to_deg(player_script.snap_aim(deg_to_rad(1.5)))
+	var a47: float = rad_to_deg(player_script.snap_aim(deg_to_rad(46.5)))
+	cfg.free_aim = false
+	var stage4: float = rad_to_deg(player_script.snap_aim(deg_to_rad(4.0)))
+	cfg.free_aim = true
+	print("9 click: in the arena 4.0 -> %.1f, 1.5 -> %.1f, 46.5 -> %.1f; in a stage 4.0 -> %.1f" % [a4, a1, a47, stage4])
+	if absf(a4 - 4.0) > 0.01 or absf(a1) > 0.01 or absf(a47 - 45.0) > 0.01:
+		problems.append("the arena's click should be 2 degrees (4.0 -> %.1f, 1.5 -> %.1f, 46.5 -> %.1f)" % [a4, a1, a47])
+	if absf(stage4) > 0.01:
+		problems.append("a stage's click should still be 6 degrees (4.0 -> %.1f)" % stage4)
+
+
+# 10. P4: hit depth by mech size
+func _depth_by_size() -> void:
+	var stand_in = null
+	for r in get_nodes_in_group("rivals"):
+		if r.mech == p2:
+			stand_in = r
+	for row in [["sparrow", 28.0, 33.0], ["rustback", 31.0, 37.0], ["colossus", 41.0, 48.0], ["dreadblaze", 51.0, 58.0]]:
+		p2.setup(row[0], "blaster", "")
+		stand_in.stats.size = p2.size      # (the stand-in reads its mech's size when the arena is built)
+		_place(p2, Vector2(1500.0, 1250.0), -1.0)
+		for depth in [row[1], -row[1], row[2], -row[2]]:
+			var r := _shot(Vector2(1000.0, 1250.0 + depth), Vector2(1, 0), "bolt", false)
+			var want: bool = absf(depth) == row[1]
+			if (r.hit == "p2") != want:
+				problems.append("%s (size %.2f): a level shot %d from its feet should %s" % [row[0], p2.size, depth, "hit" if want else "miss"])
+	p2.setup("rustback", "blaster", "")
+	stand_in.stats.size = p2.size
+	print("10 hit depth by size: checked")
+
+
+# 11. P7: piercing guns and cover
+func _piercing() -> void:
+	var c = _cover("pvp_crates")
+	_place(p1, Vector2(c.position.x - 400.0, c.position.y))
+	_place(p2, Vector2(c.position.x + 300.0, c.position.y), -1.0)
+	for kind in ["plasma", "zap", "laser", "sonic", "saw", "rail", "lava", "voidstream", "frostlance", "voltspit", "dreadfire", "blazefire"]:
+		var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), kind, true)
+		if r.hit != "pvp_crates":
+			problems.append("%s (a piercing shot) should stop at the crates (hit '%s')" % [kind, r.hit])
+	for kind in ["dreadbeam", "blazebeam", "riftlance"]:
+		var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), kind, true)
+		if not str(r.hit).ends_with("p2"):
+			problems.append("%s (a beam special) should burn through the crates (hit '%s')" % [kind, r.hit])
+	# they still pierce a mech: a rail slug goes on through the mech to the cover behind it
+	_place(p2, Vector2(c.position.x - 150.0, c.position.y), -1.0)
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "rail", true)
+	if r.hit != "pvp_crates+p2":
+		problems.append("a rail slug should go through a mech and stop on the crates behind it (hit '%s')" % r.hit)
+	print("11 piercing guns stop at cover: checked")
+
+
+# 12. P8: a mech on top of cover
+func _on_top() -> void:
+	var c = _cover("pvp_container")
+	_place(p1, Vector2(c.position.x - 480.0, c.position.y))
+	_place(p2, c.position, -1.0)
+	p2.height = c.stats.height
+	p2.floor_h = c.stats.height
+	for kind in ["bolt", "rail"]:
+		for help in [false, true]:
+			var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), kind, help)
+			if r.hit != "p2":
+				problems.append("a mech standing on the container should be hit by a %s along its line (help %s): hit '%s'" % [kind, help, r.hit])
+	# a shot that is not heading for the mech on top is still stopped by the container
+	var r := _shot(Vector2(c.position.x + 150.0, c.position.y + 250.0), Vector2(0, 1), "bolt", false)
+	if r.hit != "pvp_container":
+		problems.append("a shot into the container, 150 to the side of the mech on top, should stop on it (hit '%s')" % r.hit)
+	# and a mech on the floor behind it is shielded as before
+	_place(p2, Vector2(c.position.x + c.stats.half_w + 60.0, c.position.y), -1.0)
+	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", true)
+	if r.hit != "pvp_container":
+		problems.append("a mech on the floor behind the container should be shielded (hit '%s')" % r.hit)
+	print("12 on top of cover: checked")

@@ -39,6 +39,9 @@ pinned cover), not by playing. Picture: `before_after.png` (the same three shots
 - F5 a floor mark (shadow with the shot's glow) under every arena shot.
 
 ## Picks for the parent (each changes how aiming feels)
+The parent picked P1 at LIGHT strength, P2, P4, P7 and P8 on 2026-12-19. They are built (docs/architecture.md
+"AIMING AND COVER" has the numbers; with P7 the three beam specials that cross the whole arena still burn through
+cover). P3, P5 and P6 were not picked.
 - P1 aim help across the whole arena with no cliff: a cone that narrows with distance (for example 20 degrees up close,
   8 at mid range, 5 across the arena), pulling the shot rather than snapping it. Strong or light is the choice.
 - P2 the 8 direction click down from 6 degrees to 2, in the arena only.
