@@ -101,7 +101,9 @@ var hangar_actions: VBoxContainer = null
 var hangar_buy_btn: Button = null
 var p2_ring: Panel = null
 var armoury_pick := ""
-var armoury_tab := "guns"      # "guns" or "melee"
+var armoury_tab := "guns"      # "guns", "melee" or "ammo" (ARMOURY_TABS)
+const ARMOURY_TABS := ["guns", "melee", "ammo"]
+var ammo_pick := "cores"
 var melee_pick := ""
 var code_msg: Label
 var code_edit: LineEdit
@@ -307,6 +309,9 @@ func _slot_card(n: int) -> Control:
 		ng.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ng)
 		card.set_meta("main", ng)
+		var below := Control.new()   # same height as the small "delete" under PLAY, so NEW GAME lines up with PLAY
+		below.custom_minimum_size.y = 34.0
+		v.add_child(below)
 	return card
 
 
@@ -1349,12 +1354,13 @@ func _input(event: InputEvent) -> void:
 	if armoury_on and event is InputEventJoypadButton and event.pressed and popup == null \
 			and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 		get_viewport().set_input_as_handled()   # LB / RB: GUNS / MELEE tabs, either player
-		var want := "guns" if event.button_index == JOY_BUTTON_LEFT_SHOULDER else "melee"
+		var ti: int = ARMOURY_TABS.find(armoury_tab) + (-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
+		var want: String = ARMOURY_TABS[clampi(ti, 0, ARMOURY_TABS.size() - 1)]
 		if want != armoury_tab:
 			armoury_tab = want
 			show_armoury()
 		return
-	if armoury_on and (popup == null or _detail_open()) and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+	if armoury_on and (popup == null or _detail_open()) and armoury_tab != "ammo" and Profile.data.players == 2 and (event is InputEventJoypadButton or event is InputEventJoypadMotion) \
 			and _team_side_of(event.device) == 1:
 		_armoury_p2_input(event)
 		return
@@ -1386,12 +1392,23 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()   # no BACK button in controller mode: B is back
 		_back_action()
 		return
+	if _detail_open() and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
+		var xb := _x_button(popup)   # the button wearing the X badge (BUY, SECONDARY...)
+		if xb != null:
+			get_viewport().set_input_as_handled()
+			xb.pressed.emit()
+			return
 	if popup == null and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
 		var fo := get_viewport().gui_get_focus_owner()
 		if armoury_on and fo != null and fo.has_meta("gun") and fo.get_meta("gun") in Profile.data.weapons:
 			get_viewport().set_input_as_handled()
 			var gid: String = fo.get_meta("gun")
 			_equip("secondary", "" if gid == Profile.data.secondary else gid)   # X = secondary gun (again on it = remove)
+			return
+		if armoury_on and fo != null and fo.has_meta("gun") and not (fo.get_meta("gun") in Profile.data.weapons) \
+				and not Weapons.buy_cost(fo.get_meta("gun")).is_empty():
+			get_viewport().set_input_as_handled()
+			_buy_gun(fo.get_meta("gun"))   # X = BUY a Mythical gun you can afford
 			return
 		if hangar_on and fo != null and fo.get_meta("mech", "") == Profile.EVO_FROM:
 			get_viewport().set_input_as_handled()
@@ -1477,14 +1494,14 @@ func show_armoury() -> void:
 	tabs.add_theme_constant_override("separation", 8)
 	left.add_child(tabs)
 	armoury_tabs.clear()
-	for t in [["GUNS", "guns"], ["MELEE", "melee"]]:
+	for t in [["GUNS", "guns"], ["MELEE", "melee"], ["AMMO", "ammo"]]:
 		var tb := Ui.button(t[0], func(): armoury_tab = t[1]; show_armoury(), 18, 190.0)
 		tb.custom_minimum_size.y = 40.0
 		if armoury_tab == t[1]:
 			tb.add_theme_stylebox_override("normal", Ui._box(Color("5a4a2a"), Color("ffe066")))
 		tabs.add_child(tb)
 		armoury_tabs.append(tb)
-		if Pad.using_pad:   # LB / RB sit on the tabs themselves
+		if Pad.using_pad and t[1] != "melee":   # LB / RB (previous / next tab) sit on the outer tabs
 			var bd := Ui.ButtonBadge.new("LB" if t[1] == "guns" else "RB", 26.0)
 			bd.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if t[1] == "guns" else Control.PRESET_CENTER_RIGHT)
 			var w: float = maxf(bd.custom_minimum_size.x, 40.0)
@@ -1500,6 +1517,9 @@ func show_armoury() -> void:
 			tb.add_child(bd)
 	if armoury_tab == "melee":
 		_show_melee_armoury(left, h)
+		return
+	if armoury_tab == "ammo":
+		_show_ammo_armoury(left, h)
 		return
 	var grid := GridContainer.new()
 	var gun_ids: Array = Weapons.collection_order()
@@ -1595,7 +1615,10 @@ func _armoury_details() -> void:
 	else:
 		right.add_child(Ui.label("In a fight, SWAP (or Q) switches between them.", 13, Color("c0c4cc")))
 	if Pad.using_pad:   # a controller: Y shows the details, so no text block for the highlighted gun
-		_set_top_hints([["A", "primary"], ["X", "remove secondary" if armoury_pick == Profile.data.secondary else "secondary"], ["Y", "details"], ["B", "back"]])
+		var x_hint := "remove secondary" if armoury_pick == Profile.data.secondary else "secondary"
+		if not (armoury_pick in Profile.data.weapons) and not Weapons.buy_cost(armoury_pick).is_empty():
+			x_hint = "buy"
+		_set_top_hints([["A", "primary"], ["X", x_hint], ["Y", "details"], ["B", "back"]])
 		return
 	right.add_child(HSeparator.new())
 	# ... and the one under the highlight
@@ -1733,7 +1756,7 @@ func _close_detail() -> void:
 func _refocus_tile() -> void:
 	if not Pad.using_pad:
 		return
-	var id: String = hangar_pick if hangar_on else (melee_pick if armoury_tab == "melee" else armoury_pick)
+	var id: String = hangar_pick if hangar_on else (melee_pick if armoury_tab == "melee" else (ammo_pick if armoury_tab == "ammo" else armoury_pick))
 	var d: Dictionary = hangar_btns if hangar_on else armoury_btns
 	if d.has(id) and is_instance_valid(d[id]):
 		d[id].grab_focus()
@@ -1783,14 +1806,107 @@ func _open_detail_gun(id: String, pid: int = 0) -> void:
 		var c: Array = Weapons.buy_cost(id)
 		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
 		if Profile.can_afford(c):
-			buttons.append(["BUY", _detail_do.bind(_buy_gun.bind(id))])
+			buttons.append(["BUY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_buy_gun.bind(id))])
 	_detail_popup(g.name, box, buttons)
 
 
 func _buy_cores() -> void:
-	if Profile.buy_cores():
+	_buy_ammo("cores")
+
+
+func _buy_ammo(id: String) -> void:
+	if Profile.buy_ammo(id):
 		Audio.play("buy")
 		show_armoury()
+
+
+## The AMMO tab: one tile per kind of ammo in Weapons.AMMO, laid out like the guns tab.
+## To add an ammo type, add a row to Weapons.AMMO; nothing here changes.
+func _show_ammo_armoury(left: VBoxContainer, h: HBoxContainer) -> void:
+	if not Weapons.AMMO.has(ammo_pick):
+		ammo_pick = Weapons.AMMO.keys()[0]
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	left.add_child(grid)
+	for id in Weapons.AMMO:
+		var a: Dictionary = Weapons.AMMO[id]
+		var usable := Profile.ammo_usable(id)
+		var col := Color(a.color) if usable else Color(0.5, 0.5, 0.55)
+		var b := Ui.button("", _ammo_press.bind(id), 12, 104.0)
+		b.set_meta("ammo", id)
+		b.focus_entered.connect(_ammo_focus.bind(id))
+		armoury_btns[id] = b
+		b.custom_minimum_size = Vector2(104, 86)
+		var cnt := Ui.label("x %d" % Profile.ammo_count(id), 24, col)
+		cnt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cnt.offset_bottom = -22.0
+		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cnt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(cnt)
+		var n := Ui.label(a.name, 10, col)
+		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		n.offset_top = -22.0
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(n)
+		grid.add_child(b)
+	_armoury_nav(grid)
+	left.add_child(Ui.label("Ammo for your super weapons. Every other gun never runs out.", 16))
+	armoury_right = VBoxContainer.new()
+	armoury_right.add_theme_constant_override("separation", 8)
+	armoury_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_panel(h, armoury_right, 240.0)
+	_pad_start(ammo_pick)
+	_ammo_details()
+
+
+func _ammo_focus(id: String) -> void:
+	if id != ammo_pick:
+		ammo_pick = id
+		_ammo_details()
+
+
+## A tap shows the ammo; A on a controller buys a pack.
+func _ammo_press(id: String) -> void:
+	ammo_pick = id
+	if Pad.using_pad:
+		_buy_ammo(id)
+	else:
+		_ammo_details()
+
+
+func _ammo_details() -> void:
+	var right := armoury_right
+	if right == null or not is_instance_valid(right) or not Weapons.AMMO.has(ammo_pick):
+		return
+	for c in right.get_children():
+		right.remove_child(c)
+		c.queue_free()
+	var a: Dictionary = Weapons.AMMO[ammo_pick]
+	var col := Color(a.color)
+	right.add_child(Ui.label(a.name, 24, col))
+	right.add_child(Ui.label("YOU HAVE %d" % Profile.ammo_count(ammo_pick), 16, Color("ffe066")))
+	var inf := Ui.label(a.info, 15)
+	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+	inf.custom_minimum_size.x = 380
+	right.add_child(inf)
+	if not Profile.ammo_usable(ammo_pick):
+		right.add_child(Ui.label("Needs the %s." % a.gun, 15, Color("c0c4cc")))
+	else:
+		var price: int = a.price
+		var buy := Ui.button("BUY %d FOR %d GOLD" % [a.pack, price] + ("  (A)" if Pad.using_pad else ""), _buy_ammo.bind(ammo_pick), 18, 260.0)
+		buy.custom_minimum_size.y = 46.0
+		buy.disabled = Profile.data.gold < price
+		right.add_child(buy)
+		_badge_buttons(right)
+		if buy.disabled:
+			right.add_child(Ui.label("You need %d more GOLD." % (price - int(Profile.data.gold)), 14, Color("c0c4cc")))
+	if Pad.using_pad:
+		_set_top_hints([["A", "buy"], ["LB", "tabs"], ["B", "back"]])
 
 
 func _buy_gun(id: String) -> void:
@@ -1836,20 +1952,20 @@ func _armoury_tile_h(count: int, cols: int, max_h: float) -> float:
 ## Focus order: BACK on top, down to the GUNS tab, left / right between GUNS and MELEE,
 ## down from a tab into the grid, up from the top row to the current tab.
 func _armoury_nav(grid: GridContainer) -> void:
-	if armoury_tabs.size() < 2:
+	if armoury_tabs.size() < 2 or grid.get_child_count() == 0:
 		return
-	var cur: Button = armoury_tabs[0] if armoury_tab == "guns" else armoury_tabs[1]
+	var cur: Button = armoury_tabs[maxi(ARMOURY_TABS.find(armoury_tab), 0)]
 	if armoury_back != null:
 		armoury_back.focus_neighbor_bottom = armoury_back.get_path_to(armoury_tabs[0])
-	for i in 2:
+	for i in armoury_tabs.size():
 		var t: Button = armoury_tabs[i]
 		if armoury_back != null:
 			t.focus_neighbor_top = t.get_path_to(armoury_back)
 		t.focus_neighbor_bottom = t.get_path_to(grid.get_child(0))
-		if i == 0:
-			t.focus_neighbor_right = t.get_path_to(armoury_tabs[1])
-		else:
-			t.focus_neighbor_left = t.get_path_to(armoury_tabs[0])
+		if i > 0:
+			t.focus_neighbor_left = t.get_path_to(armoury_tabs[i - 1])
+		if i < armoury_tabs.size() - 1:
+			t.focus_neighbor_right = t.get_path_to(armoury_tabs[i + 1])
 	# every tile gets explicit neighbours (like the garage grid), so right / left move along the row
 	var n := grid.get_child_count()
 	var cols := grid.columns
@@ -2573,7 +2689,20 @@ func _badge_buttons(node: Node) -> void:
 				letter = "B"
 			if letter != "" and Pad.using_pad:
 				Ui.badge_button(c, letter)
+				if letter == "X":
+					c.set_meta("pad_x", true)
 		_badge_buttons(c)
+
+
+## The button in a pop-up that carries the X badge, if any.
+func _x_button(node: Node) -> Button:
+	for c in node.get_children():
+		if c is Button and c.get_meta("pad_x", false) and not c.disabled:
+			return c
+		var r := _x_button(c)
+		if r != null:
+			return r
+	return null
 
 
 ## The rank of a mech as a small coloured chip: COMMON / RARE / LEGENDARY / TITAN / MYTHICAL / KAIJU.
