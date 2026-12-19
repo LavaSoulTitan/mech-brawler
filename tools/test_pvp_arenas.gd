@@ -33,6 +33,7 @@ func _process(_delta: float) -> bool:
 		profile.pvp = true
 		var Main = load("res://scripts/main.gd")
 		Main.pvp_arena_fixed = arena
+		Main.pvp_storm_off = true   # (the crystal arena's lightning is checked in tools/test_pvp_modes.gd)
 		# a fixed layout: two pieces of this arena's cover, well away from the geysers and the mechs
 		Main.pvp_cover_fixed = [["pvp_slab", 560.0, 650.0], ["pvp_basalt", 2000.0, 1200.0]] if arena == "volcanic" \
 			else [["pvp_cr_cluster", 1280.0, 1300.0], ["pvp_cr_spire", 900.0, 640.0], ["pvp_cr_wall", 1660.0, 1210.0]]

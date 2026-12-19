@@ -2313,8 +2313,15 @@ func show_pvp() -> void:
 			else "Player 2 needs a controller: plug one in"]
 	var even: bool = Profile.data.get("pvp_even", true)
 	lines.insert(3, "ARENA: " + Profile.PVP_ARENA_NAMES[Profile.pvp_opts().arena] + "  (change it in OPTIONS)")
-	lines.insert(4, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
-	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["OPTIONS", show_pvp_options], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
+	var o: Dictionary = Profile.pvp_opts()
+	var rules: String = "RULES: " + Profile.PVP_MODE_NAMES[o.mode]
+	if o.dmg != 100:
+		rules += ", %d%% damage" % o.dmg
+	if o.twist != "none":
+		rules += ", twist: " + Profile.PVP_TWIST_NAMES[o.twist]
+	lines.insert(4, rules)
+	lines.insert(5, "EVEN MATCH is %s: %s" % ["ON" if even else "OFF", "both mechs get the same health." if even else "every mech keeps its own health."])
+	_popup("PVP ARENA", lines, [["FIGHT!", _start_pvp], ["EVEN MATCH: " + ("ON" if even else "OFF"), _toggle_pvp_even], ["RULES", show_pvp_rules], ["OPTIONS", show_pvp_options], ["TEAM HANGAR", _pvp_hangar], ["< BACK", _close_popup]])
 
 
 ## PVP options (user, 2026-12-16): best of 1/3/5 rounds, round length, and the two players' names
@@ -2342,11 +2349,37 @@ func show_pvp_options() -> void:
 		pvp_name_edits.append(edit)
 		rows.append(row)
 	_popup("PVP OPTIONS", ["Best of %d rounds  (first to %d wins)" % [o.wins * 2 - 1, o.wins], "Round length: %d seconds" % o.time, "Arena: " + Profile.PVP_ARENA_NAMES[o.arena], "Names: type on a keyboard (up to 12 letters)."],
-		[["BEST OF", _cycle_pvp_rounds], ["ROUND TIME", _cycle_pvp_time], ["ARENA", _cycle_pvp_arena], ["DONE", _pvp_options_done]])
+		[["BEST OF", _cycle_pvp_rounds], ["ROUND TIME", _cycle_pvp_time], ["ARENA", _cycle_pvp_arena], ["RULES", _pvp_options_to_rules], ["DONE", _pvp_options_done]])
 	var v: VBoxContainer = popup.get_child(1).get_child(0).get_child(0)
 	for i in rows.size():
 		v.add_child(rows[i])
 		v.move_child(rows[i], v.get_child_count() - 2)
+
+
+## PVP RULES (user, 2026-12-19; main.gd "PvP variety"): the MODE (duel or zone control), how much DAMAGE the mechs do
+## to each other (lower = longer fights) and a TWIST (mob frenzy, low gravity, turbo, or a random one every round).
+func show_pvp_rules() -> void:
+	var o: Dictionary = Profile.pvp_opts()
+	var mode_help: String = "Knock the other mech out to win the round." if o.mode == "duel" \
+		else "Stand in the glowing zone to score. It keeps moving. First to %d wins the round." % Main.PVP_ZONE_TARGET
+	_popup("PVP RULES", ["MODE: " + Profile.PVP_MODE_NAMES[o.mode], mode_help, "",
+		"DAMAGE: %d%%" % o.dmg, "Mechs do their normal damage to each other." if o.dmg == 100 else "Mechs do less damage to each other, so fights last longer.", "",
+		"TWIST: " + Profile.PVP_TWIST_NAMES[o.twist], Profile.PVP_TWIST_HELP[o.twist]],
+		[["MODE", _cycle_pvp_opt.bind("mode", Profile.PVP_MODES)], ["DAMAGE", _cycle_pvp_opt.bind("dmg", Profile.PVP_DMG)],
+		["TWIST", _cycle_pvp_opt.bind("twist", Profile.PVP_TWISTS)], ["DONE", show_pvp]])
+
+
+func _cycle_pvp_opt(key: String, values: Array) -> void:
+	var i: int = values.find(Profile.pvp_opts()[key])
+	Profile.set_pvp_opt(key, values[(i + 1) % values.size()])
+	Profile.save_game()
+	show_pvp_rules()
+
+
+func _pvp_options_to_rules() -> void:
+	_save_pvp_names()
+	Profile.save_game()
+	show_pvp_rules()
 
 
 func _save_pvp_names() -> void:

@@ -43,7 +43,10 @@ static func same_lane(y_a: float, y_b: float) -> bool:
 ## Everything a mech's attack can hit (group "enemies"), leaving out the mech's own stand-in
 ## in the PvP arena (rival.gd: each mech has one, so the other mech's attacks reach it).
 ## `by` is the attacking mech (null = anyone's attack, nothing left out).
+static var last_attacker = null   # the mech whose attack is being worked out right now (MOB FRENZY: who smashed a robot; enemy.last_by)
+
 static func foes(tree: SceneTree, by) -> Array:
+	last_attacker = by
 	var all := tree.get_nodes_in_group("enemies")
 	if by == null or tree.get_node_count_in_group("rivals") == 0:
 		return all

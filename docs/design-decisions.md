@@ -230,3 +230,13 @@ Notes for each feature are in docs/architecture.md ("PvP arena", "THUNDERSTRIKE"
   clean worktree of main so the parent's uncommitted files stay untouched; finished worktrees and merged branches
   are tidied when the parent says "tidy". The version bump is never committed, so check export_presets.cfg and use a
   versionCode above every build so far (tablet 41; PC builds reached 44; Thunderstrike build was 0.26 / 42).
+
+## Decisions of 2026-12-19 (PvP variety)
+The parent asked for fresh ideas to make PvP "more interesting and varied" and picked from a list:
+- **A damage % rule** so fights last longer (100 / 75 / 50 / 25 %). It scales everything one mech does to the other, not only guns, so a fist-heavy mech is not suddenly stronger than a gun-heavy one. Hazards are left alone.
+- **Twists** chosen in PVP RULES: Low Gravity, Turbo and the parent's own **Mob Frenzy** ("mobs of enemies run on screen and it's a free for all; enemy kills should add to the end game stats"). Random picks a new one each round.
+- **Zone Control**: "glowing zones appear for a set time and then move to a different area to keep the game moving". A knock-out only costs time and a few points there, so the zone, not the kill, wins the round.
+- **Lightning strikes in the existing Crystal arena**, with a warning first, like the volcanic geysers.
+- **A Frost arena** (concept sheet C; picks C2, C7, C8, C10, floor C11 proposed). New art must be detailed and textured like the rest.
+- PvP still pays nothing: robots drop nothing, kills are only a line on the end screen.
+
