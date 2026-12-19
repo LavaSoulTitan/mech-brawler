@@ -659,7 +659,12 @@ func _physics_process(delta: float) -> void:
 	# walks at its normal speed, so the feet do not skate (user, 2026-12-13); a mech drawn whole creeps; a creature plants its feet
 	var walks_striking: bool = Sprites.Defs.SHEETS.get(sheet, {}).has("waist")
 	var speed_scale := (0.0 if creature else (1.0 if walks_striking else 0.25)) if attacking else 1.0
-	var step := Vector2(dir.x * speed_x, dir.y * speed_y) * delta * speed_scale
+	var want := Vector2(dir.x * speed_x, dir.y * speed_y) * speed_scale
+	if on_ice and not dead:
+		ice_vel = ice_vel.lerp(want, clampf(ICE_GRIP * delta, 0.0, 1.0))   # sliding: slow to start, slow to stop, wide turns
+	else:
+		ice_vel = want
+	var step := (ice_vel + push) * delta
 	if dash_timer > 0.0:
 		step = Vector2(facing * (Mechs.ICE_DASH_SPEED if ice_dash > 0.0 else 1100.0) * delta, 0.0)
 		_update_dash(delta)
@@ -676,7 +681,7 @@ func _physics_process(delta: float) -> void:
 	floor_h = _floor_under(position, height)
 	gliding = false
 	if height > floor_h or vert_speed > 0.0:
-		vert_speed -= GRAVITY * delta
+		vert_speed -= GRAVITY * gravity_scale * delta
 		if diving and vert_speed < 0.0:
 			vert_speed -= GRAVITY * 1.5 * delta     # the Thunder Dive comes down HARD
 		elif can_glide and vert_speed < -Mechs.GLIDE_FALL and not dead and _jump_held():
@@ -2085,16 +2090,25 @@ func pvp_hittable() -> bool:
 ## hit but blinks for only PVP_INVULN, so a combo still lands; `knockdown` throws the mech
 ## up. A shot (`shot`) only chips health and nudges it, so guns can't stun-lock.
 const PVP_INVULN := 0.2
+var gravity_scale := 1.0   # PvP twist LOW GRAVITY (main.PVP_LOWGRAV)
+## FROST arena (main._update_pvp_frost): on a slippery ice patch the mech keeps its speed and only slowly takes the
+## stick's direction (ICE_GRIP: how much of the difference it makes up a second); `push` is the blizzard's shove.
+var on_ice := false
+var push := Vector2.ZERO
+var ice_vel := Vector2.ZERO
+const ICE_GRIP := 1.8
 var shot_flash := 0.0   # a quick white flash when a shot hits (PvP)
 
 ## `hazard`: the arena itself did it (a lava geyser, pvp_geyser.gd): not counted as the other mech's hit.
 func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := false) -> void:
 	if not pvp_hittable() or damage <= 0:
 		return
+	var game = get_tree().get_first_node_in_group("game")
+	if game != null and not hazard:
+		damage = maxi(1, int(round(damage * game.pvp_dmg)))   # the DAMAGE rule (PVP RULES: 100 / 75 / 50 / 25 %)
 	if glacior_set():
 		damage = maxi(1, int(round(damage * 0.75)))   # the Frozen Set's ice armour
 	hp = maxi(hp - damage, 0)
-	var game = get_tree().get_first_node_in_group("game")
 	if game != null:
 		if not hazard:
 			game.pvp_count_hit(1 - pid, damage)   # (the other mech landed it: match stats)

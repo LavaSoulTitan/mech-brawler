@@ -22,7 +22,7 @@ var back: Texture2D = null
 var sky_color := Color("0b0d1c")
 const BACK_BOTTOM := 420.0
 const FLOOR_BOTTOM := 1500.0   # where the open arenas' floor picture ends (the camera never sees further)
-const ARENA_GLOW := {"volcanic": Color(1.0, 0.4, 0.1, 0.55), "crystal": Color(0.5, 0.8, 1.0, 0.5)}
+const ARENA_GLOW := {"volcanic": Color(1.0, 0.4, 0.1, 0.55), "crystal": Color(0.5, 0.8, 1.0, 0.5), "frost": Color(0.75, 0.95, 1.0, 0.55)}
 
 
 func _ready() -> void:

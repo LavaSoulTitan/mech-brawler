@@ -611,6 +611,8 @@ func _build_world() -> void:
 		world.add_child(prop)
 	if pvp and pvp_arena == "volcanic":
 		_build_pvp_geysers()
+	if pvp and pvp_arena == "frost":
+		_build_pvp_frost()
 
 	player = _add_player(0, Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5))
 
@@ -894,6 +896,8 @@ func shot_impact(ground_pos: Vector2, lift: float, dir: float, color: Color, siz
 
 ## Roll a drop table ([kind, chance, min, max] rows) and scatter the items.
 func drop_items(ground_pos: Vector2, table: Array) -> void:
+	if pvp:
+		return   # (nothing is earned in the arena: MOB FRENZY robots drop nothing)
 	for row in table:
 		var chance: float = row[1]
 		if hard and row[0] == "titanium":
@@ -1295,6 +1299,12 @@ func _spawn_enemy(kind: String, at: Vector2 = Vector2.INF) -> Node2D:
 
 func _on_enemy_died(e) -> void:
 	alive.erase(e)
+	if pvp:   # MOB FRENZY: the mech that hit it last smashed it (end-of-match stats); nothing is earned
+		var by = e.get("last_by")
+		if by != null and is_instance_valid(by) and by in players and pvp_state == "fight":
+			pvp_stats[by.pid].kills += 1
+			by.add_energy(6)
+		return
 	run.xp += int(XP_FOR.get(e.kind, 5) * (Stages.HARD_XP if hard else 1.0))
 	if survival:
 		_survival_score(XP_FOR.get(e.kind, 5) * 10 * sv_wave, e.position)
@@ -1913,9 +1923,10 @@ var pvp_arena := "steel"
 const PVP_ARENA_KINDS := {
 	"steel": ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums", "pvp_barrels", "pvp_crates"],
 	"volcanic": ["pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt"],
-	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"]}
-const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0}   # what counts as a tall piece to hide behind
-const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7}   # (volcanic: the middle belongs to a geyser)
+	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"],
+	"frost": ["pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks"]}
+const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0, "frost": 130.0}   # what counts as a tall piece to hide behind
+const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7, "frost": 0.0}   # (volcanic: the middle belongs to a geyser)
 ## The pinned fallback layout of the lava geysers (the random one is pvp_geyser_layout): one in the middle and a pair point-symmetric round it.
 const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]
 const PVP_GEYSER_CLEAR := Vector2(150.0, 130.0)   # cover this close to a vent (x, y) is moved elsewhere
@@ -2171,7 +2182,235 @@ var pvp_cover: Array = []   # this battle's layout (pvp_cover_layout)
 var pvp_wins_needed := 2      # best of 3 (Profile.pvp_opts, set in _start_pvp)
 var pvp_round_secs := 90.0
 var pvp_names := ["PLAYER 1", "PLAYER 2"]
-var pvp_stats := [{"hits": 0, "dmg": 0}, {"hits": 0, "dmg": 0}]   # per mech, whole match
+var pvp_stats := [{"hits": 0, "dmg": 0, "kills": 0}, {"hits": 0, "dmg": 0, "kills": 0}]   # per mech, whole match (kills: MOB FRENZY robots)
+
+## ---- PVP VARIETY (user, 2026-12-19; PVP RULES in the menu, Profile.pvp_opts mode / dmg / twist; docs/architecture.md "PvP variety")
+## DAMAGE: the mechs do pvp_dmg of their normal damage to each other (Player.pvp_hit; hazards and robots are not changed).
+## TWIST: "mob" MOB FRENZY (mobs of robots charge in and attack everyone; whoever smashes one gets it in the end stats),
+##   "lowgrav" LOW GRAVITY, "turbo" TURBO; the option "random" picks a different one every round (pvp_twist is this round's).
+## MODE "zones" = ZONE CONTROL (pvp_zone.gd): stand in the glowing zone alone to score PVP_ZONE_RATE points a second, the
+##   zone moves every few seconds, first to PVP_ZONE_TARGET takes the round (time up: more points). A knocked-out mech
+##   is back after PVP_ZONE_RESPAWN seconds and the other side gets PVP_ZONE_KO_POINTS.
+## The CRYSTAL arena has LIGHTNING STRIKES (pvp_lightning.gd), in every mode. All numbers are guesses, not playtested.
+var pvp_mode := "duel"
+var pvp_dmg := 1.0
+var pvp_twist_opt := "none"
+var pvp_twist := "none"
+const PVP_TWIST_POOL := ["mob", "lowgrav", "turbo"]   # what RANDOM picks from
+const PVP_LOWGRAV := 0.45          # gravity in LOW GRAVITY (jumps go about twice as high and hang)
+const PVP_TURBO_SPEED := 1.4       # TURBO: mechs move this much faster...
+const PVP_TURBO_ENERGY := 2.0      # ...and the special meter fills this much faster
+const PVP_MOB_FIRST := 3.0         # MOB FRENZY: seconds into the round before the first mob
+const PVP_MOB_GAP := 8.0           # seconds between mobs
+const PVP_MOB_SIZE := 4            # robots in a mob
+const PVP_MOB_MAX := 8             # never more robots than this in the arena
+const PVP_MOB_KINDS := ["grunt", "grunt", "grunt", "grunt", "shooter", "shooter", "hopper", "hopper", "heavy"]
+const PVP_MOB_HEALTH := 1.0        # robot health and damage in the arena (1 = as in an early stage, alone)
+const PVP_MOB_DAMAGE := 1.0
+const PVP_MOB_SPEED := 1.4
+var pvp_mob_timer := 0.0
+const PVP_ZONE_RATE := 5.0
+const PVP_ZONE_TARGET := 100
+const PVP_ZONE_RESPAWN := 3.0
+const PVP_ZONE_KO_POINTS := 10
+const PVP_ZONE_X := Vector2(420.0, 2140.0)   # zones come up between these (clear of the edges)
+const PVP_ZONE_Y := Vector2(640.0, 1220.0)
+const PVP_ZONE_APART := 600.0      # a zone moves at least this far
+var pvp_points := [0.0, 0.0]
+var pvp_respawn := [0.0, 0.0]
+var pvp_zone = null
+const PVP_STORM_GAP := Vector2(2.5, 4.5)   # CRYSTAL: seconds between lightning strikes (random in this range)
+const PVP_STORM_AIMED := 0.5       # the chance a strike is aimed at where a mech is standing (else anywhere on the floor)
+const PVP_STORM_FIRST := 4.0
+var pvp_storm_timer := 0.0
+static var pvp_storm_off := false  # (tests that need a quiet crystal arena)
+
+
+## ZONE CONTROL: the mech `pid` held the zone alone for `delta` seconds.
+func pvp_zone_score(pid: int, delta: float) -> void:
+	if pvp_state != "fight":
+		return
+	pvp_points[pid] += PVP_ZONE_RATE * delta
+	if pvp_points[pid] >= PVP_ZONE_TARGET:
+		pvp_points[pid] = PVP_ZONE_TARGET
+		_pvp_round_won(pid, "%s HOLDS THE ZONE!" % pvp_names[pid])
+
+
+## Where the zone comes up next: a random spot on open floor (not on cover or a geyser), a good way from `from`.
+func pvp_zone_spot(from: Vector2) -> Vector2:
+	var best := PVP_MIDDLE
+	var best_d := -1.0
+	for attempt in 40:
+		var at := Vector2(randf_range(PVP_ZONE_X.x, PVP_ZONE_X.y), randf_range(PVP_ZONE_Y.x, PVP_ZONE_Y.y))
+		var ok := true
+		for e in pvp_cover:
+			var k: Dictionary = Prop.KINDS[e[0]]
+			if absf(e[1] - at.x) < k.half_w + 150.0 and absf(e[2] - at.y) < k.half_d + 80.0:
+				ok = false
+		for g in pvp_geyser_spots:
+			if absf(g.x - at.x) < 260.0 and absf(g.y - at.y) < 140.0:
+				ok = false
+		if not ok:
+			continue
+		var d := at.distance_to(from)
+		if d >= PVP_ZONE_APART:
+			return at
+		if d > best_d:
+			best_d = d
+			best = at
+	return best
+
+
+## This round's twist put on the mechs (and taken off again: every round starts from the mech's own numbers).
+func _pvp_apply_twist() -> void:
+	for p in players:
+		if not p.has_meta("pvp_speed"):
+			p.set_meta("pvp_speed", Vector2(p.speed_x, p.speed_y))
+		var base: Vector2 = p.get_meta("pvp_speed")
+		var fast := PVP_TURBO_SPEED if pvp_twist == "turbo" else 1.0
+		p.speed_x = base.x * fast
+		p.speed_y = base.y * fast
+		p.gravity_scale = PVP_LOWGRAV if pvp_twist == "lowgrav" else 1.0
+
+
+## The robots of MOB FRENZY (not the mechs' stand-ins).
+func pvp_robots() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_in_group("rivals"))
+
+
+func _pvp_clear_robots() -> void:
+	for e in pvp_robots():
+		e.queue_free()
+	for b in get_tree().get_nodes_in_group("pvp_strikes"):
+		if not b.struck:
+			b.queue_free()
+
+
+## MOB FRENZY: a mob runs in from one side every PVP_MOB_GAP seconds. They go for the nearest mech, whoever it is.
+func _update_pvp_mob(delta: float) -> void:
+	if pvp_twist != "mob":
+		return
+	pvp_mob_timer -= delta
+	if pvp_mob_timer > 0.0:
+		return
+	pvp_mob_timer = PVP_MOB_GAP
+	var room: int = PVP_MOB_MAX - pvp_robots().size()
+	if room <= 0:
+		return
+	var side := -1.0 if randf() < 0.5 else 1.0
+	for i in mini(PVP_MOB_SIZE, room):
+		var e = Enemy.new()
+		e.kind = PVP_MOB_KINDS.pick_random()
+		e.hp_mult = PVP_MOB_HEALTH
+		e.dmg_mult = PVP_MOB_DAMAGE
+		e.speed_mult = PVP_MOB_SPEED   # (they RUN in)
+		e.position = Vector2((-80.0 - 70.0 * i) if side < 0.0 else (PVP_WIDTH + 80.0 + 70.0 * i), randf_range(Cfg.LANE_TOP + 40.0, Cfg.LANE_BOTTOM - 40.0))
+		e.arena_min = 40.0
+		e.arena_max = PVP_WIDTH - 40.0
+		e.died.connect(_on_enemy_died)
+		world.add_child(e)
+	hud.show_banner("MOB INCOMING!", 1.0)
+	Audio.play("summon")
+
+
+## CRYSTAL arena: a lightning strike every few seconds, half of them aimed at where a mech is standing right now.
+func _update_pvp_storm(delta: float) -> void:
+	if pvp_arena != "crystal" or pvp_storm_off:
+		return
+	pvp_storm_timer -= delta
+	if pvp_storm_timer > 0.0:
+		return
+	pvp_storm_timer = randf_range(PVP_STORM_GAP.x, PVP_STORM_GAP.y)
+	var at := Vector2(randf_range(200.0, PVP_WIDTH - 200.0), randf_range(Cfg.LANE_TOP + 40.0, Cfg.LANE_BOTTOM - 40.0))
+	var up: Array = _alive_players()
+	if not up.is_empty() and randf() < PVP_STORM_AIMED:
+		at = up.pick_random().position + Vector2(randf_range(-30.0, 30.0), randf_range(-15.0, 15.0))
+	pvp_strike_at(at)
+
+
+## ---- FROST arena (user, 2026-12-19; picks C2, C11, C7, C8, C10): SLIPPERY ICE patches (pvp_ice.gd) that the mechs
+## slide on, and a BLIZZARD (pvp_blizzard.gd) whose gusts shove everyone sideways. Numbers are guesses.
+const PVP_ICE_COUNT := 5            # patches: one near the middle and two point-symmetric pairs
+const PVP_ICE_X := Vector2(380.0, 2180.0)
+const PVP_ICE_Y := Vector2(640.0, 1230.0)
+const PVP_ICE_APART := Vector2(380.0, 200.0)   # patches keep this far from each other (x, y)
+const PVP_ICE_SPAWN_CLEAR := 300.0
+static var pvp_ice_fixed: Array = []   # tests pin the patches
+var pvp_ice_spots: Array = []
+var pvp_blizzard = null
+
+
+func _pvp_ice_ok(at: Vector2, placed: Array) -> bool:
+	if at.x < PVP_ICE_X.x or at.x > PVP_ICE_X.y or at.y < PVP_ICE_Y.x or at.y > PVP_ICE_Y.y:
+		return false
+	for s in PVP_SPAWN:
+		if at.distance_to(s) < PVP_ICE_SPAWN_CLEAR:
+			return false
+	for o in placed:
+		if absf(o.x - at.x) < PVP_ICE_APART.x and absf(o.y - at.y) < PVP_ICE_APART.y:
+			return false
+	for e in pvp_cover:
+		var k: Dictionary = Prop.KINDS[e[0]]
+		if absf(e[1] - at.x) < k.half_w + 170.0 and absf(e[2] - at.y) < k.half_d + 95.0:
+			return false
+	return true
+
+
+## A new, fair layout every battle: a patch near the middle, then pairs mirrored through the middle of the deck.
+func pvp_ice_layout() -> Array:
+	var out: Array = []
+	for attempt in 40:
+		var c: Vector2 = PVP_MIDDLE + Vector2(randf_range(-80.0, 80.0), randf_range(-120.0, 120.0))
+		if _pvp_ice_ok(c, out):
+			out.append(c)
+			break
+	for attempt in 200:
+		if out.size() >= PVP_ICE_COUNT:
+			break
+		var a := Vector2(randf_range(PVP_ICE_X.x, PVP_MIDDLE.x - 200.0), randf_range(PVP_ICE_Y.x, PVP_ICE_Y.y))
+		var b: Vector2 = PVP_MIDDLE * 2.0 - a
+		if _pvp_ice_ok(a, out) and _pvp_ice_ok(b, out + [a]):
+			out.append(a)
+			out.append(b)
+	return out
+
+
+func _build_pvp_frost() -> void:
+	pvp_ice_spots = pvp_ice_fixed.duplicate() if not pvp_ice_fixed.is_empty() else pvp_ice_layout()
+	var Ice = preload("res://scripts/pvp_ice.gd")
+	for i in pvp_ice_spots.size():
+		var patch = Ice.new()
+		patch.position = pvp_ice_spots[i]
+		patch.flip = i % 2 == 1
+		world.add_child(patch)
+	pvp_blizzard = preload("res://scripts/pvp_blizzard.gd").new()
+	stage.add_child(pvp_blizzard)
+
+
+## Is that floor position on slippery ice?
+func pvp_on_ice(at: Vector2) -> bool:
+	for patch in get_tree().get_nodes_in_group("pvp_ice"):
+		if patch.covers(at):
+			return true
+	return false
+
+
+## Every frame of a FROST round: who is sliding, and the blizzard's shove (harder on ice, none in the air or on cover).
+func _update_pvp_frost(_delta: float) -> void:
+	if pvp_arena != "frost":
+		return
+	var wind: float = pvp_blizzard.wind() if pvp_blizzard != null else 0.0
+	for p in players:
+		var grounded: bool = p.height <= p.floor_h + 1.0 and p.floor_h <= 1.0
+		p.on_ice = grounded and pvp_on_ice(p.position)
+		p.push = Vector2(wind * (pvp_blizzard.PVP_GUST_ICE if p.on_ice else 1.0), 0.0) if not p.dead else Vector2.ZERO
+
+
+func pvp_strike_at(at: Vector2):
+	var bolt = preload("res://scripts/pvp_lightning.gd").new()
+	bolt.position = at
+	world.add_child(bolt)
+	return bolt
 
 
 ## The mech `by` (0 or 1) landed a hit for `damage` (called from Player.pvp_hit).
@@ -2268,6 +2507,14 @@ func _start_pvp() -> void:
 	pvp_wins_needed = o.wins
 	pvp_round_secs = float(o.time)
 	pvp_names = [o.p1, o.p2]
+	pvp_mode = o.mode
+	pvp_dmg = float(o.dmg) / 100.0
+	pvp_twist_opt = o.twist
+	if pvp_mode == "zones":
+		pvp_zone = preload("res://scripts/pvp_zone.gd").new()
+		pvp_zone.colors = PLAYER_COLORS
+		pvp_zone.position = PVP_MIDDLE
+		world.add_child(pvp_zone)
 	lock_min = 60.0
 	lock_max = PVP_WIDTH - 60.0
 	camera.limit_left = int(PVP_CAMERA.x - PVP_WIDTH)
@@ -2281,7 +2528,7 @@ func _start_pvp() -> void:
 	pvp_label.offset_left = -300.0
 	pvp_label.offset_right = 300.0
 	pvp_label.offset_top = 56.0
-	pvp_label.offset_bottom = 90.0
+	pvp_label.offset_bottom = 90.0 if o.mode != "zones" else 124.0
 	ui_layer.add_child(pvp_label)
 	_pvp_new_round()
 
@@ -2296,6 +2543,19 @@ func _pvp_new_round() -> void:
 		r.burn_timer = 0.0
 	for g in get_tree().get_nodes_in_group("pvp_geysers"):   # (every round starts with the vents quiet)
 		g.clock = g.get_meta("start_clock")
+	_pvp_clear_robots()
+	pvp_points = [0.0, 0.0]
+	pvp_respawn = [0.0, 0.0]
+	pvp_mob_timer = PVP_MOB_FIRST
+	pvp_storm_timer = PVP_STORM_FIRST
+	if pvp_twist_opt == "random":   # a different twist every round
+		var pool: Array = PVP_TWIST_POOL.filter(func(t): return t != pvp_twist)
+		pvp_twist = pool.pick_random()
+	else:
+		pvp_twist = pvp_twist_opt
+	_pvp_apply_twist()
+	if pvp_zone != null:
+		pvp_zone.move_to(pvp_zone_spot(pvp_zone.position) if pvp_round > 1 else PVP_MIDDLE if pvp_arena != "volcanic" else pvp_zone_spot(PVP_SPAWN[0]))
 	for p in players:
 		p.max_hp = PVP_EVEN_HP if Profile.data.get("pvp_even", true) else int(Mechs.MECHS[p.mech_id].hp)   # EVEN MATCH (user 2026-12-16)
 		p.respawn(PVP_SPAWN[p.pid])
@@ -2306,7 +2566,12 @@ func _pvp_new_round() -> void:
 		p.energy = PVP_START_ENERGY
 		p.energy_changed.emit(p.energy, p.MAX_ENERGY)
 	var last: bool = pvp_wins[0] == pvp_wins_needed - 1 and pvp_wins[1] == pvp_wins_needed - 1
-	hud.show_banner("FINAL ROUND!" if last else "ROUND %d" % pvp_round, PVP_INTRO - 0.4, last)
+	var what: String = "FINAL ROUND!" if last else "ROUND %d" % pvp_round
+	if pvp_twist != "none":
+		what += "   " + Profile.PVP_TWIST_NAMES[pvp_twist] + "!"
+	elif pvp_mode == "zones" and pvp_round == 1:
+		what += "   HOLD THE ZONE!"
+	hud.show_banner(what, PVP_INTRO - 0.4, last)
 	Audio.play("warning")
 	_update_pvp_label()
 
@@ -2314,6 +2579,8 @@ func _pvp_new_round() -> void:
 func _update_pvp_label() -> void:
 	if pvp_label != null:
 		pvp_label.text = "%s  %d  -  %d  %s      ROUND %d      %d" % [pvp_names[0], pvp_wins[0], pvp_wins[1], pvp_names[1], pvp_round, ceili(maxf(pvp_clock, 0.0))]
+		if pvp_mode == "zones":
+			pvp_label.text += "\nZONE   %d  -  %d   (first to %d)" % [int(pvp_points[0]), int(pvp_points[1]), PVP_ZONE_TARGET]
 
 
 func _update_pvp(delta: float) -> void:
@@ -2328,7 +2595,18 @@ func _update_pvp(delta: float) -> void:
 		"fight":
 			pvp_clock -= delta
 			_update_pvp_lava(delta)
-			pvp_energy += delta * PVP_ENERGY_RATE
+			_update_pvp_frost(delta)
+			_update_pvp_mob(delta)
+			_update_pvp_storm(delta)
+			for p in players:   # ZONE CONTROL: a knocked-out mech comes back
+				if pvp_respawn[p.pid] > 0.0:
+					pvp_respawn[p.pid] -= delta
+					if pvp_respawn[p.pid] <= 0.0 and pvp_state == "fight":
+						p.respawn(PVP_SPAWN[p.pid])
+						p.facing = 1.0 if p.pid == 0 else -1.0
+			if pvp_state != "fight":
+				return   # (the zone was won this frame)
+			pvp_energy += delta * PVP_ENERGY_RATE * (PVP_TURBO_ENERGY if pvp_twist == "turbo" else 1.0)
 			if pvp_energy >= 1.0:
 				for p in players:
 					if not p.dead:
@@ -2352,12 +2630,19 @@ func _pvp_down(who) -> void:
 	Audio.play("ko")
 	if not pvp_fighting:
 		return   # (both went down at once: the first one counted)
+	if pvp_mode == "zones":   # no knock-out win here: back in a moment, and the other side gets a few points
+		pvp_respawn[who.pid] = PVP_ZONE_RESPAWN
+		hud.show_banner("%s IS DOWN!  +%d TO %s" % [pvp_names[who.pid], PVP_ZONE_KO_POINTS, pvp_names[1 - who.pid]], 1.5)
+		pvp_zone_score(1 - who.pid, float(PVP_ZONE_KO_POINTS) / PVP_ZONE_RATE)
+		return
 	_pvp_round_won(1 - who.pid, "%s WINS THE ROUND!" % pvp_names[1 - who.pid])
 
 
 ## Time up: the mech with more of its own health left wins the round (a draw counts for nobody).
 func _pvp_time_up() -> void:
 	var share: Array = players.map(func(p): return float(p.hp) / float(p.max_hp))
+	if pvp_mode == "zones":   # ZONE CONTROL: the points decide
+		share = [float(int(pvp_points[0])), float(int(pvp_points[1]))]
 	if players.size() < 2 or is_equal_approx(share[0], share[1]):
 		_pvp_round_won(-1, "TIME UP!  A DRAW")
 	else:
@@ -2372,6 +2657,10 @@ func _pvp_round_won(winner: int, text: String) -> void:
 	if winner >= 0:
 		pvp_wins[winner] += 1
 	hud.show_banner(text, PVP_ROUND_END - 0.3, true)
+	_pvp_clear_robots()
+	for p in players:   # (the wind drops, nobody slides on through the break)
+		p.push = Vector2.ZERO
+		p.on_ice = false
 	hit_stop(0.15)
 	shake(10.0)
 	_update_pvp_label()
@@ -2389,6 +2678,8 @@ func _pvp_match_over() -> void:
 		"DAMAGE DEALT   %d  -  %d" % [pvp_stats[0].dmg, pvp_stats[1].dmg], "",
 		"MATCHES WON   %s %d  -  %d %s" % [pvp_names[0], rec.wins[0], rec.wins[1], pvp_names[1]],
 		"%s is on a streak of %d     BEST STREAK: %d (%s)" % [pvp_names[w], rec.streak, rec.best, rec.best_name]]
+	if pvp_twist_opt in ["mob", "random"] or pvp_stats[0].kills + pvp_stats[1].kills > 0:
+		lines.insert(4, "ROBOTS SMASHED   %d  -  %d" % [pvp_stats[0].kills, pvp_stats[1].kills])
 	var panel = Ui.panel("%s WINS!" % pvp_names[w], lines,
 		[["REMATCH", _go_stage.bind(stage_index)], ["TEAM HANGAR", _pvp_to_hangar], ["HOME", _go_menu]])
 	ui_layer.add_child(panel)

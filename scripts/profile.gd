@@ -192,10 +192,22 @@ func has_save() -> bool:
 ## a crash or a flat battery in the middle of saving can never break the save.
 ## PVP ARENA options (menu.show_pvp_options, user 2026-12-16): best of N rounds (wins needed = N/2 rounded up),
 ## round length in seconds and the two players' names. Saved in data.pvp_opts.
-const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel"}
+const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel", "mode": "duel", "dmg": 100, "twist": "none"}
+## MODE, DAMAGE and TWIST (menu.show_pvp_rules, user 2026-12-19; main.gd "PvP variety"):
+## mode "duel" (knock the other mech out) or "zones" (ZONE CONTROL: stand in the glowing zone to score, it moves);
+## dmg: how much of their normal damage the mechs do to each other, in percent (lower = longer fights);
+## twist: a rule change for the match ("random" = a different one every round).
+const PVP_MODES := ["duel", "zones"]
+const PVP_MODE_NAMES := {"duel": "DUEL", "zones": "ZONE CONTROL"}
+const PVP_DMG := [100, 75, 50, 25]
+const PVP_TWISTS := ["none", "mob", "lowgrav", "turbo", "random"]
+const PVP_TWIST_NAMES := {"none": "NONE", "mob": "MOB FRENZY", "lowgrav": "LOW GRAVITY", "turbo": "TURBO", "random": "RANDOM"}
+const PVP_TWIST_HELP := {"none": "No twist: a plain fight.", "mob": "Mobs of robots charge in and attack everyone. Smash the most!",
+	"lowgrav": "Jumps are high and floaty.", "turbo": "Mechs are faster and specials charge twice as fast.",
+	"random": "A different twist every round."}
 ## Which arena: steel (the original deck), volcanic, crystal, or random (a new pick every match; user 2026-12-16).
-const PVP_ARENAS := ["steel", "volcanic", "crystal", "random"]
-const PVP_ARENA_NAMES := {"steel": "STEEL DECK", "volcanic": "VOLCANIC", "crystal": "CRYSTAL", "random": "RANDOM"}
+const PVP_ARENAS := ["steel", "volcanic", "crystal", "frost", "random"]
+const PVP_ARENA_NAMES := {"steel": "STEEL DECK", "volcanic": "VOLCANIC", "crystal": "CRYSTAL", "frost": "FROST", "random": "RANDOM"}
 
 
 func pvp_opts() -> Dictionary:
@@ -209,6 +221,11 @@ func pvp_opts() -> Dictionary:
 	o.time = clampi(int(o.time), 30, 300)
 	if not (o.arena in PVP_ARENAS):
 		o.arena = "steel"
+	if not (o.mode in PVP_MODES):
+		o.mode = "duel"
+	if not (o.twist in PVP_TWISTS):
+		o.twist = "none"
+	o.dmg = int(o.dmg) if int(o.dmg) in PVP_DMG else 100
 	for key in ["p1", "p2"]:
 		o[key] = String(o[key]).strip_edges().left(12)
 		if o[key] == "":
@@ -876,5 +893,5 @@ func add_survival_score(players: int, score: int, wave: int, mech_name: String) 
 func pvp_arena_pick() -> String:
 	var a: String = pvp_opts().arena
 	if a == "random":
-		return ["steel", "volcanic", "crystal"][randi() % 3]
+		return ["steel", "volcanic", "crystal", "frost"][randi() % 4]
 	return a

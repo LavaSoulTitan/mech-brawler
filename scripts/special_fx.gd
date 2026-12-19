@@ -22,6 +22,7 @@ var age := 0.0
 var life := LIFE         # how long it shows
 var width := 1.0         # "thunder": how thick
 var seed_ := 0           # "thunder": its own shape
+var glow := Color(1.0, 0.62, 0.12)   # "thunder": the wide glow round the bolt (orange for the Thunderstrike gun)
 
 
 func _ready() -> void:
@@ -123,7 +124,7 @@ func _draw_thunder(t: float) -> void:
 		if i > 0 and i < n:
 			p += across * rng.randf_range(-wobble, wobble) + along * rng.randf_range(-8.0, 8.0)
 		pts.append(p)
-	draw_polyline(pts, Color(1.0, 0.62, 0.12, 0.32 * a), 30.0 * fat)
+	draw_polyline(pts, Color(glow.r, glow.g, glow.b, 0.32 * a), 30.0 * fat)
 	draw_polyline(pts, Color(color.r, color.g, color.b, 0.9 * a), 13.0 * fat)
 	draw_polyline(pts, Color(1.0, 1.0, 0.92, a), 5.0 * fat)
 	# forks splitting off the bolt
@@ -138,7 +139,8 @@ func _draw_thunder(t: float) -> void:
 		draw_polyline(fork, Color(1.0, 1.0, 0.92, a), 2.0 * fat)
 	# the burst where it lands: a glow, a white-hot middle and sparks crackling out of it
 	var burst := 1.0 - t
-	draw_circle(to, (26.0 + 34.0 * t) * width, Color(1.0, 0.8, 0.25, 0.3 * burst))
+	var halo := glow.lerp(Color(1.0, 1.0, 0.4), 0.6)
+	draw_circle(to, (26.0 + 34.0 * t) * width, Color(halo.r, halo.g, halo.b, 0.3 * burst))
 	draw_circle(to, 15.0 * width * burst, Color(1.0, 0.97, 0.7, 0.9 * burst))
 	draw_circle(to, 8.0 * width * burst, Color.WHITE)
 	for i in 6:

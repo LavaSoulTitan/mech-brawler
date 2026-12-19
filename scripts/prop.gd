@@ -436,6 +436,13 @@ const KINDS := {
 	"pvp_basalt": {"hp": 55, "half_w": 72.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "basalt",
 		"colors": [Color("4a4e5a"), Color("22242c"), Color("ff7a1a")],
 		"drops": []},
+	# ---- FROST arena cover (user picks C7, C8, 2026-12-19; normal damage stages, no rebar)
+	"pvp_fr_pillar": {"hp": 45, "half_w": 38.0, "half_d": 24.0, "height": 260.0, "scale": 2.6, "solid": true, "cover": true, "art": "ice_pillar",
+		"colors": [Color("5fd8f0"), Color("1a7a9a"), Color("e8fbff")],
+		"drops": []},
+	"pvp_fr_rocks": {"hp": 60, "half_w": 100.0, "half_d": 26.0, "height": 130.0, "scale": 2.6, "solid": true, "cover": true, "art": "snow_rocks",
+		"colors": [Color("4a4e5a"), Color("e8f0f8"), Color("8a5a3a")],
+		"drops": []},
 	# ---- CRYSTAL arena cover (user picks B5 to B8): INDESTRUCTIBLE. Shots and blasts stop on it, nothing ever damages it,
 	# one picture, no damage stages ("indestructible", Prop.hit).
 	"pvp_cr_cluster": {"hp": 999, "half_w": 56.0, "half_d": 24.0, "height": 150.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_cluster",
@@ -470,7 +477,7 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"chemdrum": "metal", "pallet": "wood", "tyres": "metal", "generator": "metal", "transformer": "metal",
 	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
 	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood",
-	"pvp_slab": "stone", "pvp_basalt": "stone", "pvp_cr_cluster": "stone", "pvp_cr_wall": "stone", "pvp_cr_spire": "stone", "pvp_cr_small": "stone"}
+	"pvp_slab": "stone", "pvp_basalt": "stone", "pvp_fr_pillar": "stone", "pvp_fr_rocks": "stone", "pvp_cr_cluster": "stone", "pvp_cr_wall": "stone", "pvp_cr_spire": "stone", "pvp_cr_small": "stone"}
 
 const Shell = preload("res://scripts/shell.gd")
 const Bees = preload("res://scripts/bees.gd")
@@ -857,7 +864,7 @@ func _draw() -> void:
 		"palm": _draw_palm()
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
-		"pvp_drums", "pvp_barrels", "pvp_crates", "pvp_slab", "pvp_basalt", "pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small": _draw_cover()
+		"pvp_drums", "pvp_barrels", "pvp_crates", "pvp_slab", "pvp_basalt", "pvp_fr_pillar", "pvp_fr_rocks", "pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small": _draw_cover()
 		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v": _draw_box()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()

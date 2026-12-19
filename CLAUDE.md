@@ -146,6 +146,7 @@ Mythical tier (Inferno, Rift Titan, Glacior and Mythical guns), friendly Riftbor
 nuke cores, the PixelLab Rustback with Arm Blaster and Shock Baton, the PixelLab Leviathan (drawn at Titan size),
 the PvP arena (mech vs mech, zoomed out, tough cover; main.gd "PvP arena", docs/architecture.md).
 More PvP arenas (2026-12-16): VOLCANIC (lava geysers) and CRYSTAL (indestructible cover), ARENA button in PVP OPTIONS, no audience (docs/architecture.md "MORE ARENAS", tools/test_pvp_arenas.gd).
+PvP variety (2026-12-19): PVP RULES pop-up with DAMAGE %, TWIST (Mob Frenzy, Low Gravity, Turbo, Random) and MODE Zone Control; lightning strikes in the Crystal arena, and the FROST arena (slippery ice patches, blizzard gusts) (docs/architecture.md "PVP VARIETY", tools/test_pvp_modes.gd).
 Redrawn specials for the 12 PixelLab mechs (special_art.gd, shield_art.gd, tools/test_specials.gd; docs/architecture.md "Redrawn specials").
 Glacior's ABSOLUTE ZERO (special id "blizzard"; ice_art.gd, docs/architecture.md "Absolute Zero").
 Dreadblaze's BLAZE LANCE + SUPERNOVA (special id "blaze_beam"; flame_art.gd, docs/architecture.md "Blaze Lance and Supernova").

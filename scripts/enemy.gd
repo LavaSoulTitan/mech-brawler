@@ -461,7 +461,10 @@ func in_reach(attacker_pos: Vector2, attacker_facing: float, reach: float) -> bo
 			and dx > -20.0 - 20.0 * (g - 1.0) and dx < reach + 40.0 * (g - 1.0)
 
 
+var last_by = null   # the mech that hit it last (Cfg.last_attacker; MOB FRENZY counts who smashed it)
+
 func take_hit(damage: int, dir: float, knockdown: bool) -> void:
+	last_by = Cfg.last_attacker
 	damage = _shatter(damage)
 	hp -= damage
 	flash = 0.12
@@ -490,6 +493,7 @@ func take_hit(damage: int, dir: float, knockdown: bool) -> void:
 ## shoves (1 = normal; a rail slug shoves much harder). The sparks, shake and impact
 ## flash come from the shot itself (player_shot.gd IMPACT, main.shot_impact).
 func take_shot(damage: int, dir: float, push: float = 1.0) -> void:
+	last_by = Cfg.last_attacker
 	damage = _shatter(damage)
 	hp -= damage
 	flash = 0.08

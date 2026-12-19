@@ -28,7 +28,10 @@ const CONCEPTS := "res://tools/pixellab/pvp_arenas_concepts/"
 const CONCEPT_FILES := {"slab_raw.png": "A_cover1.png", "basalt_raw.png": "A_cover2.png", "crystal_cluster_raw.png": "B_cluster1.png",
 	"crystal_wall_raw.png": "B_wall.png", "crystal_spire_raw.png": "B_spire.png", "crystal_small_raw.png": "B_cluster2.png",
 	"volcanic_back_raw.png": "A_back1.png", "volcanic_floor_raw.png": "A_floor1.png", "crystal_back_raw.png": "B_back1.png",
-	"crystal_floor_raw.png": "B_floor1.png"}
+	"crystal_floor_raw.png": "B_floor1.png",
+	# FROST arena (user picks 2026-12-19: C2 backdrop, C11 floor, C7 ice pillar, C8 snow rocks, C10 slippery ice)
+	"frost_back_raw.png": "C_back2.png", "frost_floor_raw.png": "C_floor7.png", "ice_pillar_raw.png": "C_cover3.png",
+	"snow_rocks_raw.png": "C_cover4.png", "frost_ice_raw.png": "C_ice2.png"}
 
 func _load(name: String) -> Image:
 	var path: String = (CONCEPTS + CONCEPT_FILES[name]) if CONCEPT_FILES.has(name) else (RAW + name)
@@ -62,7 +65,9 @@ func _mirrored(src: Image, down: bool) -> Image:
 
 ## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
 const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37, "container_end": 41,
-	"slab": 43, "basalt": 47}
+	"slab": 43, "basalt": 47, "ice_pillar": 53, "snow_rocks": 59}
+const NO_REBAR := ["ice_pillar", "snow_rocks"]   # (ice and rock: a knocked-out chunk shows no steel rods)
+var rebar := true
 ## Crystal cover is INDESTRUCTIBLE: one picture each, no damage stages.
 const CRYSTALS := ["crystal_cluster", "crystal_wall", "crystal_spire", "crystal_small"]
 
@@ -82,6 +87,7 @@ func _process(_delta: float) -> bool:
 			clean = _trim_base(clean)
 		_save(clean, name + "_0.png")
 		var marks := _plan_marks(clean, COVER_SEEDS[name])
+		rebar = not (name in NO_REBAR)
 		print(name, " ", clean.get_size())
 		for s in range(1, STAGES + 1):
 			_save(_damaged(clean, marks, s), "%s_%d.png" % [name, s])
@@ -200,7 +206,7 @@ func _chunk(im: Image, at: Vector2, r: float, seed_: int) -> void:
 			var edge: float = bumps[int(ang / TAU * 8.0) % 8]
 			if off.length() < edge:
 				im.set_pixel(x, y, Color(0, 0, 0, 0))
-	for k in 2:   # rebar
+	for k in (2 if rebar else 0):   # rebar
 		var a := rng.randf_range(0.2, PI - 0.2)
 		var start := at + Vector2(cos(a), sin(a)) * r * 1.1
 		var dir := (start - at).normalized().rotated(rng.randf_range(-0.6, 0.6))
@@ -265,11 +271,15 @@ func _trim_base(im: Image) -> Image:
 ## the picture, mirrored both ways so the tiles meet with no seam), and the
 ## indestructible crystal cover (one picture each). Run with the rest of this script.
 func _pack_new_arenas() -> void:
-	for arena in ["volcanic", "crystal"]:
+	# the FROST arena's slippery ice patch (scripts/pvp_ice.gd): the picked picture at 2x (EPX keeps its edges), lying on the floor
+	var ice := _load("frost_ice_raw.png")
+	_save(_epx(_flat_ice(ice.get_region(ice.get_used_rect()))), "frost_ice.png")
+	for arena in ["volcanic", "crystal", "frost"]:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
 		var pair := _mirrored(fl, false)
-		_save(_upscale4(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
+		# (a 512-wide floor picture, the frost one, only needs 2x to reach the same 2048 x 512: every pixel of it is real detail)
+		_save(_upscale4(pair) if fl.get_width() < 400 else _upscale2(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
 		if arena == "volcanic":
 			_save(pair, arena + "_floor_lava.png")       # the original size: the volcanic lava damage reads its cracks from this one (main.pvp_lava_at)
 	for name in CRYSTALS:
@@ -285,6 +295,44 @@ func _upscale4(src: Image) -> Image:
 	var big := _epx(_epx(src))
 	var soft: Image = big.duplicate()
 	soft.resize(soft.get_width() / 2, soft.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+	soft.resize(big.get_width(), big.get_height(), Image.INTERPOLATE_LANCZOS)
+	return soft
+
+
+## The slippery ice patch must lie FLAT (user, 2026-12-19: "they read as raised platforms"): the picked picture (C10) is a
+## slab with a dark side wall along its front. This takes the wall and the dark outline away (every dark pixel), leaving only
+## the pale top face, lets a little of the floor show through it, and gives it a thin frost line all round instead of an edge.
+func _flat_ice(src: Image) -> Image:
+	var im: Image = src.duplicate()
+	im.convert(Image.FORMAT_RGBA8)
+	for y in im.get_height():
+		for x in im.get_width():
+			var c := im.get_pixel(x, y)
+			if c.a < 0.5 or c.r < 0.53:   # (the wall and outline are the only dark blues in the picture)
+				im.set_pixel(x, y, Color(0, 0, 0, 0))
+			else:
+				im.set_pixel(x, y, Color(c.r, c.g, c.b, 0.86))
+	im = im.get_region(im.get_used_rect())
+	var grown := Image.create(im.get_width() + 2, im.get_height() + 2, false, Image.FORMAT_RGBA8)
+	grown.blit_rect(im, Rect2i(0, 0, im.get_width(), im.get_height()), Vector2i(1, 1))
+	var out: Image = grown.duplicate()
+	for y in grown.get_height():
+		for x in grown.get_width():
+			if grown.get_pixel(x, y).a > 0.0:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(x, y) + d
+				if q.x >= 0 and q.y >= 0 and q.x < grown.get_width() and q.y < grown.get_height() and grown.get_pixel(q.x, q.y).a > 0.0:
+					out.set_pixel(x, y, Color(0.92, 0.98, 1.0, 0.55))   # the frost line
+					break
+	return out
+
+
+## 2x enlargement for a floor picture that is already twice the size of the others (the same steps as _upscale4, once).
+func _upscale2(src: Image) -> Image:
+	var big := _epx(src)
+	var soft: Image = big.duplicate()
+	soft.resize(soft.get_width() * 3 / 4, soft.get_height() * 3 / 4, Image.INTERPOLATE_LANCZOS)
 	soft.resize(big.get_width(), big.get_height(), Image.INTERPOLATE_LANCZOS)
 	return soft
 
