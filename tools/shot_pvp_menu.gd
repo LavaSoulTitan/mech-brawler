@@ -53,6 +53,29 @@ func _process(_delta: float) -> bool:
 				problems.append("sliders did not change the options: %s" % [o])
 		var buttons: Array = []
 		_all(menu.popup, "Button", buttons)
+		# controller: right goes to the + on the same row, left stays, up / down change row
+		var minus = null
+		for b in buttons:
+			if b.text == "-":
+				minus = b
+				break
+		if minus == null:
+			problems.append("no - button found")
+		else:
+			var rt = minus.get_node(minus.focus_neighbor_right)
+			var lt = minus.get_node(minus.focus_neighbor_left)
+			var dn = minus.get_node(minus.focus_neighbor_bottom)
+			if rt.text != "+" or abs(rt.global_position.y - minus.global_position.y) > 4.0:
+				problems.append("right of - is not the + on its row")
+			if lt != minus:
+				problems.append("left of the first button should stay on it")
+			if abs(dn.global_position.y - minus.global_position.y) < 20.0:
+				problems.append("down did not change row")
+			var plus = rt
+			var plus_dn = plus.get_node(plus.focus_neighbor_bottom)
+			if abs(plus_dn.global_position.y - plus.global_position.y) < 20.0 or plus.get_node(plus.focus_neighbor_left) != minus:
+				problems.append("from + : left should go to -, down to another row")
+			print("nav: - right=%s left=same down=%s at y %s" % [rt.text, dn.text, dn.global_position.y])
 		for b in buttons:
 			if b.text == "ON" or b.text == "OFF":
 				b.pressed.emit()   # EVEN MATCH
