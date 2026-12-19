@@ -1,21 +1,18 @@
 # To do and future work
 
-Open work as of 2026-12-12. Update this file when something is done or decided.
+Open work as of 2026-12-19. Update this file when something is done or decided.
 
 ## In progress
-- **Glacior (PixelLab, Titan size, cannon on the far shoulder)** is built on branch build-glacior-pixellab (2026-12-16): art, sockets and in-game checks done, waiting for the parent's review. Next: Dreadblaze, Shivertail, Voltwing. Glacior's Blizzard special art is not redrawn.
-- **Colossus (PixelLab, Titan size)** is built on branch build-colossus-pixellab (2026-12-16): art, sockets and in-game checks done, PR waiting for the parent's OK. Next of the remaining five: Glacior, Dreadblaze, Shivertail, Voltwing (concepts picked, see docs/concepts/remaining_five/README.md).
-- **PixelLab mech redo.** Rustback, Arm Blaster and Shock Baton are done (PR 42). Next:
-  Sparrow-X (option B: pointed nose, longer fins, calf boosters, white armour with red
-  trim), then the other Common mechs, then Rare and up. Rift Titan from the designer's
-  drawing later. Riftborn machines in their own organic style. Redrawn mechs are taller than
-  the old painted ones until all are redone.
+- Nothing is half-built on a branch. All five remaining PixelLab mech redraws (Colossus, Glacior, Dreadblaze, Shivertail, Voltwing) are merged, so every playable mech has PixelLab art.
+- Pin checks on the older redrawn mechs' wrist and cannon points, when the parent sends them.
+- A new PC build (v0.32 / code 48 or higher) so the parent can try PR 187 onwards.
 - Possible later: tidy PixelLab sheets to one frame size, an option for bolder baton trails.
 
 ## Needs the tablet
 - Playtest the redrawn specials (2026-12-16): looks, sizes, the new damage numbers, and tablet speed during Eruption and Phoenix Rising.
-- The tablet and PC were rebuilt on 2026-12-16 from main at PR 154: tablet v0.25, versionCode 41; the
-  next build must be 42 or higher. Playtest it (PR 155's Ashen Trail fill is not in that build).
+- The tablet was last built on 2026-12-16 from main at PR 154: v0.25, versionCode 41. It has NOT been rebuilt since, so
+  everything merged after PR 154 is untried on it (weapon reach, shot pictures, PvP, garage and armoury controls, AMMO tab,
+  silhouettes). The PC build is v0.31 / code 47; the next build of either must be 48 or higher.
 - Check FPS with EXTRA EFFECTS on (graphics upgrade 2) and on the long 8000 px stages.
 - Optional: the parent's-profile FPS test (see debug-notes).
 
@@ -26,6 +23,8 @@ Open work as of 2026-12-12. Update this file when something is done or decided.
   tried on the tablet. Check that the crawler's pounce no longer looks like rearing up on its back legs.
 
 ## Needs a playtest (numbers are guesses)
+- Merged but untested (2026-12-19, written without running Godot): PRs 186 to 190 (save select navigation, PvP options rows, armoury AMMO tab and X on BUY, unowned silhouettes with ??? names, selecting an unowned weapon opens its details). Check with a real controller. The PC build v0.31 has not been played yet and does not include 187 onwards.
+- Controller behaviour on the PvP OPTIONS list: left/right stay on a row and adjust with - and +, up/down change row (the slider is not a stop).
 - PvP variety (2026-12-19): playtest and tune the damage %, Low Gravity, Turbo, Mob Frenzy (mob size, gap, robot kinds), Zone Control (rate, target, zone time, respawn) and the Crystal lightning (gap, damage, warning). Frost arena: ice grip, gust push and timing, cover sizes. More twist ideas not built: Gun Game, Rocket Rain, Big Head, pickups mid-fight, Hot Potato, Capture the Core.
 - PvP additions (2026-12-17): Even Match 200 hp, lava crack damage (PVP_LAVA_*), geyser damage and timing, the sharper floors and Thunderstrike (damage 12/10/9/8/7/6, chain reach, bolt look); none on the tablet. Thunderstrike still has no thunder sound of its own.
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,

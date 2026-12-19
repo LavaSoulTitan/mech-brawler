@@ -12,11 +12,11 @@ feature notes, debug notes and the to-do list;
   open a pull request into `main`. Keep one topic per branch and delete it after merging.
 - Branch names are all lower case with hyphens between words, for example
   `add-boss-intro-banner` or `fix-save-slot-delete`. No slashes, underscores or capitals.
-- An agent may approve and merge its own pull request once all checks pass.
 - Squash merge only. The signed-commits rule on `main` was removed 2026-12-09, so `gh api` squash
   merges work; if one is blocked, ask the parent to press Squash and merge.
-- Merge only after the parent's go-ahead in the thread. Say plainly when a PR is unmerged or
-  not playtested / not on the tablet.
+- NEVER merge a pull request until the parent writes "merge" or "go ahead" in that thread (rule restated
+  2026-12-19 after a PR was merged without it). Leave the PR open and say it is ready. A thumbs-up, "looks good"
+  or a cut-off message is not a merge word; ask. Say plainly when a PR is unmerged or not playtested / not on the tablet.
 - Parallel threads share one project folder: each uses its own git worktree (`.worktrees/`),
   never switches branches or stashes in the main folder.
 - Text files are stored with LF line endings (`.gitattributes`); PNG and WAV are binary.

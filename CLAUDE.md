@@ -155,24 +155,31 @@ Voltwing's THUNDER DIVE redrawn (docs/architecture.md "Thunder Dive redrawn"). A
 Weapon reach review (2026-12-16): long guns fly to the edge of the screen / PvP arena, short ones reach further and fade, shotgun and flame guns hit harder up close (player_shot.gd KINDS edge/fade/close; docs/architecture.md "Weapon reach and close-range damage").
 Painted shot pictures for 15 shot kinds (shot_art.gd, player_shot.TEXTURED, tools/shot_weapon_fx.gd; docs/architecture.md "Painted shot pictures").
 THUNDERSTRIKE (2026-12-17, Mythical chain-lightning cannon, Tesla-coil design; mount/muzzle provisional until pinned): bolt jumps robot to robot, across lanes, thunder-clap muzzle flash (docs/architecture.md "THUNDERSTRIKE", tools/test_thunderstrike.gd).
-In progress: PixelLab redo of the other mechs. Colossus, Glacior, Dreadblaze, Shivertail and Voltwing are merged (PRs 146 to 153).
+Done: PixelLab redo of every playable mech (Colossus, Glacior, Dreadblaze, Shivertail and Voltwing merged in PRs 146 to 153).
+Armoury (2026-12-19): AMMO tab with Nuke Cores; guns and melee weapons you do not own show as silhouettes named ???, selecting one opens its details with BUY where it is for sale (docs/architecture.md "Armoury AMMO tab").
 
 The full feature notes, with the code names and test command for every feature, are in
 [docs/architecture.md](docs/architecture.md). Before changing a feature, read its notes
 there. When you build something new, add its notes there and a line here.
 
-## Current state and next steps (2026-12-16)
-Read docs/design-decisions.md ("Decisions of 2026-12-14" and "2026-12-15 and 16") for the why. Check GitHub before trusting this list.
-- Merged: PR 132 (Rift Titan arch mount, measured cannon seat, GARAGE code), 133 (bosses + kaiju + zoom-out),
-  134 to 137 (props), 138 (Medic), 139 (cannon seat for redrawn mechs, wrist anchor for melee; its Inferno was
-  then rejected), 141 (street pipe removed). PR 117 closed. The old props-concepts branch (unbuilt wooden cask / extra crate concepts) was deleted on 2026-12-16; its files are in main under docs/concepts.
-- The tablet is on versionCode 41 (v0.25, built 2026-12-16 from main at PR 154). PC builds since then reached 0.28 / code 44 (main at PR 170); a later Thunderstrike PC build was 0.26 / 42 (PR 172, unmerged at the time).
-  The bump is not committed: export_presets.cfg in main still says 39 / 0.23. The next build must be 42 or higher.
+## Current state and next steps (2026-12-19)
+Read docs/design-decisions.md ("Decisions of 2026-12-14", "2026-12-15 and 16", "2026-12-19") for the why. Check GitHub before trusting this list.
+- Merge rule: NOTHING merges until the parent writes "merge" or "go ahead" in the thread (AGENTS.md). Leave PRs open and say they are ready.
+- Merged since 2026-12-16: 132 to 142 (Rift Titan mount, bosses/kaiju, props, Medic, Inferno cut-out arm), 143 to 154 (redrawn specials and the last five PixelLab mechs),
+  155 to 163 (weapon reach, painted shot pictures, muzzle fix, PvP Even Match and arenas), 166 (Thunderstrike), 174 to 181 (garage, armoury and Team Hangar controller work),
+  179 (boss freeze crash: Glacior's Absolute Zero and Shivertail's Glacier Rush on bosses), 182 (PvP variety), 183 (PvP menus), 184 (Team Hangar test), 185 (version 0.31 / code 47),
+  186 (save select: left/right between PLAY buttons, down reaches delete), 187 (PvP options controller rows), 188 (armoury AMMO tab, Nuke Cores, X on BUY),
+  189 and 190 (unowned guns and melee weapons are silhouettes named ???, selecting one opens its details).
+- PvP variety (PR 182): DAMAGE % rule, TWISTS (Low Gravity, Turbo, Mob Frenzy, Random), Zone Control, Crystal lightning, Frost arena. Floor rule from the parent:
+  floors must read as FLAT ground (no raised cracks, no cast shadows) and art is never blur-smoothed; real higher-resolution detail only (Frost floor F3, docs/architecture.md "FROST ARENA").
+  PvP menus (PR 183): PVP ARENA screen with FIGHT / OPTIONS / TEAM HANGAR / BACK, one scrolling OPTIONS list.
+- Builds: the tablet is still on versionCode 41 (v0.25, 2026-12-16). The latest PC build is v0.31 / code 47 (main at bca156b, before PRs 186 to 190).
+  export_presets.cfg in main says 47 / 0.31; the next build must be 48 or higher (v0.32 / 48 is planned to carry PR 187 onwards).
+- UNTESTED: nothing since the 16 Dec tablet build has been played on the tablet; PRs 186 to 190 (written in the cloud, no Godot run) and the PvP variety pack are not playtested at all,
+  and the 0.31 PC build has not been played yet. Next: a PC playtest of 0.31 and the later code, then a tablet build (code 48+), then the pin checks below.
 - Next: check each redrawn mech's wrist and cannon pins as the parent sends them (Grunt, Stormcaller, Viper,
   Ironclad, Phoenix, Specter, Sparrow-X); re-check Rustback, Leviathan and Rift Titan weapon sheets after the
-  forward-anchor change; build tablet and PC; playtest Life Drain, prop sizes/crowding and the kaiju fights.
-- PR 142 (merged 2026-12-16) replaced Inferno: hunched shell "slim 3", jointed cut-out arm (tools/rig_inferno_arm.gd),
-  accepted "for now" by the parent, 2026-12-16. Open work: docs/todo.md.
+  forward-anchor change; playtest Life Drain, prop sizes/crowding and the kaiju fights. Open work: docs/todo.md.
 - Parent's workflow: concepts before builds, picks by sheet letter or number, review by pinned comments, redraw
   in the thread, merge on his go-ahead. Working rules for art are in AGENTS.md (Assets).
 

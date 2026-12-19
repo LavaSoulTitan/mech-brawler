@@ -237,6 +237,17 @@ The parent asked for fresh ideas to make PvP "more interesting and varied" and p
 - **Twists** chosen in PVP RULES: Low Gravity, Turbo and the parent's own **Mob Frenzy** ("mobs of enemies run on screen and it's a free for all; enemy kills should add to the end game stats"). Random picks a new one each round.
 - **Zone Control**: "glowing zones appear for a set time and then move to a different area to keep the game moving". A knock-out only costs time and a few points there, so the zone, not the kill, wins the round.
 - **Lightning strikes in the existing Crystal arena**, with a warning first, like the volcanic geysers.
-- **A Frost arena** (concept sheet C; picks C2, C7, C8, C10, floor C11 proposed). New art must be detailed and textured like the rest.
+- **A Frost arena** (concept sheet C; picks C2, C7, C8, C10; the floor was first C11 and is now F3, see below). New art must be detailed and textured like the rest.
 - PvP still pays nothing: robots drop nothing, kills are only a line on the end screen.
-
+- **Floors read as flat (2026-12-19):** the parent rejected the Frost floor C11 (blocky; raised crack ridges with shadows made the
+  mechs look like they float) and also a blur-smoothed version ("just looks blurry"). Rule: floor art is a flat surface, with no
+  relief and no cast shadows, and art is never smoothed to hide low resolution; get real higher-resolution detail (F3 floor,
+  512x256, enlarged 2x). Ice patches are flat too (no side wall).
+- **PvP menus:** a four-button PVP ARENA screen (FIGHT, OPTIONS, TEAM HANGAR, BACK) and one scrolling OPTIONS list holding rules, sliders and switches.
+  Controller rule from the parent: left/right move along a row, up/down change row only.
+- **Mystery for unowned gear (2026-12-19):** guns and melee weapons you do not own are dark silhouettes with the name hidden as ???;
+  the details stay hidden (even for buyable Mythical guns) until you own the item by loot box or purchase. Selecting an unowned
+  weapon opens its details with BUY (or "find it in a loot box"), instead of doing nothing.
+- **Save screen:** left/right only move between PLAY buttons; down reaches the small delete button (still confirm-gated).
+- **Merge rule restated:** a PR was merged without the parent's word, so from 2026-12-19 nothing merges until he writes "merge" or "go ahead" in that thread.
+- **Process:** the version bump is committed now (export_presets.cfg 47 / 0.31); the next build must be 48 or higher.
