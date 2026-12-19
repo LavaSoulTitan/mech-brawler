@@ -58,7 +58,7 @@ func _process(_delta: float) -> bool:
 		if profile.guns_for(1)[0] == "blaster":
 			problems.append("player 2's guns were lost")
 		_shot("team_hangar")
-		# a controller's Y opens the MECH SHOP (the buttons can't get the controller highlight here)
+		# a controller's Y opens the HANGAR (the buttons can't get the controller highlight here)
 		var y := InputEventJoypadButton.new()
 		y.device = 0
 		y.button_index = JOY_BUTTON_Y
@@ -69,13 +69,11 @@ func _process(_delta: float) -> bool:
 		y.device = 0
 		y.button_index = JOY_BUTTON_Y
 		Input.parse_input_event(y)
-		var shop_shown := false
-		for b in menu.find_children("*", "Button", true, false):
-			if b.text == "BUY" or b.text == "SELECT" or b.text == "SELECTED":
-				shop_shown = true
-		print("MECH SHOP open after Y: ", shop_shown)
+		# the HANGAR (mech shop) is up when its screen flag is on and the team screen is off
+		var shop_shown: bool = menu.hangar_on
+		print("HANGAR open after Y: ", shop_shown)
 		if menu.team_on or not shop_shown:
-			problems.append("Y did not open the MECH SHOP")
+			problems.append("Y did not open the HANGAR")
 	elif frames == 30:
 		menu.queue_free()
 		profile.current_stage = 0
