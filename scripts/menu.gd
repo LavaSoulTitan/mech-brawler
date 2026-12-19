@@ -88,6 +88,7 @@ var armoury_btns := {}        # gun / melee id -> its tile
 var armoury_back: Button = null
 var top_hint_slot: Control = null     # controller mode: the button hints take the place of BACK
 var team_pad_test := false      # tests: pretend a controller is plugged in
+var armoury_from_team := false  # the armoury was opened from the Team Hangar: back returns there
 var p2_gun_pick := ""            # 2 players, armoury: the gun under player 2's blue ring
 var p2_melee_pick := ""          # same, on the MELEE tab
 var _pad_mode_seen := false
@@ -352,6 +353,7 @@ func _enter_home() -> void:
 func show_home() -> void:
 	_clear()
 	evo_from_map = false
+	armoury_from_team = false
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 40)
 	content.add_child(h)
@@ -1140,7 +1142,7 @@ func _buy_mech(id: String) -> void:
 ## up / down picks a line, left / right changes it, B goes back. Controllers are
 ## shared out the same way as in a stage (main._assign_controllers): with one
 ## controller it is player 2's, and player 1 uses the mouse, touch or keyboard
-## (WASD / arrows). Buying mechs is in the MECH SHOP (the 1-player Hangar).
+## (WASD / arrows). Buying mechs is in the HANGAR (the 1-player Hangar).
 const TEAM_ROWS := ["mech", "primary", "secondary", "melee"]
 const TEAM_COLORS := [Color("ffd34a"), Color("5be3ff")]
 var team_on := false
@@ -1150,15 +1152,16 @@ var team_row := [0, 0]      # the highlighted line on each side
 func show_team_hangar() -> void:
 	_clear()
 	team_on = true
+	armoury_from_team = false
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	content.add_child(v)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	v.add_child(top)
-	var pad_mode: bool = team_pad_test or Input.get_connected_joypads().size() > 0   # a controller: button hints instead of BACK / MECH SHOP
+	var pad_mode: bool = team_pad_test or Input.get_connected_joypads().size() > 0   # a controller: button hints instead of BACK / HANGAR
 	if pad_mode:
-		var hints := Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "mech shop"], ["B", "back"]], 32.0, 18)
+		var hints := Ui.pad_hints([["D-pad", "pick line, change"], ["Y", "hangar"], ["X", "armoury"], ["B", "back"]], 32.0, 18)
 		hints.custom_minimum_size.y = 52.0
 		top.add_child(hints)
 	else:
@@ -1168,7 +1171,8 @@ func show_team_hangar() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
 	if not pad_mode:
-		top.add_child(Ui.button("MECH SHOP", _open_shop, 20, 230.0))
+		top.add_child(Ui.button("ARMOURY", _open_team_armoury, 20, 200.0))
+		top.add_child(Ui.button("HANGAR", _open_shop, 20, 200.0))
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 16)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1182,6 +1186,12 @@ func show_team_hangar() -> void:
 
 ## The 1-player Hangar, where mechs are bought. A controller's Y (or M on the keyboard)
 ## opens it too: the controllers work the two halves here, so they can't reach the button.
+func _open_team_armoury() -> void:
+	team_on = false
+	armoury_from_team = true
+	show_armoury()
+
+
 func _open_shop() -> void:
 	team_on = false
 	_hangar_enter()
@@ -1195,10 +1205,10 @@ func _leave_team() -> void:
 func _team_help() -> String:
 	var n := Input.get_connected_joypads().size()
 	if n >= 2:
-		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = MECH SHOP,  B = back."
+		return "Each controller works its own side: up/down picks a line, left/right changes it.  Y = HANGAR,  X = ARMOURY,  B = back."
 	if n == 1:
-		return "P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller (up/down, left/right, Y = shop)."
-	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = MECH SHOP.  Plug in a controller for player 2."
+		return "P1: mouse, touch or keyboard (WASD, M = hangar).  P2: the controller (up/down, left/right, Y = hangar, X = armoury)."
+	return "Tap the < > arrows to change.  Keyboard: WASD for player 1, M = HANGAR.  Plug in a controller for player 2."
 
 
 func _team_mech(pid: int) -> String:
@@ -1371,6 +1381,7 @@ func _input(event: InputEvent) -> void:
 	var dir := Vector2i.ZERO
 	var back := false
 	var shop := false
+	var armoury := false
 	if event is InputEventJoypadButton and event.pressed:
 		pid = _team_side_of(event.device)
 		match event.button_index:
@@ -1380,6 +1391,7 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A: dir = Vector2i(1, 0)
 			JOY_BUTTON_B, JOY_BUTTON_BACK: back = true
 			JOY_BUTTON_Y: shop = true
+			JOY_BUTTON_X: armoury = true
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		pid = _team_side_of(event.device)
 		# one step per push of the stick: act when it crosses 0.6, re-arm below 0.3
@@ -1401,9 +1413,12 @@ func _input(event: InputEvent) -> void:
 			KEY_M: shop = true
 	else:
 		return
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion or dir != Vector2i.ZERO or back or shop or armoury:
 		get_viewport().set_input_as_handled()   # the controller works this screen, not the menu highlight
-	if shop:
+	if armoury:
+		Audio.play("click")
+		_open_team_armoury.call_deferred()
+	elif shop:
 		Audio.play("click")
 		_open_shop.call_deferred()
 	elif back:
@@ -1433,7 +1448,7 @@ func show_armoury() -> void:
 	content.add_child(h)
 	var left := VBoxContainer.new()
 	h.add_child(left)
-	armoury_back = _top_bar(left, show_home)
+	armoury_back = _top_bar(left, show_team_hangar if armoury_from_team else show_home)
 	# two tabs: guns (primary / secondary) and melee weapons (the ATTACK button)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
@@ -2578,7 +2593,7 @@ func _team_help_node(pad_mode: bool = false) -> Control:
 	if pad_mode:
 		# the button hints are at the top; only the keyboard / touch player needs a line here
 		if n == 1:
-			return Ui.label("P1: mouse, touch or keyboard (WASD, M = shop).  P2: the controller.", 15, Color("c0c4cc"))
+			return Ui.label("P1: mouse, touch or keyboard (WASD, M = hangar).  P2: the controller.", 15, Color("c0c4cc"))
 		return null
 	return Ui.label(_team_help(), 15, Color("c0c4cc"))
 
@@ -2611,7 +2626,7 @@ func _set_top_hints(items: Array) -> void:
 
 ## B goes back in the garage / armoury when there is no BACK button (controller mode).
 func _back_action() -> void:
-	if hangar_on and Profile.data.players == 2:
+	if (hangar_on and Profile.data.players == 2) or (armoury_on and armoury_from_team):
 		show_team_hangar()
 	else:
 		show_home()
@@ -2700,7 +2715,7 @@ func _armoury_p2_input(event: InputEvent) -> void:
 			_open_detail_gun(p2_gun_pick, 1)
 		return
 	elif back:
-		show_home()
+		_back_action()
 		return
 	var melee := armoury_tab == "melee"
 	var ids: Array = Weapons.MELEE_LOOT if melee else Weapons.collection_order()
