@@ -30,7 +30,7 @@ const CONCEPT_FILES := {"slab_raw.png": "A_cover1.png", "basalt_raw.png": "A_cov
 	"volcanic_back_raw.png": "A_back1.png", "volcanic_floor_raw.png": "A_floor1.png", "crystal_back_raw.png": "B_back1.png",
 	"crystal_floor_raw.png": "B_floor1.png",
 	# FROST arena (user picks 2026-12-19: C2 backdrop, C11 floor, C7 ice pillar, C8 snow rocks, C10 slippery ice)
-	"frost_back_raw.png": "C_back2.png", "frost_floor_raw.png": "C_floor3.png", "ice_pillar_raw.png": "C_cover3.png",
+	"frost_back_raw.png": "C_back2.png", "frost_floor_raw.png": "C_floor7.png", "ice_pillar_raw.png": "C_cover3.png",
 	"snow_rocks_raw.png": "C_cover4.png", "frost_ice_raw.png": "C_ice2.png"}
 
 func _load(name: String) -> Image:
@@ -278,7 +278,8 @@ func _pack_new_arenas() -> void:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
 		var pair := _mirrored(fl, false)
-		_save(_smooth4(pair) if arena == "frost" else _upscale4(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
+		# (a 512-wide floor picture, the frost one, only needs 2x to reach the same 2048 x 512: every pixel of it is real detail)
+		_save(_upscale4(pair) if fl.get_width() < 400 else _upscale2(pair), arena + "_floor.png")   # the same picture at 4x, drawn with linear filtering (user 2026-12-17: "quite pixelated")
 		if arena == "volcanic":
 			_save(pair, arena + "_floor_lava.png")       # the original size: the volcanic lava damage reads its cracks from this one (main.pvp_lava_at)
 	for name in CRYSTALS:
@@ -298,43 +299,13 @@ func _upscale4(src: Image) -> Image:
 	return soft
 
 
-## The FROST floor (user, 2026-12-19: "a little blocky... exactly the same design"): its big diagonal ice edges still showed
-## stair steps after _upscale4. So: enlarge 8x with a cubic filter, blur the steps away, then SNAP every pixel back to the
-## nearest colour of the original picture (so the ice keeps its flat colours and crisp edges, now as smooth curves instead
-## of stairs), and shrink to 4x (which softens the snapped edges). Same size and memory as the other floors. Free, no generation.
-func _smooth4(src: Image) -> Image:
-	var palette: Array = []
-	var seen := {}
-	for y in src.get_height():
-		for x in src.get_width():
-			var c := src.get_pixel(x, y)
-			if not seen.has(c.to_rgba32()):
-				seen[c.to_rgba32()] = true
-				palette.append(c)
-	var w := src.get_width() * 8
-	var h := src.get_height() * 8
-	var big: Image = src.duplicate()
-	big.convert(Image.FORMAT_RGBA8)
-	big.resize(w, h, Image.INTERPOLATE_CUBIC)
-	big.resize(w / 12, h / 12, Image.INTERPOLATE_LANCZOS)   # the blur: down and up again (about 0.7 of an original pixel)
-	big.resize(w, h, Image.INTERPOLATE_CUBIC)
-	var cache := {}
-	for y in h:
-		for x in w:
-			var c := big.get_pixel(x, y)
-			var key := (int(c.r * 63.0) << 12) | (int(c.g * 63.0) << 6) | int(c.b * 63.0)
-			if not cache.has(key):
-				var best: Color = palette[0]
-				var best_d := INF
-				for q in palette:
-					var d: float = (q.r - c.r) * (q.r - c.r) + (q.g - c.g) * (q.g - c.g) + (q.b - c.b) * (q.b - c.b)
-					if d < best_d:
-						best_d = d
-						best = q
-				cache[key] = best
-			big.set_pixel(x, y, cache[key])
-	big.resize(w / 2, h / 2, Image.INTERPOLATE_LANCZOS)
-	return big
+## 2x enlargement for a floor picture that is already twice the size of the others (the same steps as _upscale4, once).
+func _upscale2(src: Image) -> Image:
+	var big := _epx(src)
+	var soft: Image = big.duplicate()
+	soft.resize(soft.get_width() * 3 / 4, soft.get_height() * 3 / 4, Image.INTERPOLATE_LANCZOS)
+	soft.resize(big.get_width(), big.get_height(), Image.INTERPOLATE_LANCZOS)
+	return soft
 
 
 func _epx(src: Image) -> Image:
