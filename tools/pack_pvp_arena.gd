@@ -273,7 +273,7 @@ func _trim_base(im: Image) -> Image:
 func _pack_new_arenas() -> void:
 	# the FROST arena's slippery ice patch (scripts/pvp_ice.gd): the picked picture at 2x (EPX keeps its edges), lying on the floor
 	var ice := _load("frost_ice_raw.png")
-	_save(_epx(ice.get_region(ice.get_used_rect())), "frost_ice.png")
+	_save(_epx(_flat_ice(ice.get_region(ice.get_used_rect()))), "frost_ice.png")
 	for arena in ["volcanic", "crystal", "frost"]:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
@@ -297,6 +297,35 @@ func _upscale4(src: Image) -> Image:
 	soft.resize(soft.get_width() / 2, soft.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 	soft.resize(big.get_width(), big.get_height(), Image.INTERPOLATE_LANCZOS)
 	return soft
+
+
+## The slippery ice patch must lie FLAT (user, 2026-12-19: "they read as raised platforms"): the picked picture (C10) is a
+## slab with a dark side wall along its front. This takes the wall and the dark outline away (every dark pixel), leaving only
+## the pale top face, lets a little of the floor show through it, and gives it a thin frost line all round instead of an edge.
+func _flat_ice(src: Image) -> Image:
+	var im: Image = src.duplicate()
+	im.convert(Image.FORMAT_RGBA8)
+	for y in im.get_height():
+		for x in im.get_width():
+			var c := im.get_pixel(x, y)
+			if c.a < 0.5 or c.r < 0.53:   # (the wall and outline are the only dark blues in the picture)
+				im.set_pixel(x, y, Color(0, 0, 0, 0))
+			else:
+				im.set_pixel(x, y, Color(c.r, c.g, c.b, 0.86))
+	im = im.get_region(im.get_used_rect())
+	var grown := Image.create(im.get_width() + 2, im.get_height() + 2, false, Image.FORMAT_RGBA8)
+	grown.blit_rect(im, Rect2i(0, 0, im.get_width(), im.get_height()), Vector2i(1, 1))
+	var out: Image = grown.duplicate()
+	for y in grown.get_height():
+		for x in grown.get_width():
+			if grown.get_pixel(x, y).a > 0.0:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(x, y) + d
+				if q.x >= 0 and q.y >= 0 and q.x < grown.get_width() and q.y < grown.get_height() and grown.get_pixel(q.x, q.y).a > 0.0:
+					out.set_pixel(x, y, Color(0.92, 0.98, 1.0, 0.55))   # the frost line
+					break
+	return out
 
 
 ## 2x enlargement for a floor picture that is already twice the size of the others (the same steps as _upscale4, once).

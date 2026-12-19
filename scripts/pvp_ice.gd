@@ -1,6 +1,6 @@
 extends Node2D
 ## A SLIPPERY ICE patch in the FROST PvP arena (main._build_pvp_frost; the picture is the parent's pick C10, packed by
-## tools/pack_pvp_arena.gd). It lies flat on the floor; a mech walking on it slides (Player.on_ice, ICE_GRIP): slow to
+## tools/pack_pvp_arena.gd). It lies flat on the floor (the packer takes the slab's side wall away, _flat_ice); a mech walking on it slides (Player.on_ice, ICE_GRIP): slow to
 ## get going, slow to stop, wide turns, and the blizzard pushes it further. Jumping over it is safe. Shots fly over it.
 
 const PVP_ICE_RADIUS := Vector2(150.0, 78.0)   # the slippery footprint (x along the deck, y into the screen)
@@ -25,7 +25,7 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var size := tex.get_size() * 2.0
-	draw_set_transform(Vector2(0.0, 8.0), 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
 	draw_texture_rect(tex, Rect2(-size * 0.5, size), false)
 	draw_set_transform(Vector2.ZERO)
 	# glints sliding over the ice, so it reads as wet and slippery
