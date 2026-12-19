@@ -70,7 +70,7 @@ class GunIcon extends Control:
 			if k < 1.0:
 				k = minf(size.x / tex.get_width(), size.y / tex.get_height())
 			var s := tex.get_size() * k
-			draw_texture_rect(tex, Rect2((size - s) * 0.5, s), false, Color.WHITE if owned else Color(0.3, 0.3, 0.36))
+			draw_texture_rect(tex, Rect2((size - s) * 0.5, s), false, Color.WHITE if owned else Color(0.07, 0.07, 0.1))   # not owned yet: a dark silhouette
 			return
 
 
@@ -1552,9 +1552,8 @@ func show_armoury() -> void:
 			tag = "[1] "
 		elif id == Profile.data.secondary:
 			tag = "[2] "
-		var for_sale := not owned and not Weapons.buy_cost(id).is_empty()   # Mythical guns show their name
-		var n := Ui.label(tag + (g.name if owned or for_sale else "???"), 10,
-			Weapons.RARITY_COLOR[g.rarity] if owned or for_sale else Color(0.5, 0.5, 0.55))
+		var n := Ui.label(tag + (g.name if owned else "???"), 10,
+			Weapons.RARITY_COLOR[g.rarity] if owned else Color(0.5, 0.5, 0.55))   # a gun you do not own stays a mystery, even one for sale
 		n.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		n.offset_top = -22.0
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1632,9 +1631,9 @@ func _armoury_details() -> void:
 		right.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g2.rarity.to_lower(), g2.type], 16))
 		right.add_child(_details_button(_open_detail_gun.bind(id)))
 		return
-	right.add_child(Ui.label(g2.name, 24, rc))
+	right.add_child(Ui.label(g2.name if owned2 else "???", 24, rc if owned2 else Color(0.6, 0.6, 0.65)))
 	right.add_child(Ui.label("%s   %s weapon" % [g2.rarity.to_upper(), g2.type.to_upper()], 14, rc))
-	var inf := Ui.label(g2.get("info", ""), 15)
+	var inf := Ui.label(g2.get("info", "") if owned2 else "Buy it to find out what it does!", 15)
 	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
 	inf.custom_minimum_size.x = 380
 	right.add_child(inf)
@@ -1778,6 +1777,7 @@ func _open_detail_gun(id: String, pid: int = 0) -> void:
 	var buttons := []
 	if not (owned or for_sale):
 		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
+		box.add_child(_mystery_icon(id))
 		box.add_child(Ui.label("A %s %s weapon. Find it in a loot box!" % [g.rarity.to_lower(), g.type], 20))
 		_detail_popup("UNKNOWN GUN", box, buttons)
 		return
@@ -1790,12 +1790,15 @@ func _open_detail_gun(id: String, pid: int = 0) -> void:
 	var rl := Ui.label("%s   %s weapon" % [g.rarity.to_upper(), g.type.to_upper()], 18, rc)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rl)
-	var inf := Ui.label(g.get("info", ""), 20)
-	inf.autowrap_mode = TextServer.AUTOWRAP_WORD
-	inf.custom_minimum_size.x = 520
-	box.add_child(inf)
-	box.add_child(_stat_bar("FIRE RATE", 0.1 / g.rate, ""))
-	box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
+	if owned:
+		var inf := Ui.label(g.get("info", ""), 20)
+		inf.autowrap_mode = TextServer.AUTOWRAP_WORD
+		inf.custom_minimum_size.x = 520
+		box.add_child(inf)
+		box.add_child(_stat_bar("FIRE RATE", 0.1 / g.rate, ""))
+		box.add_child(_stat_bar("HEAT", g.heat / 40.0, ""))
+	else:
+		box.add_child(Ui.label("Buy it to find out what it does!", 20))
 	if owned:
 		buttons.append(["PRIMARY" + ("  (A)" if Pad.using_pad else ""), _detail_do.bind(_equip_pid.bind(pid, "primary", id))])
 		if Profile.guns_for(pid)[1] == id:
@@ -1807,7 +1810,16 @@ func _open_detail_gun(id: String, pid: int = 0) -> void:
 		box.add_child(Ui.label("%d GOLD   %d IRON   %d TITANIUM" % [c[0], c[1], c[2]], 20, Color("ffe066")))
 		if Profile.can_afford(c):
 			buttons.append(["BUY" + ("  (X)" if Pad.using_pad else ""), _detail_do.bind(_buy_gun.bind(id))])
-	_detail_popup(g.name, box, buttons)
+	_detail_popup(g.name if owned else "UNKNOWN GUN", box, buttons)
+
+
+## A dark silhouette of a weapon you do not own yet, for the details pop-up.
+func _mystery_icon(id: String) -> Control:
+	var icon := GunIcon.new()
+	icon.gun = id
+	icon.owned = false
+	icon.custom_minimum_size = Vector2(420, 130)
+	return icon
 
 
 func _buy_cores() -> void:
@@ -2026,7 +2038,9 @@ func _melee_focus(id: String) -> void:
 ## A on a melee weapon you own equips it. A tap only shows it.
 func _melee_press(id: String) -> void:
 	melee_pick = id
-	if Pad.using_pad and id in Profile.data.melee_owned:
+	if not (id in Profile.data.melee_owned):
+		_open_detail_melee(id)   # one you do not have: straight to the (mystery) details
+	elif Pad.using_pad:
 		Profile.equip("melee", id)
 		show_armoury()
 	else:
@@ -2179,6 +2193,7 @@ func _open_detail_melee(id: String, pid: int = 0) -> void:
 	box.add_theme_constant_override("separation", 8)
 	var buttons := []
 	if not owned:
+		box.add_child(_mystery_icon(id))
 		box.add_child(Ui.label("???", 28, Color(0.6, 0.6, 0.65)))
 		box.add_child(Ui.label("A %s melee weapon. Find it in a loot box!" % w.rarity.to_lower(), 20))
 		_detail_popup("UNKNOWN WEAPON", box, buttons)
