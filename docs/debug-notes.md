@@ -108,3 +108,6 @@ to this file when you find a new gotcha.
   and later Inferno commits pushed to its branch reached no PR until PR 142 was opened.
 - Housekeeping 2026-12-16: all merged and superseded branches were deleted on GitHub and locally, and their worktrees removed;
   only main remains. A merge or checkout can stop on untracked `.import` / `.uid` files that main now tracks: move them aside.
+
+- tools/test_pvp.gd "free aim, diagonal" failed from PR 160 until 2026-12-19 (PR 182). Not a game bug: since shots start a little behind the muzzle, the first Arm Blaster bolt needed about 26 frames to cross to P2 and the check looked after 24. The check now waits 40 frames (and the later steps moved back 20).
+

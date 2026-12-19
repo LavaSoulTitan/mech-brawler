@@ -136,17 +136,17 @@ func _process(_delta: float) -> bool:
 		Input.action_press("aim_up")
 	elif frames == 432:
 		_shot("free_aim")
-	elif frames == 446:
+	elif frames == 462:   # (40 frames: since shots start behind the muzzle, PR 160, the first one needs about 26 to get there; 24 was too few)
 		Input.action_release("aim_right")
 		Input.action_release("aim_up")
 		print("free aim, diagonal: P2 %d -> %d" % [hp_before, p2.hp])
 		if p2.hp >= hp_before:
 			problems.append("a diagonal shot did not reach P2 in another lane")
-	elif frames == 450:
+	elif frames == 470:
 		# knock P2 out: P1 wins round 1
 		p2.invuln_timer = 0.0
 		p2.pvp_hit(99999, 1.0, true, false)
-	elif frames == 460:
+	elif frames == 480:
 		print("round 1: wins %s, state %s" % [game.pvp_wins, game.pvp_state])
 		if game.pvp_wins != [1, 0]:
 			problems.append("P1 should have won round 1")
