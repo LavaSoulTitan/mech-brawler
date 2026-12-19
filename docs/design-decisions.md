@@ -249,5 +249,11 @@ The parent asked for fresh ideas to make PvP "more interesting and varied" and p
   the details stay hidden (even for buyable Mythical guns) until you own the item by loot box or purchase. Selecting an unowned
   weapon opens its details with BUY (or "find it in a loot box"), instead of doing nothing.
 - **Save screen:** left/right only move between PLAY buttons; down reaches the small delete button (still confirm-gated).
+- **PvP shots are judged on the floor, and the picture must agree (2026-12-19):** the parent reported cover blocking shots
+  unexpectedly. The rule kept is the simple one, "cover stops shots", judged on the floor; the fixes make it match what is
+  drawn (real base, nothing swallowed next to the mech, no aim help into cover, a floor mark under each shot). Real shot
+  heights were considered and not recommended: every gun sits higher (207 to 391 units) than almost all cover (80 to 180),
+  so cover would stop nothing. Changes to how aiming FEELS (aim help reach and strength, bolt height, jumping over bolts,
+  piercing guns and cover) are the parent's picks, not yet made (docs/todo.md).
 - **Merge rule restated:** a PR was merged without the parent's word, so from 2026-12-19 nothing merges until he writes "merge" or "go ahead" in that thread.
 - **Process:** the version bump is committed now (export_presets.cfg 47 / 0.31); the next build must be 48 or higher.

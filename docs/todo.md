@@ -25,6 +25,11 @@ Open work as of 2026-12-19. Update this file when something is done or decided.
 ## Needs a playtest (numbers are guesses)
 - Merged but untested (2026-12-19, written without running Godot): PRs 186 to 190 (save select navigation, PvP options rows, armoury AMMO tab and X on BUY, unowned silhouettes with ??? names, selecting an unowned weapon opens its details). Check with a real controller. The PC build v0.31 has not been played yet and does not include 187 onwards.
 - Controller behaviour on the PvP OPTIONS list: left/right stay on a row and adjust with - and +, up/down change row (the slider is not a stop).
+- PvP aiming (2026-12-19, docs/concepts/pvp_aiming/ANALYSIS.md): fixes F1 to F5 are built (tools/test_pvp_aim.gd), not playtested. Waiting for the parent's picks:
+  P1 aim help across the whole arena with no cliff at 760 units (how strong?), P2 the 8 direction click down from 6 to 2 degrees in the arena,
+  P3 bolts dip to hip height so they are seen near their floor path (concept picture first), P4 hit depth grows with mech size,
+  P5 jumping over bolts (after P3), P6 box cover blocks on its drawn leaning shape, P7 piercing guns stop at cover in the arena,
+  P8 cover does not shield a mech standing on top of it.
 - PvP variety (2026-12-19): playtest and tune the damage %, Low Gravity, Turbo, Mob Frenzy (mob size, gap, robot kinds), Zone Control (rate, target, zone time, respawn) and the Crystal lightning (gap, damage, warning). Frost arena: ice grip, gust push and timing, cover sizes. More twist ideas not built: Gun Game, Rocket Rain, Big Head, pickups mid-fight, Hot Potato, Capture the Core.
 - PvP additions (2026-12-17): Even Match 200 hp, lava crack damage (PVP_LAVA_*), geyser damage and timing, the sharper floors and Thunderstrike (damage 12/10/9/8/7/6, chain reach, bolt look); none on the tablet. Thunderstrike still has no thunder sound of its own.
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,

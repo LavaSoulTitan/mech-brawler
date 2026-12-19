@@ -157,6 +157,7 @@ Weapon reach review (2026-12-16): long guns fly to the edge of the screen / PvP 
 Painted shot pictures for 15 shot kinds (shot_art.gd, player_shot.TEXTURED, tools/shot_weapon_fx.gd; docs/architecture.md "Painted shot pictures").
 THUNDERSTRIKE (2026-12-17, Mythical chain-lightning cannon, Tesla-coil design; mount/muzzle provisional until pinned): bolt jumps robot to robot, across lanes, thunder-clap muzzle flash (docs/architecture.md "THUNDERSTRIKE", tools/test_thunderstrike.gd).
 Done: PixelLab redo of every playable mech (Colossus, Glacior, Dreadblaze, Shivertail and Voltwing merged in PRs 146 to 153).
+PvP aiming and cover fixes (2026-12-19): cover stops shots on its real base, cover next to the mech no longer swallows its shots, the aim help never steers into cover, fans keep their spread, every arena shot has a floor mark (docs/architecture.md "AIMING AND COVER", docs/concepts/pvp_aiming/ANALYSIS.md, tools/test_pvp_aim.gd).
 Armoury (2026-12-19): AMMO tab with Nuke Cores; guns and melee weapons you do not own show as silhouettes named ???, selecting one opens its details with BUY where it is for sale (docs/architecture.md "Armoury AMMO tab").
 
 The full feature notes, with the code names and test command for every feature, are in

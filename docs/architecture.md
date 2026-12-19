@@ -673,7 +673,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   (Cfg.free_aim, set by main._ready) a mech's shots fly ACROSS THE FLOOR at any angle: aim up = into the screen,
   aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). The shot keeps
   its height and hits any mech its path crosses whatever the height (a flat floor fight); cover stops it by its footprint
-  on the floor (half_w x LANE_TOLERANCE + half_d), so shots can be angled round it. A spread fans out round the aim; aim
+  on the floor (its real base since 2026-12-19, see "AIMING AND COVER"), so shots can be angled round it. A spread fans out round the aim; aim
   assist bends shots across the floor. Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
   Street stages are unchanged (free_aim false). Checked in tools/test_pvp.gd ("free aim, diagonal").
   The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
@@ -699,7 +699,28 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   PVP_COVER_JITTER, PVP_COVER_GAP apart), copies each piece point-symmetric round PVP_MIDDLE so it is fair, maybe one
   more in the middle, each kind at most once, always a tall and a low piece. main.pvp_cover_fixed pins a layout (tests).
   They show 4 pictures (_cover_stage_now: one more each quarter of health lost), throw chunks at each new stage and smoke at the
-  last; shots are caught across the cover's whole depth (player_shot, cover_slack).
+  last. Shots stop on the cover's REAL BASE (see "AIMING AND COVER" below).
+- AIMING AND COVER (the parent, 2026-12-19: "obstacles blocking shots unexpectedly"; analysis with every measurement in
+  docs/concepts/pvp_aiming/ANALYSIS.md, picture before_after.png). In free aim a shot is judged where it is on the FLOOR,
+  but drawn at gun height (about 220 units up, 300 to 390 for the Titans), so anything wrong with the floor rules looks like
+  a bolt stopping in mid-air. Five fixes, all in player_shot.gd and only in free aim (street stages use `_lane_hits`, unchanged):
+  F1 cover stops a shot on its real base, half_w x half_d plus COVER_PAD (6, the bolt's half width), not on half_d + the lane
+  tolerance (which made a 48 deep barrier stop shots across 116); the whole step is checked (`_enter`, a line against a
+  box) and what the step meets first is what it hits (`_floor_hits`), so a fast shot cannot skip a corner or pass through
+  cover to a mech behind it. F2 cover is only checked once the shot is past the muzzle tip (shots start 36 units behind
+  it), so cover behind or beside the mech never swallows a shot fired away from it; a gun that reaches OVER cover the mech
+  is aiming into (a long barrel, or pressed against a piece: `_gun_over_cover`, the line from the feet along the aim
+  crosses the base) strikes that cover at once, so nobody fires through cover they hide behind (Glacior, Rift Titan).
+  F3 the aim help never picks, and stops following, a target with cover on the straight line to it (`_cover_between`): the
+  shot keeps the player's own aim. F4 a fan keeps its spread: the help turns the whole fan to the target (`fan`), pellets
+  more than FAN_KEEP (3 degrees) off the middle then fly straight (they used to be aimed at the target one by one, so a fan
+  closed into a line inside the help's reach). F5 every arena shot has a mark on the floor under it (`_draw_floor_shadow`:
+  a dark shadow with the shot's own glow; the painted kinds had lost theirs, and a plain shadow does not show on the dark
+  decks). NOT changed, waiting for the parent's picks (docs/todo.md): the aim help's fixed reach and cone (a hard lock
+  inside ASSIST_RANGE 760, nothing beyond it, in a 2560 wide arena), the 6 degree click (AIM_SNAP), bolts drawn far above
+  their floor path, hit depth the same for every mech size, jumping never dodging, piercing shots going through cover
+  (crystal too), a mech on top of cover only being hittable near its edge, and box cover drawn leaning but blocking square.
+  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd`. Not playtested.
 - Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
