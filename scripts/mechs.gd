@@ -186,7 +186,7 @@ const SPECIALS := {
 	"fang": "TWIN FANG: giant jaws snap shut in front for a huge hit, and the venom keeps hurting",
 	"iron_wall": "BULWARK: golden armour locks on for 5 s. Nothing can hurt you, and it slams robots away",
 	"fire_burst": "PHOENIX RISING: leaps up on wings of flame and a ring of fire sets robots alight",
-	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots and shares it between you and your partner",
+	"life_drain": "LIFE DRAIN: 3 s, steals health from the 4 nearest robots (each point heals 3) and shares it between you and your partner; in PvP it also drains the other mech",
 	"cloak": "GHOST PROTOCOL: vanish for 5 s behind a hologram decoy, double damage, then reappear with a blade flash",
 	"ground_pound": "TITANFALL: smashes a molten crater, throws up a ring of road slabs and hurls robots into the air",
 	"shield_dome": "AEGIS: a shield that hugs the hull for 6 s and bursts out when it deploys, blasting robots away",
