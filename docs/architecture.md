@@ -1085,3 +1085,10 @@ Follow-up 2 (2026-12-18): B ALWAYS goes back. The second action is X: in the gar
 Follow-up 3 (2026-12-18): the right-hand side of the HANGAR and ARMOURY always shows what is SELECTED (mech cards, P1 over P2 in co-op; primary / secondary gun cards; the equipped melee weapon) plus a small strip for the highlighted item with its actions. Y (or the DETAILS button) opens a full detail pop-up over the dimmed screen (menu._detail_popup, meta "detail"); Y again, DONE or B closes it and the highlight returns to the tile. A = select / primary / equip / buy, X = evolution quest / secondary, Y = details, B = back. Test: tools/test_garage_nav.gd.
 
 Controller button icons (2026-12-18): every controller hint in the game uses Ui.ButtonBadge (ui.gd): A green, B red, X blue, Y yellow circles, other keys (LS, RS, LB/RB, START, D-pad) grey pills. Helpers: Ui.pad_hints([[key, text], ...]) for a row, Ui.badge_button(button, letter) for a badge inside a button. Used by the garage, armoury, Team Hangar, loot box room and the in-stage help line (main.pad_help_row). New hints should use these, not letters in text.
+
+## Armoury AMMO tab (2026-12-19)
+Third armoury tab (menu.gd `_show_ammo_armoury`, LB / RB step through GUNS, MELEE, AMMO). One tile per row of `Weapons.AMMO`
+(name, save key, gun flag, pack, price); `Profile.buy_ammo / ammo_usable / ammo_count` are generic, `buy_cores` calls them.
+Add a row to `Weapons.AMMO` for a new ammo type. A future "limited" mode can make every gun carry a row. Controller: X on a
+buyable Mythical gun buys it, and the X-badged button in a Y pop-up (BUY, SECONDARY) is pressed by X (`_x_button`).
+Not run in Godot yet (written in the cloud): check by hand.

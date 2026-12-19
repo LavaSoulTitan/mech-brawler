@@ -653,14 +653,34 @@ func has_core_gun() -> bool:
 	return false
 
 
-## Buy Weapons.CORE_PACK nuke cores in the Armoury for Weapons.CORE_PRICE gold.
-func buy_cores() -> bool:
-	if not has_core_gun() or data.gold < Weapons.CORE_PRICE:
+## Does the player own a gun that uses this ammo (Weapons.AMMO)?
+func ammo_usable(id: String) -> bool:
+	if not Weapons.AMMO.has(id):
 		return false
-	data.gold -= Weapons.CORE_PRICE
-	data.cores = int(data.cores) + Weapons.CORE_PACK
+	for g in data.weapons:
+		if Weapons.GUNS.has(g) and Weapons.GUNS[g].get(Weapons.AMMO[id].flag, false):
+			return true
+	return false
+
+
+func ammo_count(id: String) -> int:
+	return int(data.get(Weapons.AMMO[id].key, 0)) if Weapons.AMMO.has(id) else 0
+
+
+## Buy one pack of ammo in the Armoury for gold. false = no gun that uses it, or not enough gold.
+func buy_ammo(id: String) -> bool:
+	if not ammo_usable(id) or data.gold < Weapons.AMMO[id].price:
+		return false
+	var a: Dictionary = Weapons.AMMO[id]
+	data.gold -= a.price
+	data[a.key] = int(data.get(a.key, 0)) + int(a.pack)
 	save_game()
 	return true
+
+
+## Buy Weapons.CORE_PACK nuke cores in the Armoury for Weapons.CORE_PRICE gold.
+func buy_cores() -> bool:
+	return buy_ammo("cores")
 
 
 ## Spend one nuke core for a shot. false = none left (the gun fires its weaker blast).

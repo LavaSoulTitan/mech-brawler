@@ -305,6 +305,15 @@ const CORE_STAGE := 5
 const CORE_BOSS := 3
 const CORE_BOSS_CHANCE := 0.35
 
+## Everything the AMMO tab of the Armoury sells (user, 2026-12-19). One row per kind of ammo:
+## "key" = the number in the save, "flag" = the gun field that makes a gun use it,
+## "gun" = the name shown when you do not own such a gun. To add an ammo type, add a row here.
+const AMMO := {
+	"cores": {"name": "NUKE CORES", "color": "7dff6a", "key": "cores", "flag": "cores", "gun": "Nuclear Cannon",
+		"pack": CORE_PACK, "price": CORE_PRICE,
+		"info": "One core a shot. +5 for every stage you clear. No cores = a smaller blast."},
+}
+
 
 ## Does this gun use nuke cores?
 static func uses_cores(id: String) -> bool:
