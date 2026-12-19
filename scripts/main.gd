@@ -2194,6 +2194,7 @@ var pvp_stats := [{"hits": 0, "dmg": 0, "kills": 0}, {"hits": 0, "dmg": 0, "kill
 ## The CRYSTAL arena has LIGHTNING STRIKES (pvp_lightning.gd), in every mode. All numbers are guesses, not playtested.
 var pvp_mode := "duel"
 var pvp_dmg := 1.0
+var pvp_hats := false   # the SANTA HATS option (user, 2026-12-19; santa_hat.gd, drawn by Player._draw)
 var pvp_twist_opt := "none"
 var pvp_twist := "none"
 const PVP_TWIST_POOL := ["mob", "lowgrav", "turbo"]   # what RANDOM picks from
@@ -2509,6 +2510,7 @@ func _start_pvp() -> void:
 	pvp_names = [o.p1, o.p2]
 	pvp_mode = o.mode
 	pvp_dmg = float(o.dmg) / 100.0
+	pvp_hats = o.hats
 	pvp_twist_opt = o.twist
 	if pvp_mode == "zones":
 		pvp_zone = preload("res://scripts/pvp_zone.gd").new()

@@ -52,6 +52,50 @@ static func eye_point(sheet: String):
 	return _eyes[sheet]
 
 
+static var _heads := {}
+
+
+## The top of a character's head in one frame, in game units from the feet (facing right, like draw()), and the
+## width of the head there: Vector3(x, y, width). Found from the highest solid pixels of the frame, so it follows
+## every mech's own head (and its bobbing); cached per frame. Used by the PvP Santa hats (santa_hat.gd).
+## Vector3.ZERO if the sheet has no picture.
+static func head_top(sheet: String, anim: String, i: int) -> Vector3:
+	if not Defs.SHEETS.has(sheet):
+		return Vector3.ZERO
+	var idx := Defs.frame_index(sheet, anim, i)
+	var key := sheet + ":" + str(idx)
+	if _heads.has(key):
+		return _heads[key]
+	_heads[key] = Vector3.ZERO
+	var tex := _texture(sheet)
+	if tex == null:
+		return Vector3.ZERO
+	var img := tex.get_image()
+	if img == null:
+		return Vector3.ZERO
+	if img.is_compressed():
+		img.decompress()
+	var d: Dictionary = Defs.SHEETS[sheet]
+	var at := Defs.frame_pos(sheet, idx)
+	# the first row from the top with a real head's width of solid pixels (a lone aerial or spike is skipped)
+	var need := maxi(5, int(d.w * 0.05))
+	for y in d.h:
+		var xs := []
+		for x in d.w:
+			if img.get_pixel(at.x + x, at.y + y).a > 0.5:
+				xs.append(x)
+		if xs.size() >= need:
+			var sum := 0.0
+			for x in xs:
+				sum += x
+			var u: float = d.get("unit", 2.0)
+			var cx := sum / xs.size()
+			var mirror := -1.0 if d.get("faces_left", false) else 1.0
+			_heads[key] = Vector3((cx - d.ox) * u * mirror, (y - d.h) * u + 2.0, float(xs.back() - xs[0] + 1) * u)
+			break
+	return _heads[key]
+
+
 ## Draw one frame with the feet at (0, 0) of the current draw transform, facing
 ## right (flip the transform to face left). One sprite pixel = 2 game units.
 ## A tint brighter than white (like Color(4, 4, 4)) makes a white hit flash.

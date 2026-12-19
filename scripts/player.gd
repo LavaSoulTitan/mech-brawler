@@ -19,6 +19,7 @@ const Mechs = preload("res://scripts/mechs.gd")
 const Weapons = preload("res://scripts/weapons.gd")
 const SpecialFx = preload("res://scripts/special_fx.gd")
 const SpecialArt = preload("res://scripts/special_art.gd")
+const SantaHat = preload("res://scripts/santa_hat.gd")
 const ShieldArt = preload("res://scripts/shield_art.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
 const IceArt = preload("res://scripts/ice_art.gd")
@@ -2328,7 +2329,27 @@ func _draw() -> void:
 		if not gun_behind:
 			_draw_gun(anim)
 		_draw_hand_weapon(anim, frame)
+	if _hats_on():     # the PvP SANTA HATS option (santa_hat.gd)
+		draw_set_transform(Vector2(-facing * recoil, -height - lying), tip, _body_scale())
+		var head := Sprites.head_top(sheet, anim, frame)
+		if creature and Sprites.Defs.SHEETS.get(sheet, {}).has("mouth"):
+			# a creature's back is spiky and its head is low: the hat goes just above and behind the jaws instead
+			var jaws := _pixellab_mouth("") * art_scale
+			head = Vector3(jaws.x - 22.0 * art_scale, -jaws.y - 18.0 * art_scale, 70.0 * art_scale)
+		elif _walk_strike():
+			head += Vector3(_torso_shift().x * 2.0, _torso_shift().y * 2.0, 0.0)
+		SantaHat.draw(self, head, tall(), Time.get_ticks_msec() * 0.001)
 	_draw_overlays()
+
+
+var _stage_node = null
+
+
+## Is the PvP SANTA HATS option on in this stage?
+func _hats_on() -> bool:
+	if _stage_node == null or not is_instance_valid(_stage_node):
+		_stage_node = get_tree().get_first_node_in_group("game")
+	return _stage_node != null and _stage_node.pvp and _stage_node.pvp_hats
 
 
 ## Which sprite animation and frame to show now: [anim, frame].

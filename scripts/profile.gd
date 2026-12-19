@@ -192,7 +192,7 @@ func has_save() -> bool:
 ## a crash or a flat battery in the middle of saving can never break the save.
 ## PVP ARENA options (menu.show_pvp_options, user 2026-12-16 and 19): best of N rounds (wins needed = N/2 rounded up),
 ## round length in seconds and the two players' names. Saved in data.pvp_opts.
-const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel", "mode": "duel", "dmg": 100, "twist": "none"}
+const PVP_DEFAULTS := {"wins": 2, "time": 90, "p1": "PLAYER 1", "p2": "PLAYER 2", "arena": "steel", "mode": "duel", "dmg": 100, "twist": "none", "hats": false}
 ## MODE, DAMAGE and TWIST (PVP OPTIONS in the menu, user 2026-12-19; main.gd "PvP variety"):
 ## mode "duel" (knock the other mech out) or "zones" (ZONE CONTROL: stand in the glowing zone to score, it moves);
 ## dmg: how much of their normal damage the mechs do to each other, in percent (lower = longer fights);
@@ -225,6 +225,7 @@ func pvp_opts() -> Dictionary:
 		o.mode = "duel"
 	if not (o.twist in PVP_TWISTS):
 		o.twist = "none"
+	o.hats = bool(o.hats)
 	o.dmg = clampi(int(round(float(o.dmg) / 5.0)) * 5, PVP_DMG_RANGE.x, PVP_DMG_RANGE.y)
 	for key in ["p1", "p2"]:
 		o[key] = String(o[key]).strip_edges().left(12)

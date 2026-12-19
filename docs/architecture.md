@@ -1092,3 +1092,9 @@ Third armoury tab (menu.gd `_show_ammo_armoury`, LB / RB step through GUNS, MELE
 Add a row to `Weapons.AMMO` for a new ammo type. A future "limited" mode can make every gun carry a row. Controller: X on a
 buyable Mythical gun buys it, and the X-badged button in a Y pop-up (BUY, SECONDARY) is pressed by X (`_x_button`).
 Not run in Godot yet (written in the cloud): check by hand.
+
+## Santa hats (PvP option, 2026-12-19)
+- PVP OPTIONS has a SANTA HATS switch (Profile.pvp_opts().hats, default off; main.pvp_hats). With it on, every mech in the PvP arena wears a Santa hat.
+- `scripts/santa_hat.gd` draws it in code (red cone with shading, fur band, bobble that sways) at the end of `Player._draw`, in the mech's own transform, so it flips and squashes with the body.
+- Where the head is: `Sprites.head_top(sheet, anim, frame)` finds the highest solid row (a head's width) of the current frame, cached per frame, so it follows each mech's own head. The PixelLab creatures (spiky backs) use their per-frame jaw point (`_pixellab_mouth`) instead.
+- Check: `godot --path . --rendering-driver opengl3 --quit-after 400 -s tools/shot_santa_hats.gd -- <out> first=0` (needs a display; first=0/5/10/15 shows 5 mechs at a time). Not playtested on a tablet; hat sizes and positions are judged from screenshots only.

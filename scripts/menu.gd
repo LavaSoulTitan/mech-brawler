@@ -2518,6 +2518,8 @@ func show_pvp_options() -> void:
 	rows.append(Ui.choice_row("TWIST", Profile.PVP_TWISTS.map(func(t): return Profile.PVP_TWIST_NAMES[t]), Profile.PVP_TWISTS.find(o.twist),
 		func(i: int): Profile.set_pvp_opt("twist", Profile.PVP_TWISTS[i]),
 		"MOB FRENZY: robots charge in, smash the most.  LOW GRAVITY, TURBO.  RANDOM: a new twist each round."))
+	rows.append(Ui.toggle_row("SANTA HATS", o.hats, func(on: bool): Profile.set_pvp_opt("hats", on),
+		"ON: every mech wears a Santa hat. Just for Christmas fun."))
 	_close_popup()
 	var scroll_h := clampf(get_viewport_rect().size.y - 300.0, 280.0, 560.0)
 	popup = Ui.scroll_panel("PVP OPTIONS", [], rows, [["DONE", _pvp_options_done]], scroll_h)
