@@ -418,4 +418,38 @@ static func scroll_panel(title: String, lines: Array, rows: Array, buttons: Arra
 	v.add_child(row)
 	for b in buttons:
 		row.add_child(button(b[0], b[1]))
+	# controller: left / right stay on the row (the -/+ or </> buttons), up / down only change row
+	root.ready.connect(func(): _wire_rows(rows + [row]))
 	return root
+
+
+## The controls on a row the highlight can land on (buttons and text boxes, left to right).
+static func _row_stops(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is Control and (c.focus_mode != Control.FOCUS_NONE) and (c is BaseButton or c is LineEdit) \
+				and not (c is BaseButton and c.disabled):
+			out.append(c)
+		_row_stops(c, out)
+
+
+## Sets the focus neighbours of scroll_panel rows: left / right go along the row and stop at its ends,
+## up / down go to the row above / below, to the same position along the row (or its last control).
+static func _wire_rows(rows: Array) -> void:
+	var table := []
+	for r in rows:
+		var stops := []
+		_row_stops(r, stops)
+		if not stops.is_empty():
+			table.append(stops)
+	for i in table.size():
+		var stops: Array = table[i]
+		for j in stops.size():
+			var c: Control = stops[j]
+			var left: Control = stops[maxi(j - 1, 0)]
+			var right: Control = stops[mini(j + 1, stops.size() - 1)]
+			var up: Array = table[maxi(i - 1, 0)]
+			var down: Array = table[mini(i + 1, table.size() - 1)]
+			c.focus_neighbor_left = c.get_path_to(left)
+			c.focus_neighbor_right = c.get_path_to(right)
+			c.focus_neighbor_top = c.get_path_to(up[mini(j, up.size() - 1)])
+			c.focus_neighbor_bottom = c.get_path_to(down[mini(j, down.size() - 1)])
