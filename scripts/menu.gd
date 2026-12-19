@@ -2008,7 +2008,9 @@ func _gun_focus(id: String) -> void:
 ## A on a gun you own = PRIMARY (X = SECONDARY, see _input). A tap only shows it (the buttons set it).
 func _gun_press(id: String) -> void:
 	armoury_pick = id
-	if Pad.using_pad and id in Profile.data.weapons:
+	if not (id in Profile.data.weapons):
+		_open_detail_gun(id)   # a gun you do not have: straight to the details (BUY if it is for sale)
+	elif Pad.using_pad:
 		Profile.equip("primary", id)
 		show_armoury()
 	else:
