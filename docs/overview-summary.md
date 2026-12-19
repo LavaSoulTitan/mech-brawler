@@ -18,9 +18,9 @@ a mech and gun collection, and a story with a world map.
 - Roles: the designer owns looks and names, the parent owns scope, order, difficulty and
   anything touching the tablet or saves. Claude builds, proposes and cannot judge game feel.
 - Work is done in threads, one topic each, on short-lived lower-case-hyphen branches in
-  their own git worktree under `.worktrees/`. `main` is protected and needs signed commits:
-  squash merge only. Agents may merge their own PRs once the headless tests pass; the
-  parent has allowed doc-only PRs to be merged without further asking.
+  their own git worktree under `.worktrees/`. `main` is protected (the signed-commits rule was removed 2026-12-09):
+  squash merge only. Nothing merges until the parent writes "merge" or "go ahead" in the thread
+  (restated 2026-12-19); leave PRs open and say they are ready.
 - Standing rules: no secrets or personal details in the public repo; latest fully patched
   LTS for any SDK or JDK; generated assets only (no copying from other games); a child-safe
   game with no ads, purchases, online features or accounts.
@@ -49,8 +49,7 @@ a mech and gun collection, and a story with a world map.
   used to redo the mechs as classic piloted walkers in an original design. Earth mechs share
   one design language (military paint, riveted plates, visible cockpit, gun pod on the hull,
   melee socket on the right forearm); Riftborn machines will be organic and glow purple.
-  Pilot order: Rustback (done, PR 42), Sparrow-X (design B built, awaiting playtest and PR),
-  then other Common, Rare and up.
+  Pilot order: Rustback (done, PR 42), then every other mech (all done by PR 153);
 
 ## Architecture in brief (see architecture.md)
 - Everything is built in code; data lives in tables (`mechs.gd`, `weapons.gd`, `stages.gd`,
@@ -70,9 +69,11 @@ a mech and gun collection, and a story with a world map.
 - Load textures before drawing (a texture first loaded inside `_draw` shows as a white box).
 
 ## Ongoing and open work (see todo.md)
-- PixelLab mech redo: Sparrow-X playtest and PR, then the remaining mechs; tint guns per mech.
-- Tablet and PC were rebuilt on 2026-12-16 (the tablet has versionCode 41, v0.25, so the next
-  build needs 42 or higher); playtest it; check FPS with EXTRA EFFECTS on and on 8000 px stages.
+- PixelLab mech redo is finished (every playable mech redrawn, PRs 146 to 153); next are pin checks on the older mechs.
+- Tablet is still on versionCode 41 (v0.25, 2026-12-16); the PC build is v0.31 / 47. Next build must be 48 or higher.
+  Playtest the PC build, then build the tablet and check FPS with EXTRA EFFECTS on and on 8000 px stages.
+- Merged but untried: PvP variety (damage %, twists, Zone Control, Crystal lightning, Frost arena), PvP and save-screen menu/controller fixes,
+  armoury AMMO tab, unowned-weapon silhouettes (PRs 182 to 190).
 - Playtest everything added since the Rift War: all numbers are guesses (hard mode, stars,
   survival, kaiju, Mythical gear, friendly Riftborn, Evolution Quest, nuke cores, co-op).
 - Ask the designer about the placeholder names (Void Warper, Dreadblaze, Pyraxis and others).
