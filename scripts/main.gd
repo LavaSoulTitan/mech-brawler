@@ -611,6 +611,8 @@ func _build_world() -> void:
 		world.add_child(prop)
 	if pvp and pvp_arena == "volcanic":
 		_build_pvp_geysers()
+	if pvp and pvp_arena == "frost":
+		_build_pvp_frost()
 
 	player = _add_player(0, Vector2(200.0, (Cfg.LANE_TOP + Cfg.LANE_BOTTOM) * 0.5))
 
@@ -1921,9 +1923,10 @@ var pvp_arena := "steel"
 const PVP_ARENA_KINDS := {
 	"steel": ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums", "pvp_barrels", "pvp_crates"],
 	"volcanic": ["pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt"],
-	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"]}
-const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0}   # what counts as a tall piece to hide behind
-const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7}   # (volcanic: the middle belongs to a geyser)
+	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"],
+	"frost": ["pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks"]}
+const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0, "frost": 130.0}   # what counts as a tall piece to hide behind
+const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7, "frost": 0.0}   # (volcanic: the middle belongs to a geyser)
 ## The pinned fallback layout of the lava geysers (the random one is pvp_geyser_layout): one in the middle and a pair point-symmetric round it.
 const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]
 const PVP_GEYSER_CLEAR := Vector2(150.0, 130.0)   # cover this close to a vent (x, y) is moved elsewhere
@@ -2325,6 +2328,84 @@ func _update_pvp_storm(delta: float) -> void:
 	pvp_strike_at(at)
 
 
+## ---- FROST arena (user, 2026-12-19; picks C2, C11, C7, C8, C10): SLIPPERY ICE patches (pvp_ice.gd) that the mechs
+## slide on, and a BLIZZARD (pvp_blizzard.gd) whose gusts shove everyone sideways. Numbers are guesses.
+const PVP_ICE_COUNT := 5            # patches: one near the middle and two point-symmetric pairs
+const PVP_ICE_X := Vector2(380.0, 2180.0)
+const PVP_ICE_Y := Vector2(640.0, 1230.0)
+const PVP_ICE_APART := Vector2(380.0, 200.0)   # patches keep this far from each other (x, y)
+const PVP_ICE_SPAWN_CLEAR := 300.0
+static var pvp_ice_fixed: Array = []   # tests pin the patches
+var pvp_ice_spots: Array = []
+var pvp_blizzard = null
+
+
+func _pvp_ice_ok(at: Vector2, placed: Array) -> bool:
+	if at.x < PVP_ICE_X.x or at.x > PVP_ICE_X.y or at.y < PVP_ICE_Y.x or at.y > PVP_ICE_Y.y:
+		return false
+	for s in PVP_SPAWN:
+		if at.distance_to(s) < PVP_ICE_SPAWN_CLEAR:
+			return false
+	for o in placed:
+		if absf(o.x - at.x) < PVP_ICE_APART.x and absf(o.y - at.y) < PVP_ICE_APART.y:
+			return false
+	for e in pvp_cover:
+		var k: Dictionary = Prop.KINDS[e[0]]
+		if absf(e[1] - at.x) < k.half_w + 170.0 and absf(e[2] - at.y) < k.half_d + 95.0:
+			return false
+	return true
+
+
+## A new, fair layout every battle: a patch near the middle, then pairs mirrored through the middle of the deck.
+func pvp_ice_layout() -> Array:
+	var out: Array = []
+	for attempt in 40:
+		var c: Vector2 = PVP_MIDDLE + Vector2(randf_range(-80.0, 80.0), randf_range(-120.0, 120.0))
+		if _pvp_ice_ok(c, out):
+			out.append(c)
+			break
+	for attempt in 200:
+		if out.size() >= PVP_ICE_COUNT:
+			break
+		var a := Vector2(randf_range(PVP_ICE_X.x, PVP_MIDDLE.x - 200.0), randf_range(PVP_ICE_Y.x, PVP_ICE_Y.y))
+		var b: Vector2 = PVP_MIDDLE * 2.0 - a
+		if _pvp_ice_ok(a, out) and _pvp_ice_ok(b, out + [a]):
+			out.append(a)
+			out.append(b)
+	return out
+
+
+func _build_pvp_frost() -> void:
+	pvp_ice_spots = pvp_ice_fixed.duplicate() if not pvp_ice_fixed.is_empty() else pvp_ice_layout()
+	var Ice = preload("res://scripts/pvp_ice.gd")
+	for i in pvp_ice_spots.size():
+		var patch = Ice.new()
+		patch.position = pvp_ice_spots[i]
+		patch.flip = i % 2 == 1
+		world.add_child(patch)
+	pvp_blizzard = preload("res://scripts/pvp_blizzard.gd").new()
+	stage.add_child(pvp_blizzard)
+
+
+## Is that floor position on slippery ice?
+func pvp_on_ice(at: Vector2) -> bool:
+	for patch in get_tree().get_nodes_in_group("pvp_ice"):
+		if patch.covers(at):
+			return true
+	return false
+
+
+## Every frame of a FROST round: who is sliding, and the blizzard's shove (harder on ice, none in the air or on cover).
+func _update_pvp_frost(_delta: float) -> void:
+	if pvp_arena != "frost":
+		return
+	var wind: float = pvp_blizzard.wind() if pvp_blizzard != null else 0.0
+	for p in players:
+		var grounded: bool = p.height <= p.floor_h + 1.0 and p.floor_h <= 1.0
+		p.on_ice = grounded and pvp_on_ice(p.position)
+		p.push = Vector2(wind * (pvp_blizzard.PVP_GUST_ICE if p.on_ice else 1.0), 0.0) if not p.dead else Vector2.ZERO
+
+
 func pvp_strike_at(at: Vector2):
 	var bolt = preload("res://scripts/pvp_lightning.gd").new()
 	bolt.position = at
@@ -2514,6 +2595,7 @@ func _update_pvp(delta: float) -> void:
 		"fight":
 			pvp_clock -= delta
 			_update_pvp_lava(delta)
+			_update_pvp_frost(delta)
 			_update_pvp_mob(delta)
 			_update_pvp_storm(delta)
 			for p in players:   # ZONE CONTROL: a knocked-out mech comes back
@@ -2576,6 +2658,9 @@ func _pvp_round_won(winner: int, text: String) -> void:
 		pvp_wins[winner] += 1
 	hud.show_banner(text, PVP_ROUND_END - 0.3, true)
 	_pvp_clear_robots()
+	for p in players:   # (the wind drops, nobody slides on through the break)
+		p.push = Vector2.ZERO
+		p.on_ice = false
 	hit_stop(0.15)
 	shake(10.0)
 	_update_pvp_label()

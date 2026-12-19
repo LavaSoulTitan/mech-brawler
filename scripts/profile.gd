@@ -206,8 +206,8 @@ const PVP_TWIST_HELP := {"none": "No twist: a plain fight.", "mob": "Mobs of rob
 	"lowgrav": "Jumps are high and floaty.", "turbo": "Mechs are faster and specials charge twice as fast.",
 	"random": "A different twist every round."}
 ## Which arena: steel (the original deck), volcanic, crystal, or random (a new pick every match; user 2026-12-16).
-const PVP_ARENAS := ["steel", "volcanic", "crystal", "random"]
-const PVP_ARENA_NAMES := {"steel": "STEEL DECK", "volcanic": "VOLCANIC", "crystal": "CRYSTAL", "random": "RANDOM"}
+const PVP_ARENAS := ["steel", "volcanic", "crystal", "frost", "random"]
+const PVP_ARENA_NAMES := {"steel": "STEEL DECK", "volcanic": "VOLCANIC", "crystal": "CRYSTAL", "frost": "FROST", "random": "RANDOM"}
 
 
 func pvp_opts() -> Dictionary:
@@ -893,5 +893,5 @@ func add_survival_score(players: int, score: int, wave: int, mech_name: String) 
 func pvp_arena_pick() -> String:
 	var a: String = pvp_opts().arena
 	if a == "random":
-		return ["steel", "volcanic", "crystal"][randi() % 3]
+		return ["steel", "volcanic", "crystal", "frost"][randi() % 4]
 	return a

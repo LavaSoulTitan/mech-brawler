@@ -336,10 +336,10 @@ func _check_options(profile) -> void:
 		problems.append("an unknown arena should fall back to steel")
 	profile.set_pvp_opt("arena", "random")
 	var seen := {}
-	for i in 60:
+	for i in 120:
 		seen[profile.pvp_arena_pick()] = true
-	if seen.size() != 3 or seen.has("random"):
-		problems.append("RANDOM should pick steel, volcanic and crystal (got %s)" % [seen.keys()])
+	if seen.size() != 4 or seen.has("random"):
+		problems.append("RANDOM should pick steel, volcanic, crystal and frost (got %s)" % [seen.keys()])
 	profile.set_pvp_opt("arena", "volcanic")
 	if profile.pvp_arena_pick() != "volcanic":
 		problems.append("a chosen arena should stay chosen")

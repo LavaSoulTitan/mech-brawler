@@ -28,7 +28,10 @@ const CONCEPTS := "res://tools/pixellab/pvp_arenas_concepts/"
 const CONCEPT_FILES := {"slab_raw.png": "A_cover1.png", "basalt_raw.png": "A_cover2.png", "crystal_cluster_raw.png": "B_cluster1.png",
 	"crystal_wall_raw.png": "B_wall.png", "crystal_spire_raw.png": "B_spire.png", "crystal_small_raw.png": "B_cluster2.png",
 	"volcanic_back_raw.png": "A_back1.png", "volcanic_floor_raw.png": "A_floor1.png", "crystal_back_raw.png": "B_back1.png",
-	"crystal_floor_raw.png": "B_floor1.png"}
+	"crystal_floor_raw.png": "B_floor1.png",
+	# FROST arena (user picks 2026-12-19: C2 backdrop, C11 floor, C7 ice pillar, C8 snow rocks, C10 slippery ice)
+	"frost_back_raw.png": "C_back2.png", "frost_floor_raw.png": "C_floor3.png", "ice_pillar_raw.png": "C_cover3.png",
+	"snow_rocks_raw.png": "C_cover4.png", "frost_ice_raw.png": "C_ice2.png"}
 
 func _load(name: String) -> Image:
 	var path: String = (CONCEPTS + CONCEPT_FILES[name]) if CONCEPT_FILES.has(name) else (RAW + name)
@@ -62,7 +65,9 @@ func _mirrored(src: Image, down: bool) -> Image:
 
 ## The cover pieces (PixelLab pictures <name>_raw.png) and the seed for each one's damage marks.
 const COVER_SEEDS := {"barrier": 7, "drums": 23, "barrels": 29, "crates": 31, "container": 37, "container_end": 41,
-	"slab": 43, "basalt": 47}
+	"slab": 43, "basalt": 47, "ice_pillar": 53, "snow_rocks": 59}
+const NO_REBAR := ["ice_pillar", "snow_rocks"]   # (ice and rock: a knocked-out chunk shows no steel rods)
+var rebar := true
 ## Crystal cover is INDESTRUCTIBLE: one picture each, no damage stages.
 const CRYSTALS := ["crystal_cluster", "crystal_wall", "crystal_spire", "crystal_small"]
 
@@ -82,6 +87,7 @@ func _process(_delta: float) -> bool:
 			clean = _trim_base(clean)
 		_save(clean, name + "_0.png")
 		var marks := _plan_marks(clean, COVER_SEEDS[name])
+		rebar = not (name in NO_REBAR)
 		print(name, " ", clean.get_size())
 		for s in range(1, STAGES + 1):
 			_save(_damaged(clean, marks, s), "%s_%d.png" % [name, s])
@@ -200,7 +206,7 @@ func _chunk(im: Image, at: Vector2, r: float, seed_: int) -> void:
 			var edge: float = bumps[int(ang / TAU * 8.0) % 8]
 			if off.length() < edge:
 				im.set_pixel(x, y, Color(0, 0, 0, 0))
-	for k in 2:   # rebar
+	for k in (2 if rebar else 0):   # rebar
 		var a := rng.randf_range(0.2, PI - 0.2)
 		var start := at + Vector2(cos(a), sin(a)) * r * 1.1
 		var dir := (start - at).normalized().rotated(rng.randf_range(-0.6, 0.6))
@@ -265,7 +271,10 @@ func _trim_base(im: Image) -> Image:
 ## the picture, mirrored both ways so the tiles meet with no seam), and the
 ## indestructible crystal cover (one picture each). Run with the rest of this script.
 func _pack_new_arenas() -> void:
-	for arena in ["volcanic", "crystal"]:
+	# the FROST arena's slippery ice patch (scripts/pvp_ice.gd): the picked picture at 2x (EPX keeps its edges), lying on the floor
+	var ice := _load("frost_ice_raw.png")
+	_save(_epx(ice.get_region(ice.get_used_rect())), "frost_ice.png")
+	for arena in ["volcanic", "crystal", "frost"]:
 		_save(_mirrored(_load(arena + "_back_raw.png"), false), arena + "_back.png")
 		var fl := _load(arena + "_floor_raw.png")
 		var pair := _mirrored(fl, false)

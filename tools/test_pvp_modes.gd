@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 60 --quit-after 900 -s tools/test_pvp_modes.gd -- zones
 ##   ... -- mob      MOB FRENZY: a mob arrives, a smashed robot counts for the mech that hit it, nothing drops
 ##   ... -- storm    CRYSTAL lightning: a strike hurts the mech in its ring (not the other), as a hazard
+##   ... -- frost    FROST arena: ice patches (a mech on ice slides on after the stick is let go), the blizzard's gust shoves
 ##   ... -- rules    DAMAGE 50% halves mech-to-mech damage, LOW GRAVITY and TURBO change the mechs, options are kept
 ## A folder as a second argument (no --headless, --rendering-driver opengl3) also saves screenshots.
 
@@ -30,8 +31,11 @@ func _process(_delta: float) -> bool:
 		profile.current_stage = 0
 		profile.pvp = true
 		var Main = load("res://scripts/main.gd")
-		Main.pvp_arena_fixed = "crystal" if what == "storm" else "steel"
+		Main.pvp_arena_fixed = "crystal" if what == "storm" else "frost" if what == "frost" else "steel"
 		Main.pvp_cover_fixed = [["pvp_cr_spire", 900.0, 640.0]] if what == "storm" else [["pvp_barrier", 820.0, 690.0], ["pvp_barrier", 1740.0, 1160.0]]
+		if what == "frost":
+			Main.pvp_cover_fixed = [["pvp_fr_pillar", 760.0, 700.0], ["pvp_fr_rocks", 1800.0, 1150.0]]
+			Main.pvp_ice_fixed = [Vector2(1280.0, 925.0), Vector2(700.0, 1150.0), Vector2(1860.0, 700.0)]
 		if what == "zones":
 			profile.set_pvp_opt("mode", "zones")
 		elif what == "mob":
@@ -214,6 +218,75 @@ func _step_storm(f: int) -> bool:
 		print("strikes on the floor: ", n)
 		if n < 2:
 			problems.append("the storm did not make a strike of its own")
+		return true
+	return false
+
+
+# ---------------------------------------------------------------- frost arena
+
+func _start_frost() -> void:
+	var ice := get_nodes_in_group("pvp_ice").size()
+	print("frost: ", ice, " ice patches, blizzard ", get_nodes_in_group("pvp_blizzard").size(), ", arena ", game.pvp_arena)
+	if ice != 3 or game.pvp_blizzard == null:
+		problems.append("the frost arena needs its ice patches and its blizzard")
+		return
+	# random layouts: fair (mirrored through the middle) and clear of the cover and the start spots
+	for n in 100:
+		var spots: Array = game.pvp_ice_layout()
+		if spots.size() < 3:
+			problems.append("layout %d has only %d ice patches" % [n, spots.size()])
+			break
+		for a in spots.slice(1):
+			if not spots.any(func(b): return b.distance_to(game.PVP_MIDDLE * 2.0 - a) < 1.0):
+				problems.append("layout %d is not mirrored" % n)
+		for a in spots:
+			for sp in game.PVP_SPAWN:
+				if a.distance_to(sp) < game.PVP_ICE_SPAWN_CLEAR:
+					problems.append("ice on a start spot")
+	game.pvp_blizzard.clock = 0.0
+	# both mechs walk right for half a second, one on the middle ice patch, one on bare floor
+	p1.position = Vector2(1200.0, 925.0)
+	p2.position = Vector2(1200.0, 1280.0)
+	p2.speed_x = p1.speed_x
+	Input.action_press("move_right")
+	Input.action_press("p2_move_right")
+
+
+func _step_frost(f: int) -> bool:
+	if f == 30:
+		print("on ice: P1 ", p1.on_ice, "  P2 ", p2.on_ice, "   x ", p1.position.x, " / ", p2.position.x)
+		if not p1.on_ice or p2.on_ice:
+			problems.append("P1 should be on ice and P2 not")
+		if p1.position.x >= p2.position.x:
+			problems.append("a mech on ice should be slower to get going")
+		_shot("frost_ice")
+		Input.action_release("move_right")
+		Input.action_release("p2_move_right")
+		note.x = [p1.position.x, p2.position.x]
+	elif f == 60:
+		print("0.5 s after letting go: P1 slid ", p1.position.x - note.x[0], ", P2 moved ", p2.position.x - note.x[1])
+		if p1.position.x - note.x[0] < 20.0:
+			problems.append("the mech on ice should slide on")
+		if absf(p2.position.x - note.x[1]) > 6.0:
+			problems.append("the mech on bare floor should stop")
+		# the gust
+		p1.position = Vector2(1280.0, 925.0)
+		p2.position = Vector2(1280.0, 1280.0)
+		game.pvp_blizzard.dir = -1.0
+		game.pvp_blizzard.clock = game.pvp_blizzard.PVP_GUST_CALM - 0.02
+	elif f == 100:
+		_shot("frost_warning")
+		if game.pvp_blizzard.phase() != "warn" or p2.position.x != 1280.0:
+			problems.append("the warning should come first and push nobody")
+		game.pvp_blizzard.clock = game.pvp_blizzard.PVP_GUST_CALM + game.pvp_blizzard.PVP_GUST_WARN
+		p1.position = Vector2(1280.0, 925.0)
+	elif f == 160:
+		_shot("frost_gust")
+		print("1 s of gust: P1 (on ice) ", p1.position.x - 1280.0, ", P2 ", p2.position.x - 1280.0)
+		if absf(p2.position.x - 1280.0 + game.pvp_blizzard.PVP_GUST_PUSH) > 12.0:
+			problems.append("a second of gust should push a mech about %d" % game.pvp_blizzard.PVP_GUST_PUSH)
+		if p1.position.x >= p2.position.x - 30.0:
+			problems.append("the gust should push harder on ice")
 		return true
 	return false
 
