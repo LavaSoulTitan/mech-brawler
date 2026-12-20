@@ -25,6 +25,20 @@ Open work as of 2026-12-19. Update this file when something is done or decided.
 ## Needs a playtest (numbers are guesses)
 - Merged but untested (2026-12-19, written without running Godot): PRs 186 to 190 (save select navigation, PvP options rows, armoury AMMO tab and X on BUY, unowned silhouettes with ??? names, selecting an unowned weapon opens its details). Check with a real controller. The PC build v0.31 has not been played yet and does not include 187 onwards.
 - Controller behaviour on the PvP OPTIONS list: left/right stay on a row and adjust with - and +, up/down change row (the slider is not a stop).
+- PvP aiming (2026-12-19, docs/concepts/pvp_aiming/ANALYSIS.md): fixes F1 to F5 and the parent's picks P1 (light aim help across the whole arena), P2 (2 degree click),
+  P4 (hit depth by mech size), P7 (piercing guns stop at cover) and P8 (a mech on top of cover can be hit) are built (tools/test_pvp_aim.gd), not playtested.
+  To tune by feel: the help's cone and strength (player_shot FLOOR_CONES, FLOOR_PULL, FLOOR_TURN), the click (Player.ARENA_AIM_SNAP), whether the three beam
+  specials should stop at cover too, and whether the piercing guns are now too weak against cover.
+  Pick not made: P6 box cover blocks on its drawn leaning shape. (P3 low bolts and P5 jumping over bolts were overtaken by real heights.)
+- PvP REAL HEIGHTS and TALL COVER (2026-12-20, docs/architecture.md): built on the same pull request, not playtested. To tune by feel: how
+  readily the gun tilts at a target (Player.PITCH_CONE 30 degrees, PITCH_MAX), chest or head (player_shot.aim_height), cover heights
+  (prop.gd KINDS, tall is 266 to 310 against guns 202 to 252), whether the Titans firing over tall cover is fair (their heads show over
+  it too), whether tall cover should be climbable (no mech can jump onto it now), the see-through strength (prop.SEE_THROUGH), and
+  whether jumping over bolts is too strong for double-jump mechs and in Low Gravity. Art: the taller crates, slab, crystal wall and
+  spire and ice pillar are made by lengthening the old pictures (tools/make_tall_cover.py); redraw them with PixelLab from the PC
+  if the parent wants new detail (a damaged crate stack shows a notch between its two halves).
+  The parent is reviewing the tall cover art on two numbered sheets (tools/make_pvp_cover_sheet.py); his pins decide the redraws.
+  Flinch when a shot hits (Player.FLINCH_TIME 0.22, FLINCH_GAP 0.45): visual only; whether heavy guns should truly stagger is his call.
 - PvP variety (2026-12-19): playtest and tune the damage %, Low Gravity, Turbo, Mob Frenzy (mob size, gap, robot kinds), Zone Control (rate, target, zone time, respawn) and the Crystal lightning (gap, damage, warning). Frost arena: ice grip, gust push and timing, cover sizes. More twist ideas not built: Gun Game, Rocket Rain, Big Head, pickups mid-fight, Hot Potato, Capture the Core.
 - PvP additions (2026-12-17): Even Match 200 hp, lava crack damage (PVP_LAVA_*), geyser damage and timing, the sharper floors and Thunderstrike (damage 12/10/9/8/7/6, chain reach, bolt look); none on the tablet. Thunderstrike still has no thunder sound of its own.
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,

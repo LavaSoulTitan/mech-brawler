@@ -24,6 +24,7 @@ const ShieldArt = preload("res://scripts/shield_art.gd")
 const RockArt = preload("res://scripts/rock_art.gd")
 const IceArt = preload("res://scripts/ice_art.gd")
 const FlameArt = preload("res://scripts/flame_art.gd")
+const Shot = preload("res://scripts/player_shot.gd")
 const Floater = preload("res://scripts/floater.gd")
 
 const BASE_SPEED_X := 300.0
@@ -63,6 +64,19 @@ const CLAW_FREEZE := 1.5
 ## overheated gun cools (100 heat in about 1.5 s; it used to take 2.5 s). Weapons.GUNS heat
 ## values were tuned with these so a gun fires about 2.5x as long before overheating.
 const AIM_SNAP := 6.0   # degrees: aim this close to one of the 8 directions clicks onto it
+## ...in the PvP arena only this close (the parent's pick P2, 2026-12-19): with a 6 degree click no aim between 0 and 6
+## degrees off the 8 directions exists, and across the arena that is a target up to 150 units off the line
+const ARENA_AIM_SNAP := 2.0
+## REAL HEIGHTS in the PvP arena (the parent, 2026-12-20, after playing: "the line of shot is being calculated from
+## the foot of the mech, rather than the true height of the cannon"). A shot there has a place on the floor AND a
+## height, and flies a straight line from the muzzle (player_shot.gd "REAL HEIGHTS"). The stick only aims across the
+## floor, so the gun TILTS by itself: at the chest of the mech or robot nearest the aim (within PITCH_CONE degrees
+## either side), or at its head when cover hides the chest; level when nobody is there. `aim_rise` is that tilt: the
+## height the shot gains for each unit it flies across the floor (negative = down). The gun picture tilts with it.
+const PITCH_CONE := 30.0
+const PITCH_MAX := 1.0      # no steeper than 45 degrees up or down
+const PITCH_RATE := 6.0     # how fast the gun picture tilts (the shot itself is always exact)
+var aim_rise := 0.0
 const BREATH_LOW := 60.0     # degrees below level: the lowest a PixelLab creature (Dreadferno) aims its breath
 const COOL_RATE := 55.0
 const OVERHEAT_COOL := 1.2
@@ -531,8 +545,65 @@ func gun_barrel_vec(id: String) -> Vector2:
 
 
 ## The aim as seen by the mech: x = forward (negative = behind it), y = up.
+## (In the arena the aim across the floor and the gun's tilt are seen as one direction on the screen: into the
+## screen and up are both up.)
 func aim_local() -> Vector2:
+	if Cfg.free_aim and aim_rise != 0.0:
+		var seen := Vector2(aim_dir.x * facing, aim_dir.y + aim_rise)
+		if seen.length() > 0.01:
+			return seen.normalized()
 	return Vector2(aim_dir.x * facing, aim_dir.y)
+
+
+## Where the muzzle is with the gun held level, pointing the way it does now (from the feet: x forward, y up).
+## Its y is the gun's true height; whatever else muzzle_offset() adds when the gun turns into the screen is depth.
+func muzzle_level() -> Vector2:
+	var keep := aim_dir
+	var keep_rise := aim_rise
+	aim_dir = Vector2(facing if absf(aim_dir.x) < 0.01 else signf(aim_dir.x), 0.0)
+	aim_rise = 0.0
+	var m := muzzle_offset()
+	aim_dir = keep
+	aim_rise = keep_rise
+	return m
+
+
+## ARENA: the mech or robot the gun tilts at: the one nearest the aim across the floor, or null.
+func pitch_target():
+	var best = null
+	var best_ang := deg_to_rad(PITCH_CONE)
+	for e in Cfg.foes(get_tree(), self):
+		if not is_instance_valid(e) or e.get("dead") == true:
+			continue
+		var v := Vector2(e.position.x - position.x, position.y - e.position.y)
+		if v.length() < 1.0:
+			continue
+		var ang := absf(aim_dir.angle_to(v))
+		if ang < best_ang:
+			best_ang = ang
+			best = e
+	return best
+
+
+## ARENA: the tilt (aim_rise) that takes a shot from this point on the floor, this high, to `e`: to its chest, or
+## to its head when cover is in the way of the chest and not of the head.
+func rise_to(e, from: Vector2, from_h: float) -> float:
+	var d := maxf(from.distance_to(e.position), 60.0)
+	var want: float = Shot.aim_height(e)
+	if Shot.cover_on_line(get_tree(), from, from_h, e.position, want, self) != null:
+		var head: float = Shot.aim_height(e, true)
+		if Shot.cover_on_line(get_tree(), from, from_h, e.position, head, self) == null:
+			want = head
+	return clampf((want - from_h) / d, -PITCH_MAX, PITCH_MAX)
+
+
+## ARENA: the tilt the gun wants right now (0 = level: nobody near the aim).
+func arena_rise() -> float:
+	var e = pitch_target()
+	if e == null:
+		return 0.0
+	var lvl := muzzle_level()
+	return rise_to(e, position + Vector2(aim_dir.x, -aim_dir.y) * lvl.x, lvl.y + height)
 
 
 ## Quick-select a gun slot (0 = primary, 1 = secondary), if there is one.
@@ -625,10 +696,7 @@ func _physics_process(delta: float) -> void:
 			# Full 360 degree aim from an analogue stick, the touch aim stick or the mouse
 			# (screen down -> aim up is +y). Within AIM_SNAP of one of the 8 arcade directions
 			# it clicks onto it, so dead ahead and straight up are easy to hold.
-			var ang := atan2(-aim_in.y, aim_in.x)
-			var snap := snappedf(ang, PI / 4.0)
-			if absf(angle_difference(ang, snap)) < deg_to_rad(AIM_SNAP):
-				ang = snap
+			var ang := snap_aim(atan2(-aim_in.y, aim_in.x))
 			aim_dir = Vector2(cos(ang), sin(ang))
 			if absf(aim_dir.x) < 0.01:
 				aim_dir.x = 0.0
@@ -644,6 +712,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			aim_dir = Vector2(facing, 0.0)
 		fire_held = aiming or touch_aim or Input.is_action_pressed(act + "fire")
+		if Cfg.free_aim:
+			aim_rise = move_toward(aim_rise, arena_rise(), PITCH_RATE * delta)     # the gun tilts at whoever it points at
 		if fire_held:
 			try_fire()
 	if hurt_timer > 0.0 or beaming():
@@ -727,6 +797,8 @@ func _process(delta: float) -> void:
 			else:
 				Audio.play("step", 1.15 / size, (size - 1.0) * 14.0)
 	shot_flash = maxf(shot_flash - delta, 0.0)
+	flinch = maxf(flinch - delta, 0.0)
+	flinch_wait = maxf(flinch_wait - delta, 0.0)
 	# Blink while invulnerable, tint red just after a hit, see-through while cloaked.
 	if dead:
 		modulate = Color(0.7, 0.7, 0.7)
@@ -736,6 +808,8 @@ func _process(delta: float) -> void:
 		modulate = Color(0.7, 0.8, 1.0, 0.3 + 0.1 * sin(Time.get_ticks_msec() * 0.02))
 	elif shot_flash > 0.0:   # (PvP) a shot hit it
 		modulate = Color(1.7, 1.7, 1.7)
+	elif flinch > 0.0:       # ...and it flinches (the hurt tint, no stun)
+		modulate = Color(1.0, 0.55, 0.55)
 	elif invuln_timer > 0.0 and shield_timer <= 0.0:
 		modulate = Color(1.0, 1.0, 1.0, 0.35 if int(invuln_timer * 16.0) % 2 == 0 else 1.0)
 	else:
@@ -806,6 +880,15 @@ func _update_gun(delta: float) -> void:
 		weapon_changed.emit()
 
 
+## The aim angle (radians) after the click onto the 8 arcade directions: AIM_SNAP degrees either side of each in a
+## stage, ARENA_AIM_SNAP in the PvP arena (free aim).
+static func snap_aim(ang: float) -> float:
+	var snap := snappedf(ang, PI / 4.0)
+	if absf(angle_difference(ang, snap)) < deg_to_rad(ARENA_AIM_SNAP if Cfg.free_aim else AIM_SNAP):
+		return snap
+	return ang
+
+
 func try_fire() -> void:
 	if dead or hurt_timer > 0.0 or attacking or fire_cooldown > 0.0 or dash_timer > 0.0 or beaming():
 		return
@@ -823,9 +906,25 @@ func try_fire() -> void:
 		back = Vector2.ZERO     # the fire starts in the jaws (it would show from the neck)
 	var muzzle := position + Vector2(facing * mz.x - back.x, 0.0)
 	var lift := mz.y + height - back.y
-	if Cfg.free_aim:   # (PvP: the shot flies across the floor at the gun's height, from just behind the muzzle)
-		muzzle.y += back.y
-		lift += back.y
+	var tip_lift := mz.y + height     # (the muzzle tip as it is seen: where the flash goes)
+	var rise := 0.0
+	if Cfg.free_aim:
+		# PvP, REAL HEIGHTS: the muzzle tip has a place on the floor and a height. A gun turned into the screen
+		# reaches INTO the screen, not up: that part of muzzle_offset() is depth (`deep`), the rest is height.
+		var target = pitch_target()
+		aim_rise = 0.0 if target == null else arena_rise()     # (the picture catches up at once when it fires)
+		mz = muzzle_offset()
+		var deep := 0.0
+		if not creature and GUN_MOUNTS[gun_mount].has("pivot"):
+			var seen := Vector2(aim_dir.x, aim_dir.y + aim_rise).length()
+			deep = (muzzle_level().x - gun_pivot(id).x) * aim_dir.y / maxf(seen, 0.2)
+		var tip := position + Vector2(facing * mz.x, -deep)
+		var tip_h := mz.y + height - deep
+		if target != null:
+			rise = rise_to(target, tip, tip_h)     # exact, from the real muzzle tip
+		muzzle = tip + Vector2(-back.x, back.y)     # (it starts a little behind the tip, on its own line)
+		lift = tip_h - rise * back.length()
+		tip_lift = mz.y + height + back.y - deep     # (drawn from `muzzle`, so the flash sits on the tip)
 	var shot_dir: Vector2 = aim_dir if GUN_MOUNTS[gun_mount].has("pivot") else Vector2(facing, 0.0)
 	var jitter: float = g.get("jitter", 0.0)
 	var power_snd: Array = Weapons.SOUND_POWER.get(g.rarity, [0.0, 1.0])
@@ -839,10 +938,10 @@ func try_fire() -> void:
 	for s in g.shots:
 		var drift: float = s[1] + (randf_range(-jitter, jitter) if jitter > 0.0 else 0.0)
 		var kind: String = "nukelite" if weak and s[0] == "nuke" else s[0]
-		game.fire_player_shot(muzzle, shot_dir, kind, lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self, back.length())
+		game.fire_player_shot(muzzle, shot_dir, kind, lift + (randf_range(-6.0, 6.0) if jitter > 0.0 else 0.0), drift, self, back.length(), rise)
 	if g.has("recoil"):
 		knock_speed -= shot_dir.x * g.recoil
-	_fire_feel(id, game, muzzle, lift + back.y, shot_dir)
+	_fire_feel(id, game, muzzle, tip_lift, shot_dir)
 	if holding_pickup():
 		gun_ammo -= 1
 		if gun_ammo <= 0:
@@ -2120,6 +2219,14 @@ var push := Vector2.ZERO
 var ice_vel := Vector2.ZERO
 const ICE_GRIP := 1.8
 var shot_flash := 0.0   # a quick white flash when a shot hits (PvP)
+## FLINCH (the parent, 2026-12-20, after playing: "shot hits on the opponent mech don't seem to trigger that mech's
+## 'hit' or stagger animation"). A shot must not STUN (guns would stun-lock, see above), so it only LOOKS hit: the
+## mech shows its hurt pose and a red tint for FLINCH_TIME and makes its hurt sound, and can still move, aim and
+## fire. At most one flinch every FLINCH_GAP, so under a machine gun it flinches in beats and is not frozen in the pose.
+const FLINCH_TIME := 0.22
+const FLINCH_GAP := 0.45
+var flinch := 0.0
+var flinch_wait := 0.0
 
 ## `hazard`: the arena itself did it (a lava geyser, pvp_geyser.gd): not counted as the other mech's hit.
 func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := false) -> void:
@@ -2137,6 +2244,10 @@ func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := fal
 	if shot:
 		knock_speed += dir * 50.0
 		shot_flash = 0.07
+		if flinch_wait <= 0.0:
+			flinch = FLINCH_TIME
+			flinch_wait = FLINCH_GAP
+			Audio.play("creature_hurt" if creature else "player_hurt", 1.15, -7.0)
 		Cfg.sparks(get_parent(), position, 90.0 * size + height, dir, Color("ffd35a"), 2)
 	else:
 		hurt_timer = HURT_TIME
@@ -2400,6 +2511,9 @@ func sprite_pose() -> Array:
 				frame = mini(strike + int((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01) * (nf - strike)), nf - 1)
 		else:
 			frame = mini(int(attack_timer / move.time * nf), nf - 1)
+	elif flinch > 0.0:     # (PvP) a shot hit it: the hurt pose, without the stun
+		anim = "hurt"
+		frame = mini(int((1.0 - flinch / FLINCH_TIME) * 3.0), 2)
 	elif not on_ground():
 		anim = "jump"
 		frame = 0 if vert_speed > 0.0 else 1

@@ -814,11 +814,12 @@ func _build_ui() -> void:
 ## Called by the mech when it fires. Re-uses a sleeping shot from the pool.
 ## dir: 1 / -1, or an aim vector (x along the street, y up) for a shot aimed up or down.
 ## start_back: how far behind the muzzle tip the shot starts (its picture is cut off at the tip).
-func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null, start_back := 0.0) -> void:
+func fire_player_shot(ground_pos: Vector2, dir, kind: String, lift: float, drift: float, by = null, start_back := 0.0, rise := 0.0) -> void:
 	for s in shots:
 		if not s.active:
 			s.by = by   # before fire(): a mech's shots get aim assist
 			s.start_back = start_back
+			s.rise = rise     # (PvP arena: the gun's tilt, player.aim_rise)
 			s.fire(ground_pos, dir, kind, lift, drift)
 			return
 
@@ -1921,11 +1922,12 @@ const PVP_COVER_MIDDLE := 0.7     # the chance of a piece in the middle
 static var pvp_arena_fixed := ""   # (tests: force an arena)
 var pvp_arena := "steel"
 const PVP_ARENA_KINDS := {
-	"steel": ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums", "pvp_barrels", "pvp_crates"],
+	"steel": ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_drums", "pvp_barrels", "pvp_crates", "pvp_container_low"],
 	"volcanic": ["pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt", "pvp_slab", "pvp_basalt"],
-	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_cluster"],
+	"crystal": ["pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small", "pvp_cr_wall", "pvp_cr_spire"],
 	"frost": ["pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks", "pvp_fr_pillar", "pvp_fr_rocks"]}
-const PVP_TALL := {"steel": 130.0, "volcanic": 115.0, "crystal": 130.0, "frost": 130.0}   # what counts as a tall piece to hide behind
+## (REAL HEIGHTS, 2026-12-20: a tall piece is taller than the guns, 202 to 252 units up, so it stops their shots; a low one is fired over)
+const PVP_TALL := {"steel": 250.0, "volcanic": 250.0, "crystal": 250.0, "frost": 250.0}   # what counts as a tall piece to hide behind
 const PVP_MIDDLE_CHANCE := {"steel": 0.7, "volcanic": 0.0, "crystal": 0.7, "frost": 0.0}   # (volcanic: the middle belongs to a geyser)
 ## The pinned fallback layout of the lava geysers (the random one is pvp_geyser_layout): one in the middle and a pair point-symmetric round it.
 const PVP_GEYSERS := [Vector2(1280.0, 925.0), Vector2(850.0, 1110.0), Vector2(1710.0, 740.0)]

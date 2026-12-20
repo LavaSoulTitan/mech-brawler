@@ -228,9 +228,17 @@ func _crystal_test_start() -> void:
 	game.explode(crystal.position, false, "", p1)
 	if crystal.hp != crystal.max_hp or crystal.broken:
 		problems.append("a blast hurt the crystal")
-	# a shot from one side of the cluster must not reach a mech on the other
-	p1.position = Vector2(1280.0 - 260.0, crystal.position.y)
-	p2.position = Vector2(1280.0 + 260.0, crystal.position.y)
+	# a shot from one side of the TALL crystal wall must not reach a mech on the other (real heights, 2026-12-20:
+	# the cluster is low cover now, a gun fires over it; tools/test_pvp_aim.gd checks that)
+	var wall = null
+	for c in get_nodes_in_group("props"):
+		if c.kind == "pvp_cr_wall":
+			wall = c
+	if wall == null:
+		problems.append("no crystal wall in the arena")
+		return
+	p1.position = Vector2(wall.position.x - 260.0, wall.position.y)
+	p2.position = Vector2(wall.position.x + 260.0, wall.position.y)
 	p1.facing = 1.0
 	p1.invuln_timer = 0.0
 	p2.invuln_timer = 0.0

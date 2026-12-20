@@ -403,20 +403,31 @@ const KINDS := {
 	# "box": drawn as a 3D box in the arena floor's perspective (_draw_box, user 2026-12-13: "fit with the
 	# perspective"), each face a picture or part of one: [art, uv rect]; the roof also says which way it runs.
 	# Each comes lying along the street ("x") and running into the screen ("_v", user: vertical variants).
-	"pvp_barrier": {"hp": 50, "half_w": 78.0, "half_d": 24.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+	# TALL COVER (the parent, 2026-12-20, with REAL HEIGHTS: a shot only stops on cover taller than the gun that fired
+	# it; "make cover taller logically, so a shipping container can be taller by stacking one on top of another. Simpler
+	# barriers like walls, rocks, pillars can just be taller"). Guns are 202 to 252 units up (the Titans 306 to 391), so
+	# a tall piece is 266 or more. "tiers": a box stacked that many high (_draw_box; "height" is the whole stack).
+	# The pictures ending _tall are made from the old ones by tools/make_tall_cover.py. Some pieces stay LOW on
+	# purpose: anything can be fired over them, and a mech that can jump that high can stand on them.
+	"pvp_barrier": {"hp": 50, "half_w": 78.0, "half_d": 24.0, "height": 270.0, "tiers": 3, "solid": true, "cover": true, "art": "barrier",
 		"box": {"front": ["barrier", BOX_ALL], "side": ["barrier", BARRIER_END], "roof": ["barrier", BARRIER_TOP, "x"]},
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
-	"pvp_barrier_v": {"hp": 50, "half_w": 40.0, "half_d": 46.0, "height": 90.0, "solid": true, "cover": true, "art": "barrier",
+	"pvp_barrier_v": {"hp": 50, "half_w": 40.0, "half_d": 46.0, "height": 270.0, "tiers": 3, "solid": true, "cover": true, "art": "barrier",
 		"box": {"front": ["barrier", BARRIER_END], "side": ["barrier", BOX_ALL], "roof": ["barrier", BARRIER_BODY, "y"]},
 		"colors": [Color("6e7480"), Color("4a4e58"), Color("e8b320")],
 		"drops": []},
 	# (a shipping container to scale with the mechs, which have a person inside)
-	"pvp_container": {"hp": 80, "half_w": 210.0, "half_d": 30.0, "height": 140.0, "solid": true, "cover": true, "art": "container",
+	"pvp_container": {"hp": 80, "half_w": 210.0, "half_d": 30.0, "height": 280.0, "tiers": 2, "solid": true, "cover": true, "art": "container",
 		"box": {"front": ["container", BOX_ALL], "side": ["container_end", BOX_ALL], "roof": ["container", CONTAINER_TOP, "x"]},
 		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
 		"drops": []},
-	"pvp_container_v": {"hp": 80, "half_w": 65.0, "half_d": 105.0, "height": 140.0, "solid": true, "cover": true, "art": "container_end",
+	# (one container by itself: LOW, to fire over and to stand on)
+	"pvp_container_low": {"hp": 80, "half_w": 210.0, "half_d": 30.0, "height": 140.0, "solid": true, "cover": true, "art": "container",
+		"box": {"front": ["container", BOX_ALL], "side": ["container_end", BOX_ALL], "roof": ["container", CONTAINER_TOP, "x"]},
+		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
+		"drops": []},
+	"pvp_container_v": {"hp": 80, "half_w": 65.0, "half_d": 105.0, "height": 280.0, "tiers": 2, "solid": true, "cover": true, "art": "container_end",
 		"box": {"front": ["container_end", BOX_ALL], "side": ["container", BOX_ALL], "roof": ["container", CONTAINER_TOP, "y"]},
 		"colors": [Color("4e8a86"), Color("2e5450"), Color("e8b320")],
 		"drops": []},
@@ -426,18 +437,18 @@ const KINDS := {
 	"pvp_barrels": {"hp": 55, "half_w": 86.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "barrels",
 		"colors": [Color("c8a030"), Color("6a5a40"), Color("e8b320")],
 		"drops": []},
-	"pvp_crates": {"hp": 55, "half_w": 58.0, "half_d": 24.0, "height": 142.0, "solid": true, "cover": true, "art": "crates",
+	"pvp_crates": {"hp": 55, "half_w": 58.0, "half_d": 24.0, "height": 266.0, "solid": true, "cover": true, "art": "crates_tall",
 		"colors": [Color("a8743a"), Color("5a3a1e"), Color("8a929a")],
 		"drops": []},
 	# ---- VOLCANIC arena cover (user picks A5, A6; normal damage stages, tools/pack_pvp_arena.gd)
-	"pvp_slab": {"hp": 55, "half_w": 50.0, "half_d": 24.0, "height": 110.0, "solid": true, "cover": true, "art": "slab",
+	"pvp_slab": {"hp": 55, "half_w": 56.0, "half_d": 24.0, "height": 272.0, "scale": 2.3, "solid": true, "cover": true, "art": "slab_tall",
 		"colors": [Color("2a2630"), Color("14111a"), Color("ff7a1a")],
 		"drops": []},
 	"pvp_basalt": {"hp": 55, "half_w": 72.0, "half_d": 24.0, "height": 120.0, "solid": true, "cover": true, "art": "basalt",
 		"colors": [Color("4a4e5a"), Color("22242c"), Color("ff7a1a")],
 		"drops": []},
 	# ---- FROST arena cover (user picks C7, C8, 2026-12-19; normal damage stages, no rebar)
-	"pvp_fr_pillar": {"hp": 45, "half_w": 38.0, "half_d": 24.0, "height": 260.0, "scale": 2.6, "solid": true, "cover": true, "art": "ice_pillar",
+	"pvp_fr_pillar": {"hp": 45, "half_w": 38.0, "half_d": 24.0, "height": 310.0, "scale": 2.6, "solid": true, "cover": true, "art": "ice_pillar_tall",
 		"colors": [Color("5fd8f0"), Color("1a7a9a"), Color("e8fbff")],
 		"drops": []},
 	"pvp_fr_rocks": {"hp": 60, "half_w": 100.0, "half_d": 26.0, "height": 130.0, "scale": 2.6, "solid": true, "cover": true, "art": "snow_rocks",
@@ -447,9 +458,9 @@ const KINDS := {
 	# one picture, no damage stages ("indestructible", Prop.hit).
 	"pvp_cr_cluster": {"hp": 999, "half_w": 56.0, "half_d": 24.0, "height": 150.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_cluster",
 		"colors": [Color("b050ff"), Color("501a80"), Color("e0a0ff")], "drops": []},
-	"pvp_cr_wall": {"hp": 999, "half_w": 64.0, "half_d": 24.0, "height": 80.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_wall",
+	"pvp_cr_wall": {"hp": 999, "half_w": 64.0, "half_d": 24.0, "height": 272.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_wall_tall",
 		"colors": [Color("20d8c8"), Color("0a6a66"), Color("a0fff0")], "drops": []},
-	"pvp_cr_spire": {"hp": 999, "half_w": 40.0, "half_d": 24.0, "height": 180.0, "scale": 1.6, "solid": true, "cover": true, "indestructible": true, "art": "crystal_spire",
+	"pvp_cr_spire": {"hp": 999, "half_w": 46.0, "half_d": 24.0, "height": 300.0, "scale": 2.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_spire_tall",
 		"colors": [Color("40e8ff"), Color("1a6a8a"), Color("c0ffff")], "drops": []},
 	"pvp_cr_small": {"hp": 999, "half_w": 50.0, "half_d": 24.0, "height": 95.0, "solid": true, "cover": true, "indestructible": true, "art": "crystal_small",
 		"colors": [Color("40e0d0"), Color("a040c0"), Color("e0ffff")], "drops": []},
@@ -475,7 +486,7 @@ const MATERIAL := {"crate": "wood", "sign": "wood", "barrel": "metal", "car": "m
 	"dumpster": "metal", "dumpster_neon": "metal", "phonebooth": "metal", "newsbox": "metal", "wheeliebins": "metal", "picnic": "wood",
 	"churns": "metal", "haywagon": "wood", "fuelpump": "metal", "wreck1": "metal", "wreck2": "metal", "wreck3": "metal",
 	"chemdrum": "metal", "pallet": "wood", "tyres": "metal", "generator": "metal", "transformer": "metal",
-	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal",
+	"pvp_barrier": "metal", "pvp_barrier_v": "metal", "pvp_container": "metal", "pvp_container_v": "metal", "pvp_container_low": "metal",
 	"pvp_drums": "metal", "pvp_barrels": "metal", "pvp_crates": "wood",
 	"pvp_slab": "stone", "pvp_basalt": "stone", "pvp_fr_pillar": "stone", "pvp_fr_rocks": "stone", "pvp_cr_cluster": "stone", "pvp_cr_wall": "stone", "pvp_cr_spire": "stone", "pvp_cr_small": "stone"}
 
@@ -545,6 +556,7 @@ func _process(delta: float) -> void:
 		return
 	if stats.has("cover"):
 		_cover_smoke(delta)
+		_cover_see_through(delta)
 	if stats.has("geyser"):
 		_update_geyser(delta)
 	elif stats.has("roll"):
@@ -865,7 +877,7 @@ func _draw() -> void:
 		"mushroom": _draw_mushroom()
 		"statue": _draw_statue()
 		"pvp_drums", "pvp_barrels", "pvp_crates", "pvp_slab", "pvp_basalt", "pvp_fr_pillar", "pvp_fr_rocks", "pvp_cr_cluster", "pvp_cr_wall", "pvp_cr_spire", "pvp_cr_small": _draw_cover()
-		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v": _draw_box()
+		"pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_container_low": _draw_box()
 	if hp < max_hp and not broken and not stats.get("tough", false) and not stats.has("cover"):
 		_draw_cracks()
 
@@ -913,6 +925,22 @@ func _load_cover() -> void:
 				box_tex[face[0]] = []
 				for s in 4:
 					box_tex[face[0]].append(load("res://art/pvp_arena/%s_%d.png" % [face[0], s]))
+
+
+## TALL COVER hides a mech that stands behind it (it is taller than they are), so the piece turns see-through
+## while a mech is behind its picture: the players can still see where they are, and the cover stops shots just
+## the same.
+const SEE_THROUGH := 0.45
+func _cover_see_through(delta: float) -> void:
+	var want := 1.0
+	if stats.height > 200.0:
+		for m in get_tree().get_nodes_in_group("players"):
+			var back: float = position.y - m.position.y     # how far behind the piece the mech stands
+			if back > 0.0 and back < stats.height and absf(m.position.x - position.x) < stats.half_w + 40.0 \
+					and m.height < stats.height:
+				want = SEE_THROUGH
+	if modulate.a != want:
+		modulate.a = move_toward(modulate.a, want, delta * 4.0)
 
 
 ## Which damage picture: one more stage each time it loses another quarter of its health.
@@ -1751,7 +1779,8 @@ func _draw_box() -> void:
 		return
 	var hw: float = stats.half_w
 	var hd: float = stats.half_d
-	var h: float = stats.height
+	var tiers: int = stats.get("tiers", 1)     # a stack: the same box that many high, each with its own faces
+	var h: float = stats.height / float(tiers)
 	var jig := sin(shake * 90.0) * 3.0 if shake > 0.0 else 0.0
 	var ref := position.y + hd - ArenaArt.VANISH.y
 	var p := func(x: float, y: float, up: float) -> Vector2:
@@ -1770,12 +1799,14 @@ func _draw_box() -> void:
 		var r: Rect2 = b.side[1]
 		var u_front := r.position.x if near else r.end.x
 		var u_back := r.end.x if near else r.position.x
-		_face(b.side[0], [p.call(side_x, hd, 0.0), p.call(side_x, -hd, 0.0), p.call(side_x, -hd, h), p.call(side_x, hd, h)],
-			[Vector2(u_front, r.end.y), Vector2(u_back, r.end.y), Vector2(u_back, r.position.y), Vector2(u_front, r.position.y)],
-			BOX_SIDE_LIGHT)
+		for i in tiers:
+			_face(b.side[0], [p.call(side_x, hd, h * i), p.call(side_x, -hd, h * i), p.call(side_x, -hd, h * (i + 1)), p.call(side_x, hd, h * (i + 1))],
+				[Vector2(u_front, r.end.y), Vector2(u_back, r.end.y), Vector2(u_back, r.position.y), Vector2(u_front, r.position.y)],
+				BOX_SIDE_LIGHT)
 	# the roof: the picture strip runs along the piece's length
 	var rr: Rect2 = b.roof[1]
-	var roof_pts := [p.call(-hw, hd, h), p.call(hw, hd, h), p.call(hw, -hd, h), p.call(-hw, -hd, h)]
+	var top := h * tiers
+	var roof_pts := [p.call(-hw, hd, top), p.call(hw, hd, top), p.call(hw, -hd, top), p.call(-hw, -hd, top)]
 	var roof_uv: Array
 	if b.roof[2] == "x":
 		roof_uv = [Vector2(rr.position.x, rr.end.y), Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y)]
@@ -1783,9 +1814,10 @@ func _draw_box() -> void:
 		roof_uv = [Vector2(rr.end.x, rr.end.y), Vector2(rr.end.x, rr.position.y), Vector2(rr.position.x, rr.position.y), Vector2(rr.position.x, rr.end.y)]
 	_face(b.roof[0], roof_pts, roof_uv, BOX_TOP_LIGHT)
 	var fr: Rect2 = b.front[1]
-	_face(b.front[0], [p.call(-hw, hd, 0.0), p.call(hw, hd, 0.0), p.call(hw, hd, h), p.call(-hw, hd, h)],
-		[Vector2(fr.position.x, fr.end.y), Vector2(fr.end.x, fr.end.y), Vector2(fr.end.x, fr.position.y), Vector2(fr.position.x, fr.position.y)],
-		BOX_FRONT_LIGHT)
+	for i in tiers:
+		_face(b.front[0], [p.call(-hw, hd, h * i), p.call(hw, hd, h * i), p.call(hw, hd, h * (i + 1)), p.call(-hw, hd, h * (i + 1))],
+			[Vector2(fr.position.x, fr.end.y), Vector2(fr.end.x, fr.end.y), Vector2(fr.end.x, fr.position.y), Vector2(fr.position.x, fr.position.y)],
+			BOX_FRONT_LIGHT)
 
 
 func _face(art: String, pts: Array, uvs: Array, light: Color) -> void:
