@@ -1027,16 +1027,14 @@ func _draw() -> void:
 		draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 10.0, 3.0, 10), Color(0.0, 0.0, 0.0, 0.2))
 
 
-## FREE AIM: the shot's mark on the arena floor, right under it. This is the spot the game judges (mechs and cover
-## are hit where the MARK meets them, whatever height the bolt is drawn at), so every kind of shot has one (the
-## painted kinds had none at all) and it is easy to see: a dark shadow with the shot's own glow in it, because a
-## plain shadow does not show on the dark decks. Not before the shot has left the muzzle.
+## FREE AIM: the shot's shadow on the arena floor, right under it. This is the spot the game judges (mechs and cover
+## are hit where the SHADOW meets them, whatever height the bolt is drawn at), so every kind of shot has one (the
+## painted kinds had none at all). A plain, solid black shadow (the parent, 2026-12-20, after playing: "opaque,
+## uncoloured shadows, not coloured like the shot itself"). Not before the shot has left the muzzle.
 func _draw_floor_shadow() -> void:
 	if travelled < start_back:
 		return
-	var glow := Color(IMPACT.get(kind, IMPACT.bolt)[0])
-	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 24.0, 8.0, 14), Color(0.0, 0.0, 0.0, 0.5))
-	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 15.0, 4.5, 12), Color(glow.r, glow.g, glow.b, 0.55))
+	draw_colored_polygon(Cfg.ellipse_points(Vector2.ZERO, 24.0, 8.0, 14), Color(0.0, 0.0, 0.0, 1.0))
 
 
 ## How high a shot can be and still hit this robot (its head height, roomy).

@@ -36,7 +36,7 @@ pinned cover), not by playing. Picture: `before_after.png` (the same three shots
 - F2 cover is ignored until the shot has passed the muzzle tip; a gun reaching over cover it is aimed into hits that cover.
 - F3 the aim help needs a clear line to its target.
 - F4 the aim help turns a fan as a whole.
-- F5 a floor mark (shadow with the shot's glow) under every arena shot.
+- F5 a plain, solid black shadow on the floor under every arena shot (opaque and uncoloured: the parent's word after playing).
 
 ## Picks for the parent (each changes how aiming feels)
 The parent picked P1 at LIGHT strength, P2, P4, P7 and P8 on 2026-12-19. They are built (docs/architecture.md

@@ -714,9 +714,9 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   F3 the aim help never picks, and stops following, a target with cover on the straight line to it (`_cover_between`): the
   shot keeps the player's own aim. F4 a fan keeps its spread: the help turns the whole fan to the target (`fan`), pellets
   more than FAN_KEEP (3 degrees) off the middle then fly straight (they used to be aimed at the target one by one, so a fan
-  closed into a line inside the help's reach). F5 every arena shot has a mark on the floor under it (`_draw_floor_shadow`:
-  a dark shadow with the shot's own glow; the painted kinds had lost theirs, and a plain shadow does not show on the dark
-  decks).
+  closed into a line inside the help's reach). F5 every arena shot has a shadow on the floor under it (`_draw_floor_shadow`:
+  the painted kinds had lost theirs). It is a plain, solid black shadow: the parent asked for opaque, uncoloured shadows
+  after playing (2026-12-20; the first version had the shot's glow colour in it).
   Five PICKS by the parent the same day (these change how aiming feels; arena only, street stages keep their own rules):
   P1 LIGHT AIM HELP across the whole arena. It used to be a hard lock 30 degrees either side inside ASSIST_RANGE 760 and
   nothing beyond, with the mechs starting 2040 apart. Now there is no reach limit and the cone narrows with distance
