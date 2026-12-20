@@ -774,8 +774,17 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   turns SEE-THROUGH (prop.SEE_THROUGH 0.45, `_cover_see_through`) while a mech stands behind its picture; it blocks the same.
   Known and left for the playtest: no mech can jump onto tall cover; the Titans' guns (306 to 391 up) are above nearly all
   of the tall cover (266 to 310), so a Titan fires over it, and its head shows over it and can be hit there.
-  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd` (19 checks: 13 to 19 are
-  real heights: over low cover, tall cover and the Titans, the tilt, jumping, the floor, the head shot, the layouts).
+  REVIEW SHEETS for the tall cover art: `python3 tools/make_pvp_cover_sheet.py <godot> <out folder>` runs
+  tools/shot_pvp_cover_sheet.gd for each tall kind (the game draws the piece in its own arena, once per damage picture,
+  a Rustback beside it for scale) and puts the strips on two numbered sheets (number = piece, letter = damage picture).
+- FLINCH (the parent, 2026-12-20, after playing: "shot hits on the opponent mech don't seem to trigger that mech's 'hit'
+  or stagger animation"). By design a shot never STUNS a mech (`Player.pvp_hit`, `shot`: guns would stun-lock; only
+  punches, kicks and specials set hurt_timer), and all it showed was a 0.07 s white flash. Now a shot also makes the mech
+  LOOK hit: its hurt pose and the red hurt tint for FLINCH_TIME (0.22 s) and its hurt sound, quieter (`flinch`,
+  `sprite_pose`), while it can still move, aim and fire. At most one flinch every FLINCH_GAP (0.45 s), so under fast
+  fire it flinches in beats and is not frozen in the pose. The arena's own hits (lava, geyser, lightning) flinch too.
+  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd` (20 checks: 13 to 19 are
+  real heights: over low cover, tall cover and the Titans, the tilt, jumping, the floor, the head shot, the layouts; 20 the flinch).
   Picture: `xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 --quit-after 400 -s
   tools/shot_pvp_heights.gd -- <out folder> [steel|volcanic|crystal|frost] [plain]` (pinned cover, real shots, the lines
   drawn over them; docs/concepts/pvp_aiming/real_heights_steel.png). Not playtested: every number here is a guess.

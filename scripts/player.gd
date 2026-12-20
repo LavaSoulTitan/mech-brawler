@@ -797,6 +797,8 @@ func _process(delta: float) -> void:
 			else:
 				Audio.play("step", 1.15 / size, (size - 1.0) * 14.0)
 	shot_flash = maxf(shot_flash - delta, 0.0)
+	flinch = maxf(flinch - delta, 0.0)
+	flinch_wait = maxf(flinch_wait - delta, 0.0)
 	# Blink while invulnerable, tint red just after a hit, see-through while cloaked.
 	if dead:
 		modulate = Color(0.7, 0.7, 0.7)
@@ -806,6 +808,8 @@ func _process(delta: float) -> void:
 		modulate = Color(0.7, 0.8, 1.0, 0.3 + 0.1 * sin(Time.get_ticks_msec() * 0.02))
 	elif shot_flash > 0.0:   # (PvP) a shot hit it
 		modulate = Color(1.7, 1.7, 1.7)
+	elif flinch > 0.0:       # ...and it flinches (the hurt tint, no stun)
+		modulate = Color(1.0, 0.55, 0.55)
 	elif invuln_timer > 0.0 and shield_timer <= 0.0:
 		modulate = Color(1.0, 1.0, 1.0, 0.35 if int(invuln_timer * 16.0) % 2 == 0 else 1.0)
 	else:
@@ -2215,6 +2219,14 @@ var push := Vector2.ZERO
 var ice_vel := Vector2.ZERO
 const ICE_GRIP := 1.8
 var shot_flash := 0.0   # a quick white flash when a shot hits (PvP)
+## FLINCH (the parent, 2026-12-20, after playing: "shot hits on the opponent mech don't seem to trigger that mech's
+## 'hit' or stagger animation"). A shot must not STUN (guns would stun-lock, see above), so it only LOOKS hit: the
+## mech shows its hurt pose and a red tint for FLINCH_TIME and makes its hurt sound, and can still move, aim and
+## fire. At most one flinch every FLINCH_GAP, so under a machine gun it flinches in beats and is not frozen in the pose.
+const FLINCH_TIME := 0.22
+const FLINCH_GAP := 0.45
+var flinch := 0.0
+var flinch_wait := 0.0
 
 ## `hazard`: the arena itself did it (a lava geyser, pvp_geyser.gd): not counted as the other mech's hit.
 func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := false) -> void:
@@ -2232,6 +2244,10 @@ func pvp_hit(damage: int, dir: float, knockdown: bool, shot: bool, hazard := fal
 	if shot:
 		knock_speed += dir * 50.0
 		shot_flash = 0.07
+		if flinch_wait <= 0.0:
+			flinch = FLINCH_TIME
+			flinch_wait = FLINCH_GAP
+			Audio.play("creature_hurt" if creature else "player_hurt", 1.15, -7.0)
 		Cfg.sparks(get_parent(), position, 90.0 * size + height, dir, Color("ffd35a"), 2)
 	else:
 		hurt_timer = HURT_TIME
@@ -2495,6 +2511,9 @@ func sprite_pose() -> Array:
 				frame = mini(strike + int((attack_timer - move.hit_at) / maxf(move.time - move.hit_at, 0.01) * (nf - strike)), nf - 1)
 		else:
 			frame = mini(int(attack_timer / move.time * nf), nf - 1)
+	elif flinch > 0.0:     # (PvP) a shot hit it: the hurt pose, without the stun
+		anim = "hurt"
+		frame = mini(int((1.0 - flinch / FLINCH_TIME) * 3.0), 2)
 	elif not on_ground():
 		anim = "jump"
 		frame = 0 if vert_speed > 0.0 else 1

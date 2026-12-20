@@ -37,6 +37,8 @@ Open work as of 2026-12-19. Update this file when something is done or decided.
   whether jumping over bolts is too strong for double-jump mechs and in Low Gravity. Art: the taller crates, slab, crystal wall and
   spire and ice pillar are made by lengthening the old pictures (tools/make_tall_cover.py); redraw them with PixelLab from the PC
   if the parent wants new detail (a damaged crate stack shows a notch between its two halves).
+  The parent is reviewing the tall cover art on two numbered sheets (tools/make_pvp_cover_sheet.py); his pins decide the redraws.
+  Flinch when a shot hits (Player.FLINCH_TIME 0.22, FLINCH_GAP 0.45): visual only; whether heavy guns should truly stagger is his call.
 - PvP variety (2026-12-19): playtest and tune the damage %, Low Gravity, Turbo, Mob Frenzy (mob size, gap, robot kinds), Zone Control (rate, target, zone time, respawn) and the Crystal lightning (gap, damage, warning). Frost arena: ice grip, gust push and timing, cover sizes. More twist ideas not built: Gun Game, Rocket Rain, Big Head, pickups mid-fight, Hot Potato, Capture the Core.
 - PvP additions (2026-12-17): Even Match 200 hp, lava crack damage (PVP_LAVA_*), geyser damage and timing, the sharper floors and Thunderstrike (damage 12/10/9/8/7/6, chain reach, bolt look); none on the tablet. Thunderstrike still has no thunder sound of its own.
 - Hard mode, star time limits, survival waves, all Rift War stages and kaiju, Mythical gear,

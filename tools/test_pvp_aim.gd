@@ -23,7 +23,9 @@ extends SceneTree
 ##  16. a jump dodges a shot that passes under the feet,
 ##  17. a shot fired downwards ends on the floor,
 ##  18. the gun tilts at the HEAD of a mech whose chest is hidden behind cover, and
-##  19. every arena's layout has cover taller than the guns, and something low.
+##  19. every arena's layout has cover taller than the guns, and something low,
+## and (the parent, 2026-12-20: shot hits did not show the other mech's hit animation):
+##  20. a mech hit by a shot FLINCHES (its hurt pose) without being stunned.
 ##   godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd
 
 const DT := 1.0 / 60.0
@@ -80,6 +82,7 @@ func _process(_delta: float) -> bool:
 			_floor()
 			_head()
 			_layouts()
+			_flinch()
 		print("PROBLEMS: ", problems if not problems.is_empty() else "none")
 		quit(1 if not problems.is_empty() else 0)
 	return false
@@ -613,3 +616,26 @@ func _layouts() -> void:
 			if tall < 2 or low < 1:
 				problems.append("%s layout %d: %d tall pieces and %d low ones (wanted cover to hide behind and something to fire over)" % [arena, seed_, tall, low])
 	print("19 layouts: checked")
+
+
+# 20. a shot makes the other mech flinch: the hurt pose and tint, no stun, and not again straight away
+func _flinch() -> void:
+	_place(p1, Vector2(900.0, 1250.0))
+	_place(p2, Vector2(1300.0, 1250.0), -1.0)
+	p2.flinch = 0.0
+	p2.flinch_wait = 0.0
+	p2.hurt_timer = 0.0
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	var pose: Array = p2.sprite_pose()
+	print("20 flinch: hit '%s', flinch %.2f, pose %s, stunned %s" % [r.hit, p2.flinch, pose[0], p2.hurt_timer > 0.0])
+	if r.hit != "p2":
+		problems.append("the flinch check's shot should hit the mech (hit '%s')" % r.hit)
+	if p2.flinch <= 0.0 or pose[0] != "hurt":
+		problems.append("a mech hit by a shot should show its hurt pose (flinch %.2f, pose %s)" % [p2.flinch, pose[0]])
+	if p2.hurt_timer > 0.0:
+		problems.append("a shot must not stun the mech it hits")
+	# a second hit straight away does not start the flinch again (no freezing in the pose under fast fire)
+	p2.flinch = 0.05
+	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "p2" or p2.flinch > 0.05:
+		problems.append("a second hit straight away should not restart the flinch (hit '%s', flinch %.2f)" % [r.hit, p2.flinch])
