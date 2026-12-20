@@ -768,7 +768,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   300, cluster 150 and small crystal 95 (the arena list now has two spires and one cluster). Frost: pvp_fr_pillar 310,
   snow rocks 130. The layout rule is unchanged (always a tall and a low piece). The taller pictures (art/pvp_arena/
   `*_tall_N.png`, all 4 damage stages) are MADE FROM THE OLD ONES by `python3 tools/make_tall_cover.py` (then
-  `godot --headless --path . --import`): crates and the crystal wall are stacked copies, the slab, spire and ice pillar
+  `godot --headless --path . --import`): the crystal wall is stacked copies, the crates are the old two crates doubled with the new join copied from the shadowed join the old picture has between its own two crates (the parent's pin, 2026-12-20: the gap must be in shadow or the upper stack looks disconnected; a chunk knocked out there shows dark, not floor), the slab, spire and ice pillar
   have their middle rows repeated (no smoothing); new PixelLab drawings would be better. Run it again after
   tools/pack_pvp_arena.gd. A mech hidden behind tall cover would be lost to its own player, so a piece taller than 200
   turns SEE-THROUGH (prop.SEE_THROUGH 0.45, `_cover_see_through`) while a mech stands behind its picture; it blocks the same.
@@ -777,6 +777,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   REVIEW SHEETS for the tall cover art: `python3 tools/make_pvp_cover_sheet.py <godot> <out folder>` runs
   tools/shot_pvp_cover_sheet.gd for each tall kind (the game draws the piece in its own arena, once per damage picture,
   a Rustback beside it for scale) and puts the strips on two numbered sheets (number = piece, letter = damage picture).
+  The volcanic strip stands on grey rock by the game's own rule (`main._cover_on_rock`: cover never draws over the lava cracks).
 - FLINCH (the parent, 2026-12-20, after playing: "shot hits on the opponent mech don't seem to trigger that mech's 'hit'
   or stagger animation"). By design a shot never STUNS a mech (`Player.pvp_hit`, `shot`: guns would stun-lock; only
   punches, kicks and specials set hurt_timer), and all it showed was a 0.07 s white flash. Now a shot also makes the mech

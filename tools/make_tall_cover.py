@@ -6,7 +6,11 @@ container can be taller by stacking one on top of another. Simpler barriers like
 taller." The containers and barriers are boxes drawn in code and are stacked there (prop.gd "tiers"). This script
 makes the taller PICTURES, every damage stage of each, with no new art and no smoothing:
 
-  crates_tall         the two-crate stack with a second stack on top of it (four crates)
+  crates_tall         the two-crate stack with a second stack on top of it (four crates). The parent, pinning the
+                      first version (2026-12-20): "this gap here should be in shadow, otherwise the second stack looks
+                      disconnected from the one below. Same for each 'state of destruction' image". So the new join
+                      is a copy of the join the old picture already has between its own two crates (the top of the
+                      lower crate in the shadow of the one on it), and a chunk knocked out there shows dark, not floor
   ice_pillar_tall     the pillar with a longer shaft (its rows are repeated; the cap and the snow at its foot are kept)
   slab_tall           the lava slab with a longer middle
   crystal_spire_tall  the spire with a longer shaft
@@ -46,19 +50,46 @@ def stack(im, shift, copies, body_bottom):
     return out
 
 
+def crate_stack(im, whole):
+    """Four crates from the picture of two. The two crates of the picture repeat every PERIOD rows; rows TOP to
+    TOP + PERIOD are the upper crate with, at its foot, the shadowed join onto the lower one. The new stack is:
+    the lid, upper crate, lower crate ending in a copy of that same join, upper crate again (its top SHADE rows
+    taken from the lower crate, whose top is drawn in the shadow of the crate on it), lower crate, feet.
+    `whole` is the undamaged picture: where a damaged picture has a chunk knocked out of the second upper crate
+    (the middle of the stack), the hole shows the dark inside of the stack instead of the floor behind it."""
+    TOP, PERIOD, JOIN, SHADE = 6, 32, 5, 6
+    upper = im.crop((0, TOP, im.width, TOP + PERIOD))
+    lower = im.crop((0, TOP + PERIOD, im.width, TOP + 2 * PERIOD))
+    lower_joined = lower.copy()
+    lower_joined.paste(upper.crop((0, PERIOD - JOIN, im.width, PERIOD)), (0, PERIOD - JOIN))
+    dark = min((c for _n, c in whole.getcolors(whole.width * whole.height) if c[3] == 255), key=lambda c: c[0] + c[1] + c[2])
+    inside = Image.new("RGBA", upper.size, (0, 0, 0, 0))
+    inside.paste(Image.new("RGBA", upper.size, dark), (0, 0), whole.crop((0, TOP, im.width, TOP + PERIOD)).getchannel("A"))
+    second_upper = Image.alpha_composite(inside, upper)
+    second_upper.paste(lower.crop((0, 0, im.width, SHADE)), (0, 0))     # its top rows: in shadow, as the lower crate's are
+    out = Image.new("RGBA", (im.width, im.height + 2 * PERIOD), (0, 0, 0, 0))
+    out.paste(im.crop((0, 0, im.width, TOP)), (0, 0))
+    out.paste(upper, (0, TOP))
+    out.paste(lower_joined, (0, TOP + PERIOD))
+    out.paste(second_upper, (0, TOP + 2 * PERIOD))
+    out.paste(im.crop((0, TOP + PERIOD, im.width, im.height)), (0, TOP + 3 * PERIOD))
+    return out
+
+
 # name: (stages, how to make it)
 JOBS = {
-    "crates": (4, lambda im: stack(im, 62, 2, 66)),
-    "ice_pillar": (4, lambda im: stretch_rows(im, 14, 96, 102)),
-    "slab": (4, lambda im: stretch_rows(im, 12, 42, 96)),
-    "crystal_spire": (1, lambda im: stretch_rows(im, 18, 76, 95)),
-    "crystal_wall": (1, lambda im: stack(im, 32, 4, 34)),
+    "crates": (4, lambda im, whole: crate_stack(im, whole)),
+    "ice_pillar": (4, lambda im, whole: stretch_rows(im, 14, 96, 102)),
+    "slab": (4, lambda im, whole: stretch_rows(im, 12, 42, 96)),
+    "crystal_spire": (1, lambda im, whole: stretch_rows(im, 18, 76, 95)),
+    "crystal_wall": (1, lambda im, whole: stack(im, 32, 4, 34)),
 }
 
 if __name__ == "__main__":
     for name, (stages, make) in JOBS.items():
+        whole = Image.open(os.path.join(ART, "%s_0.png" % name)).convert("RGBA")     # (the undamaged picture)
         for s in range(stages):
             src = Image.open(os.path.join(ART, "%s_%d.png" % (name, s))).convert("RGBA")
-            tall = make(src)
+            tall = make(src, whole)
             tall.save(os.path.join(ART, "%s_tall_%d.png" % (name, s)))
             print("%s_tall_%d.png  %d x %d  (from %d x %d)" % (name, s, tall.width, tall.height, src.width, src.height))

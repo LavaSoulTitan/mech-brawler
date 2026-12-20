@@ -24,7 +24,7 @@ PIECES = [  # sheet, number, kind, name, how the taller picture was made
     (1, 2, "pvp_container_v", "Container stack, end on (280 high)", "one container drawn twice, one on the other"),
     (1, 3, "pvp_barrier", "Barrier wall, side on (270 high)", "one barrier block drawn three times"),
     (1, 4, "pvp_barrier_v", "Barrier wall, end on (270 high)", "one barrier block drawn three times"),
-    (1, 5, "pvp_crates", "Crate stack (266 high)", "the old crate stack copied on top of itself"),
+    (1, 5, "pvp_crates", "Crate stack (266 high)", "the old two crates doubled; the new join copies the shadowed join between them"),
     (2, 6, "pvp_slab", "Basalt slab, Volcanic (272 high)", "the old slab with its middle rows repeated"),
     (2, 7, "pvp_cr_wall", "Crystal wall, Crystal (272 high)", "the old wall stacked four high"),
     (2, 8, "pvp_cr_spire", "Crystal spire, Crystal (300 high)", "the old spire with its middle rows repeated"),

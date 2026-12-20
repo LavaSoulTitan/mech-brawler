@@ -10,7 +10,7 @@ extends SceneTree
 const ARENA := {"pvp_container": "steel", "pvp_container_v": "steel", "pvp_barrier": "steel", "pvp_barrier_v": "steel",
 	"pvp_crates": "steel", "pvp_container_low": "steel", "pvp_slab": "volcanic", "pvp_cr_wall": "crystal",
 	"pvp_cr_spire": "crystal", "pvp_fr_pillar": "frost"}
-const ROW_Y := 1150.0
+var row_y := 1150.0    # the lane the strip stands in (volcanic: the one found by _rock_row)
 const GAP := 150.0        # clear floor between two pieces
 const MECH_ROOM := 230.0  # the Rustback's share of the strip
 
@@ -20,6 +20,7 @@ var out := "/tmp/out"
 var kind := "pvp_container"
 var number := "1"
 var spots: Array = []
+var mech_x := 255.0
 var front := 0.0     # how far the piece comes towards the camera from its middle (its half depth)
 
 
@@ -45,17 +46,21 @@ func _process(_delta: float) -> bool:
 		var st: Dictionary = Prop.KINDS[kind]
 		var copies := 1 if st.get("indestructible", false) else 4
 		front = st.half_d
-		var x: float = 140.0 + MECH_ROOM + st.half_w
 		var cover: Array = []
+		var x: float = 140.0 + MECH_ROOM + st.half_w
 		for i in copies:
-			cover.append([kind, x, ROW_Y])
 			spots.append(x)
 			x += st.half_w * 2.0 + GAP
+		if ARENA[kind] == "volcanic":
+			_rock_row(Main, st.half_w * 2.0 + GAP, copies)     # (cover never stands on the lava cracks: the game's own rule)
+		for sx in spots:
+			cover.append([kind, sx, row_y])
+		mech_x = spots[0] - st.half_w - MECH_ROOM * 0.5
 		Main.pvp_cover_fixed = cover
 		Main.pvp_arena_fixed = ARENA[kind]
 		Main.pvp_storm_off = true
 		Main.pvp_geysers_fixed = [Vector2(1280.0, 560.0), Vector2(2300.0, 560.0), Vector2(2300.0, 1300.0)]
-		print("CROP %d %d %d %d" % [100, int(ROW_Y - st.height - 150.0), int(x - st.half_w - GAP + 60.0), int(ROW_Y + front + 96.0)])
+		print("CROP %d %d %d %d" % [int(mech_x - MECH_ROOM * 0.5 - 40.0), int(row_y - st.height - 150.0), int(spots[-1] + st.half_w + 60.0), int(row_y + front + 96.0)])
 		game = load("res://main.tscn").instantiate()
 		root.add_child(game)
 	elif frames == 170:
@@ -66,6 +71,31 @@ func _process(_delta: float) -> bool:
 		print("saved %s/cover_strip_%s.png" % [out, kind])
 		quit()
 	return false
+
+
+## VOLCANIC: the lane and the spots where every piece of the strip (and the Rustback) stands wholly on grey rock,
+## by the rule the game's own layouts keep (main._cover_on_rock). The tightest strip found is used.
+func _rock_row(Main, step: float, copies: int) -> void:
+	var best_span := 99999.0
+	var y := 760.0
+	while y <= 1240.0:
+		var x0 := 420.0
+		while x0 <= 1400.0:
+			if Main._cover_on_rock("volcanic", "pvp_basalt", Vector2(x0 - step * 0.5 - 60.0, y)):     # (room for the Rustback)
+				var found: Array = []
+				var x := x0
+				while x <= 2400.0 and found.size() < copies:
+					if Main._cover_on_rock("volcanic", kind, Vector2(x, y)):
+						found.append(x)
+						x += step
+					else:
+						x += 10.0
+				if found.size() == copies and found[-1] - found[0] < best_span and found[0] == x0:
+					best_span = found[-1] - found[0]
+					spots = found
+					row_y = y
+			x0 += 20.0
+		y += 20.0
 
 
 func _stage() -> void:
@@ -88,7 +118,7 @@ func _stage() -> void:
 	# a Rustback for scale, standing level with the pieces
 	var m = load("res://scripts/player.gd").new()
 	m.setup("rustback", "blaster", "")
-	m.position = Vector2(140.0 + MECH_ROOM * 0.5, ROW_Y)
+	m.position = Vector2(mech_x, row_y)
 	m.facing = 1.0
 	game.world.add_child(m)
 	m.set_physics_process(false)
@@ -101,7 +131,7 @@ func _stage() -> void:
 	over.draw.connect(func():
 		for i in spots.size():
 			var tag := "%s%s" % [number, "ABCD"[i]]
-			var at := Vector2(spots[i] - 28.0, ROW_Y + front + 74.0)     # (under the piece's front edge)
+			var at := Vector2(spots[i] - 28.0, row_y + front + 74.0)     # (under the piece's front edge)
 			over.draw_rect(Rect2(at + Vector2(-10.0, -44.0), Vector2(84.0, 56.0)), Color(0, 0, 0, 0.75))
 			over.draw_string(font, at, tag, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 44, Color(1.0, 0.9, 0.2)))
 	over.queue_redraw()
