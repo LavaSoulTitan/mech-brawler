@@ -14,18 +14,29 @@ extends SceneTree
 ##   9. P2 the 8 direction click is 2 degrees in the arena (6 in a stage),
 ##  10. P4 a mech's hit area grows with its size in depth,
 ##  11. P7 piercing guns stop at cover (the three beam specials do not),
-##  12. P8 cover does not shield a mech standing on top of it.
+##  12. P8 cover does not shield a mech standing on top of it,
+## and REAL HEIGHTS (the parent, 2026-12-20, after playing: shots were judged "from the foot of the mech, rather than
+## the true height of the cannon"; he chose true X, Y, Z and taller cover):
+##  13. a gun fires OVER cover lower than itself, and a shot lower than the cover is still stopped by it,
+##  14. tall cover (taller than the guns) stops them, and a Titan's higher gun fires over it,
+##  15. guns TILT at the mech they point at: a Titan's shot comes down to a small mech (level, it flies over its head),
+##  16. a jump dodges a shot that passes under the feet,
+##  17. a shot fired downwards ends on the floor,
+##  18. the gun tilts at the HEAD of a mech whose chest is hidden behind cover, and
+##  19. every arena's layout has cover taller than the guns, and something low.
 ##   godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd
 
 const DT := 1.0 / 60.0
 const COVER := [["pvp_barrier", 1280.0, 925.0], ["pvp_crates", 700.0, 700.0], ["pvp_barrier_v", 1900.0, 700.0],
-	["pvp_container", 1280.0, 600.0]]
+	["pvp_container", 1280.0, 600.0], ["pvp_container_low", 2150.0, 1000.0]]
 var frames := 0
 var game
 var p1
 var p2
 var problems: Array = []
-var lift := 218.0
+var lift := 180.0     # how high the test's own shots fly (_shot): under every mech's head, over the low container
+var tilt := 0.0       # ...and their tilt (the height gained for each unit across the floor)
+var last_shot = null
 var before := {}     # each cover's health before the shot under test
 
 
@@ -62,6 +73,13 @@ func _process(_delta: float) -> bool:
 			_depth_by_size()
 			_piercing()
 			_on_top()
+			_over_low()
+			_tall_and_titan()
+			_guns_tilt()
+			_jump()
+			_floor()
+			_head()
+			_layouts()
 		print("PROBLEMS: ", problems if not problems.is_empty() else "none")
 		quit(1 if not problems.is_empty() else 0)
 	return false
@@ -129,11 +147,12 @@ func _fly(walk := Vector2.ZERO) -> String:
 ## One shot from a floor point, with or without the aim help.
 func _shot(pos: Vector2, aim: Vector2, kind: String, help: bool, drift := 0.0, walk := Vector2.ZERO) -> Dictionary:
 	_clear_shots()
-	game.fire_player_shot(pos, aim, kind, lift, drift, p1, 0.0)
+	game.fire_player_shot(pos, aim, kind, lift, drift, p1, 0.0, tilt)
 	var s = null
 	for x in game.shots:
 		if x.active:
 			s = x
+	last_shot = s
 	if s == null:
 		return {"hit": "nothing was fired", "left": Vector2.ZERO}
 	if not help:
@@ -215,8 +234,9 @@ func _next_to_cover() -> void:
 
 # 3. pressed against cover, aiming into it
 func _through_cover() -> void:
-	# (not Voltwing: its lightning spit is a piercing shot, and those go through cover)
-	for id in ["rustback", "leviathan", "rifttitan", "glacior"]:
+	# (mechs whose gun is lower than the cover; Voltwing's jaws and Phoenix's barrel reach right past the thin pieces.
+	# The Titans' guns are higher than this cover and fire over it: check 14)
+	for id in ["rustback", "voltwing", "phoenix", "inferno"]:
 		p1.setup(id, "blaster", "")
 		for kind in ["pvp_barrier_v", "pvp_crates"]:
 			var c = _cover(kind)
@@ -408,23 +428,188 @@ func _piercing() -> void:
 
 # 12. P8: a mech on top of cover
 func _on_top() -> void:
-	var c = _cover("pvp_container")
+	var c = _cover("pvp_container_low")
 	_place(p1, Vector2(c.position.x - 480.0, c.position.y))
 	_place(p2, c.position, -1.0)
 	p2.height = c.stats.height
 	p2.floor_h = c.stats.height
-	for kind in ["bolt", "rail"]:
-		for help in [false, true]:
-			var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), kind, help)
-			if r.hit != "p2":
-				problems.append("a mech standing on the container should be hit by a %s along its line (help %s): hit '%s'" % [kind, help, r.hit])
-	# a shot that is not heading for the mech on top is still stopped by the container
-	var r := _shot(Vector2(c.position.x + 150.0, c.position.y + 250.0), Vector2(0, 1), "bolt", false)
-	if r.hit != "pvp_container":
-		problems.append("a shot into the container, 150 to the side of the mech on top, should stop on it (hit '%s')" % r.hit)
-	# and a mech on the floor behind it is shielded as before
-	_place(p2, Vector2(c.position.x + c.stats.half_w + 60.0, c.position.y), -1.0)
-	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", true)
-	if r.hit != "pvp_container":
-		problems.append("a mech on the floor behind the container should be shielded (hit '%s')" % r.hit)
+	for r in get_nodes_in_group("rivals"):
+		r._follow()
+	# the real gun tilts up at it and the shot clears the container's edge
+	var hit := _trigger(Vector2(1, 0))
+	if hit != "p2":
+		problems.append("a mech standing on the low container should be hit by the gun of a mech on the floor (hit '%s')" % hit)
+	# a level shot at the height of its body hits it too
+	lift = c.stats.height + 80.0
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "p2":
+		problems.append("a mech standing on the low container should be hit by a level shot at its body (hit '%s')" % r.hit)
+	# a shot lower than the container's top is stopped by the container, under the mech's feet
+	lift = c.stats.height - 40.0
+	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "pvp_container_low":
+		problems.append("a shot lower than the container's top should stop on it, not reach the mech on top (hit '%s')" % r.hit)
+	lift = 180.0
 	print("12 on top of cover: checked")
+
+
+# 13. over low cover
+func _over_low() -> void:
+	var c = _cover("pvp_container_low")
+	_place(p1, Vector2(c.position.x - c.stats.half_w - 150.0, c.position.y))
+	_place(p2, Vector2(c.position.x + c.stats.half_w + 150.0, c.position.y), -1.0)
+	p1.setup("rustback", "blaster", "")
+	var hit := _trigger(Vector2(1, 0))
+	if hit != "p2":
+		problems.append("a Rustback (gun about 220 up) should fire over the low container (140) and hit the mech beyond it (hit '%s')" % hit)
+	lift = 100.0
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "pvp_container_low":
+		problems.append("a level shot 100 up should be stopped by the low container (140) (hit '%s')" % r.hit)
+	lift = 180.0
+	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "p2":
+		problems.append("a level shot 180 up should pass over the low container (140) and hit the mech (hit '%s')" % r.hit)
+	print("13 over low cover: checked")
+
+
+# 14. tall cover, and a Titan's gun
+func _tall_and_titan() -> void:
+	var shot_script = load("res://scripts/player_shot.gd")
+	var highest := 0.0
+	var by := ""
+	for id in ["rustback", "sparrow", "grunt", "stormcaller", "viper", "ironclad", "medic", "phoenix", "specter", "inferno",
+			"dreadferno", "dreadblaze", "shivertail", "voltwing"]:
+		p1.setup(id, "blaster", "")
+		var h: float = p1.muzzle_level().y
+		if h > highest:
+			highest = h
+			by = id
+	for kind in ["pvp_barrier", "pvp_barrier_v", "pvp_container", "pvp_container_v", "pvp_crates", "pvp_slab", "pvp_fr_pillar",
+			"pvp_cr_wall", "pvp_cr_spire"]:
+		var top: float = load("res://scripts/prop.gd").KINDS[kind].height
+		if top < highest + shot_script.SHOT_FAT:
+			problems.append("%s is tall cover, but at %d it is lower than %s's gun (%d)" % [kind, top, by, highest])
+	var c = _cover("pvp_barrier")
+	_place(p1, Vector2(c.position.x - 400.0, c.position.y))
+	_place(p2, Vector2(c.position.x + 400.0, c.position.y), -1.0)
+	for id in ["rustback", "dreadblaze", "voltwing"]:
+		p1.setup(id, "blaster", "")
+		var hit := _trigger(Vector2(1, 0))
+		if hit != "pvp_barrier":
+			problems.append("%s's shot at a mech behind the tall barrier should stop on the barrier (hit '%s')" % [id, hit])
+	p1.setup("colossus", "blaster", "")
+	var over := _trigger(Vector2(1, 0))
+	if over != "p2":
+		problems.append("Colossus's gun (391 up) is higher than the barrier (270): it should fire over it and hit the mech beyond (hit '%s')" % over)
+	p1.setup("rustback", "blaster", "")
+	print("14 tall cover: no gun but a Titan's is higher than it (the highest, %s's, is %d up); Colossus fires over" % [by, highest])
+
+
+# 15. guns tilt at their target
+func _guns_tilt() -> void:
+	p1.setup("colossus", "blaster", "")
+	var gun: float = p1.muzzle_level().y
+	var line := ""
+	for dist in [250.0, 600.0, 1500.0]:
+		_place(p1, Vector2(300.0, 1290.0))
+		_place(p2, Vector2(300.0 + dist, 1290.0), -1.0)
+		var hit := _trigger(Vector2(1, 0))
+		line += "  %d: tilt %.2f" % [dist, p1.aim_rise]
+		if hit != "p2":
+			problems.append("Colossus firing at a Rustback %d away on open floor should hit it: the gun tilts down (hit '%s', tilt %.2f)" % [dist, hit, p1.aim_rise])
+		if p1.aim_rise >= 0.0:
+			problems.append("Colossus's gun should tilt DOWN at a Rustback %d away (tilt %.2f)" % [dist, p1.aim_rise])
+	# held level at its own height, the same shot flies over the Rustback's head
+	_place(p2, Vector2(900.0, 1290.0), -1.0)
+	lift = gun
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	lift = 180.0
+	if r.hit == "p2":
+		problems.append("a level shot %d up should fly over a Rustback's head (225)" % gun)
+	# nobody near the aim: the gun is level
+	p1.aim_dir = Vector2(-1, 0)
+	if p1.arena_rise() != 0.0:
+		problems.append("with nobody near the aim the gun should be level (tilt %.2f)" % p1.arena_rise())
+	p1.setup("rustback", "blaster", "")
+	p1.aim_dir = Vector2(1, 0)
+	print("15 guns tilt (Colossus, gun %d up, at a Rustback):%s" % [gun, line])
+
+
+# 16. a jump dodges
+func _jump() -> void:
+	_place(p1, Vector2(300.0, 1290.0))
+	_place(p2, Vector2(900.0, 1290.0), -1.0)
+	lift = 100.0
+	var r := _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit != "p2":
+		problems.append("a level shot 100 up should hit a mech standing on the floor (hit '%s')" % r.hit)
+	p2.height = 130.0
+	for s in get_nodes_in_group("rivals"):
+		s._follow()
+	r = _shot(p1.position + Vector2(60.0, 0.0), Vector2(1, 0), "bolt", false)
+	if r.hit == "p2":
+		problems.append("a level shot 100 up should pass under a mech that has jumped 130 up")
+	p2.height = 0.0
+	lift = 180.0
+	print("16 a jump dodges: checked")
+
+
+# 17. down to the floor
+func _floor() -> void:
+	_place(p1, Vector2(300.0, 1290.0))
+	_place(p2, Vector2(2400.0, 560.0), -1.0)
+	lift = 200.0
+	tilt = -0.5
+	var r := _shot(Vector2(400.0, 1290.0), Vector2(1, 0), "bolt", false)
+	tilt = 0.0
+	lift = 180.0
+	var flew: float = last_shot.position.x - 400.0
+	if r.hit != "" or flew < 380.0 or flew > 440.0:
+		problems.append("a shot fired from 200 up, falling 1 in 2, should end on the floor about 400 on (it flew %d and hit '%s')" % [flew, r.hit])
+	print("17 down to the floor: a shot from 200 up falling 1 in 2 ended %d on" % flew)
+
+
+# 18. the head of a mech whose chest is hidden
+func _head() -> void:
+	var stand_in = null
+	for r in get_nodes_in_group("rivals"):
+		if r.mech == p2:
+			stand_in = r
+	var c = _cover("pvp_crates")
+	_place(p1, Vector2(c.position.x - 500.0, c.position.y))
+	p2.setup("colossus", "blaster", "")
+	stand_in.stats.size = p2.size
+	_place(p2, Vector2(c.position.x + c.stats.half_w + 70.0, c.position.y), -1.0)
+	var hit := _trigger(Vector2(1, 0))
+	if hit != "p2":
+		problems.append("a Colossus (340 tall) behind the crate stack (266) shows its head: the gun should tilt at it and hit (hit '%s', tilt %.2f)" % [hit, p1.aim_rise])
+	if p1.aim_rise <= 0.0:
+		problems.append("the gun should tilt UP at the head of a Colossus behind the crates (tilt %.2f)" % p1.aim_rise)
+	p2.setup("rustback", "blaster", "")
+	stand_in.stats.size = p2.size
+	_place(p2, Vector2(c.position.x + c.stats.half_w + 70.0, c.position.y), -1.0)
+	hit = _trigger(Vector2(1, 0))
+	if hit != "pvp_crates":
+		problems.append("a Rustback (225 tall) behind the crate stack (266) is hidden: the shot should stop on the crates (hit '%s')" % hit)
+	print("18 the head over the top of cover: checked")
+
+
+# 19. layouts
+func _layouts() -> void:
+	var main_script = load("res://scripts/main.gd")
+	var kinds: Dictionary = load("res://scripts/prop.gd").KINDS
+	for arena in ["steel", "crystal", "frost"]:     # (volcanic needs the arena's own lava picture: tools/test_pvp_arenas.gd)
+		for seed_ in 12:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 100 + seed_
+			var tall := 0
+			var low := 0
+			for e in main_script.pvp_cover_layout(rng, arena):
+				if kinds[e[0]].height >= 266.0:
+					tall += 1
+				else:
+					low += 1
+			if tall < 2 or low < 1:
+				problems.append("%s layout %d: %d tall pieces and %d low ones (wanted cover to hide behind and something to fire over)" % [arena, seed_, tall, low])
+	print("19 layouts: checked")

@@ -53,5 +53,22 @@ cover). P3, P5 and P6 were not picked.
 - P7 piercing guns stop at cover in the arena (at least at crystal, which is meant to stop everything).
 - P8 cover does not shield a mech standing on top of it.
 
-Real shot heights (a bolt passes over cover lower than it) were considered and not recommended: every gun is higher
-than almost every piece of cover (80 to 180 units, the ice pillar 260), so cover would stop nothing.
+Real shot heights (a bolt passes over cover lower than it) were considered and not recommended at first: every gun is
+higher than almost every piece of cover (80 to 180 units, the ice pillar 260), so cover would stop nothing.
+
+## After the playtest (2026-12-20): real heights
+The parent played the fixes: better, but still unintuitive, because the shot was judged from the mech's feet and not
+from the height of the cannon. He chose true X, Y, Z ("full B") and asked for taller cover: containers stacked, walls,
+rocks and pillars simply taller. Built on the same pull request (docs/architecture.md "REAL HEIGHTS" and "TALL COVER";
+picture `real_heights_steel.png`):
+- A shot flies one straight line from the real muzzle tip. It hits a mech only between its feet and its head; cover
+  stops it only where the cover is taller than the shot; a shot that reaches the floor ends there.
+- The stick aims across the floor as before. The gun tilts by itself at the chest of whoever it points at (30 degrees
+  either side), or at the head when cover hides the chest; level when nobody is there.
+- Tall cover is 266 to 310 units against guns at 202 to 252: stacked containers (280), three-block barriers (270), a
+  double crate stack (266), basalt slab (272), crystal wall (272) and spire (300), ice pillar (310). Low cover stays low
+  and is fired over: a single container (140), drums, barrels, basalt rocks, snow rocks, small crystals.
+- This also settles findings 10 (a jump now dodges), 12 (a Titan's bolt comes down to the target) and 14 (a mech on cover
+  is hit up there). Finding 11 (pick P6) is still open.
+- Side effects to judge in play: Titans (guns 306 to 391) fire over tall cover and show their heads over it; no mech can
+  jump onto tall cover; tall cover turns see-through over a mech standing behind it.

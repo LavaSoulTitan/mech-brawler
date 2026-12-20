@@ -154,6 +154,17 @@ var assist := 0.0        # aim assist strength (0 = none, 1 = touch screen)
 ## the street, y INTO the screen), not up into the air: the shot keeps its height and flies
 ## at any angle over the deck. On screen "into the screen" is up, so the picture is the same.
 var floor_aim := false
+## REAL HEIGHTS (the parent, 2026-12-20, after playing the arena: "the line of shot is being calculated from the foot
+## of the mech, rather than the true height of the cannon ... shots seem to get blocked unexpectedly"; he chose true
+## X, Y, Z). In free aim a shot has a place on the floor (position) AND a height (lift), and flies one straight line
+## from the muzzle: `rise` is the height it gains for each unit it flies across the floor (the gun's tilt,
+## player.aim_rise: guns tilt at the chest of whoever they point at; negative = down). Everything is judged in all
+## three: a shot hits a mech only between its feet and its head (so a jump dodges, and a mech up on cover is hit up
+## there), cover stops it only when the cover is taller than the shot is at that spot (so a gun fires over anything
+## lower than itself), and a shot that comes down to the floor ends there. The shadow is the shot's real shadow.
+var rise := 0.0
+const SHOT_FAT := 6.0      # a bolt's own half height: this close over a head or under the feet still hits
+const WIDE_FAT := 50.0     # ...and a "wide" kind's (a slash wave stands tall)
 ## FREE AIM, cover (the parent, 2026-12-19: "obstacles blocking shots unexpectedly"). Cover stops a shot only on its
 ## REAL BASE on the floor (half_w x half_d) plus COVER_PAD, the bolt's own half width: not on the lane rule's
 ## tolerance, which made every piece 68 units deeper than it looks. The whole step of a shot is checked (_enter), so
@@ -232,7 +243,9 @@ func fire(ground_pos: Vector2, direction, shot_kind: String, height_above_ground
 	speed = k.speed
 	floor_aim = Cfg.free_aim and by != null
 	origin = ground_pos + (Vector2(aim.x, -aim.y) if floor_aim else Vector2(aim.x, 0.0)) * start_back
-	origin_lift = lift + (0.0 if floor_aim else aim.y * start_back)
+	if not floor_aim or k.get("lob", false):
+		rise = 0.0     # (a grenade is thrown in its own arc)
+	origin_lift = lift + (rise if floor_aim else aim.y) * start_back
 	fan = 0.0
 	if floor_aim and drift != 0.0:   # a spread fans out round the aim, not across the lanes
 		fan = -atan2(drift, speed)
@@ -280,6 +293,7 @@ func _stop() -> void:
 		_thunder_strike()
 	active = false
 	visible = false
+	rise = 0.0     # (pooled: only main.fire_player_shot gives a shot a tilt)
 	set_physics_process(false)
 
 
@@ -305,13 +319,16 @@ func _physics_process(delta: float) -> void:
 		carry_pos = by.position
 		carry_h = by.height
 	var from := position     # (free aim: the whole step from here is checked, _floor_hits)
+	var from_lift := lift
 	speed = maxf(speed + k.get("accel", 0.0) * delta, 60.0)
 	position.x += aim.x * speed * delta
 	travelled += speed * delta
 	if k.get("fade", false):
 		modulate.a = clampf((1.0 - age / float(k.life)) / FADE_PART, 0.0, 1.0)
 	if floor_aim:
-		position.y -= aim.y * speed * delta   # (free aim: across the floor, at the same height)
+		position.y -= aim.y * speed * delta   # (free aim: across the floor...
+		if not k.get("lob", false):
+			lift += rise * speed * delta      # ...and up or down the gun's tilt)
 	elif not k.get("lob", false):
 		lift += aim.y * speed * delta      # aimed up (or down)
 		if lift < 2.0 or lift > MAX_LIFT:
@@ -358,7 +375,15 @@ func _physics_process(delta: float) -> void:
 			_stop()
 			return
 
-	if _floor_hits(from) if floor_aim else _lane_hits():
+	if _floor_hits(from, from_lift) if floor_aim else _lane_hits():
+		return
+	if floor_aim and lift <= 2.0 and not k.get("lob", false):
+		# REAL HEIGHTS: a shot fired down at something comes down to the floor behind it, and ends there
+		if k.get("boom", false):
+			_boom()
+		else:
+			Cfg.sparks(get_parent(), position, 2.0, -dir, Color(IMPACT.get(kind, IMPACT.bolt)[0]), 2)
+			_stop()
 		return
 	if _spent():
 		if k.get("boom", false):
@@ -407,49 +432,50 @@ func _lane_hits() -> bool:
 	return false
 
 
-## FREE AIM (the PvP arena): everything the shot met on this step, nearest first. All of it is judged on the floor:
-## a mech by the box round its feet (whatever its height: a flat floor fight), cover by its real base (COVER_PAD),
-## and only once the shot is past the muzzle tip, so cover behind or beside the mech never swallows a shot fired
-## away from it (a gun poking through cover is dealt with in fire()). Returns true when the shot is finished.
-func _floor_hits(from: Vector2) -> bool:
-	var lob: bool = k.get("lob", false)
+## FREE AIM (the PvP arena): everything the shot met on this step, nearest first, judged in all three directions
+## (REAL HEIGHTS). A mech is hit when the shot is over the box round its feet AND between its feet and its head
+## (body_band); cover stops the shot when it is over the cover's real base (COVER_PAD) AND no higher than the cover,
+## and only once the shot is past the muzzle tip, so cover behind or beside the mech never swallows a shot fired away
+## from it (a gun poking through cover is dealt with in fire()). from, from_lift: where the step began.
+## Returns true when the shot is finished.
+func _floor_hits(from: Vector2, from_lift: float) -> bool:
 	var tol := Cfg.LANE_TOLERANCE * (2.1 if k.get("wide", false) else 1.0)
+	var fat := WIDE_FAT if k.get("wide", false) else SHOT_FAT
+	var to := position
+	var to_lift := lift
 	var met: Array = []     # [how far along the step (0 to 1), what, is it cover]
 	for e in Cfg.foes(get_tree(), by):
 		if not e.can_be_hit() or e in hit_ids:
 			continue
-		if lob and (lift > 150.0 * e.stats.size or (e.has_method("hit_bottom") and lift < e.hit_bottom())):
-			continue   # a grenade sails over until it comes down
-		var t := _enter(from, position, e.position, _floor_box(e, tol))
+		var band := body_band(e)
+		var t := _meet(_span(from, to, e.position, _floor_box(e, tol)), from_lift, to_lift, band.x - fat, band.y + fat)
 		if t >= 0.0:
 			met.append([t, e, false])
-	var step := from.distance_to(position)
+	var step := from.distance_to(to)
 	var past := travelled - start_back     # how far beyond the muzzle tip the shot is now
 	if past > 0.0 and step > 0.001:
 		var skip := clampf(1.0 - past / step, 0.0, 1.0)     # the part of this step that is still behind the tip
-		var a := from.lerp(position, skip)
+		var a := from.lerp(to, skip)
+		var a_lift := lerpf(from_lift, to_lift, skip)
 		for c in get_tree().get_nodes_in_group("breakable"):
-			if c in hit_ids or _shooter_on(c) or _aimed_at_rider(c, a, tol):
+			if c in hit_ids or _shooter_on(c):
 				continue
-			if lob and lift > c.stats.get("height", 60.0) + 20.0:
-				continue   # a grenade sails over until it comes down
-			var t := _enter(a, position, c.position, Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD))
+			var t := _meet(_span(a, to, c.position, Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD)),
+				a_lift, to_lift, -INF, c.stats.get("height", 60.0))
 			if t >= 0.0:
 				met.append([skip + t * (1.0 - skip), c, true])
 	if met.is_empty():
 		return false
 	met.sort_custom(func(x, y): return x[0] < y[0])
-	var to := position
 	for m in met:
 		if not k.get("pierce", false):
 			position = from.lerp(to, m[0])     # the spark, or the blast, is where it struck
+			if not k.get("lob", false):
+				lift = lerpf(from_lift, to_lift, m[0])
 		if m[2]:
 			_hit_cover(m[1])
 		else:
-			var under = _cover_under(m[1])
 			_hit_enemy(m[1])
-			if active and under != null and not (under in hit_ids):
-				hit_ids.append(under)     # a piercing shot that went through a mech on top flies on over that piece
 		if not active:
 			return true
 	return false
@@ -471,7 +497,7 @@ func _hit_cover(c) -> void:
 		_stop()
 
 
-## FREE AIM: the box on the floor round a mech's (or a robot's) feet that a shot must cross to hit it. A MECH's box
+## FREE AIM: the box on the floor round a mech's (or a robot's) feet that a shot must be over to hit it. A MECH's box
 ## grows with its size in depth as well as in width (the parent's pick P4, 2026-12-19: a Titan was as thin as a
 ## Sparrow-X, 68 units deep whatever its size); robots keep the lane rule's depth.
 func _floor_box(e, tol: float) -> Vector2:
@@ -480,33 +506,51 @@ func _floor_box(e, tol: float) -> Vector2:
 	return Vector2(34.0 * e.stats.size * grace, tol * deep * grace)
 
 
-## FREE AIM: the piece of cover this mech is standing ON (its stand-in `e`), or null. Cover does not shield a mech
-## on top of it (the parent's pick P8, 2026-12-19): height is ignored in the arena, so the cover under a mech used
-## to stop every shot before it reached the box round its feet.
-func _cover_under(e):
+## REAL HEIGHTS: how high above the arena floor this mech's or robot's body is: Vector2(feet, head). A mech that is
+## jumping, or standing on cover, is that much higher (so a shot can pass under it, and the cover under it does not
+## shield it: the parent's pick P8, 2026-12-19).
+static func body_band(e) -> Vector2:
+	if e.has_method("hit_bottom") and e.has_method("hit_top"):
+		return Vector2(maxf(e.hit_bottom(), 0.0), e.hit_top())     # a flyer says where its own body is
 	var m = e.get("mech")
-	if m == null or not is_instance_valid(m) or m.floor_h <= 0.0:
-		return null
-	for c in get_tree().get_nodes_in_group("breakable"):
-		if c.top_at(m.position) > 0.0:
-			return c
-	return null
+	if m != null and is_instance_valid(m):
+		return Vector2(m.height, m.height + m.tall())
+	var feet: float = e.height if "height" in e else 0.0
+	var top: float = e.hit_top() if e.has_method("hit_top") else 200.0 * e.stats.size
+	return Vector2(feet, feet + top)
 
 
-## Is this shot, flying on from `a`, going to reach a mech that stands on top of cover `c`? Then `c` is not in its way.
-func _aimed_at_rider(c, a: Vector2, tol: float) -> bool:
-	var on := Vector2(aim.x, -aim.y) * RIDER_REACH
-	for e in Cfg.foes(get_tree(), by):
-		if e.can_be_hit() and not (e in hit_ids) and _cover_under(e) == c and _enter(a, a + on, e.position, _floor_box(e, tol)) >= 0.0:
-			return true
-	return false
-const RIDER_REACH := 700.0     # (further than the longest piece of cover: 420)
+## REAL HEIGHTS: the height a gun tilts at on this mech or robot: its chest (halfway up), or its head.
+static func aim_height(e, head := false) -> float:
+	var band := body_band(e)
+	return lerpf(band.x, band.y, 0.92 if head else 0.5)
+
+
+## REAL HEIGHTS: the first piece of cover in the way of the straight line from `a` on the floor, `ha` high, to `b`,
+## `hb` high: the line is over the piece's base (plus COVER_PAD) no higher than the piece. null = a clear line.
+## Cover the shooter stands on is never in its way. Used to tilt a gun at a head when the chest is hidden, and by
+## the aim help, which never bends a shot into cover.
+static func cover_on_line(tree: SceneTree, a: Vector2, ha: float, b: Vector2, hb: float, shooter = null):
+	var best = null
+	var best_t := INF
+	var on_top: bool = shooter != null and is_instance_valid(shooter) and shooter.floor_h > 0.0
+	for c in tree.get_nodes_in_group("breakable"):
+		if on_top and c.top_at(shooter.position) > 0.0:
+			continue
+		var t := _meet(_span(a, b, c.position, Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD)),
+			ha, hb, -INF, c.stats.get("height", 60.0))
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = c
+	return best
 
 
 ## FREE AIM, as a shot is fired: cover that the GUN reaches over (the muzzle tip is over its base, or beyond it:
-## a long barrel, or the mech pressed against a piece). If the mech is aiming into that piece (the line from its
-## feet along the aim crosses the base) the shot strikes it at once, so nobody fires through cover they hide
-## behind. If not (the piece is beside or behind the mech and it is aiming past it or away), this shot ignores it.
+## a long barrel, or the mech pressed against a piece). A piece LOWER than the muzzle is simply fired over (the shot
+## is checked against it like any other from the muzzle tip on). A taller one: if the mech is aiming into it (the
+## line from its feet along the aim crosses the base) the shot strikes it at once, so nobody fires through cover
+## they hide behind; if not (the piece is beside or behind the mech and it is aiming past it or away), this shot
+## ignores it.
 const GUN_REACH := 600.0     # how far along the aim "aiming into it" looks
 func _gun_over_cover() -> void:
 	var feet: Vector2 = by.position
@@ -517,10 +561,13 @@ func _gun_over_cover() -> void:
 		var half := Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD)
 		if _enter(feet, origin, c.position, half) < 0.0:
 			continue
-		if _enter(feet, feet + along, c.position, half) < 0.0 or (k.get("lob", false) and lift > c.stats.get("height", 60.0) + 20.0):
+		if origin_lift > c.stats.get("height", 60.0):
+			continue
+		if _enter(feet, feet + along, c.position, half) < 0.0:
 			hit_ids.append(c)
 			continue
 		position = origin
+		lift = origin_lift
 		travelled = start_back
 		_hit_cover(c)
 		if not active:
@@ -532,24 +579,14 @@ func _shooter_on(c) -> bool:
 	return by != null and is_instance_valid(by) and by.floor_h > 0.0 and c.top_at(by.position) > 0.0
 
 
-## The first piece of cover the straight line from a to b crosses on the floor (its real base plus COVER_PAD), or
-## null. Used for a gun poking through cover (fire) and for the aim help, which never bends a shot into cover.
-func _cover_between(a: Vector2, b: Vector2, but = null):
-	var best = null
-	var best_t := INF
-	for c in get_tree().get_nodes_in_group("breakable"):
-		if _shooter_on(c) or c == but:
-			continue
-		var t := _enter(a, b, c.position, Vector2(c.stats.half_w + COVER_PAD, c.stats.half_d + COVER_PAD))
-		if t >= 0.0 and t < best_t:
-			best_t = t
-			best = c
-	return best
+## REAL HEIGHTS: is cover in the way between this shot (from `a`, `ha` high, flying on up or down its tilt) and `e`?
+func _sight_blocked(a: Vector2, ha: float, e) -> bool:
+	return cover_on_line(get_tree(), a, ha, e.position, ha + rise * a.distance_to(e.position), by) != null
 
 
-## Where the step from a to b first enters the box `half` round `centre` on the floor: 0 to 1 along the step
-## (0 = it started inside), or -1 if it never does.
-static func _enter(a: Vector2, b: Vector2, centre: Vector2, half: Vector2) -> float:
+## Where the step from a to b is over the box `half` round `centre` on the floor: Vector2(first, last), each 0 to 1
+## along the step (first 0 = it started inside), or (-1, -1) if it never is.
+static func _span(a: Vector2, b: Vector2, centre: Vector2, half: Vector2) -> Vector2:
 	var t0 := 0.0
 	var t1 := 1.0
 	var d := b - a
@@ -558,16 +595,36 @@ static func _enter(a: Vector2, b: Vector2, centre: Vector2, half: Vector2) -> fl
 		var hi: float = centre[axis] + half[axis] - a[axis]
 		if absf(d[axis]) < 0.0001:
 			if lo > 0.0 or hi < 0.0:
-				return -1.0
+				return Vector2(-1.0, -1.0)
 		else:
 			var ta: float = lo / d[axis]
 			var tb: float = hi / d[axis]
 			t0 = maxf(t0, minf(ta, tb))
 			t1 = minf(t1, maxf(ta, tb))
 			if t0 > t1:
-				return -1.0
-	return t0
+				return Vector2(-1.0, -1.0)
+	return Vector2(t0, t1)
 
+
+## REAL HEIGHTS: along a step whose height goes from h0 to h1, the first point of the stretch `span` (where it is
+## over something's box, _span) at which the shot is no lower than `lo` and no higher than `hi`: 0 to 1 along the
+## step, or -1 (it never is over the box, or it passes right over or under).
+static func _meet(span: Vector2, h0: float, h1: float, lo: float, hi: float) -> float:
+	if span.x < 0.0:
+		return -1.0
+	var ha := lerpf(h0, h1, span.x)
+	if ha >= lo and ha <= hi:
+		return span.x
+	var hb := lerpf(h0, h1, span.y)
+	if (ha > hi and hb > hi) or (ha < lo and hb < lo):
+		return -1.0
+	return clampf(((hi if ha > hi else lo) - h0) / (h1 - h0), span.x, span.y)     # it comes down (or climbs) into it
+
+
+## Where the step from a to b first enters the box `half` round `centre` on the floor: 0 to 1 along the step
+## (0 = it started inside), or -1 if it never does.
+static func _enter(a: Vector2, b: Vector2, centre: Vector2, half: Vector2) -> float:
+	return _span(a, b, centre, half).x
 
 
 ## Has it run out? An "edge" shot only when it leaves the playing area; the others when their life is up.
@@ -795,7 +852,7 @@ func _pick_target() -> void:
 		var ang := 0.0 if dist < 1.0 else absf(middle.angle_to(v))
 		if ang > (floor_cone(dist) if floor_aim else cone):
 			continue
-		if floor_aim and _cover_between(origin, e.position, _cover_under(e)) != null:
+		if floor_aim and _sight_blocked(origin, origin_lift, e):
 			continue   # cover is in the way: the shot keeps the player's own aim (it may be aimed round it)
 		var score := rad_to_deg(ang) + dist / 40.0
 		if score < best_score:
@@ -840,7 +897,7 @@ func _assist(delta: float) -> void:
 	if v.dot(aim) < -10.0:
 		target = null   # flown past it
 		return
-	if floor_aim and _cover_between(position, target.position, _cover_under(target)) != null:
+	if floor_aim and _sight_blocked(position, lift, target):
 		target = null   # it has stepped behind cover: fly straight on
 		return
 	if v.length() > 1.0:
@@ -878,7 +935,7 @@ func _tail(longest: float) -> float:
 
 ## Pictures face right: the canvas is flipped for a shot flying left, then turned to the aim.
 func _draw_textured(t: float) -> void:
-	var rot := -atan2(aim.y, absf(aim.x)) * dir
+	var rot := -atan2(aim.y + rise, absf(aim.x)) * dir
 	if k.get("lob", false):
 		rot = age * 7.0   # a grenade tumbles as it flies
 	draw_set_transform(Vector2(0.0, -lift), rot, Vector2(dir, 1.0))
@@ -918,7 +975,8 @@ func _draw_textured(t: float) -> void:
 
 func _draw() -> void:
 	# turn the picture to the way the shot flies (aimed up or down)
-	var rot := 0.0 if k.get("lob", false) else -atan2(aim.y, absf(aim.x)) * dir
+	# (free aim: into the screen and up the gun's tilt are both up on the screen; `rise` is 0 anywhere else)
+	var rot := 0.0 if k.get("lob", false) else -atan2(aim.y + rise, absf(aim.x)) * dir
 	draw_set_transform(Vector2(0.0, -lift), rot, Vector2.ONE)
 	var c := Vector2.ZERO
 	var t: float = age / float(k.life)

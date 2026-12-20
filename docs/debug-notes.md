@@ -114,4 +114,9 @@ to this file when you find a new gotcha.
 - PvP shot tests (tools/test_pvp_aim.gd): a shot fired with `by` set gets the aim help, which re-aims it inside `fire()`; to test plain
   geometry set `target = null` and the `aim` again after firing. A gun pressed against cover strikes it inside `try_fire`, so note the
   cover's health BEFORE firing. Dummy mechs added with Player.new() have no stand-in (rival.gd): only the two real players can be hit.
-  Creature mechs fire piercing breath whatever gun `setup` is given, and piercing shots go through cover.
+  Creature mechs fire piercing breath whatever gun `setup` is given (piercing shots stop at cover in the arena since 2026-12-19).
+- PvP real heights (2026-12-20) in tests: a test shot fired with `main.fire_player_shot` flies level at the `lift` it is given
+  unless `rise` is passed (tools/test_pvp_aim.gd fires at 180 up, lower than tall cover and higher than low cover); `_stop()`
+  sets `rise` back to 0, so read it while the shot is flying. Low cover (the crystal cluster, drums, basalt) no longer stops
+  a mech's gun: a "shot is blocked" check needs a tall piece (tools/test_pvp_arenas.gd uses the crystal wall). The picture
+  tool tools/shot_pvp_heights.gd hides the two real mechs and shows stand-ins, because the real ones cannot be parked off screen.

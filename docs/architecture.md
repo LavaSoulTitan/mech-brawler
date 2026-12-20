@@ -671,9 +671,10 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   Mechs and guns come from the Team Hangar (p2_selected etc.); player 2 needs a controller, as in co-op (main._assign_controllers).
 - FREE AIM (user, 2026-12-13: "fire at opponents from all angles, not just in defined horizontal lanes"): in the arena
   (Cfg.free_aim, set by main._ready) a mech's shots fly ACROSS THE FLOOR at any angle: aim up = into the screen,
-  aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). The shot keeps
-  its height and hits any mech its path crosses whatever the height (a flat floor fight); cover stops it by its footprint
-  on the floor (its real base since 2026-12-19, see "AIMING AND COVER"), so shots can be angled round it. A spread fans out round the aim; a light aim
+  aim down = towards the camera (player_shot.floor_aim; `aim` is then x along the street, y into the screen). Since
+  2026-12-20 the shot also has a REAL HEIGHT (see "REAL HEIGHTS" below): it flies one straight line from the muzzle, hits a
+  mech only between its feet and its head, and cover stops it by its footprint on the floor (its real base, see "AIMING AND
+  COVER") only when the cover is taller than the shot is there, so shots can be angled round cover or fired over low pieces. A spread fans out round the aim; a light aim
   help bends shots across the floor (see "AIMING AND COVER"). Grenades still arc. Punches, slashes and lane-bound specials keep the lane rule.
   Street stages are unchanged (free_aim false). Checked in tools/test_pvp.gd ("free aim, diagonal").
   The end screen's TEAM HANGAR opens the menu on it (Profile.menu_screen "team_hangar").
@@ -711,7 +712,7 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   it), so cover behind or beside the mech never swallows a shot fired away from it; a gun that reaches OVER cover the mech
   is aiming into (a long barrel, or pressed against a piece: `_gun_over_cover`, the line from the feet along the aim
   crosses the base) strikes that cover at once, so nobody fires through cover they hide behind (Glacior, Rift Titan).
-  F3 the aim help never picks, and stops following, a target with cover on the straight line to it (`_cover_between`): the
+  F3 the aim help never picks, and stops following, a target with cover on the straight line to it (`_sight_blocked`, at the shot's own height since 2026-12-20): the
   shot keeps the player's own aim. F4 a fan keeps its spread: the help turns the whole fan to the target (`fan`), pellets
   more than FAN_KEEP (3 degrees) off the middle then fly straight (they used to be aimed at the target one by one, so a fan
   closed into a line inside the help's reach). F5 every arena shot has a shadow on the floor under it (`_draw_floor_shadow`:
@@ -731,14 +732,53 @@ The Rift Lance starts right between the jaws too (no 30-unit pull-back for a Pix
   zap, laser, sonic, saw, rail, lava, the creatures' breaths (dreadfire, blazefire, voltspit), voidstream and frostlance
   used to mark cover and fly on, through the indestructible crystal too. They still go through mechs and robots. Only the
   three beam SPECIALS that cross the whole arena (KINDS "screen": dreadbeam, blazebeam, riftlance) burn through, like
-  every other special. P8 cover does not shield a mech standing ON it: a shot whose line reaches that mech's box
-  (`_aimed_at_rider`, within RIDER_REACH) ignores the piece underneath (`_cover_under`), the aim help counts the line to it
-  as clear, and a piercing shot that went through the mech flies on over that piece. A shot that is not heading for the
-  mech on top is stopped by the piece as before.
-  NOT changed (picks the parent has not made, docs/todo.md): bolts drawn far above their floor path (P3), jumping never
-  dodging (P5), box cover drawn leaning but blocking square (P6).
-  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd` (12 checks). Not
-  playtested: every number here is a guess.
+  every other special. P8 cover does not shield a mech standing ON it (since REAL HEIGHTS this needs no rule of its
+  own: the mech's body is above the piece, and a shot that high passes over the piece and hits it).
+  NOT changed (a pick the parent has not made, docs/todo.md): box cover drawn leaning but blocking square (P6).
+- REAL HEIGHTS (the parent, 2026-12-20, after playing the branch: "the line of shot is being calculated from the foot of
+  the mech, rather than the true height of the cannon ... shots seem to get blocked unexpectedly"; from four options he
+  chose true X, Y, Z, docs/design-decisions.md). Arena only (free aim); street stages keep the lane rule.
+  THE SHOT: `position` is its place on the floor, `lift` its height, and `rise` the height it gains for each unit it flies
+  across the floor (negative = down; 0 for grenades, which keep their arc). It starts at the real muzzle tip and flies one
+  straight line. `player_shot._floor_hits(from, from_lift)` checks the whole step in all three: `_span` gives where the step
+  is over a box on the floor (a mech's `_floor_box`, a cover piece's real base plus COVER_PAD), `_meet` where inside that
+  it is also between two heights. A mech or robot is hit between its feet and its head (`body_band`: mech.height to
+  mech.height + tall(); SHOT_FAT 6 either side, WIDE_FAT 50 for a slash wave), so a JUMP DODGES a bolt and a mech up on
+  cover is hit up there. Cover stops the shot only when the shot is no higher than the piece (KINDS "height") at that
+  spot: a gun fires OVER anything lower than itself. A shot that comes down to the floor (lift 2 or less) ends there
+  (sparks; a rocket goes off). The picture is turned by `aim.y + rise`, and the floor shadow is the shot's real shadow.
+  THE GUN TILTS BY ITSELF (the stick only aims across the floor): `Player.pitch_target()` is the mech or robot nearest the
+  aim within PITCH_CONE (30 degrees either side); `rise_to()` aims at its chest (`Shot.aim_height`, half way up the body),
+  or at its head (0.92) when cover is on the line to the chest and not to the head (`Shot.cover_on_line`); no steeper than
+  PITCH_MAX (1.0 = 45 degrees); level when nobody is near the aim. `aim_rise` holds the tilt, the gun picture follows it
+  (`aim_local`, PITCH_RATE) and `try_fire` works it out exactly from the muzzle tip. A gun turned into the screen reaches
+  INTO the screen, not up: `try_fire` splits `muzzle_offset()` into depth (`deep`) and height (`muzzle_level()` is the
+  muzzle with the gun level, its y the gun's true height). `main.fire_player_shot(..., rise)` passes the tilt on.
+  The aim help (P1) needs a clear line at the shot's own height (`_sight_blocked`); a gun pressed against cover TALLER than
+  its muzzle strikes it (`_gun_over_cover`), over lower cover it simply fires.
+  Gun heights (level, standing): 202 to 252 units for every mech and creature except the Titans (Glacior 306, Leviathan
+  313, Rift Titan 372, Colossus 391). Bodies are 202 to 259 tall (Titans 320 to 370); jumps top out 93 to 202 up.
+- TALL COVER (the parent, 2026-12-20: "make cover taller logically, so a shipping container can be taller by stacking one
+  on top of another. Simpler barriers like walls, rocks, pillars can just be taller"). With real heights a piece only
+  stops a gun it is taller than, so every arena has TALL pieces (266 units or more, main.PVP_TALL 250) and LOW ones
+  (fired over; a mech that jumps high enough can stand on them). Steel: pvp_container / _v are two containers stacked
+  (280, KINDS "tiers": 2, `prop._draw_box` draws the side and front once per tier), pvp_barrier / _v three barrier blocks
+  (270, tiers 3), pvp_crates a stack twice as high (266), and the new pvp_container_low is the single container (140);
+  drums (144) and barrels (120) stay low. Volcanic: pvp_slab 272, basalt rocks 120. Crystal: pvp_cr_wall 272, pvp_cr_spire
+  300, cluster 150 and small crystal 95 (the arena list now has two spires and one cluster). Frost: pvp_fr_pillar 310,
+  snow rocks 130. The layout rule is unchanged (always a tall and a low piece). The taller pictures (art/pvp_arena/
+  `*_tall_N.png`, all 4 damage stages) are MADE FROM THE OLD ONES by `python3 tools/make_tall_cover.py` (then
+  `godot --headless --path . --import`): crates and the crystal wall are stacked copies, the slab, spire and ice pillar
+  have their middle rows repeated (no smoothing); new PixelLab drawings would be better. Run it again after
+  tools/pack_pvp_arena.gd. A mech hidden behind tall cover would be lost to its own player, so a piece taller than 200
+  turns SEE-THROUGH (prop.SEE_THROUGH 0.45, `_cover_see_through`) while a mech stands behind its picture; it blocks the same.
+  Known and left for the playtest: no mech can jump onto tall cover; the Titans' guns (306 to 391 up) are above nearly all
+  of the tall cover (266 to 310), so a Titan fires over it, and its head shows over it and can be hit there.
+  Check with `godot --headless --path . --fixed-fps 60 --quit-after 400 -s tools/test_pvp_aim.gd` (19 checks: 13 to 19 are
+  real heights: over low cover, tall cover and the Titans, the tilt, jumping, the floor, the head shot, the layouts).
+  Picture: `xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 --quit-after 400 -s
+  tools/shot_pvp_heights.gd -- <out folder> [steel|volcanic|crystal|frost] [plain]` (pinned cover, real shots, the lines
+  drawn over them; docs/concepts/pvp_aiming/real_heights_steel.png). Not playtested: every number here is a guess.
 - Art: PixelLab (8 generations): grandstand, steel deck, barrier in tools/pixellab/pvp_arena/; tools/pack_pvp_arena.gd
   packs them into art/pvp_arena/ and DRAWS the 3 damage stages itself (scorch, cracks, knocked-out chunks, rebar).
   pvp_arena_art.gd draws the backdrop once: the deck in perspective (panels shrink and lean towards VANISH, darker at the
